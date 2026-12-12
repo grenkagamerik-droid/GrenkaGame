@@ -1,0 +1,534 @@
+import React, { useMemo, useState } from 'react';
+import {
+  BookOpen,
+  Check,
+  Coins,
+  Crown,
+  Eye,
+  Gem,
+  Gift,
+  Hourglass,
+  ScrollText,
+  Shield,
+  Sparkles,
+  Swords,
+} from 'lucide-react';
+import { ArtStore } from '../game/art';
+import { SFX } from '../game/audio';
+import {
+  CHAPTER_CHEST_DIAMONDS,
+  CHAPTER_CHEST_SCROLLS,
+  CHAPTER_THEMES,
+  COMBO_PAIRS,
+  FACTIONS,
+  HERO_DB,
+  INSTANT_REWARD_MAX_DAILY,
+  MAX_CAMPAIGN_CHAPTERS,
+  MAX_CAMPAIGN_STAGE,
+  SPELL_MAP,
+  WORLDS,
+  formatCash,
+  getActiveSquadIds,
+  getActiveSynergies,
+  getAfkRewards,
+  getChapterIndex,
+  getDailyBlessing,
+  getEffectiveHeroLevel,
+  getInstantRewardState,
+  getSquadPower,
+  getStageEnemyPower,
+  getStageLabel,
+  getStageName,
+  getStageTip,
+  isChapterChestClaimed,
+  isChapterChestReady,
+} from '../game/data';
+import type { GameProgress, PlayableHeroId } from '../game/types';
+import type { ActiveModal } from './GameModals';
+
+interface CampaignHomeViewProps {
+  prog: GameProgress;
+  viewChapter: number;
+  afkTick: number;
+  artVersion: number;
+  onChangeChapter: (chapterIdx: number) => void;
+  onOpenHeroDetail: (heroId: PlayableHeroId) => void;
+  onOpenSquadBoard: () => void;
+  onLaunchCampaign: () => void;
+  onOpenChallenges: () => void;
+  onQuickClaimAfk: () => { gold: number; dia: number } | null;
+  onClaimInstantReward: () => { gold: number; dia: number } | null;
+  onClaimChapterChest: (chapterIdx: number) => void;
+  onOpenModal: (modal: ActiveModal) => void;
+}
+
+export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
+  prog,
+  viewChapter,
+  afkTick,
+  artVersion,
+  onChangeChapter,
+  onOpenHeroDetail,
+  onOpenSquadBoard,
+  onLaunchCampaign,
+  onOpenChallenges,
+  onQuickClaimAfk,
+  onClaimInstantReward,
+  onClaimChapterChest,
+  onOpenModal,
+}) => {
+  void afkTick;
+  void artVersion;
+
+  const [afkBurst, setAfkBurst] = useState<{ gold: number; dia: number; seq: number } | null>(null);
+
+  const currentChapter = getChapterIndex(prog.stage);
+  const completedAll = prog.stage > MAX_CAMPAIGN_STAGE;
+  const activeChapter = Math.min(MAX_CAMPAIGN_CHAPTERS - 1, Math.max(0, viewChapter));
+  const chapterStartStage = activeChapter * 4 + 1;
+  const theme = CHAPTER_THEMES[activeChapter];
+  const sceneSrc =
+    activeChapter === 0 && ArtStore.bundle.mapChapter1
+      ? ArtStore.bundle.mapChapter1
+      : ArtStore.bundle.scenes[activeChapter === 4 ? 2 : Math.min(3, activeChapter)];
+
+  const activeSquadIds = getActiveSquadIds(prog);
+  const activeSynergies = getActiveSynergies(activeSquadIds);
+  const activeSpell = SPELL_MAP[prog.activeSpell];
+  const dailyBlessing = getDailyBlessing();
+  const squadPower = getSquadPower(prog);
+  const stageEnemyPower = completedAll ? 0 : getStageEnemyPower(prog.stage, prog.format);
+  const powerRatio = stageEnemyPower > 0 ? squadPower / stageEnemyPower : 1.5;
+
+  const afk = getAfkRewards(prog);
+  const instant = getInstantRewardState(prog);
+  const currentStageNum = Math.min(MAX_CAMPAIGN_STAGE, prog.stage);
+  const chapterClearedCount = Math.max(0, Math.min(4, prog.stage - chapterStartStage));
+  const remainingInChapter = Math.max(0, 4 - chapterClearedCount);
+  const chapterChestReady = isChapterChestReady(prog, activeChapter);
+  const chapterChestClaimed = isChapterChestClaimed(prog, activeChapter);
+
+  const afkMinStr = `${String(Math.floor(afk.sec / 60)).padStart(2, '0')}:${String(
+    afk.sec % 60
+  ).padStart(2, '0')}`;
+
+  const activeComboCount = useMemo(
+    () =>
+      COMBO_PAIRS.filter((p) => activeSquadIds.includes(p.from) && activeSquadIds.includes(p.to))
+        .length,
+    [activeSquadIds]
+  );
+
+  const handleChestClick = () => {
+    const claimed = onQuickClaimAfk();
+    if (claimed) {
+      setAfkBurst({ gold: claimed.gold, dia: claimed.dia, seq: Date.now() });
+    } else {
+      onOpenModal({ type: 'supplies', tab: 'afk' });
+    }
+  };
+
+  const handleInstantClick = () => {
+    const claimed = onClaimInstantReward();
+    if (claimed) {
+      setAfkBurst({ gold: claimed.gold, dia: claimed.dia, seq: Date.now() });
+    }
+  };
+
+  return (
+    <section className="relative w-full h-full flex-1 flex flex-col justify-between overflow-hidden bg-[#07111a] animate-screen-in">
+      {/* FULL-BLEED CAMPAIGN SCENIC PANORAMA */}
+      {sceneSrc ? (
+        <img
+          src={sceneSrc}
+          alt={WORLDS[activeChapter].place}
+          referrerPolicy="no-referrer"
+          className={`absolute inset-0 w-full h-full object-cover ${!prog.lite ? 'animate-drift' : ''}`}
+        />
+      ) : (
+        <div className="absolute inset-0 bg-gradient-to-br from-[#163649] via-[#0b1e2d] to-[#061018]" />
+      )}
+
+      {/* ATMOSPHERIC VIGNETTE SCRIMS (LEAVE SCENERY VISIBLE IN CENTER) */}
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#06111c]/82 via-[#071521]/28 to-[#061019]/92" />
+
+      {/* TOP STAGE TRAIL & CHAPTER SWITCHER (MLA UPPER PATH WITH FLAGS) */}
+      <div className="relative z-10 w-full max-w-[1160px] mx-auto pl-3.5 pr-[58px] sm:pl-6 sm:pr-[82px] lg:px-10 pt-16 sm:pt-[70px] space-y-2.5 sm:space-y-3">
+        {/* Compact Chapter Selector Strip */}
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5">
+            {WORLDS.map((w, idx) => {
+              const unlocked = idx <= currentChapter || completedAll;
+              const active = idx === activeChapter;
+              return (
+                <button
+                  key={w.place}
+                  type="button"
+                  disabled={!unlocked}
+                  onClick={() => {
+                    SFX.play('click');
+                    onChangeChapter(idx);
+                  }}
+                  className={`h-7 sm:h-8 px-2.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold transition-all whitespace-nowrap border ${
+                    active
+                      ? 'bg-[#f3ca72]/20 border-[#f3ca72]/70 text-[#ffefc8] shadow-sm'
+                      : unlocked
+                        ? 'bg-[#091826]/75 border-white/12 text-[#b4d1e2] hover:bg-[#112a3e]'
+                        : 'bg-[#07131e]/55 border-white/5 text-[#587487] cursor-not-allowed'
+                  }`}
+                >
+                  Гл.{idx + 1} <span className="hidden sm:inline">· {w.place}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              SFX.play('click');
+              onOpenModal({ type: 'story', chapterIdx: activeChapter });
+            }}
+            className="h-7 sm:h-8 px-2.5 rounded-lg bg-[#091826]/75 hover:bg-[#122b40] border border-white/12 text-[11px] sm:text-xs font-semibold text-[#cde3f0] flex items-center gap-1.5 backdrop-blur-sm transition-colors shrink-0"
+          >
+            <BookOpen className="w-3.5 h-3.5 text-[#f3ca72]" />
+            <span className="hidden sm:inline">История главы</span>
+          </button>
+        </div>
+
+        {/* MLA-Style 4-Stage Flag Path */}
+        <div className="relative max-w-[680px] mx-auto pt-1 pb-1">
+          {/* Glowing dashed trail line */}
+          <div className="pointer-events-none absolute left-[12%] right-[12%] top-[22px] h-[3px] rounded-full bg-gradient-to-r from-emerald-400/50 via-[#f3ca72]/60 to-purple-400/40" />
+          <div className="relative grid grid-cols-4 gap-2">
+            {[0, 1, 2, 3].map((i) => {
+              const stNum = chapterStartStage + i;
+              const isDone = stNum < prog.stage;
+              const isNow = stNum === prog.stage;
+              const isBoss = stNum % 4 === 0;
+              return (
+                <button
+                  key={stNum}
+                  type="button"
+                  onClick={() => {
+                    SFX.play('click');
+                    onOpenModal({ type: 'scout', stageNum: stNum });
+                  }}
+                  className="group flex flex-col items-center gap-1"
+                  title={`${getStageLabel(stNum)} · ${getStageName(stNum)}`}
+                >
+                  <span
+                    className={`relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center font-display text-xs sm:text-sm font-bold transition-transform group-hover:scale-110 shadow-lg border ${
+                      isNow
+                        ? 'bg-gradient-to-b from-[#fae08c] to-[#d99426] text-[#281604] border-[#fff6d6] ring-4 ring-[#f3ca72]/30 scale-105'
+                        : isDone
+                          ? 'bg-emerald-600/90 text-white border-emerald-200/70'
+                          : isBoss
+                            ? 'bg-purple-950/90 text-[#f5d58b] border-purple-400/60'
+                            : 'bg-[#0e2234]/90 text-[#c9e1ef] border-white/25'
+                    }`}
+                  >
+                    {isDone ? (
+                      <Check className="w-4 h-4 stroke-[3]" />
+                    ) : isBoss ? (
+                      <Crown className="w-4 h-4" />
+                    ) : (
+                      getStageLabel(stNum)
+                    )}
+                  </span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold truncate max-w-full backdrop-blur-sm ${
+                      isNow
+                        ? 'bg-[#081725]/90 text-[#ffe6a0] border border-[#f3ca72]/50'
+                        : 'bg-[#081725]/65 text-[#b7d4e4]'
+                    }`}
+                  >
+                    {getStageLabel(stNum)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* CENTER STAGE: ACTIVE SQUAD STANDING AT GOLDEN AFK CHEST (MLA CAMPAIGN CAMP!) */}
+      <div className="relative z-10 w-full max-w-[1040px] mx-auto flex-1 flex flex-col items-center justify-center px-3.5 sm:px-6 py-2 gap-3 sm:gap-4">
+        {/* Stage Title Pill — clickable to Scout Enemies! (MLA "100-5 Ультио Эрис") */}
+        <div className="text-center space-y-1 max-w-[540px]">
+          <button
+            type="button"
+            disabled={completedAll}
+            onClick={() => {
+              if (completedAll) return;
+              SFX.play('click');
+              onOpenModal({ type: 'scout', stageNum: currentStageNum });
+            }}
+            title={completedAll ? undefined : 'Нажми, чтобы разведать состав врагов этапа'}
+            className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#071522]/86 hover:bg-[#0e263b]/95 disabled:hover:bg-[#071522]/86 border border-white/15 hover:border-[#f3ca72]/55 backdrop-blur-md shadow-lg transition-colors"
+          >
+            <span className="font-display text-base sm:text-xl font-bold text-[#fff6df]">
+              {completedAll
+                ? 'Все главы пройдены'
+                : `${getStageLabel(prog.stage)} · ${getStageName(prog.stage)}`}
+            </span>
+            {!completedAll && (
+              <>
+                <span
+                  className={`text-[11px] sm:text-xs font-extrabold tabular-nums ${
+                    powerRatio >= 1.05
+                      ? 'text-emerald-300'
+                      : powerRatio >= 0.85
+                        ? 'text-amber-300'
+                        : 'text-rose-300'
+                  }`}
+                >
+                  БМ {stageEnemyPower.toLocaleString('ru-RU')}
+                </span>
+                <Eye className="w-3.5 h-3.5 text-[#7dd3fc] shrink-0" />
+              </>
+            )}
+          </button>
+          <p className="text-[11px] sm:text-xs text-[#d6eaf5] drop-shadow line-clamp-2">
+            {completedAll ? WORLDS[WORLDS.length - 1].epilogue : getStageTip(prog.stage)}
+          </p>
+        </div>
+
+        {/* Squad Formation Arc standing behind the Golden Treasure Chest */}
+        <div className="flex flex-col items-center gap-2.5 sm:gap-3 w-full">
+          {/* Active Hero Squad */}
+          <div className="flex items-end justify-center gap-2 sm:gap-4 flex-wrap">
+            {activeSquadIds.map((id, idx) => {
+              const own = prog.owned[id];
+              const h = HERO_DB[id];
+              const effLvl = getEffectiveHeroLevel(prog, id);
+              const canUp = prog.gold >= own.level * 180;
+              const isCenter = idx === Math.floor(activeSquadIds.length / 2);
+
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => onOpenHeroDetail(id)}
+                  className={`group relative flex flex-col items-center transition-transform hover:-translate-y-1.5 ${
+                    isCenter ? '-translate-y-1 sm:-translate-y-2' : ''
+                  }`}
+                  title={`${h.name} · Ур.${effLvl} · Нажми, чтобы открыть карточку`}
+                >
+                  {/* Ground aura shadow */}
+                  <div
+                    className="relative rounded-2xl p-[2px] shadow-2xl"
+                    style={{
+                      background: `linear-gradient(145deg, ${h.accent}, #0d2233 65%, #f3ca72)`,
+                    }}
+                  >
+                    <img
+                      src={ArtStore.getPortraitSrc(id)}
+                      alt={h.name}
+                      referrerPolicy="no-referrer"
+                      className={`rounded-[14px] object-cover object-top bg-[#091824] ${
+                        activeSquadIds.length <= 3
+                          ? 'w-16 h-16 sm:w-20 sm:h-20'
+                          : 'w-13 h-13 sm:w-16 sm:h-16'
+                      }`}
+                    />
+                    {canUp && (
+                      <span className="absolute -top-1.5 -right-1.5 w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-emerald-500 border border-[#071520] text-white text-[10px] font-black flex items-center justify-center shadow">
+                        ↑
+                      </span>
+                    )}
+                    <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded bg-[#081622]/95 border border-[#f3ca72]/50 text-[9px] sm:text-[10px] font-extrabold text-[#ffefc8] tabular-nums whitespace-nowrap shadow">
+                      Ур.{effLvl}
+                    </span>
+                  </div>
+                  <span className="mt-2.5 text-[10px] sm:text-xs font-bold text-[#f2f9fd] drop-shadow truncate max-w-[68px]">
+                    {h.name}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Centerpiece Glowing AFK Treasure Chest (1-Click Claim!) */}
+          <div className="relative flex flex-col items-center mt-0.5">
+            {afkBurst && (
+              <div
+                key={afkBurst.seq}
+                className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#0f293b] border border-[#f2c45e] text-xs font-bold text-[#ffe699] shadow-xl whitespace-nowrap animate-float-rise"
+              >
+                <span>+{formatCash(afkBurst.gold)} зол.</span>
+                {afkBurst.dia > 0 && <span className="text-sky-200">+{afkBurst.dia} алм.</span>}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={handleChestClick}
+              className="group relative flex items-center gap-3 px-4 sm:px-5 py-2 sm:py-2.5 rounded-2xl bg-[#0b1f30]/90 hover:bg-[#133148] border border-[#f3ca72]/55 shadow-[0_0_28px_rgba(243,202,114,0.22)] backdrop-blur-md transition-all active:scale-95"
+              title="Нажми, чтобы забрать накопленную AFK-добычу"
+            >
+              <span className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-b from-[#ffe28a] via-[#f2b844] to-[#c47c16] text-[#2b1502] flex items-center justify-center shadow-inner shrink-0 group-hover:scale-105 transition-transform">
+                <Gift className="w-5 h-5 sm:w-6 sm:h-6" />
+                {afk.gold > 0 && (
+                  <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-rose-500 border border-[#fff3d6] animate-pulse" />
+                )}
+              </span>
+
+              <div className="text-left leading-tight">
+                <div className="flex items-center gap-2 text-[11px] sm:text-xs font-bold text-[#f6d07a]">
+                  <span>{afk.gold > 0 ? 'Сундук добычи' : 'Добыча копится'}</span>
+                  <span className="text-[#9cc0d4] font-semibold tabular-nums">{afkMinStr}</span>
+                </div>
+                <div className="mt-0.5 flex items-center gap-3 text-xs sm:text-sm font-extrabold text-white tabular-nums">
+                  <span className="inline-flex items-center gap-1">
+                    <Coins className="w-3.5 h-3.5 text-[#f4c65c]" /> {formatCash(afk.gold)}
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-sky-200">
+                    <Gem className="w-3.5 h-3.5 text-[#58c4e8]" /> {formatCash(afk.dia)}
+                  </span>
+                </div>
+              </div>
+            </button>
+            {/* MLA Chapter Progress 4-Crystal Strip + +300💎 Chapter Chest */}
+            <div className="mt-2 flex flex-wrap items-center justify-center gap-2.5">
+              <div
+                className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#071523]/82 border border-white/12 backdrop-blur-sm"
+                title={`Пройдено этапов в главе ${activeChapter + 1}: ${chapterClearedCount} из 4`}
+              >
+                {[0, 1, 2, 3].map((i) => {
+                  const filled = i < chapterClearedCount;
+                  return (
+                    <span
+                      key={i}
+                      className={`w-3 h-3 rotate-45 rounded-[2px] border transition-all ${
+                        filled
+                          ? 'bg-gradient-to-b from-[#e879f9] to-[#9333ea] border-[#fde68a] shadow-[0_0_8px_rgba(217,70,239,0.75)]'
+                          : 'bg-[#0c1e30] border-white/25'
+                      }`}
+                    />
+                  );
+                })}
+                <span className="ml-1 text-[10px] sm:text-[11px] font-bold text-[#cbe3f0] tabular-nums">
+                  Гл.{activeChapter + 1}: {chapterClearedCount}/4
+                </span>
+              </div>
+
+              {chapterChestReady ? (
+                <button
+                  type="button"
+                  onClick={() => onClaimChapterChest(activeChapter)}
+                  className="relative px-3 py-1 rounded-full btn-gold text-[11px] font-extrabold flex items-center gap-1.5 shadow-lg tabular-nums animate-pulse"
+                >
+                  <Gem className="w-3.5 h-3.5" />
+                  <span>
+                    +{CHAPTER_CHEST_DIAMONDS} · +{CHAPTER_CHEST_SCROLLS} свит.
+                  </span>
+                  <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-rose-500 border border-white text-white text-[9px] font-black flex items-center justify-center">
+                    !
+                  </span>
+                </button>
+              ) : chapterChestClaimed ? (
+                <span className="px-2.5 py-1 rounded-full bg-emerald-500/18 border border-emerald-400/35 text-emerald-300 text-[10px] sm:text-[11px] font-bold">
+                  Награда главы получена ✓
+                </span>
+              ) : (
+                <span className="px-2.5 py-1 rounded-full bg-[#071523]/82 border border-purple-400/35 text-[#e9d5ff] text-[10px] sm:text-[11px] font-bold inline-flex items-center gap-1.5 tabular-nums backdrop-blur-sm">
+                  <Gem className="w-3 h-3 text-[#d8b4fe]" />
+                  <span>+{CHAPTER_CHEST_DIAMONDS}</span>
+                  <ScrollText className="w-3 h-3 text-[#f3ca72]" />
+                  <span className="text-[#9cc0d4] font-semibold">· ост. {remainingInChapter}</span>
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* BOTTOM CAMPAIGN ACTION BAR (MLA STYLE: TACTICS LEFT | INSTANT + GOLDEN "СТАРТ" RIGHT) */}
+      <div className="relative z-10 w-full max-w-[1160px] mx-auto px-3.5 sm:px-6 lg:px-8 pb-3 sm:pb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-2.5">
+        {/* Left: Compact Tactical Ribbon */}
+        <div className="flex flex-wrap items-center justify-between sm:justify-start gap-2">
+          <div className="px-3 py-1.5 rounded-xl bg-[#071522]/82 border border-white/10 backdrop-blur-md text-[11px] sm:text-xs text-[#b7d4e4] flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+            <span className="text-[#f3cb73] font-semibold">
+              {activeSynergies.length > 0
+                ? activeSynergies.map((f) => FACTIONS[f].name).join(' · ')
+                : theme.accentLabel}
+            </span>
+            <span className="text-white/25">·</span>
+            <span>
+              Связок: <strong className="text-white">{activeComboCount}</strong> · {activeSpell.name}
+            </span>
+            <span className="hidden sm:inline text-white/25">·</span>
+            <span className="hidden sm:inline text-[#ffe4a0]" title={dailyBlessing.bonusText}>
+              ✦ Дар дня: {dailyBlessing.name}
+            </span>
+          </div>
+        </div>
+
+        {/* Right: Formation Shortcut + Instant Rewards Hourglass + Iconic Gold "Старт" CTA */}
+        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={onOpenSquadBoard}
+            className="h-12 sm:h-[52px] px-3.5 sm:px-4 rounded-full bg-[#0c2436]/90 hover:bg-[#143752] border border-sky-300/35 text-[#dff3fc] text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 backdrop-blur-md transition-colors whitespace-nowrap shadow-lg"
+          >
+            <Shield className="w-4 h-4 text-[#f3ca72]" />
+            <span>Строй · {prog.format} гер.</span>
+          </button>
+
+          {/* MLA Instant Rewards Hourglass Button */}
+          <button
+            type="button"
+            disabled={instant.remaining <= 0}
+            onClick={handleInstantClick}
+            title={
+              instant.remaining > 0
+                ? `Мгновенные награды: +${formatCash(instant.gold)} зол. и +${instant.dia} алм. (${
+                    instant.nextCost === 0 ? 'Бесплатно' : `${instant.nextCost} алм.`
+                  }, осталось ${instant.remaining}/${INSTANT_REWARD_MAX_DAILY})`
+                : 'Дневной лимит мгновенных наград исчерпан (0/3)'
+            }
+            className={`relative h-12 sm:h-[52px] px-3 sm:px-3.5 rounded-full border backdrop-blur-md flex items-center gap-1.5 transition-all whitespace-nowrap shadow-lg ${
+              instant.remaining > 0
+                ? 'bg-[#0e273c]/92 hover:bg-[#163a58] border-[#f3ca72]/55 text-[#ffefc8] active:scale-95'
+                : 'bg-[#081724]/70 border-white/10 text-[#648296] cursor-not-allowed'
+            }`}
+          >
+            <Hourglass className="w-4 h-4 text-[#f3ca72] shrink-0" />
+            <div className="text-left leading-tight">
+              <div className="text-[10px] font-bold text-[#c7e1f0]">Мгнов.</div>
+              <div className="text-[10px] sm:text-[11px] font-extrabold tabular-nums">
+                {instant.remaining <= 0
+                  ? '0/3'
+                  : instant.nextCost === 0
+                    ? 'Беспл.'
+                    : `${instant.nextCost} 💎`}
+              </div>
+            </div>
+            {instant.remaining > 0 && instant.nextCost === 0 && (
+              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 border border-white text-white text-[9px] font-black flex items-center justify-center shadow">
+                !
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={completedAll ? onOpenChallenges : onLaunchCampaign}
+            className="flex-1 sm:flex-initial min-w-[138px] sm:min-w-[205px] h-12 sm:h-[54px] px-5 sm:px-9 rounded-full bg-gradient-to-b from-[#ffe79c] via-[#f2be4d] to-[#cc881c] hover:brightness-105 active:scale-[0.98] text-[#281503] border-2 border-[#fff4cc]/80 font-display text-xl sm:text-2xl font-extrabold tracking-wide flex items-center justify-center gap-2 shadow-[0_6px_26px_rgba(242,190,77,0.4)] transition-all whitespace-nowrap"
+          >
+            {completedAll ? (
+              <>
+                <Sparkles className="w-5 h-5" /> Испытания
+              </>
+            ) : (
+              <>
+                <Swords className="w-5 h-5" /> Старт
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+};

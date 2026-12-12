@@ -1,0 +1,185 @@
+import React from 'react';
+import { Coins, Hammer, Sparkles, Wand2 } from 'lucide-react';
+import { ArtStore } from '../game/art';
+import { SFX } from '../game/audio';
+import {
+  HERO_DB,
+  MAX_ITEM_TIER,
+  MLBB_ITEMS,
+  PLAYABLE_IDS,
+  getItemUpgradeCost,
+  getItemTier,
+  getSquadPower,
+  isHeroUnlocked,
+} from '../game/data';
+import type { GameProgress, ItemId, PlayableHeroId } from '../game/types';
+
+interface RelicForgeViewProps {
+  prog: GameProgress;
+  onForgeItem: (itemId: ItemId) => void;
+  onAutoEquipSquad: () => void;
+  onOpenHero: (heroId: PlayableHeroId) => void;
+}
+
+const ITEM_FORGE_DETAIL: Record<ItemId, (tier: number) => string> = {
+  bod: (t) => `Атака +${30 + t * 5}%, добивание ниже 50% ОЗ (+${30 + t * 4}%)`,
+  athena: (t) => `Стартовый щит ${22 + t * 4}% ОЗ и защита +${t * 4}%`,
+  immortality: (t) => `Воскрешение в бою с ${40 + t * 5}% ОЗ и +${t * 4}% макс. ОЗ`,
+  haas: (t) => `Вампиризм +${25 + t * 4}% и бонус к атаке +${t * 3}%`,
+  crystal: (t) => `Урон всех ультимейтов +${30 + t * 6}%`,
+  brute_force: (t) => `Максимум здоровья +${25 + t * 5}%`,
+  golden_staff: (t) => `Энергия +25% быстрее и атака +${14 + t * 3}%`,
+  queens_wings: (t) => `Снижение урона ниже 45% ОЗ (-${Math.min(58, 35 + t * 4)}%) и +${12 + t * 4}% ОЗ`,
+};
+
+export const RelicForgeView: React.FC<RelicForgeViewProps> = ({
+  prog,
+  onForgeItem,
+  onAutoEquipSquad,
+  onOpenHero,
+}) => {
+  const totalTiers = MLBB_ITEMS.reduce((acc, item) => acc + getItemTier(prog, item.id), 0);
+  const maxTotalTiers = MLBB_ITEMS.length * MAX_ITEM_TIER;
+  const squadPower = getSquadPower(prog);
+
+  return (
+    <div className="space-y-6 animate-screen-in">
+      {/* CLEAN FORGE HEADER STRIP */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-white/10">
+        <div className="space-y-1.5">
+          <div className="text-xs font-semibold text-[#f2c864]">
+            Закалка действует сразу на всех героев отряда
+          </div>
+          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#fff7e6] leading-tight">
+            Кузница Артефактов
+          </h1>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-[#99bbd0] tabular-nums">
+            <span>
+              Закалка: <strong className="text-[#f4cb6e]">+{totalTiers} / {maxTotalTiers}</strong>
+            </span>
+            <span className="text-white/25">·</span>
+            <span>
+              БМ отряда: <strong className="text-emerald-300">{squadPower.toLocaleString('ru-RU')}</strong>
+            </span>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={onAutoEquipSquad}
+          className="min-h-[44px] px-5 rounded-xl btn-gold text-sm font-bold flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
+        >
+          <Wand2 className="w-4 h-4" /> Авто-экип отряда
+        </button>
+      </div>
+
+      {/* 8 ARTIFACT FORGE CARDS (Spacious 2-Column Dark Sapphire Grid) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {MLBB_ITEMS.map((item) => {
+          const tier = getItemTier(prog, item.id);
+          const isMax = tier >= MAX_ITEM_TIER;
+          const cost = getItemUpgradeCost(tier);
+          const canAfford = !isMax && prog.gold >= cost;
+          const wearers = PLAYABLE_IDS.filter(
+            (hid) => isHeroUnlocked(prog, hid) && prog.owned[hid].item === item.id
+          );
+
+          return (
+            <div
+              key={item.id}
+              className="surface-panel rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-white/20 transition-colors"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0 space-y-1">
+                  <div className="flex items-baseline gap-2.5 flex-wrap">
+                    <h2 className="font-display text-xl font-bold text-[#f7fbff] leading-tight">
+                      {item.name}
+                    </h2>
+                    <span
+                      className={`text-xs font-bold tabular-nums ${
+                        isMax ? 'text-[#f4c95d]' : tier > 0 ? 'text-[#7dd3fc]' : 'text-[#7a9bb0]'
+                      }`}
+                    >
+                      +{tier} / {MAX_ITEM_TIER}
+                    </span>
+                  </div>
+                  <p className="text-xs sm:text-sm text-[#9ec0d4] leading-relaxed">
+                    {ITEM_FORGE_DETAIL[item.id](tier)}
+                  </p>
+                </div>
+
+                {/* Tier progress pips */}
+                <div className="flex items-center gap-1 shrink-0 pt-1.5" aria-label={`Закалка ${tier} из ${MAX_ITEM_TIER}`}>
+                  {Array.from({ length: MAX_ITEM_TIER }, (_, i) => (
+                    <span
+                      key={i}
+                      className={`w-2.5 h-2.5 rounded-xs ${
+                        i < tier ? 'bg-[#f0be54]' : 'bg-white/12'
+                      }`}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <div className="pt-3.5 border-t border-white/8 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                  <span className="text-xs text-[#7c9eb3] shrink-0">Носят:</span>
+                  {wearers.length === 0 ? (
+                    <span className="text-xs text-[#648294]">никто</span>
+                  ) : (
+                    wearers.map((hid) => (
+                      <button
+                        key={hid}
+                        type="button"
+                        onClick={() => {
+                          SFX.play('click');
+                          onOpenHero(hid);
+                        }}
+                        title={`Открыть ${HERO_DB[hid].name}`}
+                        className="w-8 h-8 rounded-full overflow-hidden border border-[#e6be6c]/75 hover:scale-110 transition-transform shrink-0"
+                      >
+                        <img
+                          src={ArtStore.getPortraitSrc(hid)}
+                          alt={HERO_DB[hid].name}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover object-top"
+                        />
+                      </button>
+                    ))
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  disabled={!canAfford}
+                  onClick={() => onForgeItem(item.id)}
+                  className={`min-h-[42px] px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 shrink-0 tabular-nums whitespace-nowrap ${
+                    isMax
+                      ? 'bg-white/8 text-[#9ec0d4] cursor-default'
+                      : canAfford
+                        ? 'btn-gold'
+                        : 'bg-white/6 text-[#728fa1] cursor-not-allowed'
+                  }`}
+                >
+                  {isMax ? (
+                    <>
+                      <Sparkles className="w-4 h-4 text-[#f0be54]" /> Максимум
+                    </>
+                  ) : (
+                    <>
+                      <Hammer className="w-4 h-4" />
+                      <span>+{tier + 1}</span>
+                      <span className="inline-flex items-center gap-0.5 ml-1">
+                        · <Coins className="w-3.5 h-3.5" /> {cost.toLocaleString('ru-RU')}
+                      </span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};

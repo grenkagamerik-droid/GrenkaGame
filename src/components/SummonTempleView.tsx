@@ -1,0 +1,685 @@
+import React, { useEffect, useState } from 'react';
+import {
+  ArrowUpRight,
+  Coins,
+  Compass,
+  Crown,
+  Eye,
+  Gem,
+  Lock,
+  ScrollText,
+  Sparkles,
+  Star,
+} from 'lucide-react';
+import { ArtStore } from '../game/art';
+import { SFX } from '../game/audio';
+import {
+  FACTIONS,
+  HERO_DB,
+  HERO_GREETINGS,
+  LEGEND_HERO_IDS,
+  PLAYABLE_IDS,
+  SACRED_PITY_MAX,
+  SUMMON_PITY_MAX,
+  getFreeSummonRemainingMs,
+  getUnlockedHeroIds,
+  isHeroUnlocked,
+} from '../game/data';
+import type {
+  FactionId,
+  GameProgress,
+  PlayableHeroId,
+  SummonBannerMode,
+  SummonPullResult,
+} from '../game/types';
+
+interface SummonTempleViewProps {
+  prog: GameProgress;
+  fullPage?: boolean;
+  onSelectWish: (heroId: PlayableHeroId) => void;
+  onSelectFaction: (faction: FactionId) => void;
+  onOpenHeroStudio?: (heroId: PlayableHeroId) => void;
+  onTestHero?: (heroId: PlayableHeroId) => void;
+  onExecuteSummon: (
+    count: 1 | 5,
+    mode: SummonBannerMode,
+    useFree: boolean
+  ) => SummonPullResult[] | null;
+}
+
+const FACTION_KEYS: FactionId[] = ['light', 'tech', 'nature', 'dark'];
+
+const BANNER_INFO: Record<
+  SummonBannerMode,
+  { title: string; shortTitle: string; subtitle: string; oddsNote: string }
+> = {
+  dawn: {
+    title: 'Зов Рассвета',
+    shortTitle: 'Рассвет',
+    subtitle: 'Все 16 героев, включая SSR-легенд',
+    oddsNote: 'Шанс мгновенно открыть нового SSR-героя · каждые 10 призывов — Мифический гарант (+2★)',
+  },
+  faction: {
+    title: 'Алтарь Стихий',
+    shortTitle: 'Стихии',
+    subtitle: '70% шанс героя выбранной фракции',
+    oddsNote: 'Быстрый сбор фракционных синергий и звёзд для нужной стихии отряда',
+  },
+  wish: {
+    title: 'Список желаний',
+    shortTitle: 'Желание',
+    subtitle: 'Повышенный шанс · 100% на 10-м гаранте',
+    oddsNote: 'Выбери любого героя — на 10-м призыве придёт именно он (открытие или +2★)',
+  },
+  sacred: {
+    title: 'Священная Клятва',
+    shortTitle: 'Клятва UR',
+    subtitle: 'Охота за Порядком (Люнокс), Хаосом (Аргус) и SSR',
+    oddsNote: '2× шанс UR/SSR-легенд · гарантированный герой Порядка/Хаоса каждые 8 призывов',
+  },
+};
+
+export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
+  prog,
+  fullPage = false,
+  onSelectWish,
+  onSelectFaction,
+  onOpenHeroStudio,
+  onTestHero,
+  onExecuteSummon,
+}) => {
+  const [banner, setBanner] = useState<SummonBannerMode>('sacred');
+  const [phase, setPhase] = useState<'idle' | 'charging' | 'reveal'>('idle');
+  const [pulls, setPulls] = useState<SummonPullResult[]>([]);
+  const [revealed, setRevealed] = useState<boolean[]>([]);
+  const [nowTick, setNowTick] = useState(0);
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNowTick((t) => t + 1), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  void nowTick;
+  const freeMs = getFreeSummonRemainingMs(prog);
+  const freeReady = freeMs === 0;
+  const freeSec = Math.ceil(freeMs / 1000);
+  const freeTimerLabel = `${String(Math.floor(freeSec / 60)).padStart(2, '0')}:${String(
+    freeSec % 60
+  ).padStart(2, '0')}`;
+
+  const isSacred = banner === 'sacred';
+  const pity = isSacred ? prog.sacredPity ?? 0 : prog.summonPity ?? 0;
+  const pityMax = isSacred ? SACRED_PITY_MAX : SUMMON_PITY_MAX;
+  const pityLeft = Math.max(1, pityMax - pity);
+  const wishHeroId: PlayableHeroId = prog.summonWish || 'lunox';
+  const targetFaction: FactionId = prog.summonFaction || 'light';
+  const scrolls = prog.scrolls ?? 0;
+  const unlockedCount = getUnlockedHeroIds(prog).length;
+
+  const cost1Dia = isSacred ? 400 : 300;
+  const cost5Dia = isSacred ? 1800 : 1350;
+  const canPull1 = scrolls >= 1 || prog.diamonds >= cost1Dia;
+  const canPull5 = scrolls >= 5 || prog.diamonds >= cost5Dia;
+
+  const startSummonCeremony = (count: 1 | 5, useFree: boolean) => {
+    const results = onExecuteSummon(count, banner, useFree);
+    if (!results) return;
+
+    setPulls(results);
+    setRevealed(results.map(() => false));
+
+    if (prog.lite) {
+      setPhase('reveal');
+      if (results.length === 1) setRevealed([true]);
+      return;
+    }
+
+    SFX.play('ult');
+    setPhase('charging');
+    window.setTimeout(() => {
+      setPhase('reveal');
+      if (results.length === 1) {
+        setRevealed([true]);
+        SFX.play(results[0].isNewUnlock || results[0].rarity !== 'standard' ? 'victory' : 'click');
+      }
+    }, 540);
+  };
+
+  const revealCard = (index: number) => {
+    if (revealed[index]) return;
+    const item = pulls[index];
+    SFX.play(item.isNewUnlock || item.rarity !== 'standard' ? 'victory' : 'click');
+    setRevealed((prev) => prev.map((v, i) => (i === index ? true : v)));
+  };
+
+  const revealAllCards = () => {
+    const hasSpecial = pulls.some((p) => p.isNewUnlock || p.rarity !== 'standard');
+    SFX.play(hasSpecial ? 'victory' : 'click');
+    setRevealed(pulls.map(() => true));
+  };
+
+  const allRevealed = pulls.length > 0 && revealed.every(Boolean);
+  const hasHighRarity = pulls.some((p) => p.isNewUnlock || p.rarity === 'mythic' || p.rarity === 'radiant');
+  const featuredHero =
+    (pulls.length === 1 && revealed[0] ? pulls[0] : null) ||
+    pulls.find((p, i) => revealed[i] && p.isNewUnlock) ||
+    pulls.find((p, i) => revealed[i] && p.rarity !== 'standard') ||
+    null;
+
+  return (
+    <div
+      className={
+        fullPage
+          ? 'grid grid-cols-1 lg:grid-cols-12 gap-5 items-start animate-screen-in'
+          : 'space-y-4 animate-screen-in'
+      }
+    >
+      {/* 1. Four Altar Tabs (Side Panel on Full Page, Segmented Row in Modal) */}
+      <div className={fullPage ? 'lg:col-span-4 space-y-3' : 'grid grid-cols-4 gap-1.5'}>
+        {fullPage && (
+          <div className="surface-panel rounded-2xl p-4 sm:p-5 space-y-4">
+            <div className="flex items-baseline justify-between gap-2 pb-3 border-b border-white/10">
+              <h1 className="font-display text-2xl font-bold text-[#fff6e0]">Храм Призыва</h1>
+              <span className="text-xs font-semibold text-[#f3ca72] tabular-nums">
+                {unlockedCount} / {PLAYABLE_IDS.length}
+              </span>
+            </div>
+
+            <div className="space-y-2">
+              {(['sacred', 'wish', 'dawn', 'faction'] as const).map((m) => {
+                const active = banner === m;
+                return (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => {
+                      SFX.play('click');
+                      setBanner(m);
+                    }}
+                    className={`w-full p-3.5 rounded-xl text-left border transition-colors ${
+                      active
+                        ? m === 'sacred'
+                          ? 'bg-gradient-to-r from-[#341952] to-[#173059] text-[#fff3d6] border-[#f2c864]/80'
+                          : 'bg-[#173a52] text-[#fff3d6] border-[#f2c864]/70'
+                        : 'bg-white/[0.03] text-[#c7dfe9] border-white/8 hover:bg-white/[0.07]'
+                    }`}
+                  >
+                    <div className="text-sm font-bold">{BANNER_INFO[m].title}</div>
+                    <div className={`text-xs mt-0.5 ${active ? 'text-[#c2e0ee]' : 'text-[#84a5b8]'}`}>
+                      {BANNER_INFO[m].subtitle}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="pt-3 border-t border-white/10 flex items-center justify-between text-xs sm:text-sm font-semibold text-[#b8d4e3] tabular-nums">
+              <span className="inline-flex items-center gap-1.5">
+                <ScrollText className="w-4 h-4 text-[#c084fc]" /> Свитки: {scrolls}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Gem className="w-4 h-4 text-[#58c4e8]" /> {prog.diamonds.toLocaleString('ru-RU')}
+              </span>
+            </div>
+          </div>
+        )}
+
+        {!fullPage &&
+          (['sacred', 'wish', 'dawn', 'faction'] as const).map((m) => {
+            const active = banner === m;
+            return (
+              <button
+                key={m}
+                type="button"
+                onClick={() => {
+                  SFX.play('click');
+                  setBanner(m);
+                }}
+                className={`min-h-[40px] px-2 rounded-xl text-xs font-semibold border transition-colors truncate ${
+                  active
+                    ? 'bg-[#1a3e57] text-[#ffefc9] border-[#f2c864]/75'
+                    : 'bg-white/[0.04] text-[#9fc1d4] border-white/10 hover:text-white'
+                }`}
+              >
+                {BANNER_INFO[m].shortTitle}
+              </button>
+            );
+          })}
+      </div>
+
+      {/* 2. Atmospheric Temple Stage + Summon Buttons */}
+      <div className={fullPage ? 'lg:col-span-8 space-y-4' : 'space-y-4'}>
+        <div
+          className={`relative rounded-2xl border p-5 sm:p-6 text-white overflow-hidden transition-colors shadow-xl ${
+            isSacred
+              ? 'bg-gradient-to-b from-[#1a1333] via-[#1c1a40] to-[#0c1624] border-[#e8ba58]/60'
+              : 'bg-gradient-to-b from-[#0f2436] via-[#122d42] to-[#0a1826] border-white/14'
+          }`}
+        >
+          {/* Top Altar Header + Pity bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10">
+            <div>
+              <div className="font-display text-2xl font-bold text-[#fff4d6] leading-tight">
+                {BANNER_INFO[banner].title}
+              </div>
+              <div className="text-xs sm:text-sm text-[#9ec2d6] mt-0.5">
+                {BANNER_INFO[banner].subtitle}
+              </div>
+            </div>
+            <div className="text-right">
+              <div className="text-xs font-semibold text-[#f4cb6e] tabular-nums flex items-center justify-end gap-1.5">
+                <Crown className="w-4 h-4" />
+                {isSacred ? `Гарант UR/SSR через ${pityLeft}` : `До Мифика: ${pityLeft}`}
+              </div>
+              <div className="w-36 h-1.5 rounded-full bg-white/10 mt-1.5 overflow-hidden ml-auto">
+                <div
+                  className="h-full bg-gradient-to-r from-[#e69a2e] to-[#ffe17d] transition-[width] duration-300"
+                  style={{ width: `${(pity / pityMax) * 100}%` }}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Sacred Oath Featured Legend Strip */}
+          {banner === 'sacred' && (
+            <div className="mt-4 space-y-2.5">
+              <div className="flex items-center justify-between text-xs text-[#cbbde8]">
+                <span>Легенды алтаря (Порядок, Хаос и редкие SSR)</span>
+                <span className="font-semibold text-[#f3ca72] tabular-nums">
+                  Открыто {unlockedCount}/{PLAYABLE_IDS.length}
+                </span>
+              </div>
+              <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                {LEGEND_HERO_IDS.map((id) => {
+                  const unlocked = isHeroUnlocked(prog, id);
+                  const h = HERO_DB[id];
+                  const shards = prog.owned[id]?.shards ?? 0;
+                  const req = h.unlockShards ?? 30;
+                  return (
+                    <div
+                      key={id}
+                      className={`p-2 rounded-xl border flex flex-col items-center text-center ${
+                        h.tier === 'UR'
+                          ? 'bg-[#2a1946]/80 border-[#f4c95d]/55'
+                          : 'bg-white/[0.04] border-white/10'
+                      }`}
+                    >
+                      <div className="relative">
+                        <img
+                          src={ArtStore.getPortraitSrc(id)}
+                          alt={h.name}
+                          referrerPolicy="no-referrer"
+                          className={`w-11 h-11 rounded-full object-cover object-top border-2 ${
+                            h.tier === 'UR' ? 'border-[#f4c95d]' : 'border-[#7dd3fc]'
+                          } ${unlocked ? '' : 'opacity-80'}`}
+                        />
+                        {!unlocked && (
+                          <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-[#0a1624] border border-[#f2c864] flex items-center justify-center">
+                            <Lock className="w-2.5 h-2.5 text-[#ffd86b]" />
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-xs font-semibold text-white truncate max-w-full mt-1.5">
+                        {h.name}
+                      </div>
+                      <div className="text-[11px] font-semibold text-[#f3ca72] tabular-nums">
+                        {unlocked ? `★${prog.owned[id].stars}` : `${shards}/${req}`}
+                      </div>
+                      {onTestHero && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            SFX.play('click');
+                            onTestHero(id);
+                          }}
+                          className="mt-1.5 w-full py-1 rounded-lg bg-white/10 hover:bg-[#f0be54] hover:text-[#2b1502] text-[11px] font-bold text-[#dcecf5] transition-colors"
+                          title={`Испытать ${h.name} в пробном бою`}
+                        >
+                          Тест
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Faction Selector */}
+          {banner === 'faction' && (
+            <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {FACTION_KEYS.map((f) => {
+                const active = targetFaction === f;
+                return (
+                  <button
+                    key={f}
+                    type="button"
+                    onClick={() => {
+                      SFX.play('click');
+                      onSelectFaction(f);
+                    }}
+                    className={`p-2.5 rounded-xl text-left border transition-colors ${
+                      active
+                        ? 'bg-[#f0be54] text-[#2b1502] border-[#fff0bd]'
+                        : 'bg-white/[0.04] text-[#d5eaf5] border-white/10 hover:bg-white/[0.08]'
+                    }`}
+                  >
+                    <div className="text-xs font-bold">{FACTIONS[f].name}</div>
+                    <div className={`text-[11px] mt-0.5 ${active ? 'text-[#4d2906]' : 'text-[#90b2c6]'}`}>
+                      {FACTIONS[f].bonus}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Wish List Selector */}
+          {banner === 'wish' && (
+            <div className="mt-4 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#b5d4e6]">
+                <span>Избранный герой (100% на 10-м гаранте)</span>
+                <div className="flex items-center gap-2.5">
+                  <span className="font-semibold text-[#f3ca72]">
+                    {HERO_DB[wishHeroId].name} ·{' '}
+                    {isHeroUnlocked(prog, wishHeroId) ? `★${prog.owned[wishHeroId].stars}` : 'Не открыт'}
+                  </span>
+                  {onTestHero && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        SFX.play('click');
+                        onTestHero(wishHeroId);
+                      }}
+                      className="px-2.5 py-1 rounded-lg btn-gold text-xs font-bold"
+                    >
+                      Тест в бою
+                    </button>
+                  )}
+                </div>
+              </div>
+              <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
+                {PLAYABLE_IDS.map((id) => {
+                  const active = id === wishHeroId;
+                  const unlocked = isHeroUnlocked(prog, id);
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => {
+                        SFX.play('click');
+                        onSelectWish(id);
+                      }}
+                      title={HERO_DB[id].name}
+                      className={`p-1.5 rounded-xl flex flex-col items-center border transition-colors ${
+                        active
+                          ? 'bg-[#1c4660] border-[#f4c95d]'
+                          : 'bg-white/[0.03] border-white/8 hover:bg-white/[0.08]'
+                      }`}
+                    >
+                      <div className="relative">
+                        <img
+                          src={ArtStore.getPortraitSrc(id)}
+                          alt={HERO_DB[id].name}
+                          referrerPolicy="no-referrer"
+                          className={`w-9 h-9 rounded-full object-cover object-top border border-[#e3b967]/70 ${
+                            unlocked ? '' : 'opacity-70'
+                          }`}
+                        />
+                        {!unlocked && (
+                          <Lock className="w-3 h-3 text-[#f4c95d] absolute -bottom-0.5 -right-0.5 bg-[#091824] rounded-full p-0.5" />
+                        )}
+                      </div>
+                      <span className="text-[10px] font-semibold text-[#e6f3fa] truncate max-w-full mt-1">
+                        {HERO_DB[id].name}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Ceremony Stage */}
+          <div className="mt-5 min-h-[180px] flex flex-col items-center justify-center">
+            {phase === 'idle' && (
+              <div className="text-center space-y-3 py-3">
+                <div className="relative mx-auto w-24 h-24 rounded-full border-2 border-[#e8bc5c]/80 bg-[#091826] flex items-center justify-center shadow-[0_0_32px_rgba(232,188,92,0.28)]">
+                  {banner === 'wish' ? (
+                    <img
+                      src={ArtStore.getPortraitSrc(wishHeroId)}
+                      alt={HERO_DB[wishHeroId].name}
+                      referrerPolicy="no-referrer"
+                      className="w-20 h-20 rounded-full object-cover object-top"
+                    />
+                  ) : banner === 'sacred' ? (
+                    <img
+                      src={ArtStore.getPortraitSrc('lunox')}
+                      alt="Люнокс"
+                      referrerPolicy="no-referrer"
+                      className="w-20 h-20 rounded-full object-cover object-top"
+                    />
+                  ) : (
+                    <Compass className="w-10 h-10 text-[#f3ca72]" />
+                  )}
+                </div>
+                <p className="text-xs sm:text-sm text-[#bad7e8] max-w-[440px] leading-relaxed">
+                  {BANNER_INFO[banner].oddsNote}
+                </p>
+                <div className="flex items-center justify-center gap-4 text-xs font-semibold text-[#94b8cd] tabular-nums">
+                  <span>Свитков: {scrolls}</span>
+                  <span className="text-white/25">·</span>
+                  <span>Всего призывов: {prog.totalSummons ?? 0}</span>
+                </div>
+              </div>
+            )}
+
+            {phase === 'charging' && (
+              <div className="flex flex-col items-center justify-center py-6 gap-3">
+                <div
+                  className={`w-20 h-20 rounded-full border-4 flex items-center justify-center animate-summon-charge ${
+                    hasHighRarity
+                      ? 'border-[#ffd35c] bg-[#ffd35c]/25 shadow-[0_0_40px_rgba(255,211,92,0.9)]'
+                      : 'border-[#67d8f7] bg-[#67d8f7]/20 shadow-[0_0_28px_rgba(103,216,247,0.65)]'
+                  }`}
+                >
+                  <Sparkles className="w-9 h-9 text-white" />
+                </div>
+                <div className="font-display text-lg font-bold text-[#ffebc0]">
+                  {hasHighRarity ? 'Сияние легендарной печати!' : 'Призыв героя из Земель Рассвета...'}
+                </div>
+              </div>
+            )}
+
+            {phase === 'reveal' && (
+              <div className="w-full space-y-3.5">
+                {!allRevealed && pulls.length > 1 && (
+                  <div className="flex items-center justify-between text-xs sm:text-sm">
+                    <span className="text-[#bad7e8]">Нажми на печати, чтобы открыть героев</span>
+                    <button
+                      type="button"
+                      onClick={revealAllCards}
+                      className="px-3.5 py-1.5 rounded-xl btn-gold text-xs font-bold flex items-center gap-1.5"
+                    >
+                      <Eye className="w-3.5 h-3.5" /> Открыть все
+                    </button>
+                  </div>
+                )}
+
+                <div
+                  className={`grid gap-2.5 ${
+                    pulls.length === 1 ? 'grid-cols-1 max-w-[230px] mx-auto' : 'grid-cols-2 sm:grid-cols-5'
+                  }`}
+                >
+                  {pulls.map((item, idx) => {
+                    const isOpen = revealed[idx];
+                    const hero = HERO_DB[item.id];
+                    const isUR = item.tier === 'UR';
+                    const isMythic = item.rarity === 'mythic' || item.isNewUnlock;
+                    const isRadiant = item.rarity === 'radiant' || item.tier === 'SSR';
+
+                    if (!isOpen) {
+                      return (
+                        <button
+                          key={`${item.id}-${idx}`}
+                          type="button"
+                          onClick={() => revealCard(idx)}
+                          className={`min-h-[136px] p-2.5 rounded-xl border-2 flex flex-col items-center justify-center gap-2 transition-transform hover:-translate-y-1 active:scale-95 ${
+                            isUR || isMythic
+                              ? 'bg-gradient-to-b from-[#5c390b] to-[#291704] border-[#ffda6b] shadow-[0_0_20px_rgba(255,218,107,0.65)]'
+                              : isRadiant
+                                ? 'bg-gradient-to-b from-[#451f59] to-[#200e2b] border-[#e29cff]'
+                                : 'bg-gradient-to-b from-[#173c52] to-[#0c2130] border-[#6cb7cc]/70'
+                          }`}
+                        >
+                          <Sparkles
+                            className={`w-6 h-6 ${
+                              isUR || isMythic
+                                ? 'text-[#ffe07d]'
+                                : isRadiant
+                                  ? 'text-[#f2b8ff]'
+                                  : 'text-[#89d6eb]'
+                            }`}
+                          />
+                          <span className="text-xs font-bold text-[#fff3d6]">
+                            {item.isNewUnlock ? 'Новый!' : isUR ? 'UR!' : isMythic ? 'Мифик!' : isRadiant ? 'SSR' : 'Открыть'}
+                          </span>
+                        </button>
+                      );
+                    }
+
+                    return (
+                      <div
+                        key={`${item.id}-${idx}`}
+                        className={`p-2.5 rounded-xl border-2 flex flex-col items-center text-center animate-card-reveal ${
+                          isUR
+                            ? 'bg-gradient-to-b from-[#451c69] to-[#1a0e2c] border-[#ffda6b]'
+                            : isMythic
+                              ? 'bg-gradient-to-b from-[#4a2f09] to-[#211404] border-[#ffd866]'
+                              : isRadiant
+                                ? 'bg-gradient-to-b from-[#371c47] to-[#1a0e24] border-[#df9bff]'
+                                : 'bg-[#122b3e] border-white/20'
+                        }`}
+                      >
+                        <div className="text-[10px] font-bold mb-1.5 text-[#f4cb6e]">
+                          {item.isNewUnlock ? 'Новый герой' : `${item.tier} · ${FACTIONS[hero.faction].name}`}
+                        </div>
+                        <img
+                          src={ArtStore.getPortraitSrc(item.id)}
+                          alt={hero.name}
+                          referrerPolicy="no-referrer"
+                          className="w-14 h-14 rounded-full object-cover object-top border-2 border-[#f3c868]"
+                        />
+                        <div className="text-xs font-bold text-white truncate max-w-full mt-1.5">
+                          {hero.name}
+                        </div>
+                        {item.isNewUnlock ? (
+                          <div className="text-xs font-bold text-emerald-300 mt-0.5">
+                            Открыт · ★{item.starsAfter}
+                          </div>
+                        ) : item.shardsGained > 0 ? (
+                          <div className="text-xs font-bold text-emerald-300 tabular-nums mt-0.5">
+                            +{item.shardsGained} оск.
+                          </div>
+                        ) : (
+                          <div className="text-xs font-bold text-[#ffd86b] tabular-nums flex items-center gap-0.5 mt-0.5">
+                            <Star className="w-3 h-3 fill-[#ffd86b]" />
+                            {item.starsGained > 0 ? `+${item.starsGained} (★${item.starsAfter})` : 'МАКС'}
+                          </div>
+                        )}
+                        {item.bonusGold > 0 && (
+                          <div className="text-[11px] font-semibold text-emerald-300 tabular-nums mt-0.5 flex items-center gap-0.5">
+                            <Coins className="w-3 h-3" /> +{item.bonusGold}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {featuredHero && (
+                  <div className="rounded-xl bg-white/[0.05] border border-white/10 px-4 py-2.5 text-xs sm:text-sm text-[#e3f2f8] flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <span className="font-bold text-[#f3ca72]">{HERO_DB[featuredHero.id].name}:</span>{' '}
+                      «{HERO_GREETINGS[featuredHero.id][0]}»
+                    </div>
+                    {onOpenHeroStudio && isHeroUnlocked(prog, featuredHero.id) && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenHeroStudio(featuredHero.id)}
+                        className="px-3 py-1.5 rounded-lg btn-gold text-xs font-bold shrink-0 inline-flex items-center gap-1"
+                      >
+                        К герою <ArrowUpRight className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* 3. Summon Action Buttons */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <button
+            type="button"
+            disabled={!freeReady || phase === 'charging'}
+            onClick={() => startSummonCeremony(1, true)}
+            className={`min-h-[54px] px-4 rounded-xl flex flex-col items-center justify-center ${
+              freeReady
+                ? 'btn-emerald'
+                : 'bg-white/[0.04] border border-white/10 text-[#7d99ab] cursor-not-allowed'
+            }`}
+          >
+            <span className="text-sm font-bold">
+              {freeReady ? 'Бесплатный призыв' : 'Копится энергия'}
+            </span>
+            <span className="text-xs tabular-nums opacity-90">
+              {freeReady ? '1 призыв · 0 алм.' : `Через ${freeTimerLabel}`}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            disabled={phase === 'charging' || !canPull1}
+            onClick={() => startSummonCeremony(1, false)}
+            className="min-h-[54px] px-4 rounded-xl btn-teal disabled:opacity-40 flex flex-col items-center justify-center"
+          >
+            <span className="text-sm font-bold">Призыв ×1</span>
+            <span className="text-xs text-[#9ed2e6] tabular-nums inline-flex items-center gap-1">
+              {scrolls >= 1 ? (
+                <>
+                  <ScrollText className="w-3.5 h-3.5 text-[#f4c95d]" /> 1 свиток
+                </>
+              ) : (
+                <>
+                  <Gem className="w-3.5 h-3.5" /> {cost1Dia} алм.
+                </>
+              )}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            disabled={phase === 'charging' || !canPull5}
+            onClick={() => startSummonCeremony(5, false)}
+            className="min-h-[54px] px-4 rounded-xl btn-gold disabled:opacity-40 flex flex-col items-center justify-center"
+          >
+            <span className="text-sm font-extrabold">Призыв ×5 · −10%</span>
+            <span className="text-xs font-bold tabular-nums inline-flex items-center gap-1">
+              {scrolls >= 5 ? (
+                <>
+                  <ScrollText className="w-3.5 h-3.5" /> 5 свитков
+                </>
+              ) : (
+                <>
+                  <Gem className="w-3.5 h-3.5" /> {cost5Dia.toLocaleString('ru-RU')} алм.
+                </>
+              )}
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};

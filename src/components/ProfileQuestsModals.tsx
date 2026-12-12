@@ -1,0 +1,557 @@
+import React, { useState } from 'react';
+import {
+  Award,
+  Check,
+  Coins,
+  Crown,
+  Gem,
+  History,
+  ScrollText,
+  Sparkles,
+  Star,
+  Swords,
+  Trophy,
+  X,
+} from 'lucide-react';
+import { ArtStore } from '../game/art';
+import {
+  ACHIEVEMENT_DEFS,
+  COMBO_PAIRS,
+  DAILY_QUEST_DEFS,
+  HERO_DB,
+  MAX_CAMPAIGN_STAGE,
+  PLAYABLE_IDS,
+  TRIALS,
+  getAccountStats,
+  getClaimableAchievementCount,
+  getDailyQuests,
+  getEffectiveHeroLevel,
+  getLeagueBook,
+  getSquadPower,
+  getStageLabel,
+  getUnlockedHeroIds,
+  isHeroUnlocked,
+} from '../game/data';
+import type { BattleHistoryEntry, GameProgress, PlayableHeroId } from '../game/types';
+
+interface DailyQuestsModalProps {
+  prog: GameProgress;
+  onClaimQuest: (idx: 0 | 1 | 2) => void;
+  onClaimAllQuests: () => void;
+  onClose: () => void;
+}
+
+export const DailyQuestsModalContent: React.FC<DailyQuestsModalProps> = ({
+  prog,
+  onClaimQuest,
+  onClaimAllQuests,
+  onClose,
+}) => {
+  const quests = getDailyQuests(prog);
+  const progressValues = [quests.battlesWon, quests.summonsDone, quests.upgradesOrCombos];
+  const claimableCount = DAILY_QUEST_DEFS.filter(
+    (q, idx) => !quests.claimed[idx] && progressValues[idx] >= q.target
+  ).length;
+  const completedCount = quests.claimed.filter(Boolean).length;
+
+  return (
+    <div className="flex flex-col bg-[#0d1b28] text-[#ebf4f8]">
+      <div className="flex items-center justify-between px-5 py-4 bg-[#091521] border-b border-white/10">
+        <div>
+          <h2 className="font-display text-xl font-bold text-[#f4f9fc]">Поручения дня</h2>
+          <div className="text-xs text-[#91b3c6] tabular-nums mt-0.5">
+            Выполнено сегодня: {completedCount} / {DAILY_QUEST_DEFS.length}
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Закрыть"
+          className="w-9 h-9 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[#c9e1ee] hover:text-white transition-colors"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+
+      <div className="p-5 space-y-3">
+        {DAILY_QUEST_DEFS.map((def, idx) => {
+          const val = Math.min(def.target, progressValues[idx]);
+          const pct = Math.round((val / def.target) * 100);
+          const done = val >= def.target;
+          const claimed = quests.claimed[idx];
+
+          return (
+            <div
+              key={def.id}
+              className={`rounded-xl p-4 border transition-colors ${
+                claimed
+                  ? 'bg-white/[0.02] border-white/8 opacity-65'
+                  : done
+                    ? 'bg-[#172f42] border-[#f3ca72]/55 shadow-sm'
+                    : 'bg-white/[0.04] border-white/10'
+              }`}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="font-bold text-sm text-[#eef6fb]">{def.title}</div>
+                  <p className="text-xs text-[#96b8cc] leading-relaxed">{def.desc}</p>
+                  <div className="flex flex-wrap items-center gap-3 text-xs font-bold tabular-nums pt-1">
+                    <span className="inline-flex items-center gap-1 text-[#f5d078]">
+                      <Coins className="w-3.5 h-3.5 text-[#f0be54]" /> +{def.gold}
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-sky-300">
+                      <Gem className="w-3.5 h-3.5 text-sky-400" /> +{def.diamonds}
+                    </span>
+                    {def.scrolls > 0 && (
+                      <span className="inline-flex items-center gap-1 text-purple-300">
+                        <ScrollText className="w-3.5 h-3.5 text-purple-400" /> +{def.scrolls} свиток
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="shrink-0 flex flex-col items-end gap-1.5">
+                  <span className="text-xs font-bold text-[#95b8cc] tabular-nums">
+                    {val} / {def.target}
+                  </span>
+                  {claimed ? (
+                    <span className="min-h-[34px] px-3 rounded-lg bg-white/[0.06] text-[#8db1c4] text-xs font-bold inline-flex items-center gap-1">
+                      <Check className="w-3.5 h-3.5 text-emerald-400" /> Получено
+                    </span>
+                  ) : done ? (
+                    <button
+                      type="button"
+                      onClick={() => onClaimQuest(def.id)}
+                      className="min-h-[36px] px-4 rounded-lg btn-gold text-xs font-extrabold"
+                    >
+                      Забрать
+                    </button>
+                  ) : (
+                    <span className="min-h-[34px] px-3 rounded-lg bg-white/[0.04] border border-white/8 text-[#7e9fb3] text-xs font-semibold inline-flex items-center">
+                      В пути
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="mt-3 h-1.5 rounded-full bg-white/10 overflow-hidden">
+                <div
+                  className={`h-full transition-[width] duration-300 ${
+                    done ? 'bg-gradient-to-r from-emerald-500 to-emerald-300' : 'bg-[#38bdf8]'
+                  }`}
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+            </div>
+          );
+        })}
+
+        {claimableCount > 1 && (
+          <button
+            type="button"
+            onClick={onClaimAllQuests}
+            className="w-full min-h-[46px] rounded-xl btn-gold font-display text-base font-bold"
+          >
+            Забрать все награды ({claimableCount})
+          </button>
+        )}
+      </div>
+    </div>
+  );
+};
+
+interface CommanderProfileModalProps {
+  prog: GameProgress;
+  onOpenHeroStudio: (id: PlayableHeroId) => void;
+  onClaimAchievement: (id: string) => void;
+  onClose: () => void;
+}
+
+const MODE_LABELS: Record<BattleHistoryEntry['mode'], string> = {
+  campaign: 'Кампания',
+  league: 'Лига ИИ',
+  trial: 'Испытание',
+  training: 'Полигон',
+  tower: 'Башня Зари',
+  faction_tower: 'Башня фракции',
+  boss: 'Мировой Лорд',
+  labyrinth: 'Лабиринт',
+};
+
+export const CommanderProfileModalContent: React.FC<CommanderProfileModalProps> = ({
+  prog,
+  onOpenHeroStudio,
+  onClaimAchievement,
+  onClose,
+}) => {
+  const [tab, setTab] = useState<'stats' | 'achievements' | 'history'>('stats');
+  const stats = getAccountStats(prog);
+  const history = prog.history || [];
+  const squadPower = getSquadPower(prog);
+  const leagueWins = getLeagueBook(prog).wins.length;
+  const medalsCount = (prog.medals || [false, false, false]).filter(Boolean).length;
+  const unlockedIds = getUnlockedHeroIds(prog);
+  const totalStars = unlockedIds.reduce((acc, id) => acc + prog.owned[id].stars, 0);
+  const winRate = stats.battles > 0 ? Math.round((stats.wins / stats.battles) * 100) : 0;
+  const claimableAch = getClaimableAchievementCount(prog);
+  const claimedSet = new Set(prog.achievementsClaimed || []);
+
+  const flagshipId: PlayableHeroId =
+    prog.flagshipHero && PLAYABLE_IDS.includes(prog.flagshipHero) && isHeroUnlocked(prog, prog.flagshipHero)
+      ? prog.flagshipHero
+      : prog.squad[0] || 'tigreal';
+
+  let favoriteId: PlayableHeroId = flagshipId;
+  let maxUses = 0;
+  for (const id of unlockedIds) {
+    const u = stats.heroUsage[id] || 0;
+    if (u > maxUses) {
+      maxUses = u;
+      favoriteId = id;
+    }
+  }
+
+  return (
+    <div className="flex flex-col max-h-[88dvh] bg-[#0d1b28] text-[#ebf4f8]">
+      {/* Header Banner */}
+      <div className="px-5 py-4 bg-[#091521] border-b border-white/10">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <img
+              src={ArtStore.getPortraitSrc(flagshipId)}
+              alt={HERO_DB[flagshipId].name}
+              referrerPolicy="no-referrer"
+              className="w-14 h-14 rounded-full object-cover object-top border-2 border-[#f3ca72]/80 shadow-md shrink-0"
+            />
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-[#f3ca72]">Профиль командира</div>
+              <h2 className="font-display text-2xl font-bold text-[#f4f9fc] leading-tight truncate">
+                {prog.stage > MAX_CAMPAIGN_STAGE ? 'Хранитель Рассвета' : `Этап ${getStageLabel(prog.stage)}`}
+              </h2>
+              <div className="text-xs font-medium text-[#95b8cc] tabular-nums mt-0.5">
+                БМ {squadPower.toLocaleString('ru-RU')} · Башня: Ярус {prog.towerFloor ?? 1} · Призывов: {prog.totalSummons ?? 0}
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Закрыть"
+            className="w-9 h-9 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[#c9e1ee] hover:text-white shrink-0 transition-colors"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* 3 Sub-tabs */}
+        <div className="grid grid-cols-3 gap-2 mt-4">
+          <button
+            type="button"
+            onClick={() => setTab('stats')}
+            className={`min-h-[38px] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
+              tab === 'stats'
+                ? 'bg-[#f3ca72] text-[#281604]'
+                : 'bg-white/[0.05] text-[#bdd8e6] border border-white/10 hover:bg-white/[0.09]'
+            }`}
+          >
+            <Trophy className="w-3.5 h-3.5 shrink-0" /> Сводка
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('achievements')}
+            className={`min-h-[38px] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
+              tab === 'achievements'
+                ? 'bg-[#f3ca72] text-[#281604]'
+                : 'bg-white/[0.05] text-[#bdd8e6] border border-white/10 hover:bg-white/[0.09]'
+            }`}
+          >
+            <Award className="w-3.5 h-3.5 shrink-0" />
+            <span>Достижения</span>
+            {claimableAch > 0 && (
+              <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-emerald-500 text-[#042318] text-[10px] font-extrabold inline-flex items-center justify-center tabular-nums">
+                {claimableAch}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('history')}
+            className={`min-h-[38px] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
+              tab === 'history'
+                ? 'bg-[#f3ca72] text-[#281604]'
+                : 'bg-white/[0.05] text-[#bdd8e6] border border-white/10 hover:bg-white/[0.09]'
+            }`}
+          >
+            <History className="w-3.5 h-3.5 shrink-0" /> Бои ({history.length})
+          </button>
+        </div>
+      </div>
+
+      {/* Scrollable Body */}
+      <div className="p-5 overflow-y-auto custom-scroll space-y-5">
+        {tab === 'stats' && (
+          <>
+            {/* Key Metrics Grid — Hairline Divided */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3 text-center">
+                <div className="text-xs text-[#8db1c4]">Победы / Бои</div>
+                <div className="font-display text-xl font-bold text-[#f3f8fc] tabular-nums mt-0.5">
+                  {stats.wins} / {stats.battles}
+                </div>
+                <div className="text-[11px] font-semibold text-emerald-300 tabular-nums">
+                  Винрейт {winRate}%
+                </div>
+              </div>
+
+              <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3 text-center">
+                <div className="text-xs text-[#8db1c4]">Герои и звёзды</div>
+                <div className="font-display text-xl font-bold text-[#f3f8fc] tabular-nums mt-0.5">
+                  {unlockedIds.length}/{PLAYABLE_IDS.length}
+                </div>
+                <div className="text-[11px] font-semibold text-[#f3ca72] tabular-nums inline-flex items-center justify-center gap-1">
+                  <Star className="w-3 h-3 text-[#f3ca72] fill-[#f3ca72]" /> {totalStars} звёзд
+                </div>
+              </div>
+
+              <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3 text-center">
+                <div className="text-xs text-[#8db1c4]">Башня и Лорд</div>
+                <div className="font-display text-xl font-bold text-[#f3ca72] tabular-nums mt-0.5">
+                  Ярус {prog.towerFloor ?? 1}
+                </div>
+                <div className="text-[11px] font-medium text-[#95b8cc] tabular-nums">
+                  Лорд: {(prog.worldBossBest ?? 0).toLocaleString('ru-RU')}
+                </div>
+              </div>
+
+              <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3 text-center">
+                <div className="text-xs text-[#8db1c4]">Связки и Лига</div>
+                <div className="font-display text-xl font-bold text-[#f3f8fc] tabular-nums mt-0.5">
+                  {stats.combosTriggered}
+                </div>
+                <div className="text-[11px] font-medium text-[#95b8cc] tabular-nums">
+                  Медали {medalsCount}/{TRIALS.length} · Лига {leagueWins}
+                </div>
+              </div>
+            </div>
+
+            {/* Favorite Hero Card */}
+            <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3.5 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <img
+                  src={ArtStore.getPortraitSrc(favoriteId)}
+                  alt={HERO_DB[favoriteId].name}
+                  referrerPolicy="no-referrer"
+                  className="w-12 h-12 rounded-full object-cover object-top border-2 border-[#f3ca72]/75 shrink-0"
+                />
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold text-[#f3ca72] flex items-center gap-1">
+                    <Crown className="w-3.5 h-3.5" /> Главный боец отряда
+                  </div>
+                  <div className="font-display text-lg font-bold text-[#f3f8fc] truncate">
+                    {HERO_DB[favoriteId].name}
+                  </div>
+                  <div className="text-xs text-[#91b3c6] tabular-nums">
+                    Ур. {getEffectiveHeroLevel(prog, favoriteId)} · ★{prog.owned[favoriteId].stars}
+                    {maxUses > 0 ? ` · Боёв: ${maxUses}` : ''}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => onOpenHeroStudio(favoriteId)}
+                className="min-h-[38px] px-3.5 rounded-xl btn-teal text-xs font-bold shrink-0"
+              >
+                Открыть
+              </button>
+            </div>
+
+            {/* Combo Encyclopedia Progress */}
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <div className="text-xs font-bold text-[#f3ca72] flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5" /> Книга связок ультимейтов
+                </div>
+                <span className="text-xs font-semibold text-[#8db1c4] tabular-nums">
+                  {COMBO_PAIRS.length} комбинаций
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {COMBO_PAIRS.map((pair) => (
+                  <div
+                    key={pair.name}
+                    className="rounded-xl bg-white/[0.035] border border-white/10 p-2.5 flex items-center gap-2.5"
+                  >
+                    <div className="flex -space-x-2 shrink-0">
+                      <img
+                        src={ArtStore.getPortraitSrc(pair.from)}
+                        alt={HERO_DB[pair.from].name}
+                        referrerPolicy="no-referrer"
+                        className="w-8 h-8 rounded-full object-cover object-top border border-[#f3ca72]/60"
+                      />
+                      <img
+                        src={ArtStore.getPortraitSrc(pair.to)}
+                        alt={HERO_DB[pair.to].name}
+                        referrerPolicy="no-referrer"
+                        className="w-8 h-8 rounded-full object-cover object-top border border-[#f3ca72]/60"
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-[#eef6fb] truncate">{pair.name}</div>
+                      <div className="text-[11px] text-[#8db1c4] truncate">
+                        {HERO_DB[pair.from].name} → {HERO_DB[pair.to].name}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </>
+        )}
+
+        {tab === 'achievements' && (
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between text-xs font-semibold text-[#91b3c6]">
+              <span>Долгие вехи командира</span>
+              <span className="tabular-nums">
+                Выполнено {claimedSet.size} / {ACHIEVEMENT_DEFS.length}
+              </span>
+            </div>
+
+            {ACHIEVEMENT_DEFS.map((ach) => {
+              const pr = ach.getProgress(prog);
+              const val = Math.min(pr.target, pr.current);
+              const pct = Math.round((val / Math.max(1, pr.target)) * 100);
+              const done = val >= pr.target;
+              const claimed = claimedSet.has(ach.id);
+
+              return (
+                <div
+                  key={ach.id}
+                  className={`rounded-xl p-3.5 border transition-colors ${
+                    claimed
+                      ? 'bg-white/[0.02] border-white/8 opacity-65'
+                      : done
+                        ? 'bg-[#172f42] border-[#f3ca72]/55'
+                        : 'bg-white/[0.04] border-white/10'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="font-bold text-sm text-[#eef6fb]">{ach.title}</div>
+                      <div className="text-xs text-[#91b3c6]">{ach.desc}</div>
+                      <div className="flex flex-wrap items-center gap-3 text-xs font-bold tabular-nums pt-1">
+                        <span className="text-[#f5d078] inline-flex items-center gap-1">
+                          <Coins className="w-3.5 h-3.5 text-[#f0be54]" /> +{ach.gold}
+                        </span>
+                        <span className="text-sky-300 inline-flex items-center gap-1">
+                          <Gem className="w-3.5 h-3.5 text-sky-400" /> +{ach.diamonds}
+                        </span>
+                        <span className="text-purple-300 inline-flex items-center gap-1">
+                          <ScrollText className="w-3.5 h-3.5 text-purple-400" /> +{ach.scrolls}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="shrink-0 flex flex-col items-end gap-1.5">
+                      <span className="text-xs font-semibold text-[#91b3c6] tabular-nums">
+                        {val.toLocaleString('ru-RU')} / {pr.target.toLocaleString('ru-RU')}
+                      </span>
+                      {claimed ? (
+                        <span className="min-h-[32px] px-2.5 rounded-lg bg-white/[0.06] text-[#8db1c4] text-xs font-bold inline-flex items-center gap-1">
+                          <Check className="w-3.5 h-3.5 text-emerald-400" /> Взято
+                        </span>
+                      ) : done ? (
+                        <button
+                          type="button"
+                          onClick={() => onClaimAchievement(ach.id)}
+                          className="min-h-[34px] px-3.5 rounded-lg btn-gold text-xs font-extrabold"
+                        >
+                          Забрать
+                        </button>
+                      ) : (
+                        <span className="text-xs font-semibold text-[#7596a9] tabular-nums">
+                          {pct}%
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="mt-2.5 h-1.5 rounded-full bg-white/10 overflow-hidden">
+                    <div
+                      className={`h-full transition-[width] duration-300 ${
+                        done ? 'bg-gradient-to-r from-emerald-500 to-emerald-300' : 'bg-[#38bdf8]'
+                      }`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {tab === 'history' &&
+          (history.length === 0 ? (
+            <div className="rounded-xl bg-white/[0.03] border border-white/10 p-8 text-center space-y-2">
+              <Swords className="w-8 h-8 text-[#f3ca72] mx-auto opacity-70" />
+              <div className="font-display text-lg font-bold text-[#eef6fb]">Лента боёв пока пуста</div>
+              <p className="text-xs text-[#91b3c6] leading-relaxed">
+                Проведи бой в кампании, Башне Зари, Мировом Лорде или лиге — и результат с MVP
+                сохранится здесь.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {history.map((entry, idx) => (
+                <div
+                  key={`${entry.ts}-${idx}`}
+                  className="rounded-xl bg-white/[0.04] border border-white/10 p-3 flex items-center justify-between gap-3"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    {entry.mvpId ? (
+                      <img
+                        src={ArtStore.getPortraitSrc(entry.mvpId)}
+                        alt={entry.mvpName || 'MVP'}
+                        referrerPolicy="no-referrer"
+                        className="w-10 h-10 rounded-full object-cover object-top border border-[#f3ca72]/70 shrink-0"
+                      />
+                    ) : (
+                      <span className="w-10 h-10 rounded-full bg-white/[0.08] text-[#f3ca72] flex items-center justify-center shrink-0">
+                        <Swords className="w-4 h-4" />
+                      </span>
+                    )}
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span
+                          className={`text-xs font-extrabold ${
+                            entry.win ? 'text-emerald-300' : 'text-rose-300'
+                          }`}
+                        >
+                          {entry.mode === 'boss' ? 'Замер' : entry.win ? 'Победа' : 'Поражение'}
+                        </span>
+                        <span className="text-xs font-medium text-[#f3ca72]">
+                          {MODE_LABELS[entry.mode]} · {entry.title}
+                        </span>
+                      </div>
+                      <div className="text-xs text-[#91b3c6] tabular-nums mt-0.5">
+                        {entry.mvpName ? `MVP: ${entry.mvpName} · ` : ''}
+                        Урон: {entry.totalDmg.toLocaleString('ru-RU')}
+                        {entry.combos > 0 ? ` · Связок: ${entry.combos}` : ''}
+                      </div>
+                    </div>
+                  </div>
+                  <span className="text-[11px] font-medium text-[#7293a6] tabular-nums shrink-0">
+                    {new Date(entry.ts).toLocaleTimeString('ru-RU', {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ))}
+      </div>
+    </div>
+  );
+};

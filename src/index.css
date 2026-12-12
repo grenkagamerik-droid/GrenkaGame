@@ -1,0 +1,318 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Philosopher', Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    color-scheme: dark;
+  }
+
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-sans);
+    background-color: #07111a;
+    color: #edf5fa;
+    touch-action: manipulation;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+  text-wrap: balance;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Unified Sapphire-Slate Surfaces (60-30-10 Design System) */
+.surface-panel {
+  background: rgba(13, 27, 40, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: 0 12px 32px rgba(3, 10, 18, 0.32);
+}
+
+.surface-elevated {
+  background: rgba(19, 38, 56, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+}
+
+/* Subtle organic world art drift */
+@keyframes gentleDrift {
+  0%, 100% {
+    transform: scale(1) translateX(0);
+  }
+  50% {
+    transform: scale(1.04) translateX(-1%);
+  }
+}
+
+.animate-drift {
+  animation: gentleDrift 18s ease-in-out infinite;
+}
+
+/* Unit card hop & cast feedback */
+@keyframes unitHop {
+  0% { transform: translateY(3px) scale(0.92); }
+  55% { transform: translateY(-4px) scale(1.05); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+.animate-unit-hop {
+  animation: unitHop 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes confettiFall {
+  0% {
+    transform: translateY(-16px) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(240px) rotate(240deg);
+    opacity: 0;
+  }
+}
+
+.animate-confetti {
+  animation: confettiFall 1.5s ease-out forwards;
+}
+
+@keyframes pulseRing {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(245, 189, 77, 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(245, 189, 77, 0);
+  }
+}
+
+.animate-ult-glow {
+  animation: pulseRing 1.3s ease-in-out infinite;
+}
+
+@keyframes comboCutIn {
+  0% {
+    transform: translateY(-10px) scale(0.95);
+    opacity: 0;
+  }
+  15% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+  85% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-6px) scale(0.98);
+    opacity: 0;
+  }
+}
+
+.animate-combo-cutin {
+  animation: comboCutIn 1.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes summonCharge {
+  0% {
+    transform: scale(0.84) rotate(0deg);
+    opacity: 0.7;
+  }
+  50% {
+    transform: scale(1.12) rotate(180deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.32) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+.animate-summon-charge {
+  animation: summonCharge 620ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes cardRevealPop {
+  0% {
+    transform: scale(0.86) rotateY(45deg);
+    opacity: 0.4;
+  }
+  60% {
+    transform: scale(1.04) rotateY(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotateY(0deg);
+    opacity: 1;
+  }
+}
+
+.animate-card-reveal {
+  animation: cardRevealPop 320ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes floatRise {
+  0% {
+    transform: translateY(4px) scale(0.92);
+    opacity: 0;
+  }
+  20% {
+    transform: translateY(-6px) scale(1.04);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-40px) scale(1);
+    opacity: 0;
+  }
+}
+
+.animate-float-rise {
+  animation: floatRise 950ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes screenEnter {
+  0% {
+    transform: translateY(5px);
+    opacity: 0.72;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.animate-screen-in {
+  animation: screenEnter 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes levelFlash {
+  0% {
+    transform: scale(0.96);
+    filter: brightness(1.4);
+  }
+  45% {
+    transform: scale(1.05);
+    filter: brightness(1.18);
+  }
+  100% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+}
+
+.animate-level-flash {
+  animation: levelFlash 340ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Tactile MLA / MLBB Action Buttons (10% Accent Discipline) */
+.btn-gold {
+  background: linear-gradient(180deg, #fae08c 0%, #eab448 56%, #d99426 100%);
+  color: #2b1502;
+  border: 1px solid rgba(255, 245, 200, 0.75);
+  box-shadow: 0 3px 0 #9c5b10, 0 8px 20px rgba(0, 0, 0, 0.35);
+  transition: transform 100ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 100ms ease, filter 120ms ease;
+}
+
+.btn-gold:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.btn-gold:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #9c5b10, 0 3px 10px rgba(0, 0, 0, 0.3);
+}
+
+.btn-teal {
+  background: linear-gradient(180deg, #1b3b52 0%, #132c3f 100%);
+  color: #eaf5fb;
+  border: 1px solid rgba(162, 212, 238, 0.18);
+  box-shadow: 0 2px 0 #091722, 0 6px 14px rgba(0, 0, 0, 0.25);
+  transition: transform 100ms cubic-bezier(0.16, 1, 0.3, 1), background-color 120ms ease, border-color 120ms ease;
+}
+
+.btn-teal:hover:not(:disabled) {
+  border-color: rgba(162, 212, 238, 0.35);
+  filter: brightness(1.1);
+}
+
+.btn-teal:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #091722;
+}
+
+.btn-emerald {
+  background: linear-gradient(180deg, #1e8868 0%, #14694f 100%);
+  color: #f0fff8;
+  border: 1px solid rgba(134, 239, 172, 0.28);
+  box-shadow: 0 2px 0 #0a3c2d, 0 6px 14px rgba(0, 0, 0, 0.25);
+  transition: transform 100ms cubic-bezier(0.16, 1, 0.3, 1), filter 120ms ease;
+}
+
+.btn-emerald:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.btn-emerald:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #0a3c2d;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-drift,
+  .animate-unit-hop,
+  .animate-confetti,
+  .animate-ult-glow,
+  .animate-combo-cutin,
+  .animate-summon-charge,
+  .animate-card-reveal,
+  .animate-float-rise,
+  .animate-screen-in,
+  .animate-level-flash {
+    animation: none !important;
+  }
+}
+
+/* Tactile danger stripes for flank warnings */
+.flank-danger-stripe {
+  background-image: repeating-linear-gradient(
+    130deg,
+    rgba(225, 65, 78, 0.22) 0px,
+    rgba(225, 65, 78, 0.22) 6px,
+    rgba(255, 130, 82, 0.08) 6px,
+    rgba(255, 130, 82, 0.08) 12px
+  );
+}
+
+/* Quiet custom scrollbars */
+.custom-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.custom-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 184, 206, 0.24);
+  border-radius: 3px;
+}
+.custom-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 184, 206, 0.44);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

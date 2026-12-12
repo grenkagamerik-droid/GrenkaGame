@@ -1,0 +1,1553 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowDownWideNarrow,
+  ArrowLeft,
+  ArrowUpCircle,
+  BookOpen,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Coins,
+  Crown,
+  Flame,
+  Gem,
+  Hammer,
+  Heart,
+  Lock,
+  RotateCcw,
+  Shield,
+  Sparkles,
+  Star,
+  Swords,
+  User,
+  Users,
+  Wand2,
+} from 'lucide-react';
+import { ArtStore } from '../game/art';
+import { SFX } from '../game/audio';
+import {
+  COMBO_PAIRS,
+  EMBLEM_DEFS,
+  EMBLEM_MAP,
+  FACTIONS,
+  GALLERY_REWARD_DIAMONDS,
+  HERO_DB,
+  HERO_TACTICS,
+  ITEM_GLYPHS,
+  ITEM_MAP,
+  MAX_EMBLEM_LEVEL,
+  MAX_SOUL_VESSEL,
+  MLBB_ITEMS,
+  PLAYABLE_IDS,
+  RECOMMENDED_ITEMS,
+  getEffectiveHeroLevel,
+  getEmblemLevel,
+  getEmblemUpgradeCost,
+  getHeroEffectiveStatsAtLevel,
+  getHeroEmblemBonuses,
+  getHeroPower,
+  getHeroResetRefund,
+  getHeroRoleId,
+  getHeroStat,
+  getItemTier,
+  getResonanceLevel,
+  getSoulVesselCost,
+  getUnlockedHeroIds,
+  isHeroUnlocked,
+} from '../game/data';
+import type { FactionId, GameProgress, HeroRoleId, ItemId, PlayableHeroId } from '../game/types';
+
+export interface HeroStudioViewProps {
+  prog: GameProgress;
+  selectedHeroId: PlayableHeroId;
+  viewMode: 'list' | 'detail';
+  onViewModeChange: (mode: 'list' | 'detail') => void;
+  onSelectHero: (id: PlayableHeroId) => void;
+  onQuickLevelUp: (id: PlayableHeroId, steps: 1 | 5) => boolean;
+  onResetHeroLevel: (id: PlayableHeroId) => void;
+  onUnlockHeroFromShards: (id: PlayableHeroId) => void;
+  onUnlockAllCraftable: () => void;
+  onUpgradeSoulVessel: (id: PlayableHeroId) => void;
+  onClaimGalleryReward: (id: PlayableHeroId) => void;
+  onClaimAllGalleryRewards: () => void;
+  onUpgradeEmblem: (roleId: HeroRoleId) => void;
+  onToggleResonance: () => void;
+  onAutoEquipSquad: () => void;
+  onToggleSquad: (id: PlayableHeroId) => void;
+  onPromoteHero: (id: PlayableHeroId) => void;
+  onEquipItem: (id: PlayableHeroId, item: ItemId | null) => void;
+  onSelectFlagship: (id: PlayableHeroId) => void;
+  onOpenSummon: () => void;
+  onOpenForge: () => void;
+  onOpenSquadBoard: () => void;
+}
+
+type FactionRailKey = 'all' | FactionId;
+type DetailTab = 'hero' | 'skills' | 'artifacts' | 'power';
+type RosterSortKey = 'power' | 'level' | 'stars';
+
+const FACTION_RAIL: { key: FactionRailKey; label: string; short: string; color: string }[] = [
+  { key: 'all', label: 'Все', short: 'ALL', color: '#7dd3fc' },
+  { key: 'light', label: 'Свет', short: 'Свет', color: '#f3ca72' },
+  { key: 'tech', label: 'Техно', short: 'Техно', color: '#38bdf8' },
+  { key: 'nature', label: 'Стихии', short: 'Стих.', color: '#4ade80' },
+  { key: 'dark', label: 'Тьма', short: 'Тьма', color: '#c084fc' },
+  { key: 'order', label: 'Порядок', short: 'Поряд.', color: '#fde68a' },
+  { key: 'chaos', label: 'Хаос', short: 'Хаос', color: '#fb7185' },
+];
+
+function computeUpgradeCost(startLevel: number, steps: number): number {
+  let total = 0;
+  for (let i = 0; i < steps; i++) {
+    total += (startLevel + i) * 180;
+  }
+  return total;
+}
+
+function getTierCardFrame(tier: 'SR' | 'SSR' | 'UR', unlocked: boolean): string {
+  if (!unlocked) return 'from-[#33495c] via-[#1c2c3b] to-[#2d4050]';
+  if (tier === 'UR') return 'from-[#f4c95d] via-[#c084fc] to-[#f4c95d]';
+  if (tier === 'SSR') return 'from-[#fb7185] via-[#f4c95d] to-[#e11d48]';
+  return 'from-[#7dd3fc] via-[#38bdf8] to-[#94a3b8]';
+}
+
+export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
+  prog,
+  selectedHeroId,
+  viewMode,
+  onViewModeChange,
+  onSelectHero,
+  onQuickLevelUp,
+  onResetHeroLevel,
+  onUnlockHeroFromShards,
+  onUnlockAllCraftable,
+  onUpgradeSoulVessel,
+  onClaimGalleryReward,
+  onClaimAllGalleryRewards,
+  onUpgradeEmblem,
+  onToggleResonance,
+  onAutoEquipSquad,
+  onToggleSquad,
+  onPromoteHero,
+  onEquipItem,
+  onSelectFlagship,
+  onOpenSummon,
+  onOpenForge,
+  onOpenSquadBoard,
+}) => {
+  const [factionFilter, setFactionFilter] = useState<FactionRailKey>('all');
+  const [listMode, setListMode] = useState<'roster' | 'gallery'>('roster');
+  const [sortBy, setSortBy] = useState<RosterSortKey>('power');
+  const [detailTab, setDetailTab] = useState<DetailTab>('hero');
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [levelBurst, setLevelBurst] = useState<{ hp: number; atk: number; seq: number } | null>(null);
+
+  const holdTimeoutRef = useRef<number | null>(null);
+  const holdIntervalRef = useRef<number | null>(null);
+  const latestUpgradeRef = useRef<() => void>(() => {});
+  const swipeStartXRef = useRef<number | null>(null);
+
+  const unlockedIds = useMemo(() => getUnlockedHeroIds(prog), [prog]);
+  const unlockedCount = unlockedIds.length;
+  const resonanceLevel = getResonanceLevel(prog);
+  const resonanceOn = prog.resonanceEnabled !== false;
+  const galleryClaimedSet = useMemo(() => new Set(prog.galleryClaimed || []), [prog.galleryClaimed]);
+
+  const unclaimedGalleryIds = useMemo(
+    () => unlockedIds.filter((id) => !galleryClaimedSet.has(id)),
+    [unlockedIds, galleryClaimedSet]
+  );
+
+  const craftableIds = useMemo(
+    () =>
+      PLAYABLE_IDS.filter(
+        (id) => !isHeroUnlocked(prog, id) && (prog.owned[id].shards ?? 0) >= (HERO_DB[id].unlockShards ?? 30)
+      ),
+    [prog]
+  );
+
+  const filteredIds = useMemo(() => {
+    const base =
+      factionFilter === 'all'
+        ? PLAYABLE_IDS
+        : PLAYABLE_IDS.filter((id) => HERO_DB[id].faction === factionFilter);
+    return [...base].sort((a, b) => {
+      const aUnlocked = isHeroUnlocked(prog, a);
+      const bUnlocked = isHeroUnlocked(prog, b);
+      const aCraft = !aUnlocked && (prog.owned[a].shards ?? 0) >= (HERO_DB[a].unlockShards ?? 30);
+      const bCraft = !bUnlocked && (prog.owned[b].shards ?? 0) >= (HERO_DB[b].unlockShards ?? 30);
+      if (aCraft !== bCraft) return aCraft ? -1 : 1;
+      if (aUnlocked !== bUnlocked) return aUnlocked ? -1 : 1;
+      if (aUnlocked && bUnlocked) {
+        if (listMode === 'gallery') {
+          const aUnclaimed = !galleryClaimedSet.has(a);
+          const bUnclaimed = !galleryClaimedSet.has(b);
+          if (aUnclaimed !== bUnclaimed) return aUnclaimed ? -1 : 1;
+        }
+        if (sortBy === 'level') {
+          const lvlDiff = getEffectiveHeroLevel(prog, b) - getEffectiveHeroLevel(prog, a);
+          if (lvlDiff !== 0) return lvlDiff;
+        } else if (sortBy === 'stars') {
+          const starDiff = prog.owned[b].stars - prog.owned[a].stars;
+          if (starDiff !== 0) return starDiff;
+        } else {
+          const aMain = prog.squad.indexOf(a);
+          const bMain = prog.squad.indexOf(b);
+          const aScore = aMain >= 0 && aMain < prog.format ? 2 : aMain >= 0 ? 1 : 0;
+          const bScore = bMain >= 0 && bMain < prog.format ? 2 : bMain >= 0 ? 1 : 0;
+          if (aScore !== bScore) return bScore - aScore;
+        }
+        return getHeroPower(prog, b) - getHeroPower(prog, a);
+      }
+      const aShards = prog.owned[a].shards ?? 0;
+      const bShards = prog.owned[b].shards ?? 0;
+      return bShards - aShards;
+    });
+  }, [factionFilter, listMode, sortBy, galleryClaimedSet, prog]);
+
+  const activeId: PlayableHeroId = PLAYABLE_IDS.includes(selectedHeroId)
+    ? selectedHeroId
+    : filteredIds[0] || 'tigreal';
+  const hero = HERO_DB[activeId];
+  const own = prog.owned[activeId];
+  const unlocked = isHeroUnlocked(prog, activeId);
+  const effLevel = getEffectiveHeroLevel(prog, activeId);
+  const isResonated = unlocked && resonanceOn && effLevel > own.level;
+  const soulVessel = own.soulVessel ?? 0;
+  const svUnlocked = own.stars >= 3;
+  const svCost = getSoulVesselCost(soulVessel);
+  const canUpgradeSv = svUnlocked && soulVessel < MAX_SOUL_VESSEL && prog.gold >= svCost;
+  const canClaimGallery = unlocked && !galleryClaimedSet.has(activeId);
+
+  const needShards = hero.unlockShards ?? 30;
+  const currentShards = own.shards ?? 0;
+  const canCraftShards = !unlocked && currentShards >= needShards;
+
+  const sqIdx = prog.squad.indexOf(activeId);
+  const inSquad = unlocked && sqIdx !== -1;
+  const inMain = inSquad && sqIdx < prog.format;
+  const isFlagship = (prog.flagshipHero || prog.squad[0]) === activeId;
+
+  const cost1 = computeUpgradeCost(own.level, 1);
+  const cost5 = computeUpgradeCost(own.level, 5);
+  const canAfford1 = unlocked && prog.gold >= cost1;
+  const canAfford5 = unlocked && prog.gold >= cost5;
+  const refundGold = getHeroResetRefund(own.level);
+
+  const curStats = getHeroEffectiveStatsAtLevel(prog, activeId, effLevel);
+  const nextEffLevel = resonanceOn ? Math.max(own.level + 1, resonanceLevel) : own.level + 1;
+  const nextStats = getHeroEffectiveStatsAtLevel(prog, activeId, nextEffLevel);
+  const growsOnNext = nextEffLevel > effLevel;
+  const power = getHeroPower(prog, activeId);
+
+  const activeRoleId = getHeroRoleId(activeId);
+  const activeEmblemDef = EMBLEM_MAP[activeRoleId];
+  const activeEmblemLvl = getEmblemLevel(prog, activeRoleId);
+  const activeEmbBonus = getHeroEmblemBonuses(prog, activeId);
+
+  const equippedItem = unlocked && own.item ? ITEM_MAP[own.item] : null;
+  const equippedItemGlyph = unlocked && own.item ? ITEM_GLYPHS[own.item] : null;
+  const equippedItemTier = unlocked && own.item ? getItemTier(prog, own.item) : 0;
+  const recommendedItemId: ItemId = RECOMMENDED_ITEMS[activeId]?.[0] || 'bod';
+
+  const comboPair = COMBO_PAIRS.find((p) => p.from === activeId || p.to === activeId);
+  const partnerId = comboPair
+    ? ((comboPair.from === activeId ? comboPair.to : comboPair.from) as PlayableHeroId)
+    : null;
+  const partnerUnlocked = partnerId ? isHeroUnlocked(prog, partnerId) : false;
+  const partnerInMain = partnerId ? prog.squad.slice(0, prog.format).includes(partnerId) : false;
+
+  const stopHoldUpgrade = () => {
+    if (holdTimeoutRef.current !== null) {
+      window.clearTimeout(holdTimeoutRef.current);
+      holdTimeoutRef.current = null;
+    }
+    if (holdIntervalRef.current !== null) {
+      window.clearInterval(holdIntervalRef.current);
+      holdIntervalRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    setConfirmReset(false);
+    stopHoldUpgrade();
+  }, [activeId, viewMode]);
+
+  useEffect(() => () => stopHoldUpgrade(), []);
+
+  const triggerUpgrade = (steps: 1 | 5) => {
+    if (!unlocked) return;
+    const afterLevel = resonanceOn ? Math.max(own.level + steps, resonanceLevel) : own.level + steps;
+    const afterStats = getHeroEffectiveStatsAtLevel(prog, activeId, afterLevel);
+    const ok = onQuickLevelUp(activeId, steps);
+    if (ok) {
+      setLevelBurst({
+        hp: Math.max(0, afterStats.hp - curStats.hp),
+        atk: Math.max(0, afterStats.atk - curStats.atk),
+        seq: Date.now() + Math.random(),
+      });
+    } else {
+      stopHoldUpgrade();
+    }
+  };
+
+  latestUpgradeRef.current = () => triggerUpgrade(1);
+
+  const startHoldUpgrade = () => {
+    if (!canAfford1) return;
+    triggerUpgrade(1);
+    stopHoldUpgrade();
+    holdTimeoutRef.current = window.setTimeout(() => {
+      holdIntervalRef.current = window.setInterval(() => {
+        latestUpgradeRef.current();
+      }, 150);
+    }, 340);
+  };
+
+  const stepHero = (delta: -1 | 1) => {
+    const list = filteredIds.length > 0 ? filteredIds : PLAYABLE_IDS;
+    const idx = list.indexOf(activeId);
+    const nextIdx = (idx + delta + list.length) % list.length;
+    SFX.play('click');
+    onSelectHero(list[nextIdx]);
+  };
+
+  useEffect(() => {
+    if (viewMode !== 'detail') return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+      if (e.key === 'ArrowLeft') stepHero(-1);
+      if (e.key === 'ArrowRight') stepHero(1);
+      if (e.key === 'Escape') onViewModeChange('list');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewMode, activeId, filteredIds]);
+
+  const openDetailForHero = (id: PlayableHeroId) => {
+    SFX.play('click');
+    onSelectHero(id);
+    setDetailTab('hero');
+    onViewModeChange('detail');
+  };
+
+  const handleQuickEquipHero = () => {
+    if (!unlocked) return;
+    if (own.item === recommendedItemId) {
+      onAutoEquipSquad();
+    } else {
+      onEquipItem(activeId, recommendedItemId);
+    }
+  };
+
+  // ============================================================
+  // MODE A: MLA HERO LIST / GALLERY GRID (Screenshot 2 Style)
+  // ============================================================
+  if (viewMode === 'list') {
+    return (
+      <div className="flex-1 flex flex-col min-h-full animate-screen-in">
+        {/* Top MLA Control Strip */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-white/10">
+          {/* Left Quick Tools */}
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+            <button
+              type="button"
+              onClick={() => {
+                SFX.play('click');
+                onOpenSquadBoard();
+              }}
+              className="min-h-[36px] px-3 rounded-xl bg-[#10283d] hover:bg-[#173955] border border-sky-400/35 text-[#dff4ff] text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+            >
+              <Users className="w-3.5 h-3.5 text-[#7dd3fc]" />
+              Составы
+            </button>
+
+            <button
+              type="button"
+              onClick={onAutoEquipSquad}
+              className="min-h-[36px] px-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-[#cbe5f5] text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+            >
+              <Wand2 className="w-3.5 h-3.5 text-[#7dd3fc]" />
+              Авто-экип
+            </button>
+
+            <button
+              type="button"
+              onClick={onToggleResonance}
+              title="Святилище Резонанса: выравнивает открытых героев до уровня 5-го по силе бойца"
+              className={`min-h-[36px] px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 border whitespace-nowrap shrink-0 transition-colors ${
+                resonanceOn
+                  ? 'bg-[#0e2a3c] border-emerald-400/45 text-emerald-300'
+                  : 'bg-white/[0.04] border-white/10 text-[#86a4b8]'
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5 text-[#f3ca72]" />
+              <span>Резонанс Ур.{resonanceLevel}</span>
+            </button>
+
+            {craftableIds.length > 0 && (
+              <button
+                type="button"
+                onClick={onUnlockAllCraftable}
+                className="relative min-h-[36px] px-3 rounded-xl btn-gold text-xs font-extrabold flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                Собрать ({craftableIds.length})
+              </button>
+            )}
+          </div>
+
+          {/* Right Sort + Roster Counter + Список | Галерея Switcher */}
+          <div className="flex items-center gap-2 shrink-0 ml-auto flex-wrap">
+            <div className="inline-flex items-center p-0.5 rounded-xl bg-[#091826] border border-white/12">
+              <span className="pl-2 pr-1 text-[#7ca4bc]">
+                <ArrowDownWideNarrow className="w-3.5 h-3.5" />
+              </span>
+              {(
+                [
+                  ['power', 'БМ'],
+                  ['level', 'Ур.'],
+                  ['stars', '★'],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => {
+                    SFX.play('click');
+                    setSortBy(key);
+                  }}
+                  className={`min-h-[30px] px-2 rounded-lg text-[11px] font-bold transition-colors ${
+                    sortBy === key
+                      ? 'bg-[#1b4668] text-[#fff2d2]'
+                      : 'text-[#89aec4] hover:text-white'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            <div className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#091826] border border-white/12 text-xs font-bold text-[#d9eef9] tabular-nums">
+              <User className="w-3.5 h-3.5 text-[#7dd3fc]" />
+              {unlockedCount}/{PLAYABLE_IDS.length}
+            </div>
+
+            <div className="inline-flex items-center p-1 rounded-xl bg-[#091826] border border-white/12">
+              <button
+                type="button"
+                onClick={() => {
+                  SFX.play('click');
+                  setListMode('roster');
+                }}
+                className={`min-h-[32px] px-3.5 rounded-lg text-xs font-bold transition-colors ${
+                  listMode === 'roster'
+                    ? 'bg-gradient-to-b from-[#2f6d99] to-[#1b4668] text-white shadow'
+                    : 'text-[#89aec4] hover:text-white'
+                }`}
+              >
+                Список
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  SFX.play('click');
+                  setListMode('gallery');
+                }}
+                className={`relative min-h-[32px] px-3.5 rounded-lg text-xs font-bold transition-colors ${
+                  listMode === 'gallery'
+                    ? 'bg-gradient-to-b from-[#2f6d99] to-[#1b4668] text-white shadow'
+                    : 'text-[#89aec4] hover:text-white'
+                }`}
+              >
+                Галерея
+                {unclaimedGalleryIds.length > 0 && (
+                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center shadow">
+                    !
+                  </span>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Gallery Claim-All Banner when in Gallery tab */}
+        {listMode === 'gallery' && unclaimedGalleryIds.length > 0 && (
+          <div className="mt-3 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#1a3a52]/95 via-[#132c42]/95 to-[#1d2e3d]/95 border border-[#f3ca72]/45 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs sm:text-sm text-[#fff2d2]">
+              <BookOpen className="w-4 h-4 text-[#f3ca72] shrink-0" />
+              <span>
+                Открыто новых героев для Хроник: <strong>{unclaimedGalleryIds.length}</strong> · награда по{' '}
+                {GALLERY_REWARD_DIAMONDS} алмазов
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={onClaimAllGalleryRewards}
+              className="min-h-[34px] px-3.5 rounded-lg btn-gold text-xs font-extrabold flex items-center gap-1.5 tabular-nums shrink-0"
+            >
+              <Gem className="w-3.5 h-3.5" /> Забрать все (+{unclaimedGalleryIds.length * GALLERY_REWARD_DIAMONDS})
+            </button>
+          </div>
+        )}
+
+        {/* MLA Split Body: Left Vertical Faction Rail + Tall Portrait Grid */}
+        <div className="mt-3 flex gap-2.5 sm:gap-4 items-start flex-1">
+          {/* Left Vertical Faction Sidebar */}
+          <aside className="w-[58px] sm:w-[76px] shrink-0 rounded-2xl bg-[#0a1a29]/95 border border-white/10 p-1.5 flex flex-col gap-1 sticky top-2">
+            {FACTION_RAIL.map((f) => {
+              const active = factionFilter === f.key;
+              return (
+                <button
+                  key={f.key}
+                  type="button"
+                  onClick={() => {
+                    SFX.play('click');
+                    setFactionFilter(f.key);
+                  }}
+                  className={`min-h-[44px] sm:min-h-[48px] px-1 rounded-xl flex flex-col items-center justify-center gap-1 transition-all ${
+                    active
+                      ? 'bg-gradient-to-b from-[#2c6694] to-[#1a4366] text-white shadow-[0_0_16px_rgba(56,189,248,0.3)] border border-sky-300/45'
+                      : 'text-[#89acc0] hover:bg-white/[0.06] hover:text-white border border-transparent'
+                  }`}
+                >
+                  <span
+                    className="w-2.5 h-2.5 rounded-full shrink-0"
+                    style={{
+                      backgroundColor: f.color,
+                      boxShadow: active ? `0 0 10px ${f.color}` : undefined,
+                    }}
+                  />
+                  <span className="text-[10px] sm:text-[11px] font-bold leading-none tracking-tight">
+                    {f.short}
+                  </span>
+                </button>
+              );
+            })}
+          </aside>
+
+          {/* Tall Portrait Hero Cards Grid */}
+          <div className="flex-1 min-w-0 grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-6 gap-2.5 sm:gap-3 pb-4">
+            {filteredIds.map((id) => {
+              const h = HERO_DB[id];
+              const o = prog.owned[id];
+              const isOpen = isHeroUnlocked(prog, id);
+              const lvl = getEffectiveHeroLevel(prog, id);
+              const resBoosted = isOpen && resonanceOn && lvl > o.level;
+              const sqPos = prog.squad.indexOf(id);
+              const inActiveMain = isOpen && sqPos >= 0 && sqPos < prog.format;
+              const reqSh = h.unlockShards ?? 30;
+              const curSh = o.shards ?? 0;
+              const readyToCraft = !isOpen && curSh >= reqSh;
+              const unclaimedDia = isOpen && !galleryClaimedSet.has(id);
+              const svUpgradable =
+                isOpen && o.stars >= 3 && (o.soulVessel ?? 0) < MAX_SOUL_VESSEL && prog.gold >= getSoulVesselCost(o.soulVessel ?? 0);
+              const showAlert =
+                listMode === 'gallery'
+                  ? unclaimedDia
+                  : readyToCraft || unclaimedDia || svUpgradable;
+              const frameGrad = getTierCardFrame(h.tier, isOpen);
+
+              return (
+                <div
+                  key={id}
+                  className={`group relative aspect-[3/4] rounded-2xl p-[2px] bg-gradient-to-b ${frameGrad} shadow-lg transition-transform hover:-translate-y-0.5`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => openDetailForHero(id)}
+                    className="relative w-full h-full rounded-[14px] overflow-hidden bg-[#0a1826] text-left block"
+                  >
+                    <img
+                      src={ArtStore.getPortraitSrc(id)}
+                      alt={h.name}
+                      referrerPolicy="no-referrer"
+                      className={`w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-105 ${
+                        !isOpen ? 'grayscale-[70%] opacity-65' : ''
+                      }`}
+                    />
+
+                    {/* Top-left Tier + Faction Badge */}
+                    <div className="absolute top-1.5 left-1.5 flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#06131f]/85 border border-white/15 backdrop-blur-xs">
+                      <span
+                        className="w-2 h-2 rounded-full shrink-0"
+                        style={{ backgroundColor: FACTIONS[h.faction].color }}
+                      />
+                      <span
+                        className={`text-[10px] font-black leading-none ${
+                          h.tier === 'UR'
+                            ? 'text-[#f4c95d]'
+                            : h.tier === 'SSR'
+                              ? 'text-[#fda4af]'
+                              : 'text-[#93c5fd]'
+                        }`}
+                      >
+                        {h.tier}
+                      </span>
+                    </div>
+
+                    {/* In-Squad Crown/Shield Indicator */}
+                    {inActiveMain && (
+                      <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-md bg-[#f3ca72] text-[#281502] text-[9px] font-black leading-none shadow">
+                        В строю
+                      </span>
+                    )}
+
+                    {/* Locked Center Padlock */}
+                    {!isOpen && (
+                      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                        <span className="w-9 h-9 rounded-full bg-[#07131f]/80 border border-white/20 flex items-center justify-center text-[#c7deec]">
+                          <Lock className="w-4 h-4" />
+                        </span>
+                      </div>
+                    )}
+
+                    {/* Bottom Dark Gradient Overlay with MLA Stars, Green Level & Name */}
+                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#040c14] via-[#06121e]/92 to-transparent pt-8 pb-2 px-2">
+                      <div className="flex items-center justify-between gap-1">
+                        {isOpen ? (
+                          <span className="inline-flex items-center gap-0.5 text-[10px] font-extrabold text-[#f4c95d] tabular-nums">
+                            <Star className="w-3 h-3 fill-[#f4c95d] text-[#f4c95d]" />
+                            {o.stars}
+                          </span>
+                        ) : (
+                          <span className="text-[10px] font-bold text-[#9fc2d6] tabular-nums">
+                            {curSh}/{reqSh}
+                          </span>
+                        )}
+
+                        {isOpen ? (
+                          <span
+                            className={`text-xs font-black tabular-nums ${
+                              resBoosted ? 'text-[#4ade80]' : 'text-[#fff3d2]'
+                            }`}
+                          >
+                            Ур.{lvl}
+                          </span>
+                        ) : readyToCraft ? (
+                          <span className="text-[10px] font-black text-[#f4c95d]">СОБРАТЬ</span>
+                        ) : null}
+                      </div>
+
+                      <div className="text-xs font-bold text-white truncate mt-0.5 leading-tight drop-shadow">
+                        {h.name}
+                      </div>
+
+                      {!isOpen && (
+                        <div className="mt-1 h-1 rounded-full bg-white/15 overflow-hidden">
+                          <div
+                            className="h-full bg-gradient-to-r from-[#e6a432] to-[#fde047]"
+                            style={{ width: `${Math.min(100, Math.round((curSh / reqSh) * 100))}%` }}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </button>
+
+                  {/* MLA Top-Right Red Exclamation Badge */}
+                  {showAlert && !inActiveMain && (
+                    <span className="pointer-events-none absolute -top-1 -right-1 w-5 h-5 rounded-full bg-rose-500 border border-white/70 text-white text-[11px] font-black flex items-center justify-center shadow-md z-10">
+                      !
+                    </span>
+                  )}
+
+                  {/* Quick Gallery +100 Diamonds Claim Pill */}
+                  {listMode === 'gallery' && unclaimedDia && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onClaimGalleryReward(id);
+                      }}
+                      className="absolute bottom-11 left-1/2 -translate-x-1/2 z-20 px-2.5 py-1 rounded-full btn-gold text-[10px] font-black flex items-center gap-1 whitespace-nowrap shadow-xl tabular-nums"
+                    >
+                      <Gem className="w-3 h-3" /> +{GALLERY_REWARD_DIAMONDS}
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ============================================================
+  // MODE B: MLA FULL-ART HERO INFO VIEW (Screenshot 1 Style)
+  // ============================================================
+  const svDiamonds = soulVessel >= 10 ? 3 : soulVessel >= 5 ? 2 : soulVessel >= 1 ? 1 : 0;
+
+  return (
+    <div
+      className="flex-1 flex flex-col justify-between gap-3 sm:gap-4 min-h-full animate-screen-in"
+      style={{
+        background: `radial-gradient(circle at 46% 36%, ${hero.accent}22 0%, transparent 58%)`,
+      }}
+    >
+      {/* Top MLA Detail Bar: ← Инфо + Squad & Advisor actions */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/10">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <button
+            type="button"
+            onClick={() => {
+              SFX.play('click');
+              onViewModeChange('list');
+            }}
+            className="min-h-[36px] px-3 rounded-xl bg-[#10283d] hover:bg-[#193b58] border border-sky-300/35 text-[#e6f6ff] text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-colors shrink-0"
+          >
+            <ArrowLeft className="w-4 h-4 text-[#7dd3fc]" />
+            Инфо
+          </button>
+
+          <div className="hidden sm:flex items-center gap-1.5 text-xs text-[#9ac0d4] min-w-0">
+            <span
+              className="w-2 h-2 rounded-full shrink-0"
+              style={{ backgroundColor: FACTIONS[hero.faction].color }}
+            />
+            <span className="truncate">
+              {FACTIONS[hero.faction].name} · {hero.role}
+            </span>
+          </div>
+        </div>
+
+        {unlocked && (
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+            <button
+              type="button"
+              onClick={() => onToggleSquad(activeId)}
+              className={`min-h-[34px] px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 ${
+                inMain ? 'btn-gold' : 'btn-teal'
+              }`}
+            >
+              <Users className="w-3.5 h-3.5" />
+              {inMain ? 'В основе' : inSquad ? 'В резерве' : 'В отряд'}
+            </button>
+
+            {inSquad && !inMain && (
+              <button
+                type="button"
+                onClick={() => onPromoteHero(activeId)}
+                className="min-h-[34px] px-3 rounded-xl btn-emerald text-xs font-bold"
+              >
+                В основу
+              </button>
+            )}
+
+            <button
+              type="button"
+              disabled={isFlagship}
+              onClick={() => {
+                SFX.play('click');
+                onSelectFlagship(activeId);
+              }}
+              className={`min-h-[34px] px-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 border transition-colors ${
+                isFlagship
+                  ? 'bg-[#f3ca72]/15 border-[#f3ca72]/45 text-[#f3ca72] cursor-default'
+                  : 'bg-white/[0.04] hover:bg-white/[0.1] border-white/10 text-[#b5d2e3] hover:text-white'
+              }`}
+            >
+              <Crown className="w-3.5 h-3.5" />
+              <span className="hidden xs:inline">{isFlagship ? 'Советник' : 'В Город'}</span>
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Main MLA 3-Zone Stage + Right Vertical Sidebar */}
+      <div className="flex-1 flex flex-col lg:flex-row gap-3.5 items-stretch min-h-0">
+        {/* Left + Center Main Canvas */}
+        <div className="flex-1 min-w-0 flex flex-col justify-between gap-3">
+          {detailTab === 'hero' ? (
+            /* HERO SPOTLIGHT STAGE (MLA Screenshot 1 Layout) */
+            <div className="flex-1 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+              {/* LEFT STATS COLUMN (md: 4 cols) */}
+              <div className="md:col-span-4 order-2 md:order-1 surface-panel rounded-2xl p-4 space-y-3">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`font-display text-lg font-black tracking-wide ${
+                        hero.tier === 'UR'
+                          ? 'text-[#f4c95d]'
+                          : hero.tier === 'SSR'
+                            ? 'text-[#fb7185]'
+                            : 'text-[#7dd3fc]'
+                      }`}
+                    >
+                      {hero.tier}
+                    </span>
+                    <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#fff6e0] leading-tight truncate">
+                      {hero.name}
+                    </h2>
+                  </div>
+
+                  {/* Stars Row */}
+                  <div className="flex items-center gap-0.5 mt-1.5 flex-wrap">
+                    {Array.from({ length: 10 }, (_, idx) => (
+                      <Star
+                        key={idx}
+                        className={`w-3.5 h-3.5 ${
+                          idx < own.stars ? 'text-[#f4c95d] fill-[#f4c95d]' : 'text-white/15'
+                        }`}
+                      />
+                    ))}
+                    <span className="text-[11px] font-bold text-[#f3ca72] ml-1 tabular-nums">
+                      {own.stars}/10
+                    </span>
+                  </div>
+                </div>
+
+                {/* Level & Big Golden Power */}
+                <div className="pt-2 border-t border-white/10">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="text-xs font-semibold text-[#8fb2c6]">
+                      {unlocked ? (isResonated ? 'Ур. Резонанса' : 'Уровень') : 'Осколки'}
+                    </span>
+                    <span
+                      className={`text-xl font-black tabular-nums ${
+                        !unlocked
+                          ? 'text-[#ffdf94]'
+                          : isResonated
+                            ? 'text-[#4ade80]'
+                            : 'text-white'
+                      }`}
+                    >
+                      {unlocked ? `Ур. ${effLevel}` : `${currentShards}/${needShards}`}
+                    </span>
+                  </div>
+
+                  {unlocked && (
+                    <div className="mt-1 flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-[#d9b66c]">Боевая мощь</span>
+                      <span className="text-2xl font-black text-[#f4c95d] tabular-nums drop-shadow">
+                        {power.toLocaleString('ru-RU')}
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {/* MLA Vertical Stat Lines (HP, ATK, DEF) */}
+                <div className="pt-2 border-t border-white/10 space-y-2 tabular-nums">
+                  <div className="flex items-center justify-between text-xs sm:text-sm">
+                    <span className="flex items-center gap-2 text-[#9dc0d4]">
+                      <Heart className="w-4 h-4 text-emerald-400" /> ОЗ
+                    </span>
+                    <span className="font-bold text-white">
+                      {(unlocked
+                        ? curStats.hp
+                        : getHeroStat(activeId, 'hp', resonanceLevel, own.stars)
+                      ).toLocaleString('ru-RU')}
+                      {unlocked && growsOnNext && (
+                        <span className="text-emerald-400 text-xs font-semibold ml-1.5">
+                          +{(nextStats.hp - curStats.hp).toLocaleString('ru-RU')}
+                        </span>
+                      )}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between text-xs sm:text-sm">
+                    <span className="flex items-center gap-2 text-[#9dc0d4]">
+                      <Swords className="w-4 h-4 text-amber-400" /> АТК
+                    </span>
+                    <span className="font-bold text-white">
+                      {(unlocked
+                        ? curStats.atk
+                        : getHeroStat(activeId, 'atk', resonanceLevel, own.stars)
+                      ).toLocaleString('ru-RU')}
+                      {unlocked && growsOnNext && (
+                        <span className="text-emerald-400 text-xs font-semibold ml-1.5">
+                          +{(nextStats.atk - curStats.atk).toLocaleString('ru-RU')}
+                        </span>
+                      )}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between text-xs sm:text-sm">
+                    <span className="flex items-center gap-2 text-[#9dc0d4]">
+                      <Shield className="w-4 h-4 text-sky-400" /> ЗАЩ
+                    </span>
+                    <span className="font-bold text-white">
+                      {(unlocked
+                        ? curStats.def
+                        : getHeroStat(activeId, 'def', resonanceLevel, own.stars)
+                      ).toLocaleString('ru-RU')}
+                      {unlocked && growsOnNext && (
+                        <span className="text-emerald-400 text-xs font-semibold ml-1.5">
+                          +{(nextStats.def - curStats.def).toLocaleString('ru-RU')}
+                        </span>
+                      )}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Reset Level & Resonance Helper */}
+                {unlocked && (
+                  <div className="pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <span className="text-[#88acc0]">
+                      {isResonated ? `Личный ур. ${own.level}` : FACTIONS[hero.faction].name}
+                    </span>
+
+                    {own.level > 1 &&
+                      (!confirmReset ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            SFX.play('click');
+                            setConfirmReset(true);
+                          }}
+                          className="px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-[#f0bfa8] font-semibold inline-flex items-center gap-1 transition-colors"
+                          title="Сбросить уровень до 1 и вернуть 100% золота"
+                        >
+                          <RotateCcw className="w-3 h-3" /> Сброс ур.
+                        </button>
+                      ) : (
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onResetHeroLevel(activeId);
+                              setConfirmReset(false);
+                            }}
+                            className="px-2.5 py-1 rounded-lg btn-gold text-[11px] font-bold tabular-nums"
+                          >
+                            +{refundGold.toLocaleString('ru-RU')} зол.?
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmReset(false)}
+                            className="px-2 py-1 rounded-lg bg-white/10 text-white"
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      ))}
+                  </div>
+                )}
+              </div>
+
+              {/* CENTER FULL-ART STAGE WITH FLANKING MLA SLOTS (md: 8 cols) */}
+              <div
+                onPointerDown={(e) => {
+                  swipeStartXRef.current = e.clientX;
+                }}
+                onPointerUp={(e) => {
+                  if (swipeStartXRef.current === null) return;
+                  const dx = e.clientX - swipeStartXRef.current;
+                  swipeStartXRef.current = null;
+                  if (Math.abs(dx) >= 45) stepHero(dx < 0 ? 1 : -1);
+                }}
+                className="md:col-span-8 order-1 md:order-2 relative flex items-center justify-between gap-2 sm:gap-4 px-1 sm:px-3 py-2 select-none touch-pan-y"
+              >
+                {/* Left Flank Slots: Artifact + Role Emblem */}
+                <div className="flex flex-col gap-3 z-10 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      SFX.play('click');
+                      setDetailTab('artifacts');
+                    }}
+                    className={`w-[62px] h-[62px] sm:w-[74px] sm:h-[74px] rounded-2xl border-2 flex flex-col items-center justify-center gap-0.5 transition-transform hover:scale-105 shadow-xl ${
+                      equippedItem
+                        ? 'bg-gradient-to-b from-[#1a4361] to-[#0c2133] border-[#f3ca72]'
+                        : 'bg-[#0b1c2c]/85 border-dashed border-white/25 hover:border-sky-300/60'
+                    }`}
+                    title={equippedItem ? `${equippedItem.name}: ${equippedItem.desc}` : 'Выбрать артефакт MLBB'}
+                  >
+                    {equippedItem && equippedItemGlyph ? (
+                      <>
+                        <span className="text-xl sm:text-2xl leading-none">{equippedItemGlyph.icon}</span>
+                        <span className="text-[9px] sm:text-[10px] font-bold text-[#ffebc2] truncate max-w-[90%]">
+                          {equippedItemTier > 0 ? `+${equippedItemTier}` : equippedItemGlyph.short}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <Shield className="w-5 h-5 text-[#7ca4bc]" />
+                        <span className="text-[9px] font-semibold text-[#8db2c6]">Артефакт</span>
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      SFX.play('click');
+                      setDetailTab('power');
+                    }}
+                    className="w-[62px] h-[62px] sm:w-[74px] sm:h-[74px] rounded-2xl bg-gradient-to-b from-[#13324a] to-[#0a1d2d] border-2 border-sky-400/55 flex flex-col items-center justify-center gap-0.5 transition-transform hover:scale-105 shadow-xl"
+                    title={`Эмблема «${activeEmblemDef.title}» Ур. ${activeEmblemLvl}`}
+                  >
+                    <span className="text-xl sm:text-2xl leading-none">{activeEmblemDef.icon}</span>
+                    <span className="text-[9px] sm:text-[10px] font-extrabold text-[#93ddff] tabular-nums">
+                      Ур.{activeEmblemLvl}
+                    </span>
+                  </button>
+                </div>
+
+                {/* Center Hero Spotlight Portrait + Prev/Next Arrows */}
+                <div className="relative flex-1 flex flex-col items-center justify-center min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => stepHero(-1)}
+                    aria-label="Предыдущий герой"
+                    className="absolute left-0 top-1/2 -translate-y-1/2 z-20 w-9 h-12 rounded-xl bg-[#071420]/70 hover:bg-[#112c42]/90 border border-white/15 text-[#d7edf8] flex items-center justify-center transition-colors"
+                  >
+                    <ChevronLeft className="w-5 h-5" />
+                  </button>
+
+                  <div className="relative">
+                    {levelBurst && (
+                      <div
+                        key={levelBurst.seq}
+                        className="pointer-events-none absolute -top-7 left-1/2 -translate-x-1/2 z-30 whitespace-nowrap px-3 py-0.5 rounded-full bg-[#0a2330] border border-[#f2c864] text-xs font-bold text-emerald-300 shadow-lg animate-float-rise"
+                      >
+                        {levelBurst.hp > 0
+                          ? `+${levelBurst.hp} ОЗ · +${levelBurst.atk} АТК`
+                          : 'Уровень повышен'}
+                      </div>
+                    )}
+
+                    <div
+                      className={`w-[172px] h-[230px] sm:w-[216px] sm:h-[288px] rounded-[26px] p-[3px] shadow-[0_20px_50px_rgba(0,0,0,0.65)] bg-gradient-to-b ${getTierCardFrame(
+                        hero.tier,
+                        unlocked
+                      )}`}
+                    >
+                      <div className="relative w-full h-full rounded-[23px] overflow-hidden bg-[#081521]">
+                        <img
+                          key={levelBurst ? `${activeId}-${levelBurst.seq}` : activeId}
+                          src={ArtStore.getPortraitSrc(activeId)}
+                          alt={hero.name}
+                          referrerPolicy="no-referrer"
+                          className={`w-full h-full object-cover object-top ${
+                            !unlocked ? 'grayscale-[65%]' : ''
+                          } ${levelBurst && !prog.lite ? 'animate-level-flash' : ''}`}
+                        />
+                        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#06111b]/90 to-transparent" />
+                        <div className="absolute bottom-2.5 inset-x-0 text-center text-[11px] font-bold text-[#d9effb] drop-shadow">
+                          {hero.ultName}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => stepHero(1)}
+                    aria-label="Следующий герой"
+                    className="absolute right-0 top-1/2 -translate-y-1/2 z-20 w-9 h-12 rounded-xl bg-[#071420]/70 hover:bg-[#112c42]/90 border border-white/15 text-[#d7edf8] flex items-center justify-center transition-colors"
+                  >
+                    <ChevronRight className="w-5 h-5" />
+                  </button>
+
+                  {isResonated && (
+                    <div className="mt-2 text-[11px] text-emerald-300 font-semibold text-center">
+                      Усилен Святилищем Резонанса до Ур. {effLevel}
+                    </div>
+                  )}
+                </div>
+
+                {/* Right Flank Slots: Soul Vessel + Combo/Faction */}
+                <div className="flex flex-col gap-3 z-10 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      SFX.play('click');
+                      setDetailTab('power');
+                    }}
+                    className={`relative w-[62px] h-[62px] sm:w-[74px] sm:h-[74px] rounded-2xl border-2 flex flex-col items-center justify-center gap-0.5 transition-transform hover:scale-105 shadow-xl ${
+                      svUnlocked
+                        ? 'bg-gradient-to-b from-[#3d2412] to-[#1a100a] border-[#f4c95d]'
+                        : 'bg-[#0b1c2c]/85 border-white/15 opacity-75'
+                    }`}
+                    title={`Сосуд Души · Ур. ${soulVessel}/${MAX_SOUL_VESSEL}`}
+                  >
+                    <Flame className={`w-5 h-5 sm:w-6 sm:h-6 ${svUnlocked ? 'text-[#f4c95d]' : 'text-[#6c8a9e]'}`} />
+                    <span className="text-[9px] sm:text-[10px] font-black text-[#ffebc2] tabular-nums">
+                      Ур.{soulVessel}
+                    </span>
+                    <span className="flex items-center gap-0.5">
+                      {[0, 1, 2].map((d) => (
+                        <span
+                          key={d}
+                          className={`w-1.5 h-1.5 rotate-45 ${
+                            d < svDiamonds ? 'bg-rose-400' : 'bg-white/20'
+                          }`}
+                        />
+                      ))}
+                    </span>
+                    {(canUpgradeSv || canClaimGallery) && (
+                      <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center">
+                        !
+                      </span>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      SFX.play('click');
+                      setDetailTab('skills');
+                    }}
+                    className="w-[62px] h-[62px] sm:w-[74px] sm:h-[74px] rounded-2xl bg-gradient-to-b from-[#172c44] to-[#0b1826] border-2 border-white/20 hover:border-[#f3ca72]/60 flex flex-col items-center justify-center gap-1 transition-transform hover:scale-105 shadow-xl overflow-hidden"
+                    title={comboPair ? `Связка «${comboPair.name}»` : `Навыки и фракция ${FACTIONS[hero.faction].name}`}
+                  >
+                    {partnerId ? (
+                      <>
+                        <img
+                          src={ArtStore.getPortraitSrc(partnerId)}
+                          alt={HERO_DB[partnerId].name}
+                          referrerPolicy="no-referrer"
+                          className="w-8 h-8 rounded-full object-cover object-top border border-[#f3ca72]"
+                        />
+                        <span className="text-[9px] font-bold text-[#f3ca72] truncate max-w-[90%]">
+                          Связка
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="w-5 h-5" style={{ color: FACTIONS[hero.faction].color }} />
+                        <span className="text-[9px] font-bold text-[#cde6f5] truncate max-w-[90%]">
+                          {FACTIONS[hero.faction].name}
+                        </span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            /* DETAILED INSPECTOR PANEL (Skills / Artifacts / Power) */
+            <div className="flex-1 surface-panel rounded-2xl p-4 sm:p-5 space-y-4 overflow-y-auto">
+              {/* Compact Hero Header inside Inspector Tabs */}
+              <div className="flex items-center justify-between gap-3 pb-3 border-b border-white/10">
+                <div className="flex items-center gap-3 min-w-0">
+                  <img
+                    src={ArtStore.getPortraitSrc(activeId)}
+                    alt={hero.name}
+                    referrerPolicy="no-referrer"
+                    className="w-11 h-11 rounded-xl object-cover object-top border border-[#f3ca72]/80 shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <div className="font-display text-lg sm:text-xl font-bold text-[#fff6e0] truncate">
+                      {hero.name}
+                    </div>
+                    <div className="text-xs text-[#95b8cc] tabular-nums">
+                      {unlocked ? `Ур. ${effLevel} · БМ ${power.toLocaleString('ru-RU')}` : `Осколки ${currentShards}/${needShards}`}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => stepHero(-1)}
+                    aria-label="Предыдущий герой"
+                    className="w-8 h-8 rounded-lg bg-white/[0.06] hover:bg-white/[0.14] text-[#d5e8f2] flex items-center justify-center"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => stepHero(1)}
+                    aria-label="Следующий герой"
+                    className="w-8 h-8 rounded-lg bg-white/[0.06] hover:bg-white/[0.14] text-[#d5e8f2] flex items-center justify-center"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              {detailTab === 'skills' && (
+                <div className="divide-y divide-white/8">
+                  {hero.passiveName && (
+                    <div className="pb-4">
+                      <div className="text-xs font-bold text-[#7dd3fc]">
+                        Пассивный навык · {hero.passiveName}
+                      </div>
+                      <p className="text-sm text-[#d6e9f4] mt-1 leading-relaxed">{hero.passiveDesc}</p>
+                    </div>
+                  )}
+
+                  <div className="py-4">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-[#f3ca72]">
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>Ультимейт · {hero.ultName}</span>
+                    </div>
+                    <p className="text-sm text-[#e8f4fa] mt-1 leading-relaxed">{HERO_TACTICS[activeId][0]}</p>
+                    <p className="text-xs text-[#95b8cc] mt-1.5 leading-relaxed">
+                      Совет: {HERO_TACTICS[activeId][1]}
+                    </p>
+                  </div>
+
+                  <div className="pt-4">
+                    {comboPair && partnerId ? (
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              SFX.play('click');
+                              onSelectHero(partnerId);
+                            }}
+                            className="shrink-0 rounded-full hover:scale-105 transition-transform"
+                            title={`Перейти к ${HERO_DB[partnerId].name}`}
+                          >
+                            <img
+                              src={ArtStore.getPortraitSrc(partnerId)}
+                              alt={HERO_DB[partnerId].name}
+                              referrerPolicy="no-referrer"
+                              className="w-12 h-12 rounded-full object-cover object-top border border-[#e8bc5c]"
+                            />
+                          </button>
+                          <div className="min-w-0">
+                            <div className="text-xs sm:text-sm font-semibold text-[#f5d07a]">
+                              Связка «{comboPair.name}» · {HERO_DB[comboPair.from].name} →{' '}
+                              {HERO_DB[comboPair.to].name}
+                            </div>
+                            <div className="text-xs text-[#9fc1d4] leading-snug mt-0.5">{comboPair.desc}</div>
+                          </div>
+                        </div>
+
+                        {partnerUnlocked && !partnerInMain && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (!prog.squad.includes(partnerId)) onToggleSquad(partnerId);
+                              else onPromoteHero(partnerId);
+                            }}
+                            className="min-h-[36px] px-3.5 rounded-xl btn-gold text-xs font-bold shrink-0"
+                          >
+                            Взять {HERO_DB[partnerId].name}
+                          </button>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="text-xs sm:text-sm text-[#9ec0d4]">
+                        Фракция <strong className="text-white">{FACTIONS[hero.faction].name}</strong>:{' '}
+                        {FACTIONS[hero.faction].bonus}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {detailTab === 'artifacts' && (
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="text-[#96b8cc]">
+                      {unlocked
+                        ? 'Выбери артефакт MLBB (закалка общая из Кузницы)'
+                        : 'Открой героя в Храме Призыва, чтобы надеть артефакт'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        SFX.play('click');
+                        onOpenForge();
+                      }}
+                      className="font-bold text-[#7dd3fc] hover:text-white inline-flex items-center gap-1"
+                    >
+                      <Hammer className="w-3.5 h-3.5" /> В Кузницу
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {MLBB_ITEMS.map((item) => {
+                      const equipped = unlocked && own.item === item.id;
+                      const tier = getItemTier(prog, item.id);
+                      const glyph = ITEM_GLYPHS[item.id];
+                      const isRec = RECOMMENDED_ITEMS[activeId]?.includes(item.id);
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          disabled={!unlocked}
+                          onClick={() => onEquipItem(activeId, equipped ? null : item.id)}
+                          className={`rounded-xl px-3.5 py-2.5 text-left border transition-colors disabled:opacity-45 flex items-start justify-between gap-2 ${
+                            equipped
+                              ? 'bg-[#173a52] border-[#f0c05a]/85 text-white'
+                              : 'bg-white/[0.03] border-white/8 text-[#dcecf5] hover:bg-white/[0.07]'
+                          }`}
+                        >
+                          <div className="flex items-start gap-2.5 min-w-0">
+                            <span className="text-lg leading-none mt-0.5 shrink-0">{glyph.icon}</span>
+                            <div className="min-w-0">
+                              <div className="text-xs sm:text-sm font-semibold leading-tight flex items-center gap-1.5 flex-wrap">
+                                <span className="truncate">{item.name}</span>
+                                {tier > 0 && (
+                                  <span className="text-xs font-bold text-[#f3ca72] tabular-nums">+{tier}</span>
+                                )}
+                                {isRec && (
+                                  <span className="text-[10px] font-bold text-emerald-300">★ Рек.</span>
+                                )}
+                              </div>
+                              <div className="text-xs text-[#90b2c6] mt-0.5 leading-snug">{item.desc}</div>
+                            </div>
+                          </div>
+                          {equipped && <Check className="w-4 h-4 text-[#f3ca72] shrink-0 mt-0.5" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {detailTab === 'power' && (
+                <div className="space-y-4">
+                  {/* Soul Vessel */}
+                  <div className="pb-4 border-b border-white/10 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <div className="text-sm font-bold text-[#f5d07a] flex items-center gap-1.5">
+                          <Flame className="w-4 h-4 text-amber-400" />
+                          Сосуд Души · Ур. {soulVessel} / {MAX_SOUL_VESSEL}
+                        </div>
+                        <div className="text-xs text-[#9ec0d4] mt-0.5 tabular-nums">
+                          {svUnlocked
+                            ? `Все параметры +${Math.round(soulVessel * 2.5)}% · Урон ульты +${soulVessel * 2}%`
+                            : 'Открывается на 3★ героя (собирай копии в Храме Призыва)'}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={!canUpgradeSv}
+                        onClick={() => onUpgradeSoulVessel(activeId)}
+                        className="min-h-[38px] px-4 rounded-xl btn-gold disabled:opacity-40 text-xs font-bold flex items-center gap-1.5 tabular-nums shrink-0"
+                      >
+                        {soulVessel >= MAX_SOUL_VESSEL ? (
+                          'Максимум'
+                        ) : !svUnlocked ? (
+                          'Нужно 3★'
+                        ) : (
+                          <>
+                            Усилить · <Coins className="w-3.5 h-3.5" /> {svCost.toLocaleString('ru-RU')}
+                          </>
+                        )}
+                      </button>
+                    </div>
+                    <div className="h-2 rounded-full bg-white/10 overflow-hidden">
+                      <div
+                        className="h-full bg-gradient-to-r from-[#e69a2e] to-[#fde047] transition-[width] duration-300"
+                        style={{ width: `${Math.round((soulVessel / MAX_SOUL_VESSEL) * 100)}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Gallery Reward */}
+                  {canClaimGallery && (
+                    <div className="p-3 rounded-xl bg-[#16364c] border border-[#f3ca72]/50 flex flex-wrap items-center justify-between gap-2">
+                      <div className="text-xs sm:text-sm text-[#fff1cf] flex items-center gap-2">
+                        <BookOpen className="w-4 h-4 text-[#f3ca72]" />
+                        Награда Галереи за открытие {hero.name}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onClaimGalleryReward(activeId)}
+                        className="min-h-[34px] px-3.5 rounded-lg btn-gold text-xs font-extrabold flex items-center gap-1.5 tabular-nums"
+                      >
+                        <Gem className="w-3.5 h-3.5" /> +{GALLERY_REWARD_DIAMONDS}
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Role Emblems */}
+                  <div className="space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="text-[#f5d07a] font-bold">
+                        Эмблема роли: {hero.role} (Ур. {activeEmbBonus.level}/{MAX_EMBLEM_LEVEL})
+                      </span>
+                      <span className="text-[#9ec0d4] tabular-nums">
+                        +{Math.round((activeEmbBonus.hpMult - 1) * 100)}% ОЗ · +
+                        {Math.round((activeEmbBonus.atkMult - 1) * 100)}% АТК · +
+                        {Math.round((activeEmbBonus.defMult - 1) * 100)}% ЗАЩ
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {EMBLEM_DEFS.map((emb) => {
+                        const lvl = getEmblemLevel(prog, emb.id);
+                        const isMax = lvl >= MAX_EMBLEM_LEVEL;
+                        const cost = getEmblemUpgradeCost(lvl);
+                        const canAfford = !isMax && prog.gold >= cost;
+                        const isCurrentRole = emb.id === activeRoleId;
+                        return (
+                          <div
+                            key={emb.id}
+                            className={`rounded-xl border px-3 py-2 flex items-center justify-between gap-2 ${
+                              isCurrentRole
+                                ? 'bg-[#173a52]/90 border-[#f0c05a]/75'
+                                : 'bg-white/[0.03] border-white/8'
+                            }`}
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-base leading-none">{emb.icon}</span>
+                                <span className="text-xs font-semibold text-white truncate">{emb.title}</span>
+                                <span className="text-xs font-bold text-[#f3ca72] tabular-nums shrink-0">
+                                  {lvl}/{MAX_EMBLEM_LEVEL}
+                                </span>
+                              </div>
+                              <div className="text-[11px] text-[#90b2c6] truncate">{emb.desc}</div>
+                            </div>
+                            <button
+                              type="button"
+                              disabled={!canAfford}
+                              onClick={() => onUpgradeEmblem(emb.id)}
+                              className={`min-h-[32px] px-2.5 rounded-lg text-xs font-bold tabular-nums shrink-0 ${
+                                isMax
+                                  ? 'bg-white/8 text-[#88a8bc] cursor-default'
+                                  : 'btn-gold disabled:opacity-35'
+                              }`}
+                            >
+                              {isMax ? 'МАКС' : `↑ ${cost}`}
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* BOTTOM 3-BUTTON MLA ACTION BAR (Screenshot 1 Style: Cyan — Gold (+1 / +5) — Cyan, mobile-friendly) */}
+          <div className="surface-panel rounded-2xl p-3">
+            {unlocked ? (
+              <div className="grid grid-cols-12 gap-2 items-center">
+                {/* Left Cyan Button: Quick Unequip / Forge */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (own.item) {
+                      onEquipItem(activeId, null);
+                    } else {
+                      SFX.play('click');
+                      onOpenForge();
+                    }
+                  }}
+                  className="order-2 sm:order-1 col-span-6 sm:col-span-3 min-h-[42px] sm:min-h-[46px] px-2.5 rounded-xl bg-gradient-to-b from-[#2596be] to-[#136080] hover:from-[#30a9d4] hover:to-[#187297] border border-sky-300/45 text-white text-xs sm:text-sm font-bold transition-colors truncate"
+                >
+                  {own.item ? 'Быстро снять' : 'Кузница'}
+                </button>
+
+                {/* Center Gold CTA: Level Up +1 (holdable) & +5 (now visible on mobile too!) */}
+                <div className="order-1 sm:order-2 col-span-12 sm:col-span-6 grid grid-cols-5 gap-1.5">
+                  <button
+                    type="button"
+                    disabled={!canAfford1}
+                    onPointerDown={(e) => {
+                      e.preventDefault();
+                      startHoldUpgrade();
+                    }}
+                    onPointerUp={stopHoldUpgrade}
+                    onPointerLeave={stopHoldUpgrade}
+                    onPointerCancel={stopHoldUpgrade}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        triggerUpgrade(1);
+                      }
+                    }}
+                    className="col-span-3 min-h-[46px] px-2.5 rounded-xl btn-gold disabled:opacity-40 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 select-none leading-tight"
+                    title="Нажми или удерживай для быстрой прокачки"
+                  >
+                    <ArrowUpCircle className="w-4 h-4 shrink-0" />
+                    <span>Ур. +1</span>
+                    <span className="tabular-nums text-[11px] font-black inline-flex items-center gap-0.5">
+                      · <Coins className="w-3 h-3" /> {cost1.toLocaleString('ru-RU')}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={!canAfford5}
+                    onClick={() => triggerUpgrade(5)}
+                    className="col-span-2 min-h-[46px] px-2 rounded-xl btn-emerald disabled:opacity-35 font-bold text-xs flex flex-col items-center justify-center leading-tight tabular-nums"
+                  >
+                    <span>+5 ур.</span>
+                    <span className="text-[10px] opacity-90">{cost5.toLocaleString('ru-RU')}</span>
+                  </button>
+                </div>
+
+                {/* Right Cyan Button: Quick Equip Recommended MLBB Item */}
+                <button
+                  type="button"
+                  onClick={handleQuickEquipHero}
+                  className="order-3 col-span-6 sm:col-span-3 min-h-[42px] sm:min-h-[46px] px-2.5 rounded-xl bg-gradient-to-b from-[#2596be] to-[#136080] hover:from-[#30a9d4] hover:to-[#187297] border border-sky-300/45 text-white text-xs sm:text-sm font-bold transition-colors truncate"
+                >
+                  Быстро надеть
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <div className="h-2 rounded-full bg-white/10 overflow-hidden">
+                  <div
+                    className="h-full bg-gradient-to-r from-[#e6a432] to-[#fde047]"
+                    style={{ width: `${Math.min(100, Math.round((currentShards / needShards) * 100))}%` }}
+                  />
+                </div>
+                {canCraftShards ? (
+                  <button
+                    type="button"
+                    onClick={() => onUnlockHeroFromShards(activeId)}
+                    className="w-full min-h-[46px] rounded-xl btn-gold font-display text-lg font-bold flex items-center justify-center gap-2"
+                  >
+                    <Sparkles className="w-4 h-4" /> Собрать из осколков
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      SFX.play('click');
+                      onOpenSummon();
+                    }}
+                    className="w-full min-h-[46px] rounded-xl btn-gold font-display text-lg font-bold flex items-center justify-center gap-2"
+                  >
+                    <Sparkles className="w-4 h-4" /> Призвать в Храме ({currentShards}/{needShards})
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* RIGHT VERTICAL MLA TAB RAIL (Desktop: right rail; Mobile: sleek 4-tab bar) */}
+        <aside className="lg:w-[88px] shrink-0 rounded-2xl bg-[#0a1b2b]/95 border border-white/10 p-1.5 grid grid-cols-4 lg:flex lg:flex-col gap-1.5">
+          {(
+            [
+              ['hero', 'Герой', User, false],
+              ['skills', 'Навыки', Sparkles, false],
+              ['artifacts', 'Артефакт', Shield, false],
+              ['power', 'Сила', Flame, canUpgradeSv || canClaimGallery],
+            ] as const
+          ).map(([tabKey, label, Icon, alert]) => {
+            const active = detailTab === tabKey;
+            return (
+              <button
+                key={tabKey}
+                type="button"
+                onClick={() => {
+                  SFX.play('click');
+                  setDetailTab(tabKey);
+                }}
+                className={`relative min-h-[48px] lg:min-h-[68px] px-2 rounded-xl flex flex-col items-center justify-center gap-1 transition-all ${
+                  active
+                    ? 'bg-gradient-to-b from-[#2f6f9e] to-[#1a476b] text-white border border-sky-300/50 shadow-[0_0_18px_rgba(56,189,248,0.28)]'
+                    : 'text-[#89aec4] hover:bg-white/[0.06] hover:text-white border border-transparent'
+                }`}
+              >
+                <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
+                <span className="text-[10px] sm:text-[11px] font-bold leading-none">{label}</span>
+                {alert && (
+                  <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 shadow" />
+                )}
+              </button>
+            );
+          })}
+        </aside>
+      </div>
+    </div>
+  );
+};

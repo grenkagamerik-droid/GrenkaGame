@@ -1,0 +1,6 @@
+{
+  "name": "Земли Рассвета — Тактический автобаттлер 2.5D",
+  "description": "Тактический 2.5D автобаттлер с кампанией из 3 глав, 10 героями, связками ультимейтов, Лигой соперников, кубком 3×3 и испытаниями.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

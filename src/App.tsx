@@ -1,0 +1,2887 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  Award,
+  BookOpen,
+  Castle,
+  ChevronDown,
+  ChevronUp,
+  ClipboardList,
+  Coins,
+  Compass,
+  Flag,
+  Gem,
+  Music,
+  ScrollText,
+  Settings,
+  Shield,
+  ShoppingBag,
+  Swords,
+  Trophy,
+  Users,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
+import { ArenaLeagueView, type ChallengesTab } from './components/ArenaLeagueView';
+import { BattlePrepView } from './components/BattlePrepView';
+import { CampaignHomeView } from './components/CampaignHomeView';
+import { CityHubView } from './components/CityHubView';
+import { CombatView } from './components/CombatView';
+import { GameModals, type ActiveModal } from './components/GameModals';
+import { HeroStudioView } from './components/HeroStudioView';
+import { RelicForgeView } from './components/RelicForgeView';
+import { SquadBoardView } from './components/SquadBoardView';
+import { SuburbHubView } from './components/SuburbHubView';
+import { SummonTempleView } from './components/SummonTempleView';
+import { ArtStore } from './game/art';
+import { SFX } from './game/audio';
+import {
+  ACHIEVEMENT_DEFS,
+  CHAPTER_CHEST_DIAMONDS,
+  CHAPTER_CHEST_SCROLLS,
+  COMBO_PAIRS,
+  DAILY_QUEST_DEFS,
+  EMBLEM_MAP,
+  FACTION_TOWER_MAX_FLOOR,
+  FACTION_TOWER_META,
+  GALLERY_REWARD_DIAMONDS,
+  HERO_DB,
+  ITEM_MAP,
+  LABYRINTH_MAX_ROOMS,
+  LABYRINTH_RELIC_MAP,
+  LEGEND_HERO_IDS,
+  MARKET_MAX_REFRESHES,
+  MARKET_REFRESH_COST,
+  MAX_CAMPAIGN_STAGE,
+  MAX_EMBLEM_LEVEL,
+  MAX_ITEM_TIER,
+  MAX_SOUL_VESSEL,
+  PLAYABLE_IDS,
+  PRESET_SQUADS,
+  RECOMMENDED_ITEMS,
+  RIVALS,
+  ROAD_OF_DAWN_MILESTONES,
+  SACRED_PITY_MAX,
+  SPELL_MAP,
+  SUMMON_PITY_MAX,
+  TOWER_MAX_FLOOR,
+  TRIALS,
+  WORLD_BOSS_TIERS,
+  WORLDS,
+  buildPreBattleContext,
+  createDefaultLabyrinthRun,
+  createDefaultProgress,
+  createLeagueDraft,
+  createSaveBackup,
+  formatCash,
+  generateDailyMarketOffers,
+  getAccountStats,
+  getActiveSquadIds,
+  getAfkRewards,
+  getChapterIndex,
+  getClaimableAchievementCount,
+  getClaimableQuestCount,
+  getClaimableRoadCount,
+  getDailyMarket,
+  getDailyQuests,
+  getEffectiveSpeed,
+  getEmblemLevel,
+  getEmblemUpgradeCost,
+  getFactionTowerEligibleIds,
+  getFactionTowerFloor,
+  getFactionTowerSquadIds,
+  getFreeSummonRemainingMs,
+  getHeroPower,
+  getHeroResetRefund,
+  getInstantRewardState,
+  getItemTier,
+  getItemUpgradeCost,
+  getLabyrinthMercenaryPool,
+  getLeagueBook,
+  getRoadMilestoneProgress,
+  getSoulVesselCost,
+  getSquadLayout,
+  getSquadPower,
+  getStageLabel,
+  getStageName,
+  getUnlockedHeroIds,
+  getWeekNumber,
+  hasAnyClaimableChapterChest,
+  isChapterChestReady,
+  isHeroUnlocked,
+  loadProgress,
+  loadSaveBackups,
+  normalizeProgress,
+  rollRelicChoices,
+  saveProgress,
+  simulateQuickAiMatch,
+} from './game/data';
+import type { BattleStartConfig } from './game/engine';
+import type {
+  BattleHistoryEntry,
+  BattleResultData,
+  BattleSpellId,
+  FactionId,
+  GameProgress,
+  HeroRoleId,
+  HubScreen,
+  ItemId,
+  LabyrinthRelicId,
+  LeagueDraft,
+  PlayableHeroId,
+  PreBattleContext,
+  SaveBackupEntry,
+  StandardFactionId,
+  SummonBannerMode,
+  SummonPullResult,
+  SummonRarity,
+} from './game/types';
+
+function applyHeroShards(
+  owned: GameProgress['owned'],
+  heroId: PlayableHeroId,
+  count: number
+): {
+  nextOwned: GameProgress['owned'];
+  unlockedNow: boolean;
+  starsAdded: number;
+  bonusGold: number;
+} {
+  const cur = { ...owned[heroId] };
+  const req = HERO_DB[heroId].unlockShards ?? 30;
+  let unlockedNow = false;
+  let starsAdded = 0;
+  let bonusGold = 0;
+
+  if (cur.unlocked === false) {
+    const total = (cur.shards ?? 0) + count;
+    if (total >= req) {
+      cur.unlocked = true;
+      cur.shards = total - req;
+      unlockedNow = true;
+    } else {
+      cur.shards = total;
+    }
+  } else {
+    let total = (cur.shards ?? 0) + count;
+    while (total >= 20) {
+      total -= 20;
+      if (cur.stars < 10) {
+        cur.stars += 1;
+        starsAdded += 1;
+      } else {
+        bonusGold += 550;
+      }
+    }
+    cur.shards = total;
+  }
+
+  return {
+    nextOwned: { ...owned, [heroId]: cur },
+    unlockedNow,
+    starsAdded,
+    bonusGold,
+  };
+}
+
+function useAnimatedNumber(target: number, durationMs = 420): number {
+  const [display, setDisplay] = useState(target);
+  const fromRef = useRef(target);
+
+  useEffect(() => {
+    const startVal = fromRef.current;
+    if (startVal === target) return;
+    let rafId = 0;
+    const startAt = performance.now();
+
+    const step = (now: number) => {
+      const t = Math.min(1, (now - startAt) / durationMs);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const val = Math.round(startVal + (target - startVal) * eased);
+      setDisplay(val);
+      fromRef.current = val;
+      if (t < 1) {
+        rafId = requestAnimationFrame(step);
+      } else {
+        fromRef.current = target;
+      }
+    };
+
+    rafId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafId);
+  }, [target, durationMs]);
+
+  return display;
+}
+
+export function App() {
+  const [prog, setProg] = useState<GameProgress>(() => loadProgress());
+  const [backups, setBackups] = useState<SaveBackupEntry[]>(() => loadSaveBackups());
+  const [screen, setScreen] = useState<HubScreen>('map');
+  const [challengesTab, setChallengesTab] = useState<ChallengesTab>('labyrinth');
+  const [suburbMode, setSuburbMode] = useState<ChallengesTab | null>(null);
+  const [heroStudioMode, setHeroStudioMode] = useState<'list' | 'detail'>('list');
+  const [rightDockOpen, setRightDockOpen] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 640 : true
+  );
+  const [selectedRival, setSelectedRival] = useState(0);
+  const [selectedStudioHero, setSelectedStudioHero] = useState<PlayableHeroId>(
+    () => loadProgress().squad[0] || 'tigreal'
+  );
+  const [viewChapter, setViewChapter] = useState<number>(() => getChapterIndex(loadProgress().stage));
+  const [modal, setModal] = useState<ActiveModal>(null);
+  const [preBattle, setPreBattle] = useState<PreBattleContext | null>(null);
+  const [lastResult, setLastResult] = useState<BattleResultData | null>(null);
+  const [battleConfig, setBattleConfig] = useState<BattleStartConfig | null>(null);
+  const [battleRunId, setBattleRunId] = useState(0);
+  const [artVersion, setArtVersion] = useState(0);
+  const [toast, setToast] = useState<string | null>(null);
+  const [afkTick, setAfkTick] = useState(0);
+  const [musicEnabled, setMusicEnabled] = useState(false);
+  const [powerDelta, setPowerDelta] = useState<{ delta: number; seq: number } | null>(null);
+  const prevPowerRef = useRef<number>(getSquadPower(prog));
+
+  const animatedGold = useAnimatedNumber(prog.gold);
+  const animatedDiamonds = useAnimatedNumber(prog.diamonds);
+
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const id = window.setTimeout(() => setToast(null), 2600);
+    return () => window.clearTimeout(id);
+  }, [toast]);
+
+  // Initialize Art Atlases + IndexedDB custom overrides once
+  useEffect(() => {
+    const unsub = ArtStore.subscribe(() => setArtVersion((v) => v + 1));
+    ArtStore.init().catch(() => showToast('Не удалось загрузить иллюстрации'));
+    const unlock = () => SFX.unlock();
+    window.addEventListener('pointerup', unlock, { once: true });
+    return () => {
+      unsub();
+      window.removeEventListener('pointerup', unlock);
+    };
+  }, [showToast]);
+
+  // Sync SFX mute setting & ambient music chapter
+  useEffect(() => {
+    SFX.enabled = !prog.muted;
+  }, [prog.muted]);
+
+  const currentChapter = getChapterIndex(prog.stage);
+
+  useEffect(() => {
+    SFX.setMusic(musicEnabled, currentChapter);
+  }, [musicEnabled, currentChapter]);
+
+  useEffect(() => {
+    const id = window.setInterval(() => setAfkTick((t) => t + 1), 15_000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const recordBackup = useCallback((snapshotProg: GameProgress, reason: string) => {
+    const updated = createSaveBackup(snapshotProg, reason);
+    setBackups(updated);
+  }, []);
+
+  const updateProg = useCallback(
+    (updater: (prev: GameProgress) => GameProgress) => {
+      setProg((prev) => {
+        const next = updater(prev);
+        if (!saveProgress(next)) {
+          showToast('Запись недоступна. Экспортируй JSON в настройках.');
+        }
+        return next;
+      });
+    },
+    [showToast]
+  );
+
+  const goScreen = useCallback((next: HubScreen, mapChapterOverride?: number) => {
+    SFX.play('click');
+    setBattleConfig(null);
+    setModal(null);
+    if (next === 'map' && mapChapterOverride !== undefined) {
+      setViewChapter(mapChapterOverride);
+    }
+    if (next === 'arena') {
+      setSuburbMode(null);
+    }
+    if (next === 'heroes') {
+      setHeroStudioMode('list');
+    }
+    setScreen(next);
+  }, []);
+
+  const openChallenges = useCallback((tab: ChallengesTab) => {
+    SFX.play('click');
+    setChallengesTab(tab);
+    setSuburbMode(tab);
+    setBattleConfig(null);
+    setModal(null);
+    setScreen('arena');
+  }, []);
+
+  const openHeroStudio = useCallback((heroId?: PlayableHeroId) => {
+    SFX.play('click');
+    setBattleConfig(null);
+    setModal(null);
+    if (heroId) {
+      setSelectedStudioHero(heroId);
+      setHeroStudioMode('detail');
+    } else {
+      setHeroStudioMode('list');
+    }
+    setScreen('heroes');
+  }, []);
+
+  const launchCampaignBattle = useCallback(
+    (currentProg?: GameProgress) => {
+      const p = currentProg || prog;
+      if (p.stage > MAX_CAMPAIGN_STAGE) {
+        openChallenges('labyrinth');
+        return;
+      }
+      if (p.stage === 3 && !p.forkL) {
+        setModal({ type: 'fork' });
+        return;
+      }
+      setModal(null);
+      setPreBattle(null);
+      setBattleRunId((r) => r + 1);
+      setBattleConfig({
+        prog: p,
+        training: false,
+        practice: 4,
+        trial: -1,
+        leagueMatch: null,
+      });
+    },
+    [prog, openChallenges]
+  );
+
+  const openCampaignPrep = useCallback(
+    (currentProg?: GameProgress) => {
+      const p = currentProg || prog;
+      if (p.stage > MAX_CAMPAIGN_STAGE) {
+        openChallenges('labyrinth');
+        return;
+      }
+      if (p.stage === 3 && !p.forkL) {
+        setModal({ type: 'fork' });
+        return;
+      }
+      SFX.play('click');
+      setModal(null);
+      setPreBattle(buildPreBattleContext('campaign', p, p.stage));
+    },
+    [prog, openChallenges]
+  );
+
+  const openTowerPrep = useCallback(
+    (floor: number) => {
+      SFX.play('click');
+      setModal(null);
+      setPreBattle(buildPreBattleContext('tower', prog, Math.min(TOWER_MAX_FLOOR, Math.max(1, floor))));
+    },
+    [prog]
+  );
+
+  const openWorldBossPrep = useCallback(() => {
+    SFX.play('click');
+    setModal(null);
+    setPreBattle(buildPreBattleContext('boss', prog));
+  }, [prog]);
+
+  const openLabyrinthPrep = useCallback(
+    (room: number) => {
+      SFX.play('click');
+      setModal(null);
+      setPreBattle(buildPreBattleContext('labyrinth', prog, Math.min(LABYRINTH_MAX_ROOMS, Math.max(1, room))));
+    },
+    [prog]
+  );
+
+  const openFactionTowerPrep = useCallback(
+    (faction: StandardFactionId, floor: number) => {
+      const eligible = getFactionTowerEligibleIds(prog, faction);
+      if (eligible.length === 0) {
+        showToast('Нет открытых героев этой фракции — призови их в Храме');
+        return;
+      }
+      SFX.play('click');
+      setModal(null);
+      setPreBattle(
+        buildPreBattleContext(
+          'faction_tower',
+          prog,
+          Math.min(FACTION_TOWER_MAX_FLOOR, Math.max(1, floor)),
+          faction
+        )
+      );
+    },
+    [prog, showToast]
+  );
+
+  const confirmPreBattle = useCallback(() => {
+    if (!preBattle) return;
+    const ctx = preBattle;
+    setPreBattle(null);
+    setModal(null);
+    setBattleRunId((r) => r + 1);
+    if (ctx.mode === 'campaign') {
+      setBattleConfig({
+        prog,
+        training: false,
+        practice: 4,
+        trial: -1,
+        leagueMatch: null,
+      });
+    } else if (ctx.mode === 'tower') {
+      setBattleConfig({
+        prog,
+        training: false,
+        practice: 1,
+        trial: -1,
+        leagueMatch: null,
+        towerFloor: ctx.towerFloor ?? 1,
+      });
+    } else if (ctx.mode === 'faction_tower' && ctx.factionTowerFaction) {
+      setBattleConfig({
+        prog,
+        training: false,
+        practice: 1,
+        trial: -1,
+        leagueMatch: null,
+        factionTower: {
+          faction: ctx.factionTowerFaction,
+          floor: ctx.factionTowerFloor ?? 1,
+          squadIds: getFactionTowerSquadIds(prog, ctx.factionTowerFaction),
+        },
+      });
+    } else if (ctx.mode === 'boss') {
+      setBattleConfig({
+        prog,
+        training: false,
+        practice: 4,
+        trial: -1,
+        leagueMatch: null,
+        worldBoss: true,
+      });
+    } else if (ctx.mode === 'labyrinth') {
+      const lab = prog.labyrinth || createDefaultLabyrinthRun();
+      setBattleConfig({
+        prog,
+        training: false,
+        practice: 1,
+        trial: -1,
+        leagueMatch: null,
+        labyrinthRoom: ctx.labyrinthRoom ?? lab.room,
+        labyrinthRelics: [...lab.relics],
+        labyrinthHpPct: { ...lab.allyHpPct },
+        labyrinthBranch: lab.branch ?? 'standard',
+        labyrinthMercenary: lab.mercenaryId ?? null,
+      });
+    }
+  }, [preBattle, prog]);
+
+  const startTrainingBattle = useCallback(
+    (stageNum: number, trialIdx: number) => {
+      if (trialIdx === 1) {
+        const layout = getSquadLayout(prog);
+        if (!layout.some(([, row]) => row === 2)) {
+          showToast('Сначала поставь хотя бы одного героя в задний ряд');
+          return;
+        }
+      }
+      setModal(null);
+      setBattleRunId((r) => r + 1);
+      setBattleConfig({
+        prog,
+        training: true,
+        practice: stageNum,
+        trial: trialIdx,
+        leagueMatch: null,
+      });
+    },
+    [prog, showToast]
+  );
+
+  const startTowerBattle = useCallback(
+    (floor: number) => {
+      SFX.play('click');
+      setModal(null);
+      setBattleRunId((r) => r + 1);
+      setBattleConfig({
+        prog,
+        training: false,
+        practice: 1,
+        trial: -1,
+        leagueMatch: null,
+        towerFloor: Math.min(TOWER_MAX_FLOOR, Math.max(1, floor)),
+      });
+    },
+    [prog]
+  );
+
+  const startFactionTowerBattle = useCallback(
+    (faction: StandardFactionId, floor: number) => {
+      const eligible = getFactionTowerEligibleIds(prog, faction);
+      if (eligible.length === 0) {
+        showToast('Нет открытых героев этой фракции');
+        return;
+      }
+      SFX.play('click');
+      setModal(null);
+      setBattleRunId((r) => r + 1);
+      setBattleConfig({
+        prog,
+        training: false,
+        practice: 1,
+        trial: -1,
+        leagueMatch: null,
+        factionTower: {
+          faction,
+          floor: Math.min(FACTION_TOWER_MAX_FLOOR, Math.max(1, floor)),
+          squadIds: getFactionTowerSquadIds(prog, faction),
+        },
+      });
+    },
+    [prog, showToast]
+  );
+
+  const handleOpenPrepFromResult = useCallback(
+    (res: BattleResultData) => {
+      setModal(null);
+      if (res.factionTower) {
+        openFactionTowerPrep(res.factionTower.faction, res.factionTower.floor);
+      } else if (res.towerFloor) {
+        openTowerPrep(res.towerFloor);
+      } else if (res.labyrinthRoom) {
+        openLabyrinthPrep(res.labyrinthRoom);
+      } else {
+        openCampaignPrep();
+      }
+    },
+    [openFactionTowerPrep, openTowerPrep, openLabyrinthPrep, openCampaignPrep]
+  );
+
+  const startWorldBossBattle = useCallback(() => {
+    SFX.play('click');
+    setModal(null);
+    setBattleRunId((r) => r + 1);
+    setBattleConfig({
+      prog,
+      training: false,
+      practice: 4,
+      trial: -1,
+      leagueMatch: null,
+      worldBoss: true,
+    });
+  }, [prog]);
+
+  // Global keyboard shortcut: B opens Pre-Battle Formation when idle in hub
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (battleConfig || modal || preBattle) return;
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+      if (e.code === 'KeyB' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        openCampaignPrep();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [battleConfig, modal, preBattle, openCampaignPrep]);
+
+  const openDraft = useCallback(
+    (rivalIdx: number, kind: 'duel' | 'cup' | 'week') => {
+      SFX.play('click');
+      setModal({ type: 'draft', draft: createLeagueDraft(prog, rivalIdx, kind) });
+    },
+    [prog]
+  );
+
+  const startLeagueMatch = useCallback(
+    (draft: LeagueDraft) => {
+      const b = getLeagueBook(prog);
+      b.order = draft.order;
+      const nextProg = { ...prog, league: b };
+      saveProgress(nextProg);
+      setProg(nextProg);
+      setModal(null);
+      setBattleRunId((r) => r + 1);
+      setBattleConfig({
+        prog: nextProg,
+        training: true,
+        practice: 3,
+        trial: -1,
+        leagueMatch: draft,
+      });
+    },
+    [prog]
+  );
+
+  const handleRestartBattle = useCallback(() => {
+    setBattleRunId((r) => r + 1);
+    setBattleConfig((prev) => (prev ? { ...prev, prog } : null));
+  }, [prog]);
+
+  const handleToggleSpeed = useCallback(() => {
+    SFX.play('click');
+    updateProg((p) => {
+      const cur = getEffectiveSpeed(p);
+      const nextSpeed: 1 | 2 | 3 = cur === 1 ? 2 : cur === 2 ? 3 : 1;
+      return { ...p, speedMode: nextSpeed, fast: nextSpeed > 1 };
+    });
+  }, [updateProg]);
+
+  const handleBattleEnd = useCallback(
+    (res: BattleResultData) => {
+      setBattleConfig(null);
+
+      // 2.5D Hero Trial Showcase: skip account progression/stats and open result directly
+      if (res.trialHeroId) {
+        setLastResult(res);
+        setModal({ type: 'result', result: res });
+        return;
+      }
+
+      // Compute MVP & battle history entry
+      const sortedAllies = [...res.allies].sort(
+        (a, b) => b.dmgDealt + b.healDone - (a.dmgDealt + a.healDone)
+      );
+      const mvp = sortedAllies[0];
+      const totalDmg = res.worldBoss
+        ? res.bossDamageDealt ?? res.allies.reduce((s, a) => s + a.dmgDealt, 0)
+        : res.allies.reduce((s, a) => s + a.dmgDealt, 0);
+
+      const mode: BattleHistoryEntry['mode'] = res.worldBoss
+        ? 'boss'
+        : res.labyrinthRoom
+          ? 'labyrinth'
+          : res.factionTower
+            ? 'faction_tower'
+            : res.towerFloor
+              ? 'tower'
+              : res.leagueMatch
+                ? 'league'
+                : res.trial >= 0
+                  ? 'trial'
+                  : res.training
+                    ? 'training'
+                    : 'campaign';
+
+      const title = res.worldBoss
+        ? 'Мировой Лорд'
+        : res.labyrinthRoom
+          ? `Лабиринт · Зал ${res.labyrinthRoom}/7`
+          : res.factionTower
+            ? `${FACTION_TOWER_META[res.factionTower.faction].title} · Эт. ${res.factionTower.floor}`
+            : res.towerFloor
+              ? `Ярус ${res.towerFloor}`
+              : res.leagueMatch
+                ? res.leagueMatch.name
+                : res.trial >= 0
+                  ? TRIALS[res.trial].name
+                  : `${getStageLabel(res.stage)} · ${getStageName(res.stage)}`;
+
+      const historyEntry: BattleHistoryEntry = {
+        ts: Date.now(),
+        title,
+        mode,
+        win: res.win,
+        mvpId: mvp?.id,
+        mvpName: mvp?.name,
+        totalDmg,
+        combos: res.events.combo,
+      };
+
+      let autoBackupLabel: string | null = null;
+      let latestProgForBackup: GameProgress | null = null;
+
+      updateProg((prev) => {
+        const next: GameProgress = { ...prev };
+
+        // Update Account Stats & Battle History
+        const prevStats = getAccountStats(prev);
+        const heroUsage = { ...prevStats.heroUsage };
+        res.allies.forEach((u) => {
+          if (PLAYABLE_IDS.includes(u.id as PlayableHeroId)) {
+            const hid = u.id as PlayableHeroId;
+            heroUsage[hid] = (heroUsage[hid] || 0) + 1;
+          }
+        });
+        next.stats = {
+          ...prevStats,
+          battles: prevStats.battles + 1,
+          wins: prevStats.wins + (res.win ? 1 : 0),
+          combosTriggered: prevStats.combosTriggered + res.events.combo,
+          bossInterrupts: prevStats.bossInterrupts + res.interrupts,
+          heroUsage,
+        };
+        next.history = [historyEntry, ...(prev.history || [])].slice(0, 20);
+
+        // Update Daily Quests
+        const q = { ...getDailyQuests(prev) };
+        if (res.win || res.worldBoss) q.battlesWon += 1;
+        if (res.events.combo > 0) q.upgradesOrCombos += res.events.combo;
+        next.quests = q;
+
+        // World Boss Rewards & Best Record
+        if (res.worldBoss) {
+          const dmg = res.bossDamageDealt ?? totalDmg;
+          next.gold += res.goldEarned;
+          next.diamonds += res.diamondsEarned;
+          if (dmg > (prev.worldBossBest ?? 0)) {
+            next.worldBossBest = dmg;
+            autoBackupLabel = `Рекорд Мирового Лорда: ${dmg.toLocaleString('ru-RU')}`;
+          }
+          latestProgForBackup = next;
+          return next;
+        }
+
+        // Roguelike Labyrinth of Dawn Progression
+        if (res.labyrinthRoom) {
+          const prevLab = prev.labyrinth || createDefaultLabyrinthRun();
+          const nextHpPct: Partial<Record<PlayableHeroId, number>> = {
+            ...prevLab.allyHpPct,
+            ...(res.survivingHpPct || {}),
+          };
+          if (res.win) {
+            next.gold += res.goldEarned;
+            next.diamonds += res.diamondsEarned;
+            next.scrolls = (prev.scrolls ?? 0) + (res.scrollsEarned ?? 0);
+            if (prevLab.relics.includes('moon_blessing')) {
+              (Object.keys(nextHpPct) as PlayableHeroId[]).forEach((hid) => {
+                const v = nextHpPct[hid];
+                if (v !== undefined && v > 0) {
+                  nextHpPct[hid] = Math.min(1, v + 0.18);
+                }
+              });
+            }
+            if (res.labyrinthRoom >= LABYRINTH_MAX_ROOMS) {
+              const clears = prevLab.clears + 1;
+              next.labyrinth = {
+                ...prevLab,
+                room: LABYRINTH_MAX_ROOMS,
+                completed: true,
+                clears,
+                pendingChoices: [],
+                allyHpPct: nextHpPct,
+                branch: 'standard',
+              };
+              autoBackupLabel = `Пройден Лабиринт Зари (забег #${clears})`;
+            } else {
+              next.labyrinth = {
+                ...prevLab,
+                room: res.labyrinthRoom + 1,
+                pendingChoices: rollRelicChoices(prevLab.relics, prevLab.branch === 'elite'),
+                allyHpPct: nextHpPct,
+                branch: 'standard',
+              };
+            }
+          } else {
+            next.labyrinth = {
+              ...prevLab,
+              allyHpPct: nextHpPct,
+            };
+          }
+          setChallengesTab('labyrinth');
+          latestProgForBackup = next;
+          return next;
+        }
+
+        // Faction Tower Progression
+        if (res.factionTower) {
+          const { faction, floor } = res.factionTower;
+          if (res.win) {
+            next.gold += res.goldEarned;
+            next.diamonds += res.diamondsEarned;
+            next.scrolls = (prev.scrolls ?? 0) + (res.scrollsEarned ?? 0);
+            if (res.shardsEarned) {
+              const applied = applyHeroShards(
+                next.owned,
+                res.shardsEarned.heroId,
+                res.shardsEarned.count
+              );
+              next.owned = applied.nextOwned;
+              next.gold += applied.bonusGold;
+              if (applied.unlockedNow) {
+                autoBackupLabel = `Открыт герой: ${HERO_DB[res.shardsEarned.heroId].name}`;
+              }
+            }
+            const curFloor = getFactionTowerFloor(prev, faction);
+            if (curFloor === floor && floor <= FACTION_TOWER_MAX_FLOOR) {
+              next.factionTowers = { ...(prev.factionTowers || {}), [faction]: floor + 1 };
+              if (floor % 5 === 0) {
+                autoBackupLabel = `${FACTION_TOWER_META[faction].title} · Страж #${floor}`;
+              }
+            }
+          }
+          setChallengesTab('faction');
+          latestProgForBackup = next;
+          return next;
+        }
+
+        // Tower of Dawn Progression
+        if (res.towerFloor) {
+          if (res.win) {
+            next.gold += res.goldEarned;
+            next.diamonds += res.diamondsEarned;
+            next.scrolls = (prev.scrolls ?? 0) + (res.scrollsEarned ?? 0);
+            if ((prev.towerFloor ?? 1) === res.towerFloor && res.towerFloor <= TOWER_MAX_FLOOR) {
+              next.towerFloor = res.towerFloor + 1;
+              if (res.towerFloor % 5 === 0) {
+                autoBackupLabel = `Пройден босс Башни · Ярус ${res.towerFloor}`;
+              }
+            }
+          }
+          latestProgForBackup = next;
+          return next;
+        }
+
+        // League Match Post-Processing
+        if (res.leagueMatch) {
+          const m = res.leagueMatch;
+          const e = [...m.events].reverse().find((x) => x.key) || m.events[m.events.length - 1];
+          const logText = `${m.change.split(' · ')[0]} · ${
+            m.kind === 'cup' ? 'Кубок' : m.kind === 'week' ? 'Неделя' : 'Дуэль'
+          } · ${res.win ? 'победа' : 'поражение'} · ${e?.s || 'Время вышло'}`;
+
+          const b = getLeagueBook(prev);
+          b.log.unshift({ id: m.i, win: res.win, text: logText });
+          b.log = b.log.slice(0, 24);
+          if (res.win) {
+            const award = m.kind === 'week' ? getWeekNumber() : m.i;
+            if (!b.wins.includes(award)) b.wins = [award, ...b.wins].slice(0, 12);
+          }
+          if (m.kind === 'cup') {
+            const opponents = b.rounds.slice(1);
+            if (!res.win) opponents.unshift(m.i);
+            if (res.win && !opponents.length) {
+              if (!b.wins.includes(8)) b.wins = [8, ...b.wins].slice(0, 12);
+              m.champion = true;
+              autoBackupLabel = 'Победа в Кубке Лиги';
+            }
+            let advancing = opponents;
+            do {
+              const roundNext: number[] = [];
+              for (let k = 0; k < advancing.length; k += 2) {
+                const x = advancing[k];
+                const y = advancing[k + 1];
+                if (y === undefined) {
+                  roundNext.push(x);
+                  continue;
+                }
+                const victor = simulateQuickAiMatch(x, y);
+                const loser = victor === x ? y : x;
+                b.log.unshift({
+                  id: victor,
+                  win: true,
+                  text: `Кубок · ИИ побеждает ${RIVALS[loser].name} · быстрый расчёт`,
+                });
+                b.log = b.log.slice(0, 24);
+                roundNext.push(victor);
+              }
+              advancing = roundNext;
+            } while (!res.win && advancing.length > 1);
+            b.rounds = res.win ? advancing : [];
+            if (!res.win && advancing.length > 0) {
+              m.winner = RIVALS[advancing[0]].name;
+            }
+          }
+          next.league = b;
+          latestProgForBackup = next;
+          return next;
+        }
+
+        // Campaign / Trial Post-Processing
+        if (res.win && !res.training && prev.stage === res.stage) {
+          next.gold += res.goldEarned;
+          next.diamonds += res.diamondsEarned;
+          if (res.stage % 4 === 0) {
+            next.scrolls = (prev.scrolls ?? 0) + 1;
+            autoBackupLabel = `Победа над боссом ${getStageLabel(res.stage)}`;
+          }
+          next.stage = prev.stage + 1;
+          setViewChapter(getChapterIndex(next.stage));
+        }
+        if (res.trial >= 0 && res.win) {
+          const medals: [boolean, boolean, boolean] = prev.medals
+            ? ([...prev.medals] as [boolean, boolean, boolean])
+            : [false, false, false];
+          medals[res.trial] = true;
+          next.medals = medals;
+        }
+        latestProgForBackup = next;
+        return next;
+      });
+
+      if (autoBackupLabel && latestProgForBackup) {
+        recordBackup(latestProgForBackup, autoBackupLabel);
+      }
+
+      setLastResult(res);
+      setModal({ type: 'result', result: res });
+    },
+    [updateProg, recordBackup]
+  );
+
+  // Squad & Progression Actions
+  const handleMoveHero = (selectedIdx: number, targetCell: number) => {
+    SFX.play('click');
+    const col = targetCell % 3;
+    const row = Math.floor(targetCell / 3);
+    updateProg((prev) => {
+      const current = getSquadLayout(prev);
+      const occupantIdx = current.findIndex(([c, r]) => c === col && r === row);
+      const nextLayout = current.map((p) => [...p] as [number, number]);
+      if (occupantIdx >= 0 && occupantIdx !== selectedIdx) {
+        nextLayout[occupantIdx] = nextLayout[selectedIdx];
+      }
+      nextLayout[selectedIdx] = [col, row];
+      return {
+        ...prev,
+        layouts: { ...(prev.layouts || {}), [prev.format]: nextLayout },
+      };
+    });
+  };
+
+  const handleUpgradeHero = (id: PlayableHeroId, returnToResult?: boolean) => {
+    if (!isHeroUnlocked(prog, id)) return;
+    const own = prog.owned[id];
+    const cost = own.level * 180;
+    if (prog.gold < cost) {
+      showToast('Недостаточно золота');
+      return;
+    }
+    SFX.play('levelup');
+    updateProg((prev) => {
+      const q = { ...getDailyQuests(prev) };
+      q.upgradesOrCombos += 1;
+      return {
+        ...prev,
+        gold: prev.gold - prev.owned[id].level * 180,
+        quests: q,
+        owned: {
+          ...prev.owned,
+          [id]: { ...prev.owned[id], level: prev.owned[id].level + 1 },
+        },
+      };
+    });
+    showToast(`${HERO_DB[id].name} · Ур. ${own.level + 1}`);
+    if (returnToResult && lastResult) {
+      const updated = { ...lastResult, improvedHero: id };
+      setLastResult(updated);
+      setModal({ type: 'result', result: updated });
+    } else {
+      setModal(null);
+    }
+  };
+
+  const handleQuickLevelUp = (id: PlayableHeroId, steps: 1 | 5): boolean => {
+    if (!isHeroUnlocked(prog, id)) return false;
+    const startLvl = prog.owned[id].level;
+    let totalCost = 0;
+    for (let i = 0; i < steps; i++) totalCost += (startLvl + i) * 180;
+    if (prog.gold < totalCost) {
+      showToast('Недостаточно золота');
+      return false;
+    }
+    SFX.play('levelup');
+    updateProg((prev) => {
+      const q = { ...getDailyQuests(prev) };
+      q.upgradesOrCombos += 1;
+      return {
+        ...prev,
+        gold: prev.gold - totalCost,
+        quests: q,
+        owned: {
+          ...prev.owned,
+          [id]: { ...prev.owned[id], level: prev.owned[id].level + steps },
+        },
+      };
+    });
+    return true;
+  };
+
+  const handleResetHeroLevel = (id: PlayableHeroId) => {
+    const own = prog.owned[id];
+    if (!own || own.level <= 1) return;
+    const refund = getHeroResetRefund(own.level);
+    SFX.play('reset');
+    updateProg((prev) => ({
+      ...prev,
+      gold: prev.gold + refund,
+      owned: {
+        ...prev.owned,
+        [id]: { ...prev.owned[id], level: 1 },
+      },
+    }));
+    showToast(`${HERO_DB[id].name} сброшен · +${refund.toLocaleString('ru-RU')} золота`);
+  };
+
+  const handleUnlockHeroFromShards = (id: PlayableHeroId) => {
+    const own = prog.owned[id];
+    const req = HERO_DB[id].unlockShards ?? 30;
+    if (!own || isHeroUnlocked(prog, id) || (own.shards ?? 0) < req) return;
+    SFX.play('victory');
+    let snapshot: GameProgress | null = null;
+    updateProg((prev) => {
+      const next: GameProgress = {
+        ...prev,
+        owned: {
+          ...prev.owned,
+          [id]: {
+            ...prev.owned[id],
+            unlocked: true,
+            shards: Math.max(0, (prev.owned[id].shards ?? 0) - req),
+          },
+        },
+      };
+      snapshot = next;
+      return next;
+    });
+    if (snapshot) recordBackup(snapshot, `Открыт герой: ${HERO_DB[id].name}`);
+    showToast(`Легенда открыта: ${HERO_DB[id].name}!`);
+  };
+
+  const handleUnlockAllCraftable = () => {
+    const ready = PLAYABLE_IDS.filter(
+      (id) => !isHeroUnlocked(prog, id) && (prog.owned[id].shards ?? 0) >= (HERO_DB[id].unlockShards ?? 30)
+    );
+    if (ready.length === 0) return;
+    SFX.play('victory');
+    let snapshot: GameProgress | null = null;
+    updateProg((prev) => {
+      const nextOwned = { ...prev.owned };
+      for (const id of ready) {
+        const req = HERO_DB[id].unlockShards ?? 30;
+        nextOwned[id] = {
+          ...nextOwned[id],
+          unlocked: true,
+          shards: Math.max(0, (nextOwned[id].shards ?? 0) - req),
+        };
+      }
+      const next: GameProgress = { ...prev, owned: nextOwned };
+      snapshot = next;
+      return next;
+    });
+    const names = ready.map((id) => HERO_DB[id].name).join(', ');
+    if (snapshot) recordBackup(snapshot, `Открыты из осколков: ${names}`);
+    showToast(
+      ready.length === 1
+        ? `Легенда открыта: ${names}!`
+        : `Открыто героев (${ready.length}): ${names}!`
+    );
+  };
+
+  const handleUpgradeSoulVessel = (id: PlayableHeroId) => {
+    const own = prog.owned[id];
+    if (!own || !isHeroUnlocked(prog, id)) return;
+    if (own.stars < 3) {
+      showToast('Сосуд Души открывается на 3★ героя');
+      return;
+    }
+    const cur = own.soulVessel ?? 0;
+    if (cur >= MAX_SOUL_VESSEL) return;
+    const cost = getSoulVesselCost(cur);
+    if (prog.gold < cost) {
+      showToast('Недостаточно золота');
+      return;
+    }
+    SFX.play('levelup');
+    updateProg((prev) => {
+      const q = { ...getDailyQuests(prev) };
+      q.upgradesOrCombos += 1;
+      return {
+        ...prev,
+        gold: prev.gold - cost,
+        quests: q,
+        owned: {
+          ...prev.owned,
+          [id]: { ...prev.owned[id], soulVessel: cur + 1 },
+        },
+      };
+    });
+    showToast(`Сосуд Души ${HERO_DB[id].name} · Ур. ${cur + 1}`);
+  };
+
+  const handleToggleResonance = () => {
+    SFX.play('click');
+    updateProg((prev) => ({
+      ...prev,
+      resonanceEnabled: prev.resonanceEnabled === false,
+    }));
+  };
+
+  const handleClaimGalleryReward = (id: PlayableHeroId) => {
+    if (!isHeroUnlocked(prog, id)) return;
+    if ((prog.galleryClaimed || []).includes(id)) return;
+    SFX.play('victory');
+    updateProg((prev) => ({
+      ...prev,
+      diamonds: prev.diamonds + GALLERY_REWARD_DIAMONDS,
+      galleryClaimed: [...(prev.galleryClaimed || []), id],
+    }));
+    showToast(`Галерея: ${HERO_DB[id].name} · +${GALLERY_REWARD_DIAMONDS} алмазов!`);
+  };
+
+  const handleClaimAllGalleryRewards = () => {
+    const claimed = prog.galleryClaimed || [];
+    const pending = getUnlockedHeroIds(prog).filter((id) => !claimed.includes(id));
+    if (pending.length === 0) return;
+    const totalDiamonds = pending.length * GALLERY_REWARD_DIAMONDS;
+    SFX.play('victory');
+    updateProg((prev) => ({
+      ...prev,
+      diamonds: prev.diamonds + totalDiamonds,
+      galleryClaimed: Array.from(new Set([...(prev.galleryClaimed || []), ...pending])),
+    }));
+    showToast(`Галерея (${pending.length} гер.): +${totalDiamonds.toLocaleString('ru-RU')} алмазов!`);
+  };
+
+  const handleUpgradeEmblem = (roleId: HeroRoleId) => {
+    const cur = getEmblemLevel(prog, roleId);
+    if (cur >= MAX_EMBLEM_LEVEL) return;
+    const cost = getEmblemUpgradeCost(cur);
+    if (prog.gold < cost) {
+      showToast('Недостаточно золота для Эмблемы');
+      return;
+    }
+    SFX.play('levelup');
+    updateProg((prev) => {
+      const q = { ...getDailyQuests(prev) };
+      q.upgradesOrCombos += 1;
+      return {
+        ...prev,
+        gold: prev.gold - cost,
+        quests: q,
+        emblems: { ...(prev.emblems || {}), [roleId]: cur + 1 },
+      };
+    });
+    const def = EMBLEM_MAP[roleId];
+    showToast(`${def.icon} ${def.title} · Ур. ${cur + 1}!`);
+  };
+
+  const handlePickLabyrinthRelic = (relicId: LabyrinthRelicId) => {
+    SFX.play('equip');
+    updateProg((prev) => {
+      const lab = prev.labyrinth || createDefaultLabyrinthRun();
+      if (!lab.pendingChoices.includes(relicId)) return prev;
+      return {
+        ...prev,
+        labyrinth: {
+          ...lab,
+          relics: [...lab.relics, relicId],
+          pendingChoices: [],
+        },
+      };
+    });
+    const rel = LABYRINTH_RELIC_MAP[relicId];
+    if (rel) showToast(`Реликвия: ${rel.icon} ${rel.name} (${rel.desc})`);
+  };
+
+  const handleSelectLabyrinthBranch = (branch: 'standard' | 'elite') => {
+    SFX.play('click');
+    updateProg((prev) => {
+      const lab = prev.labyrinth || createDefaultLabyrinthRun();
+      return { ...prev, labyrinth: { ...lab, branch } };
+    });
+  };
+
+  const handleHireLabyrinthMercenary = (heroId: PlayableHeroId) => {
+    const lab = prog.labyrinth || createDefaultLabyrinthRun();
+    if (lab.mercenaryId) return;
+    SFX.play('equip');
+    updateProg((prev) => {
+      const cur = prev.labyrinth || createDefaultLabyrinthRun();
+      return {
+        ...prev,
+        labyrinth: { ...cur, mercenaryId: heroId },
+      };
+    });
+    showToast(`Наёмник Зари нанят: ${HERO_DB[heroId].name} (до конца забега)!`);
+  };
+
+  const handleLabyrinthCampHeal = () => {
+    const lab = prog.labyrinth || createDefaultLabyrinthRun();
+    if (lab.healsLeft <= 0) return;
+    SFX.play('heal');
+    updateProg((prev) => {
+      const cur = prev.labyrinth || createDefaultLabyrinthRun();
+      const healed: Partial<Record<PlayableHeroId, number>> = { ...cur.allyHpPct };
+      getUnlockedHeroIds(prev).forEach((hid) => {
+        const v = healed[hid] ?? 1;
+        healed[hid] = Math.min(1, v + 0.5);
+      });
+      return {
+        ...prev,
+        labyrinth: {
+          ...cur,
+          healsLeft: Math.max(0, cur.healsLeft - 1),
+          allyHpPct: healed,
+        },
+      };
+    });
+    showToast('Лагерь Зари восстановил +50% ОЗ всем героям!');
+  };
+
+  const handleResetLabyrinth = () => {
+    SFX.play('reset');
+    updateProg((prev) => {
+      const clears = prev.labyrinth?.clears ?? 0;
+      const fresh = createDefaultLabyrinthRun();
+      fresh.clears = clears;
+      fresh.mercenaryPool = getLabyrinthMercenaryPool(prev);
+      return { ...prev, labyrinth: fresh };
+    });
+    showToast('Начат новый забег в Лабиринт Зари');
+  };
+
+  const handleStartHeroTrial = useCallback(
+    (heroId: PlayableHeroId) => {
+      SFX.play('click');
+      setModal(null);
+      setPreBattle(null);
+      setBattleRunId((r) => r + 1);
+      setBattleConfig({
+        prog,
+        training: true,
+        practice: 1,
+        trial: -1,
+        leagueMatch: null,
+        trialHeroId: heroId,
+      });
+    },
+    [prog]
+  );
+
+  const handleToggleAutoPush = useCallback(() => {
+    SFX.play('click');
+    updateProg((prev) => ({ ...prev, autoPush: !prev.autoPush }));
+  }, [updateProg]);
+
+  const handleUpgradeItemTier = (itemId: ItemId) => {
+    const cur = getItemTier(prog, itemId);
+    if (cur >= MAX_ITEM_TIER) return;
+    const cost = getItemUpgradeCost(cur);
+    if (prog.gold < cost) {
+      showToast('Недостаточно золота для заточки');
+      return;
+    }
+    SFX.play('levelup');
+    updateProg((prev) => {
+      const q = { ...getDailyQuests(prev) };
+      q.upgradesOrCombos += 1;
+      return {
+        ...prev,
+        gold: prev.gold - cost,
+        quests: q,
+        itemTiers: { ...(prev.itemTiers || {}), [itemId]: cur + 1 },
+      };
+    });
+    showToast(`${ITEM_MAP[itemId].name} заточен до +${cur + 1}!`);
+  };
+
+  const handleAutoEquipSquad = () => {
+    SFX.play('equip');
+    let changed = 0;
+    updateProg((prev) => {
+      const activeIds = getActiveSquadIds(prev);
+      const nextOwned = { ...prev.owned };
+      for (const id of activeIds) {
+        const bestItem = RECOMMENDED_ITEMS[id]?.[0] || 'bod';
+        if (nextOwned[id].item !== bestItem) {
+          nextOwned[id] = { ...nextOwned[id], item: bestItem };
+          changed++;
+        }
+      }
+      return { ...prev, owned: nextOwned };
+    });
+    showToast(
+      changed > 0
+        ? `Оптимальные артефакты MLBB надеты (${changed})`
+        : 'У всего отряда уже лучшие артефакты'
+    );
+  };
+
+  const handleAutoPickBestSquad = () => {
+    SFX.play('equip');
+    updateProg((prev) => {
+      const unlocked = getUnlockedHeroIds(prev);
+      const ranked = [...unlocked].sort((a, b) => getHeroPower(prev, b) - getHeroPower(prev, a));
+      const picked = ranked.slice(0, 5);
+      return { ...prev, squad: picked };
+    });
+    showToast('Выбраны сильнейшие открытые герои по боевой мощи');
+  };
+
+  const handleToggleSquad = (id: PlayableHeroId) => {
+    if (!isHeroUnlocked(prog, id)) {
+      showToast(`Сначала открой ${HERO_DB[id].name} в Храме Призыва`);
+      return;
+    }
+    SFX.play('click');
+    updateProg((prev) => {
+      const sq = prev.squad.filter((x) => isHeroUnlocked(prev, x));
+      const idx = sq.indexOf(id);
+      if (idx !== -1) {
+        if (sq.length <= 1) return prev;
+        sq.splice(idx, 1);
+      } else {
+        if (sq.length >= 5) sq.pop();
+        sq.unshift(id);
+      }
+      return { ...prev, squad: sq };
+    });
+  };
+
+  const handlePromoteHero = (id: PlayableHeroId) => {
+    if (!isHeroUnlocked(prog, id)) return;
+    SFX.play('click');
+    updateProg((prev) => {
+      const sq = prev.squad.filter((x) => x !== id && isHeroUnlocked(prev, x));
+      sq.unshift(id);
+      return { ...prev, squad: sq };
+    });
+  };
+
+  const handleEquipItem = (id: PlayableHeroId, item: ItemId | null) => {
+    SFX.play('equip');
+    updateProg((prev) => ({
+      ...prev,
+      owned: { ...prev.owned, [id]: { ...prev.owned[id], item } },
+    }));
+    if (item) showToast(`${ITEM_MAP[item].name}: ${ITEM_MAP[item].desc}`);
+  };
+
+  const handleQuickClaimAfk = (): { gold: number; dia: number } | null => {
+    const d = getAfkRewards(prog);
+    if (d.gold <= 0 && d.dia <= 0) {
+      showToast('Сундук пока копится');
+      return null;
+    }
+    SFX.play('coin');
+    updateProg((prev) => ({
+      ...prev,
+      gold: prev.gold + d.gold,
+      diamonds: prev.diamonds + d.dia,
+      lastAfk: Date.now(),
+    }));
+    showToast(`Собрано: +${d.gold.toLocaleString('ru-RU')} зол. и +${d.dia} алм.`);
+    return { gold: d.gold, dia: d.dia };
+  };
+
+  const handleClaimAfk = () => {
+    const claimed = handleQuickClaimAfk();
+    if (claimed) setModal(null);
+  };
+
+  const handleClaimInstantReward = (): { gold: number; dia: number } | null => {
+    const state = getInstantRewardState(prog);
+    if (state.remaining <= 0) {
+      showToast('Дневной лимит мгновенных наград исчерпан');
+      return null;
+    }
+    if (prog.diamonds < state.nextCost) {
+      showToast(`Недостаточно алмазов (нужно ${state.nextCost})`);
+      return null;
+    }
+    SFX.play('victory');
+    updateProg((prev) => ({
+      ...prev,
+      gold: prev.gold + state.gold,
+      diamonds: prev.diamonds - state.nextCost + state.dia,
+      instantReward: { dayKey: state.dayKey, count: state.count + 1 },
+    }));
+    showToast(
+      `Мгновенная добыча: +${state.gold.toLocaleString('ru-RU')} зол. · +${state.dia} алм.`
+    );
+    return { gold: state.gold, dia: state.dia };
+  };
+
+  const handleClaimChapterChest = (chapterIdx: number) => {
+    if (!isChapterChestReady(prog, chapterIdx)) return;
+    SFX.play('victory');
+    let snapshot: GameProgress | null = null;
+    updateProg((prev) => {
+      const next: GameProgress = {
+        ...prev,
+        diamonds: prev.diamonds + CHAPTER_CHEST_DIAMONDS,
+        scrolls: (prev.scrolls ?? 0) + CHAPTER_CHEST_SCROLLS,
+        chapterChestsClaimed: Array.from(new Set([...(prev.chapterChestsClaimed || []), chapterIdx])),
+      };
+      snapshot = next;
+      return next;
+    });
+    if (snapshot) recordBackup(snapshot, `Награда главы ${chapterIdx + 1}`);
+    showToast(
+      `Глава ${chapterIdx + 1} закрыта: +${CHAPTER_CHEST_DIAMONDS} алм. · +${CHAPTER_CHEST_SCROLLS} свиток!`
+    );
+  };
+
+  const handleClaimQuest = (idx: 0 | 1 | 2) => {
+    const q = getDailyQuests(prog);
+    const def = DAILY_QUEST_DEFS[idx];
+    const progressValues = [q.battlesWon, q.summonsDone, q.upgradesOrCombos];
+    if (q.claimed[idx] || progressValues[idx] < def.target) return;
+
+    SFX.play('coin');
+    updateProg((prev) => {
+      const nextQ = {
+        ...getDailyQuests(prev),
+        claimed: [...getDailyQuests(prev).claimed] as [boolean, boolean, boolean],
+      };
+      nextQ.claimed[idx] = true;
+      return {
+        ...prev,
+        gold: prev.gold + def.gold,
+        diamonds: prev.diamonds + def.diamonds,
+        scrolls: (prev.scrolls ?? 0) + def.scrolls,
+        quests: nextQ,
+      };
+    });
+    showToast(
+      `Награда: +${def.gold} зол. · +${def.diamonds} алм.${def.scrolls > 0 ? ` · +${def.scrolls} свиток` : ''}`
+    );
+  };
+
+  const handleClaimAllQuests = () => {
+    const q = getDailyQuests(prog);
+    const progressValues = [q.battlesWon, q.summonsDone, q.upgradesOrCombos];
+    let addGold = 0;
+    let addDia = 0;
+    let addScrolls = 0;
+    const nextClaimed = [...q.claimed] as [boolean, boolean, boolean];
+
+    DAILY_QUEST_DEFS.forEach((def, idx) => {
+      if (!nextClaimed[idx] && progressValues[idx] >= def.target) {
+        nextClaimed[idx] = true;
+        addGold += def.gold;
+        addDia += def.diamonds;
+        addScrolls += def.scrolls;
+      }
+    });
+
+    if (addGold === 0 && addDia === 0) return;
+    SFX.play('victory');
+    updateProg((prev) => ({
+      ...prev,
+      gold: prev.gold + addGold,
+      diamonds: prev.diamonds + addDia,
+      scrolls: (prev.scrolls ?? 0) + addScrolls,
+      quests: { ...getDailyQuests(prev), claimed: nextClaimed },
+    }));
+    showToast(
+      `Все награды: +${addGold} зол. · +${addDia} алм.${addScrolls > 0 ? ` · +${addScrolls} свитков` : ''}`
+    );
+  };
+
+  const handleClaimAchievement = (id: string) => {
+    const def = ACHIEVEMENT_DEFS.find((a) => a.id === id);
+    if (!def) return;
+    const already = (prog.achievementsClaimed || []).includes(id);
+    if (already) return;
+    const pr = def.getProgress(prog);
+    if (pr.current < pr.target) return;
+
+    SFX.play('victory');
+    updateProg((prev) => ({
+      ...prev,
+      gold: prev.gold + def.gold,
+      diamonds: prev.diamonds + def.diamonds,
+      scrolls: (prev.scrolls ?? 0) + def.scrolls,
+      achievementsClaimed: [...(prev.achievementsClaimed || []), id],
+    }));
+    showToast(`Достижение «${def.title}»: +${def.diamonds} алм. · +${def.scrolls} свит.`);
+  };
+
+  const handleClaimWorldBossChest = (tier: number) => {
+    const def = WORLD_BOSS_TIERS.find((t) => t.tier === tier);
+    if (!def) return;
+    if ((prog.worldBossBest ?? 0) < def.threshold) return;
+    if ((prog.worldBossClaimedTier ?? 0) >= tier) return;
+
+    SFX.play('victory');
+    updateProg((prev) => ({
+      ...prev,
+      gold: prev.gold + def.gold,
+      diamonds: prev.diamonds + def.diamonds,
+      scrolls: (prev.scrolls ?? 0) + def.scrolls,
+      worldBossClaimedTier: Math.max(prev.worldBossClaimedTier ?? 0, tier),
+    }));
+    showToast(`${def.name}: +${def.gold} зол. · +${def.diamonds} алм. · +${def.scrolls} свит.!`);
+  };
+
+  // === 16-HERO GACHA SUMMON ENGINE (WITH UNLOCKING, SHARDS & SACRED OATH) ===
+  const handleSummon = (
+    count: 1 | 5,
+    mode: SummonBannerMode,
+    useFree: boolean
+  ): SummonPullResult[] | null => {
+    const isSacred = mode === 'sacred';
+    const scrollsAvail = prog.scrolls ?? 0;
+    const diaCost = isSacred ? (count === 5 ? 1800 : 400) : count === 5 ? 1350 : 300;
+    let useScrolls = 0;
+    let useDiamonds = 0;
+
+    if (useFree) {
+      if (getFreeSummonRemainingMs(prog) > 0) {
+        showToast('Бесплатный свиток ещё восстанавливается');
+        return null;
+      }
+    } else if (scrollsAvail >= count) {
+      useScrolls = count;
+    } else if (prog.diamonds >= diaCost) {
+      useDiamonds = diaCost;
+    } else {
+      showToast('Недостаточно свитков и алмазов');
+      return null;
+    }
+
+    const wishHero: PlayableHeroId = prog.summonWish || 'lunox';
+    const targetFaction: FactionId = prog.summonFaction || 'light';
+    const factionPool = PLAYABLE_IDS.filter((id) => HERO_DB[id].faction === targetFaction);
+    const urPool: PlayableHeroId[] = ['lunox', 'argus'];
+    const ssrLegends: PlayableHeroId[] = ['angela', 'miya', 'guinevere', 'gusion'];
+
+    let normalPity = prog.summonPity ?? 0;
+    let sacredPity = prog.sacredPity ?? 0;
+    let totalGoldBonus = 0;
+    let anyNewUnlock = false;
+    let unlockedHeroName = '';
+
+    const nextOwned: Record<PlayableHeroId, GameProgress['owned'][PlayableHeroId]> = { ...prog.owned };
+    const results: SummonPullResult[] = [];
+
+    for (let i = 0; i < count; i++) {
+      let isPity = false;
+      let rarity: SummonRarity = 'standard';
+
+      if (isSacred) {
+        sacredPity += 1;
+        if (sacredPity >= SACRED_PITY_MAX) {
+          isPity = true;
+          rarity = 'mythic';
+          sacredPity = 0;
+        } else if (Math.random() < 0.24) {
+          rarity = 'radiant';
+        }
+      } else {
+        normalPity += 1;
+        if (normalPity >= SUMMON_PITY_MAX) {
+          isPity = true;
+          rarity = 'mythic';
+          normalPity = 0;
+        } else if (Math.random() < 0.18) {
+          rarity = 'radiant';
+        }
+      }
+
+      // Pick hero id based on altar mechanics
+      let id: PlayableHeroId;
+      if (isSacred) {
+        if (isPity) {
+          // Guaranteed Order/Chaos UR legend (prefer still-locked UR first!)
+          const lockedUr = urPool.filter((u) => !nextOwned[u].unlocked);
+          const pickFrom = lockedUr.length > 0 ? lockedUr : urPool;
+          id = pickFrom[Math.floor(Math.random() * pickFrom.length)];
+        } else {
+          const r = Math.random();
+          if (r < 0.22) {
+            id = urPool[Math.floor(Math.random() * urPool.length)];
+          } else if (r < 0.56) {
+            id = ssrLegends[Math.floor(Math.random() * ssrLegends.length)];
+          } else {
+            id = PLAYABLE_IDS[Math.floor(Math.random() * PLAYABLE_IDS.length)];
+          }
+        }
+      } else if (isPity && mode === 'wish') {
+        id = wishHero;
+      } else if (mode === 'faction' && factionPool.length > 0 && Math.random() < 0.72) {
+        id = factionPool[Math.floor(Math.random() * factionPool.length)];
+      } else if (mode === 'wish') {
+        const weightedPool: PlayableHeroId[] = [...PLAYABLE_IDS, wishHero, wishHero, wishHero];
+        id = weightedPool[Math.floor(Math.random() * weightedPool.length)];
+      } else {
+        // Dawn altar: exciting chance at SSR legends too
+        const r = Math.random();
+        if (r < 0.28) {
+          id = LEGEND_HERO_IDS[Math.floor(Math.random() * LEGEND_HERO_IDS.length)];
+        } else {
+          id = PLAYABLE_IDS[Math.floor(Math.random() * PLAYABLE_IDS.length)];
+        }
+      }
+
+      const heroDef = HERO_DB[id];
+      const curState = { ...nextOwned[id] };
+      const wasUnlocked = curState.unlocked !== false;
+
+      let isNewUnlock = false;
+      let starsBefore = curState.stars;
+      let starsAfter = curState.stars;
+      let starsGained = 0;
+      let shardsGained = 0;
+      let bonusGold = rarity === 'mythic' ? 400 : 0;
+
+      if (!wasUnlocked) {
+        const reqShards = heroDef.unlockShards ?? 30;
+        // Full unlock on pity, radiant/mythic, or lucky direct roll (45% SSR / 30% UR)
+        const directUnlockChance = heroDef.tier === 'UR' ? 0.32 : 0.5;
+        const instantUnlock = isPity || rarity !== 'standard' || Math.random() < directUnlockChance;
+
+        if (instantUnlock) {
+          curState.unlocked = true;
+          isNewUnlock = true;
+          anyNewUnlock = true;
+          unlockedHeroName = heroDef.name;
+          if (rarity === 'standard') rarity = heroDef.tier === 'UR' ? 'mythic' : 'radiant';
+        } else {
+          shardsGained = heroDef.tier === 'UR' ? 10 : 12;
+          curState.shards = (curState.shards ?? 0) + shardsGained;
+          if (curState.shards >= reqShards) {
+            curState.unlocked = true;
+            curState.shards = Math.max(0, curState.shards - reqShards);
+            isNewUnlock = true;
+            anyNewUnlock = true;
+            unlockedHeroName = heroDef.name;
+            rarity = heroDef.tier === 'UR' ? 'mythic' : 'radiant';
+          }
+        }
+      } else {
+        const addStars = rarity === 'standard' ? 1 : 2;
+        starsAfter = Math.min(10, starsBefore + addStars);
+        starsGained = starsAfter - starsBefore;
+        const overflowStars = addStars - starsGained;
+        if (overflowStars > 0) bonusGold += overflowStars * 550;
+        curState.stars = starsAfter;
+      }
+
+      totalGoldBonus += bonusGold;
+      nextOwned[id] = curState;
+
+      results.push({
+        id,
+        rarity,
+        tier: heroDef.tier,
+        isNewUnlock,
+        starsBefore,
+        starsAfter,
+        starsGained,
+        shardsGained,
+        bonusGold,
+        isPity,
+      });
+    }
+
+    let snapshotForBackup: GameProgress | null = null;
+    updateProg((prev) => {
+      const q = { ...getDailyQuests(prev) };
+      q.summonsDone += count;
+      const next: GameProgress = {
+        ...prev,
+        scrolls: (prev.scrolls ?? 0) - useScrolls,
+        diamonds: prev.diamonds - useDiamonds,
+        gold: prev.gold + totalGoldBonus,
+        owned: nextOwned,
+        summonPity: normalPity,
+        sacredPity,
+        freeSummonAt: useFree ? Date.now() : prev.freeSummonAt,
+        totalSummons: (prev.totalSummons ?? 0) + count,
+        quests: q,
+      };
+      snapshotForBackup = next;
+      return next;
+    });
+
+    if (snapshotForBackup && (anyNewUnlock || count === 5)) {
+      recordBackup(
+        snapshotForBackup,
+        anyNewUnlock ? `Призыв легенды: ${unlockedHeroName}` : `Серия 5× в Храме Призыва`
+      );
+    }
+
+    return results;
+  };
+
+  const handleExchangeDiamonds = () => {
+    if (prog.diamonds < 100) {
+      showToast('Не хватает алмазов');
+      return;
+    }
+    SFX.play('coin');
+    updateProg((prev) => ({
+      ...prev,
+      diamonds: prev.diamonds - 100,
+      gold: prev.gold + 1000,
+    }));
+    showToast('Получено 1 000 золота');
+  };
+
+  const handleBuyMarketOffer = (offerId: string) => {
+    const market = getDailyMarket(prog);
+    if (market.purchasedIds.includes(offerId)) return;
+    const offer = market.offers.find((o) => o.id === offerId);
+    if (!offer) return;
+    if (offer.currency === 'gold' && prog.gold < offer.price) {
+      showToast('Недостаточно золота');
+      return;
+    }
+    if (offer.currency === 'diamonds' && prog.diamonds < offer.price) {
+      showToast('Недостаточно алмазов');
+      return;
+    }
+
+    let toastMsg = `Куплено: ${offer.title}`;
+    let unlockedHeroName: string | null = null;
+    let snapshot: GameProgress | null = null;
+
+    updateProg((prev) => {
+      const curMarket = getDailyMarket(prev);
+      const next: GameProgress = {
+        ...prev,
+        gold: offer.currency === 'gold' ? prev.gold - offer.price : prev.gold,
+        diamonds: offer.currency === 'diamonds' ? prev.diamonds - offer.price : prev.diamonds,
+        market: {
+          ...curMarket,
+          purchasedIds: [...curMarket.purchasedIds, offer.id],
+        },
+      };
+
+      if (offer.kind === 'scrolls') {
+        next.scrolls = (prev.scrolls ?? 0) + offer.amount;
+      } else if (offer.kind === 'gold') {
+        next.gold += offer.amount;
+      } else if (offer.kind === 'shards' && offer.heroId) {
+        const applied = applyHeroShards(prev.owned, offer.heroId, offer.amount);
+        next.owned = applied.nextOwned;
+        next.gold += applied.bonusGold;
+        if (applied.unlockedNow) {
+          unlockedHeroName = HERO_DB[offer.heroId].name;
+          toastMsg = `Легенда открыта: ${HERO_DB[offer.heroId].name}!`;
+        } else if (applied.starsAdded > 0) {
+          toastMsg = `${HERO_DB[offer.heroId].name}: +${applied.starsAdded}★ из осколков!`;
+        }
+      }
+      snapshot = next;
+      return next;
+    });
+
+    SFX.play(unlockedHeroName ? 'victory' : 'coin');
+    if (unlockedHeroName && snapshot) {
+      recordBackup(snapshot, `Открыт герой в Лавке: ${unlockedHeroName}`);
+    }
+    showToast(toastMsg);
+  };
+
+  const handleRefreshMarket = () => {
+    const market = getDailyMarket(prog);
+    if (market.refreshCount >= MARKET_MAX_REFRESHES) {
+      showToast('Достигнут дневной лимит обновлений лавки');
+      return;
+    }
+    const cost = market.refreshCount === 0 ? 0 : MARKET_REFRESH_COST;
+    if (prog.diamonds < cost) {
+      showToast('Недостаточно алмазов для обновления');
+      return;
+    }
+    SFX.play('click');
+    updateProg((prev) => {
+      const cur = getDailyMarket(prev);
+      const nextCount = cur.refreshCount + 1;
+      const daySeed = Math.floor(Date.now() / 86_400_000) * 10 + nextCount * 31;
+      return {
+        ...prev,
+        diamonds: prev.diamonds - cost,
+        market: {
+          dayKey: cur.dayKey,
+          refreshCount: nextCount,
+          offers: generateDailyMarketOffers(daySeed),
+          purchasedIds: [],
+        },
+      };
+    });
+    showToast(cost === 0 ? 'Лавка обновлена бесплатно!' : 'Ассортимент лавки обновлён!');
+  };
+
+  const handleClaimRoadMilestone = (id: string) => {
+    const m = ROAD_OF_DAWN_MILESTONES.find((x) => x.id === id);
+    if (!m) return;
+    if ((prog.roadClaimed || []).includes(id)) return;
+    if (getRoadMilestoneProgress(prog, m) < m.targetValue) return;
+
+    let unlockedHeroName: string | null = null;
+    let snapshot: GameProgress | null = null;
+
+    updateProg((prev) => {
+      const next: GameProgress = {
+        ...prev,
+        gold: prev.gold + m.gold,
+        diamonds: prev.diamonds + m.diamonds,
+        scrolls: (prev.scrolls ?? 0) + m.scrolls,
+        roadClaimed: [...(prev.roadClaimed || []), id],
+      };
+      if (m.shards) {
+        const applied = applyHeroShards(prev.owned, m.shards.heroId, m.shards.count);
+        next.owned = applied.nextOwned;
+        next.gold += applied.bonusGold;
+        if (applied.unlockedNow) unlockedHeroName = HERO_DB[m.shards.heroId].name;
+      }
+      snapshot = next;
+      return next;
+    });
+
+    SFX.play('victory');
+    if (unlockedHeroName && snapshot) {
+      recordBackup(snapshot, `Путь Рассвета · Открыт ${unlockedHeroName}`);
+    }
+    showToast(
+      unlockedHeroName
+        ? `Путь Рассвета: открыт герой ${unlockedHeroName} + ${m.scrolls} свит.!`
+        : `Веха «${m.title}»: +${m.gold} зол. · +${m.diamonds} алм. · +${m.scrolls} свит.`
+    );
+  };
+
+  const handleClaimAllRoadMilestones = () => {
+    const claimedSet = new Set(prog.roadClaimed || []);
+    const ready = ROAD_OF_DAWN_MILESTONES.filter(
+      (m) => !claimedSet.has(m.id) && getRoadMilestoneProgress(prog, m) >= m.targetValue
+    );
+    if (ready.length === 0) return;
+
+    let totalGold = 0;
+    let totalDia = 0;
+    let totalScrolls = 0;
+    const unlockedNames: string[] = [];
+    let snapshot: GameProgress | null = null;
+
+    updateProg((prev) => {
+      let nextOwned = prev.owned;
+      let extraGold = 0;
+      ready.forEach((m) => {
+        totalGold += m.gold;
+        totalDia += m.diamonds;
+        totalScrolls += m.scrolls;
+        if (m.shards) {
+          const applied = applyHeroShards(nextOwned, m.shards.heroId, m.shards.count);
+          nextOwned = applied.nextOwned;
+          extraGold += applied.bonusGold;
+          if (applied.unlockedNow) unlockedNames.push(HERO_DB[m.shards.heroId].name);
+        }
+      });
+      const next: GameProgress = {
+        ...prev,
+        gold: prev.gold + totalGold + extraGold,
+        diamonds: prev.diamonds + totalDia,
+        scrolls: (prev.scrolls ?? 0) + totalScrolls,
+        owned: nextOwned,
+        roadClaimed: Array.from(new Set([...(prev.roadClaimed || []), ...ready.map((m) => m.id)])),
+      };
+      snapshot = next;
+      return next;
+    });
+
+    SFX.play('victory');
+    if (unlockedNames.length > 0 && snapshot) {
+      recordBackup(snapshot, `Путь Рассвета: открыты ${unlockedNames.join(', ')}`);
+    }
+    showToast(
+      unlockedNames.length > 0
+        ? `Путь Рассвета (${ready.length}): открыт ${unlockedNames.join(', ')} и +${totalScrolls} свит.!`
+        : `Путь Рассвета (${ready.length}): +${totalGold} зол. · +${totalDia} алм. · +${totalScrolls} свит.`
+    );
+  };
+
+  const handleExportJson = () => {
+    const blob = new Blob([JSON.stringify({ atlas: 1, date: Date.now(), progress: prog }, null, 2)], {
+      type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `dawn-${getStageLabel(prog.stage)}.json`;
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+    showToast('Сохранение экспортировано в JSON');
+  };
+
+  const handleRestoreBackup = (backupId: string) => {
+    const found = backups.find((b) => b.id === backupId);
+    if (!found) return;
+    SFX.play('reset');
+    const restored = normalizeProgress(found.progress);
+    saveProgress(restored);
+    setProg(restored);
+    setViewChapter(getChapterIndex(restored.stage));
+    setModal(null);
+    showToast(`Откат выполнен: ${found.reason}`);
+  };
+
+  // Derived Hub Data
+  void artVersion;
+  void afkTick;
+  const squadPower = getSquadPower(prog);
+  const claimableQuests = getClaimableQuestCount(prog);
+  const claimableAch = getClaimableAchievementCount(prog);
+  const claimableRoad = getClaimableRoadCount(prog);
+  const scrollsCount = prog.scrolls ?? 0;
+  const freeSummonReady = getFreeSummonRemainingMs(prog) === 0;
+  const unlockedCount = getUnlockedHeroIds(prog).length;
+  const unclaimedGalleryCount = getUnlockedHeroIds(prog).filter(
+    (id) => !(prog.galleryClaimed || []).includes(id)
+  ).length;
+  const craftableHeroCount = PLAYABLE_IDS.filter(
+    (id) => !isHeroUnlocked(prog, id) && (prog.owned[id].shards ?? 0) >= (HERO_DB[id].unlockShards ?? 30)
+  ).length;
+  const hasPendingLabRelics = (prog.labyrinth?.pendingChoices.length ?? 0) > 0;
+  const hasBossChest = WORLD_BOSS_TIERS.some(
+    (t) => (prog.worldBossBest ?? 0) >= t.threshold && (prog.worldBossClaimedTier ?? 0) < t.tier
+  );
+
+  const instantState = getInstantRewardState(prog);
+  const cityHasAlert = freeSummonReady || claimableAch > 0;
+  const suburbHasAlert = hasPendingLabRelics || hasBossChest;
+  const campaignHasAlert =
+    (instantState.remaining > 0 && instantState.nextCost === 0) || hasAnyClaimableChapterChest(prog);
+  const heroesHasAlert = unclaimedGalleryCount > 0 || craftableHeroCount > 0;
+  const codexHasAlert = claimableAch > 0;
+  const isScenicHub = screen === 'map' || screen === 'home' || (screen === 'arena' && suburbMode === null);
+
+  // Tactile floating +ΔБМ / -ΔБМ feedback whenever squadPower changes
+  useEffect(() => {
+    const diff = squadPower - prevPowerRef.current;
+    prevPowerRef.current = squadPower;
+    if (diff !== 0) {
+      setPowerDelta({ delta: diff, seq: Date.now() });
+    }
+  }, [squadPower]);
+
+  useEffect(() => {
+    if (!powerDelta) return;
+    const id = window.setTimeout(() => setPowerDelta(null), 1700);
+    return () => window.clearTimeout(id);
+  }, [powerDelta]);
+
+  const flagshipId: PlayableHeroId =
+    prog.flagshipHero && PLAYABLE_IDS.includes(prog.flagshipHero) && isHeroUnlocked(prog, prog.flagshipHero)
+      ? prog.flagshipHero
+      : prog.squad[0] || 'tigreal';
+
+  return (
+    <div className="h-dvh w-full bg-[#07111a] text-[#ebf4f8] flex flex-col overflow-hidden">
+      {/* Live 2.5D Combat View */}
+      {battleConfig && (
+        <CombatView
+          key={battleRunId}
+          config={battleConfig}
+          prog={prog}
+          onToggleAuto={() => updateProg((p) => ({ ...p, auto: !p.auto }))}
+          onToggleSpeed={handleToggleSpeed}
+          onBattleEnd={handleBattleEnd}
+          onRestartBattle={handleRestartBattle}
+          onEditFormation={() => {
+            const prevCfg = battleConfig;
+            setBattleConfig(null);
+            if (prevCfg?.trialHeroId) {
+              setScreen('summon');
+            } else if (prevCfg?.factionTower) {
+              setPreBattle(
+                buildPreBattleContext(
+                  'faction_tower',
+                  prog,
+                  prevCfg.factionTower.floor,
+                  prevCfg.factionTower.faction
+                )
+              );
+            } else if (prevCfg?.labyrinthRoom) {
+              setPreBattle(buildPreBattleContext('labyrinth', prog, prevCfg.labyrinthRoom));
+            } else if (prevCfg?.towerFloor) {
+              setPreBattle(buildPreBattleContext('tower', prog, prevCfg.towerFloor));
+            } else if (prevCfg?.worldBoss) {
+              setPreBattle(buildPreBattleContext('boss', prog));
+            } else if (prevCfg?.leagueMatch) {
+              setChallengesTab('league');
+              setSuburbMode('league');
+              setScreen('arena');
+            } else {
+              setPreBattle(buildPreBattleContext('campaign', prog, prog.stage));
+            }
+          }}
+          onRetreatToSquad={() => {
+            const prevCfg = battleConfig;
+            setBattleConfig(null);
+            if (prevCfg?.trialHeroId) {
+              setScreen('summon');
+            } else if (prevCfg?.factionTower) {
+              setChallengesTab('faction');
+              setSuburbMode('faction');
+              setScreen('arena');
+            } else if (prevCfg?.labyrinthRoom) {
+              setChallengesTab('labyrinth');
+              setSuburbMode('labyrinth');
+              setScreen('arena');
+            } else if (prevCfg?.towerFloor) {
+              setChallengesTab('tower');
+              setSuburbMode('tower');
+              setScreen('arena');
+            } else if (prevCfg?.worldBoss) {
+              setChallengesTab('boss');
+              setSuburbMode('boss');
+              setScreen('arena');
+            } else if (prevCfg?.leagueMatch) {
+              setChallengesTab('league');
+              setSuburbMode('league');
+              setScreen('arena');
+            } else {
+              setPreBattle(buildPreBattleContext('campaign', prog, prog.stage));
+            }
+          }}
+        />
+      )}
+
+      {/* Unified 3x3 vs 3x3 Pre-Battle Formation Screen */}
+      {preBattle && !battleConfig && (
+        <BattlePrepView
+          prog={prog}
+          context={preBattle}
+          onClose={() => setPreBattle(null)}
+          onStartBattle={confirmPreBattle}
+          onMoveCell={(col, row, slotIdx) => handleMoveHero(slotIdx, row * 3 + col)}
+          onToggleSquad={handleToggleSquad}
+          onSelectSpell={(id) => {
+            SFX.play('click');
+            updateProg((p) => ({ ...p, activeSpell: id }));
+          }}
+          onSelectPlan={(planIdx) => {
+            SFX.play('click');
+            updateProg((p) => ({ ...p, plan: planIdx as 0 | 1 | 2 }));
+          }}
+          onToggleFormat={() => {
+            SFX.play('click');
+            const nextFormat: 3 | 5 = prog.format === 3 ? 5 : 3;
+            const nextProg: GameProgress = { ...prog, format: nextFormat };
+            saveProgress(nextProg);
+            setProg(nextProg);
+            setPreBattle(
+              buildPreBattleContext(
+                preBattle.mode,
+                nextProg,
+                preBattle.stageNum ??
+                  preBattle.towerFloor ??
+                  preBattle.labyrinthRoom ??
+                  preBattle.factionTowerFloor,
+                preBattle.factionTowerFaction
+              )
+            );
+          }}
+          onAutoBuild={handleAutoPickBestSquad}
+          onAutoEquip={handleAutoEquipSquad}
+          onOpenPresets={() => setModal({ type: 'presets' })}
+          onQuickUpgradeHero={(id) => {
+            handleQuickLevelUp(id, 1);
+          }}
+        />
+      )}
+
+      {/* Full-Viewport MLA Client Shell */}
+      <div className="relative flex-1 w-full flex flex-col overflow-hidden bg-[#07111a]">
+        {/* FLOATING MLA TOP HUD (Transparent sky gradient on Scenic Hubs, Solid Sapphire on Interior Views) */}
+        <header
+          className={`absolute top-0 left-0 right-0 z-30 flex items-center justify-between gap-2 px-3 sm:px-5 lg:px-7 h-[56px] sm:h-[60px] transition-colors ${
+            isScenicHub
+              ? 'bg-gradient-to-b from-[#05101b]/90 via-[#05101b]/55 to-transparent pointer-events-none'
+              : 'bg-[#091623]/96 border-b border-white/10 backdrop-blur-md'
+          }`}
+        >
+          {/* Left: Commander Mini-Profile + Golden БМ */}
+          <button
+            type="button"
+            onClick={() => {
+              SFX.play('click');
+              setModal({ type: 'profile' });
+            }}
+            className="pointer-events-auto relative flex items-center gap-2 sm:gap-2.5 text-left group shrink-0"
+            title="Открыть профиль командира, достижения и историю боёв"
+          >
+            <div className="relative">
+              <img
+                src={ArtStore.getPortraitSrc(flagshipId)}
+                alt={HERO_DB[flagshipId].name}
+                referrerPolicy="no-referrer"
+                className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-cover object-top border-2 border-[#f3ca72]/85 shadow-lg group-hover:scale-105 transition-transform"
+              />
+              {claimableAch > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-rose-500 border border-white/75 text-white text-[10px] font-black flex items-center justify-center shadow">
+                  !
+                </span>
+              )}
+            </div>
+            <div className="leading-tight">
+              <div className="font-display text-sm sm:text-base font-bold text-white drop-shadow group-hover:text-[#f5d58b] transition-colors whitespace-nowrap">
+                Земли Рассвета
+              </div>
+              <div className="relative flex items-center gap-1.5 text-[11px] sm:text-xs font-extrabold text-[#f4c95d] tabular-nums whitespace-nowrap drop-shadow">
+                <span>БМ {squadPower.toLocaleString('ru-RU')}</span>
+                {powerDelta && (
+                  <span
+                    key={powerDelta.seq}
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold shadow animate-float-rise ${
+                      powerDelta.delta > 0
+                        ? 'bg-emerald-500/30 text-emerald-200 border border-emerald-400/50'
+                        : 'bg-rose-500/30 text-rose-200 border border-rose-400/50'
+                    }`}
+                  >
+                    {powerDelta.delta > 0
+                      ? `+${powerDelta.delta.toLocaleString('ru-RU')}`
+                      : powerDelta.delta.toLocaleString('ru-RU')}
+                  </span>
+                )}
+              </div>
+            </div>
+          </button>
+
+          {/* Right: Translucent MLA Currency Pills + Settings */}
+          <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => goScreen('summon')}
+              className="flex items-center gap-2 sm:gap-3 px-2.5 sm:px-3.5 py-1.5 rounded-full bg-[#06131f]/78 hover:bg-[#0c2235]/90 border border-white/15 backdrop-blur-md text-[11px] sm:text-xs font-bold tabular-nums transition-colors whitespace-nowrap shadow-lg"
+              title="Открыть Храм Призыва"
+            >
+              <span className="flex items-center gap-1 text-[#d8b4fe]">
+                <ScrollText className="w-3.5 h-3.5 text-[#c084fc]" />
+                {scrollsCount}
+              </span>
+              <span className="w-px h-3.5 bg-white/15 hidden sm:inline-block" />
+              <span className="flex items-center gap-1 text-[#f6d07a]">
+                <Coins className="w-3.5 h-3.5 text-[#f0be54]" />
+                {formatCash(animatedGold)}
+              </span>
+              <span className="w-px h-3.5 bg-white/15 hidden sm:inline-block" />
+              <span className="flex items-center gap-1 text-[#7dd3fc]">
+                <Gem className="w-3.5 h-3.5 text-[#38bdf8]" />
+                {formatCash(animatedDiamonds)}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                SFX.play('click');
+                setModal({ type: 'settings' });
+              }}
+              aria-label="Настройки и сохранения"
+              title="Настройки и Сейв-Хранилище"
+              className="w-9 h-9 rounded-full flex items-center justify-center bg-[#06131f]/78 hover:bg-[#0d2438]/90 border border-white/15 backdrop-blur-md text-[#b8d4e6] hover:text-white transition-colors shrink-0 shadow-lg"
+            >
+              <Settings className="w-4 h-4" />
+            </button>
+          </div>
+        </header>
+
+        {/* COLLAPSIBLE RIGHT VERTICAL MLA GLASS DOCK (Scenic Hubs only) */}
+        {isScenicHub && !battleConfig && !preBattle && !modal && (
+          <aside className="absolute right-2 sm:right-3.5 top-[64px] sm:top-[72px] z-20 flex flex-col items-center">
+            <div className="rounded-2xl bg-[#071625]/76 border border-white/15 backdrop-blur-md shadow-[0_12px_32px_rgba(0,0,0,0.5)] p-1.5 flex flex-col items-center gap-1">
+              {rightDockOpen && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      SFX.play('click');
+                      setModal({ type: 'quests' });
+                    }}
+                    className="relative w-12 sm:w-14 py-1.5 rounded-xl hover:bg-white/10 text-[#dceef8] flex flex-col items-center justify-center gap-0.5 transition-colors"
+                    title="Ежедневные поручения"
+                  >
+                    <ClipboardList className="w-4 h-4 sm:w-5 sm:h-5 text-[#7dd3fc]" />
+                    <span className="text-[9px] sm:text-[10px] font-bold leading-none">Задания</span>
+                    {claimableQuests > 0 && (
+                      <span className="absolute top-0.5 right-1 w-4 h-4 rounded-full bg-rose-500 border border-white/80 text-white text-[9px] font-black flex items-center justify-center shadow">
+                        !
+                      </span>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      SFX.play('click');
+                      setModal({ type: 'road' });
+                    }}
+                    className="relative w-12 sm:w-14 py-1.5 rounded-xl hover:bg-white/10 text-[#dceef8] flex flex-col items-center justify-center gap-0.5 transition-colors"
+                    title="Путь Рассвета — вехи прогресса"
+                  >
+                    <Flag className="w-4 h-4 sm:w-5 sm:h-5 text-[#f3ca72]" />
+                    <span className="text-[9px] sm:text-[10px] font-bold leading-none">Путь</span>
+                    {claimableRoad > 0 && (
+                      <span className="absolute top-0.5 right-1 w-4 h-4 rounded-full bg-rose-500 border border-white/80 text-white text-[9px] font-black flex items-center justify-center shadow">
+                        !
+                      </span>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      SFX.play('click');
+                      setModal({ type: 'supplies', tab: 'shop' });
+                    }}
+                    className="w-12 sm:w-14 py-1.5 rounded-xl hover:bg-white/10 text-[#dceef8] flex flex-col items-center justify-center gap-0.5 transition-colors"
+                    title="Походная Лавка дня"
+                  >
+                    <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-300" />
+                    <span className="text-[9px] sm:text-[10px] font-bold leading-none">Лавка</span>
+                  </button>
+
+                  <div className="w-8 h-px bg-white/12 my-0.5" />
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      SFX.unlock();
+                      setMusicEnabled((v) => !v);
+                    }}
+                    className={`w-12 sm:w-14 py-1.5 rounded-xl hover:bg-white/10 flex flex-col items-center justify-center gap-0.5 transition-colors ${
+                      musicEnabled ? 'text-[#f3ca72]' : 'text-[#89aec4]'
+                    }`}
+                    title={musicEnabled ? 'Выключить музыку' : 'Включить музыку'}
+                  >
+                    <Music className="w-4 h-4" />
+                    <span className="text-[9px] font-semibold leading-none">Музыка</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => updateProg((p) => ({ ...p, muted: !p.muted }))}
+                    className={`w-12 sm:w-14 py-1.5 rounded-xl hover:bg-white/10 flex flex-col items-center justify-center gap-0.5 transition-colors ${
+                      prog.muted ? 'text-[#6c8a9e]' : 'text-[#dceef8]'
+                    }`}
+                    title={prog.muted ? 'Включить звук' : 'Выключить звук'}
+                  >
+                    {prog.muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                    <span className="text-[9px] font-semibold leading-none">Звук</span>
+                  </button>
+                </>
+              )}
+
+              {/* Collapse / Expand Chevron */}
+              <button
+                type="button"
+                onClick={() => {
+                  SFX.play('click');
+                  setRightDockOpen((v) => !v);
+                }}
+                aria-label={rightDockOpen ? 'Свернуть панель' : 'Развернуть панель'}
+                className="relative w-10 h-7 rounded-xl bg-white/[0.06] hover:bg-white/15 text-[#9fd8ff] flex items-center justify-center transition-colors"
+              >
+                {rightDockOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                {!rightDockOpen && (claimableQuests > 0 || claimableRoad > 0) && (
+                  <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-rose-500 border border-white/80" />
+                )}
+              </button>
+            </div>
+          </aside>
+        )}
+
+        {/* ACTIVE HUB SCREEN CONTENT */}
+        <main className="flex-1 overflow-y-auto custom-scroll flex flex-col">
+          {/* SCENIC HUB 1: КАМПАНИЯ (Default MLA Landing Screen) */}
+          {screen === 'map' && (
+            <CampaignHomeView
+              prog={prog}
+              viewChapter={viewChapter}
+              afkTick={afkTick}
+              artVersion={artVersion}
+              onChangeChapter={setViewChapter}
+              onOpenHeroDetail={(id) => openHeroStudio(id)}
+              onOpenSquadBoard={() => goScreen('team')}
+              onLaunchCampaign={() => openCampaignPrep()}
+              onOpenChallenges={() => goScreen('arena')}
+              onQuickClaimAfk={handleQuickClaimAfk}
+              onClaimInstantReward={handleClaimInstantReward}
+              onClaimChapterChest={handleClaimChapterChest}
+              onOpenModal={setModal}
+            />
+          )}
+
+          {/* SCENIC HUB 2: ГОРОД (MLA City Panorama) */}
+          {screen === 'home' && (
+            <CityHubView
+              prog={prog}
+              artVersion={artVersion}
+              onGoScreen={goScreen}
+              onOpenModal={setModal}
+              onToggleResonance={handleToggleResonance}
+              onSelectFlagship={(heroId) => {
+                updateProg((p) => ({ ...p, flagshipHero: heroId }));
+                showToast(`Советник Города: ${HERO_DB[heroId].name}`);
+              }}
+            />
+          )}
+
+          {/* SCENIC HUB 3: ПРИГОРОД (MLA Suburb Panorama when no sub-mode selected) */}
+          {screen === 'arena' && suburbMode === null && (
+            <SuburbHubView
+              prog={prog}
+              artVersion={artVersion}
+              onEnterMode={(tab) => openChallenges(tab)}
+            />
+          )}
+
+          {/* INTERIOR SCREENS (padded below floating top bar inside 1280px container) */}
+          {!isScenicHub && (
+            <div className="w-full max-w-[1280px] mx-auto px-3 sm:px-6 lg:px-8 pt-[68px] sm:pt-[74px] pb-6 flex-1 flex flex-col">
+              {/* DRILL-DOWN BACK BARS for City / Suburb / Campaign sub-screens */}
+              {(screen === 'summon' || screen === 'forge' || screen === 'team' || (screen === 'arena' && suburbMode !== null)) && (
+                <div className="flex items-center justify-between gap-2 mb-3 pb-2.5 border-b border-white/10">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (screen === 'arena') {
+                        SFX.play('click');
+                        setSuburbMode(null);
+                      } else if (screen === 'team') {
+                        goScreen('map');
+                      } else {
+                        goScreen('home');
+                      }
+                    }}
+                    className="min-h-[34px] px-3 rounded-xl bg-[#10283d] hover:bg-[#193b58] border border-sky-300/35 text-[#e6f6ff] text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+                  >
+                    <ArrowLeft className="w-4 h-4 text-[#7dd3fc]" />
+                    {screen === 'arena'
+                      ? 'Пригород'
+                      : screen === 'team'
+                        ? 'Кампания'
+                        : 'Город'}
+                  </button>
+
+                  <span className="text-xs font-semibold text-[#8fb2c6]">
+                    {screen === 'summon'
+                      ? 'Храм Призыва и Клятва UR'
+                      : screen === 'forge'
+                        ? 'Кузница Артефактов MLBB'
+                        : screen === 'team'
+                          ? 'Тактический строй 3×3'
+                          : 'Испытания Пригорода'}
+                  </span>
+                </div>
+              )}
+
+              {/* HEROES: 2-MODE MLA LIST & FULL-ART INFO */}
+              {screen === 'heroes' && (
+                <HeroStudioView
+                  prog={prog}
+                  selectedHeroId={selectedStudioHero}
+                  viewMode={heroStudioMode}
+                  onViewModeChange={setHeroStudioMode}
+                  onSelectHero={setSelectedStudioHero}
+                  onQuickLevelUp={handleQuickLevelUp}
+                  onResetHeroLevel={handleResetHeroLevel}
+                  onUnlockHeroFromShards={handleUnlockHeroFromShards}
+                  onUnlockAllCraftable={handleUnlockAllCraftable}
+                  onUpgradeSoulVessel={handleUpgradeSoulVessel}
+                  onUpgradeEmblem={handleUpgradeEmblem}
+                  onClaimGalleryReward={handleClaimGalleryReward}
+                  onClaimAllGalleryRewards={handleClaimAllGalleryRewards}
+                  onToggleResonance={handleToggleResonance}
+                  onAutoEquipSquad={handleAutoEquipSquad}
+                  onToggleSquad={handleToggleSquad}
+                  onPromoteHero={handlePromoteHero}
+                  onEquipItem={handleEquipItem}
+                  onSelectFlagship={(heroId) => {
+                    updateProg((p) => ({ ...p, flagshipHero: heroId }));
+                    showToast(`Советник Города: ${HERO_DB[heroId].name}`);
+                  }}
+                  onOpenSummon={() => goScreen('summon')}
+                  onOpenForge={() => goScreen('forge')}
+                  onOpenSquadBoard={() => goScreen('team')}
+                />
+              )}
+
+              {/* DRILL-DOWN: SUMMON SANCTUARY HALL */}
+              {screen === 'summon' && (
+                <SummonTempleView
+                  prog={prog}
+                  fullPage
+                  onSelectWish={(heroId) => {
+                    updateProg((p) => ({ ...p, summonWish: heroId }));
+                    showToast(`Избранный герой: ${HERO_DB[heroId].name}`);
+                  }}
+                  onSelectFaction={(faction) => {
+                    updateProg((p) => ({ ...p, summonFaction: faction }));
+                  }}
+                  onOpenHeroStudio={openHeroStudio}
+                  onExecuteSummon={handleSummon}
+                  onTestHero={handleStartHeroTrial}
+                />
+              )}
+
+              {/* DRILL-DOWN: RELIC FORGE HALL */}
+              {screen === 'forge' && (
+                <RelicForgeView
+                  prog={prog}
+                  onForgeItem={handleUpgradeItemTier}
+                  onAutoEquipSquad={handleAutoEquipSquad}
+                  onOpenHero={openHeroStudio}
+                />
+              )}
+
+              {/* DRILL-DOWN: SQUAD FORMATION BOARD */}
+              {screen === 'team' && (
+                <SquadBoardView
+                  prog={prog}
+                  onMoveHero={handleMoveHero}
+                  onToggleSquadHero={handleToggleSquad}
+                  onAutoPickBestSquad={handleAutoPickBestSquad}
+                  onAutoEquipSquad={handleAutoEquipSquad}
+                  onToggleFormat={() => {
+                    SFX.play('click');
+                    updateProg((p) => ({ ...p, format: p.format === 3 ? 5 : 3 }));
+                  }}
+                  onOpenSpell={() => setModal({ type: 'spell' })}
+                  onOpenPresets={() => setModal({ type: 'presets' })}
+                  onOpenHeroes={() => openHeroStudio()}
+                  onOpenUpgrade={(id) => openHeroStudio(id)}
+                  onOpenMap={() => {
+                    setViewChapter(currentChapter);
+                    goScreen('map');
+                  }}
+                  onLaunchBattle={() => openCampaignPrep()}
+                  onOpenModes={() => openChallenges('labyrinth')}
+                />
+              )}
+
+              {/* DRILL-DOWN: SUBURB CHALLENGES (LABYRINTH, TOWER, FACTION TOWERS, WORLD BOSS, LEAGUE) */}
+              {screen === 'arena' && suburbMode !== null && (
+                <ArenaLeagueView
+                  key={challengesTab}
+                  prog={prog}
+                  selectedRival={selectedRival}
+                  initialTab={challengesTab}
+                  onSelectRival={(i) => {
+                    SFX.play('click');
+                    setSelectedRival(i);
+                  }}
+                  onChallenge={(i) => openDraft(i, 'duel')}
+                  onOpenCup={() => setModal({ type: 'cup' })}
+                  onOpenWeekly={() => openDraft(getWeekNumber() % 7, 'week')}
+                  onOpenJournal={() => setModal({ type: 'journal' })}
+                  onStartTower={openTowerPrep}
+                  onStartFactionTower={openFactionTowerPrep}
+                  onStartWorldBoss={openWorldBossPrep}
+                  onClaimBossChest={handleClaimWorldBossChest}
+                  onStartLabyrinthRoom={openLabyrinthPrep}
+                  onPickLabyrinthRelic={handlePickLabyrinthRelic}
+                  onSelectLabyrinthBranch={handleSelectLabyrinthBranch}
+                  onHireLabyrinthMercenary={handleHireLabyrinthMercenary}
+                  onLabyrinthCampHeal={handleLabyrinthCampHeal}
+                  onResetLabyrinth={handleResetLabyrinth}
+                />
+              )}
+
+              {/* 5TH TAB: КОДЕКС (Clean Codex, Combos, History, Achievements, Assets & Saves) */}
+              {screen === 'more' && (
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start animate-screen-in">
+                  <div className="lg:col-span-5 relative min-h-[210px] lg:min-h-[420px] rounded-2xl bg-[#0c1c2a] overflow-hidden border border-white/12 shadow-xl">
+                    {ArtStore.bundle.scenes[3] ? (
+                      <img
+                        src={ArtStore.bundle.scenes[3]}
+                        alt="Кодекс Земель Рассвета"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-gradient-to-br from-[#16384a] to-[#081520]" />
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#07111a]/92 via-transparent to-transparent" />
+                    <div className="absolute left-4 right-4 bottom-4 space-y-1">
+                      <div className="font-display text-2xl font-bold text-[#fff5dc]">
+                        Кодекс Рассвета
+                      </div>
+                      <div className="text-xs sm:text-sm text-[#c5dfee]">
+                        Открыто {unlockedCount}/{PLAYABLE_IDS.length} героев · {COMBO_PAIRS.length} связок ульт ·{' '}
+                        {backups.length}/4 сейвов
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {(
+                      [
+                        {
+                          title: 'Профиль, Достижения и Бои',
+                          sub: `12 вех командира, статистика и лента MVP (${claimableAch} доступно)`,
+                          icon: Award,
+                          alert: claimableAch > 0,
+                          action: () => setModal({ type: 'profile' }),
+                        },
+                        {
+                          title: 'Связки ультимейтов',
+                          sub: `${COMBO_PAIRS.length} командных комбинаций для 16 героев`,
+                          icon: Trophy,
+                          alert: false,
+                          action: () => setModal({ type: 'combos' }),
+                        },
+                        {
+                          title: 'Боевые заклинания',
+                          sub: `Активно: ${SPELL_MAP[prog.activeSpell].name}`,
+                          icon: Shield,
+                          alert: false,
+                          action: () => setModal({ type: 'spell' }),
+                        },
+                        {
+                          title: 'Хроники глав',
+                          sub: `Сюжет всех 5 глав Земель Рассвета`,
+                          icon: BookOpen,
+                          alert: false,
+                          action: () => setModal({ type: 'story', chapterIdx: currentChapter }),
+                        },
+                        {
+                          title: 'Полигон и испытания',
+                          sub: `Тренировка этапов и ${TRIALS.length} испытания на медали`,
+                          icon: Swords,
+                          alert: false,
+                          action: () => setModal({ type: 'modes' }),
+                        },
+                        {
+                          title: 'Менеджер ассетов',
+                          sub: `Загружено ${ArtStore.getCustomCount()}/20 пользовательских слотов`,
+                          icon: Compass,
+                          alert: false,
+                          action: () => setModal({ type: 'assets' }),
+                        },
+                        {
+                          title: 'Сейв-Хранилище и Настройки',
+                          sub: `Авто-сейвов: ${backups.length}/4 · Музыка · Экспорт JSON`,
+                          icon: Settings,
+                          alert: false,
+                          action: () => setModal({ type: 'settings' }),
+                        },
+                      ] as const
+                    ).map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <button
+                          key={item.title}
+                          type="button"
+                          onClick={() => {
+                            SFX.play('click');
+                            item.action();
+                          }}
+                          className="relative surface-panel hover:bg-white/[0.06] p-3.5 rounded-2xl text-left flex items-start gap-3 transition-colors group"
+                        >
+                          <span className="w-10 h-10 rounded-xl bg-white/[0.06] border border-white/10 text-[#f3ca72] flex items-center justify-center shrink-0">
+                            <Icon className="w-5 h-5" />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <div className="font-bold text-sm text-[#eef6fb] flex items-center justify-between gap-1">
+                              <span className="truncate">{item.title}</span>
+                              <ArrowUpRight className="w-4 h-4 text-[#f3ca72] opacity-60 group-hover:opacity-100 shrink-0" />
+                            </div>
+                            <p className="text-xs text-[#91b3c6] mt-0.5 leading-snug">{item.sub}</p>
+                          </div>
+                          {item.alert && (
+                            <span className="absolute top-2.5 right-2.5 w-2.5 h-2.5 rounded-full bg-rose-500 shadow" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </main>
+
+        {/* UNIFIED PERSISTENT MLA 5-TAB BOTTOM NAVIGATION BAR (Desktop & Mobile) */}
+        <nav className="relative bg-gradient-to-t from-[#06101b] via-[#0a192a] to-[#0d2238]/95 text-[#86abc2] border-t border-sky-300/18 pb-[env(safe-area-inset-bottom)] shrink-0 z-30 shadow-[0_-8px_28px_rgba(0,0,0,0.55)]">
+          <div className="max-w-[920px] mx-auto grid grid-cols-5 items-stretch">
+            {(
+              [
+                {
+                  key: 'home' as HubScreen,
+                  label: 'Город',
+                  Icon: Castle,
+                  active: screen === 'home' || screen === 'summon' || screen === 'forge',
+                  alert: cityHasAlert,
+                  center: false,
+                },
+                {
+                  key: 'arena' as HubScreen,
+                  label: 'Пригород',
+                  Icon: Compass,
+                  active: screen === 'arena',
+                  alert: suburbHasAlert,
+                  center: false,
+                },
+                {
+                  key: 'map' as HubScreen,
+                  label: 'Кампания',
+                  Icon: Swords,
+                  active: screen === 'map' || screen === 'team',
+                  alert: campaignHasAlert,
+                  center: true,
+                },
+                {
+                  key: 'heroes' as HubScreen,
+                  label: 'Герои',
+                  Icon: Users,
+                  active: screen === 'heroes',
+                  alert: heroesHasAlert,
+                  center: false,
+                },
+                {
+                  key: 'more' as HubScreen,
+                  label: 'Кодекс',
+                  Icon: BookOpen,
+                  active: screen === 'more',
+                  alert: codexHasAlert,
+                  center: false,
+                },
+              ] as const
+            ).map(({ key, label, Icon, active, alert, center }) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => {
+                  if (key === 'map') setViewChapter(currentChapter);
+                  goScreen(key);
+                }}
+                className={`relative min-h-[58px] sm:min-h-[62px] flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 px-1 transition-all ${
+                  active
+                    ? 'bg-gradient-to-t from-[#19466e]/75 via-[#1c5280]/45 to-transparent text-white shadow-[inset_0_2px_0_#7dd3fc]'
+                    : 'hover:bg-white/[0.04] hover:text-[#d9effb]'
+                }`}
+              >
+                <span
+                  className={`relative inline-flex items-center justify-center transition-transform ${
+                    center
+                      ? active
+                        ? 'w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-b from-[#6fd3ff] via-[#2b89c4] to-[#124973] text-white shadow-[0_0_22px_rgba(111,211,255,0.65)] ring-2 ring-[#cceeff]/70 -mt-1 sm:mt-0'
+                        : 'w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#132d45] border border-sky-300/35 text-[#9fd8ff]'
+                      : ''
+                  }`}
+                >
+                  <Icon
+                    className={
+                      center
+                        ? 'w-4 h-4 sm:w-5 sm:h-5'
+                        : active
+                          ? 'w-5 h-5 text-[#7dd3fc] drop-shadow-[0_0_8px_rgba(125,211,252,0.5)]'
+                          : 'w-5 h-5'
+                    }
+                  />
+                  {alert && (
+                    <span className="absolute -top-1.5 -right-2 w-4 h-4 rounded-full bg-rose-500 border border-white/85 text-white text-[9px] font-black flex items-center justify-center shadow">
+                      !
+                    </span>
+                  )}
+                </span>
+                <span
+                  className={`text-[10px] sm:text-xs font-bold tracking-tight truncate max-w-full ${
+                    active ? 'text-[#f4fbff]' : ''
+                  }`}
+                >
+                  {label}
+                </span>
+              </button>
+            ))}
+          </div>
+        </nav>
+      </div>
+
+      {/* Modals Layer */}
+      <GameModals
+        modal={modal}
+        prog={prog}
+        artVersion={artVersion}
+        musicEnabled={musicEnabled}
+        backups={backups}
+        onClose={() => setModal(null)}
+        onSetModal={setModal}
+        onToast={showToast}
+        onUpgradeHero={handleUpgradeHero}
+        onToggleSquad={handleToggleSquad}
+        onPromoteHero={handlePromoteHero}
+        onEquipItem={handleEquipItem}
+        onUpgradeItemTier={handleUpgradeItemTier}
+        onApplyPreset={(idx) => {
+          SFX.play('click');
+          const preset = PRESET_SQUADS[idx];
+          const unlockedIds = preset.ids.filter((id) => isHeroUnlocked(prog, id));
+          const lockedNames = preset.ids
+            .filter((id) => !isHeroUnlocked(prog, id))
+            .map((id) => HERO_DB[id].name);
+          if (unlockedIds.length === 0) {
+            showToast(`Сначала открой героев состава в Храме Призыва (${lockedNames.join(', ')})`);
+            return;
+          }
+          const backfill = getUnlockedHeroIds(prog).filter((id) => !unlockedIds.includes(id));
+          const finalSquad = [...unlockedIds, ...backfill].slice(0, 5);
+          updateProg((prev) => {
+            const nextLayouts = { ...(prev.layouts || {}) };
+            delete nextLayouts[prev.format];
+            return { ...prev, squad: finalSquad, layouts: nextLayouts };
+          });
+          setModal(null);
+          showToast(
+            lockedNames.length > 0
+              ? `Состав применён частично (нужно призвать: ${lockedNames.join(', ')})`
+              : `Применён состав: ${preset.name}`
+          );
+        }}
+        onSaveSlot={(slot) => {
+          SFX.play('click');
+          updateProg((prev) => ({
+            ...prev,
+            savedTeams: {
+              ...(prev.savedTeams || {}),
+              [slot]: {
+                format: prev.format,
+                ids: [...prev.squad],
+                layout: getSquadLayout(prev),
+              },
+            },
+          }));
+          showToast(`Строй сохранён в слот ${slot}`);
+        }}
+        onLoadSlot={(slot) => {
+          const saved = prog.savedTeams?.[slot];
+          if (!saved) return;
+          SFX.play('click');
+          const nextProg: GameProgress = {
+            ...prog,
+            format: saved.format,
+            squad: [...saved.ids],
+            layouts: {
+              ...(prog.layouts || {}),
+              [saved.format]: saved.layout.map((p) => [...p] as [number, number]),
+            },
+          };
+          saveProgress(nextProg);
+          setProg(nextProg);
+          if (preBattle) {
+            setPreBattle(
+              buildPreBattleContext(
+                preBattle.mode,
+                nextProg,
+                preBattle.stageNum ??
+                  preBattle.towerFloor ??
+                  preBattle.labyrinthRoom ??
+                  preBattle.factionTowerFloor,
+                preBattle.factionTowerFaction
+              )
+            );
+          }
+          setModal(null);
+          showToast(`Загружен слот ${slot}`);
+        }}
+        onSelectSpell={(id: BattleSpellId) => {
+          SFX.play('click');
+          updateProg((p) => ({ ...p, activeSpell: id }));
+          setModal(null);
+          showToast(`Заклинание: ${SPELL_MAP[id].name}`);
+        }}
+        onSelectPlan={(plan) => {
+          SFX.play('click');
+          updateProg((p) => ({ ...p, plan }));
+          setModal(null);
+          showToast(`Тактика: ${['Натиск', 'Бастион', 'Импульс'][plan]}`);
+        }}
+        onPickFork={(choice) => {
+          SFX.play('click');
+          const next = { ...prog, forkL: choice };
+          saveProgress(next);
+          setProg(next);
+          launchCampaignBattle(next);
+        }}
+        onClaimAfk={handleClaimAfk}
+        onClaimQuest={handleClaimQuest}
+        onClaimAllQuests={handleClaimAllQuests}
+        onClaimAchievement={handleClaimAchievement}
+        onSelectWish={(heroId) => {
+          updateProg((p) => ({ ...p, summonWish: heroId }));
+          showToast(`Избранный герой: ${HERO_DB[heroId].name}`);
+        }}
+        onSelectFaction={(faction) => {
+          updateProg((p) => ({ ...p, summonFaction: faction }));
+        }}
+        onSummon={handleSummon}
+        onExchangeDiamonds={handleExchangeDiamonds}
+        onBuyMarketOffer={handleBuyMarketOffer}
+        onRefreshMarket={handleRefreshMarket}
+        onClaimRoadMilestone={handleClaimRoadMilestone}
+        onClaimAllRoadMilestones={handleClaimAllRoadMilestones}
+        onStartTraining={startTrainingBattle}
+        onStartTower={startTowerBattle}
+        onStartFactionTower={startFactionTowerBattle}
+        onStartWorldBoss={startWorldBossBattle}
+        onStartLeagueMatch={startLeagueMatch}
+        onBeginCupMatch={() => {
+          const b = getLeagueBook(prog);
+          if (!b.rounds.length) b.rounds = [0, 1, 2, 3, 4, 5, 6];
+          const nextProg = { ...prog, league: b };
+          saveProgress(nextProg);
+          setProg(nextProg);
+          setModal({ type: 'draft', draft: createLeagueDraft(nextProg, b.rounds[0], 'cup') });
+        }}
+        onNextCampaignBattle={() => launchCampaignBattle()}
+        onOpenPrepFromResult={handleOpenPrepFromResult}
+        onGoScreen={goScreen}
+        onOpenChallengesTab={openChallenges}
+        onOpenHeroStudio={openHeroStudio}
+        onToggleSound={() => updateProg((p) => ({ ...p, muted: !p.muted }))}
+        onToggleMusic={() => {
+          SFX.unlock();
+          setMusicEnabled((v) => !v);
+        }}
+        onToggleLite={() => updateProg((p) => ({ ...p, lite: !p.lite }))}
+        onCreateBackup={() => {
+          SFX.play('coin');
+          recordBackup(prog, 'Ручной сейв командира');
+          showToast('Резервная копия сохранена в Сейв-Хранилище');
+        }}
+        onRestoreBackup={handleRestoreBackup}
+        onExportJson={handleExportJson}
+        onImportProgress={(imported) => {
+          recordBackup(prog, 'Авто-сейв перед импортом JSON');
+          saveProgress(imported);
+          setProg(imported);
+          setViewChapter(getChapterIndex(imported.stage));
+          setModal(null);
+          setScreen('map');
+          showToast('Прогресс загружен из JSON');
+        }}
+        onResetProgress={() => {
+          recordBackup(prog, 'Авто-сейв перед сбросом');
+          const fresh = createDefaultProgress();
+          saveProgress(fresh);
+          setProg(fresh);
+          setViewChapter(0);
+          setModal(null);
+          setScreen('map');
+          showToast('Прогресс сброшен (старый сейв сохранён в Хранилище)');
+        }}
+        onOpenDraft={openDraft}
+        onToggleAutoPush={handleToggleAutoPush}
+        onTestHero={handleStartHeroTrial}
+      />
+
+      {/* Floating Toast Notification */}
+      {toast && (
+        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-[70] max-w-[92vw] px-4 py-2 rounded-xl bg-[#143d4d] border border-[#e6be72] text-[#fff2cf] text-xs font-bold shadow-xl text-center">
+          {toast}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default App;

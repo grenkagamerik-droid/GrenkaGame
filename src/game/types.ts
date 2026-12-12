@@ -1,0 +1,461 @@
+export type FactionId = 'light' | 'tech' | 'nature' | 'dark' | 'order' | 'chaos';
+export type StandardFactionId = 'light' | 'tech' | 'nature' | 'dark';
+export type HeroTier = 'SR' | 'SSR' | 'UR';
+export type HeroRoleId = 'tank' | 'fighter' | 'assassin' | 'mage' | 'marksman' | 'support';
+
+export interface MarketOffer {
+  id: string;
+  kind: 'shards' | 'scrolls' | 'gold';
+  title: string;
+  subtitle: string;
+  heroId?: PlayableHeroId;
+  amount: number;
+  currency: 'gold' | 'diamonds';
+  price: number;
+  discountLabel?: string;
+}
+
+export interface DailyMarketState {
+  dayKey: string;
+  refreshCount: number;
+  offers: MarketOffer[];
+  purchasedIds: string[];
+}
+
+export type PlayableHeroId =
+  | 'tigreal'
+  | 'layla'
+  | 'saber'
+  | 'estes'
+  | 'alice'
+  | 'balmond'
+  | 'franco'
+  | 'nana'
+  | 'alucard'
+  | 'eudora'
+  | 'angela'
+  | 'miya'
+  | 'argus'
+  | 'lunox'
+  | 'guinevere'
+  | 'gusion';
+
+export type BossId = 'guardian' | 'tide' | 'owl';
+export type UnitId = PlayableHeroId | BossId;
+export type PortraitId = UnitId | 'drake';
+export type ItemId =
+  | 'immortality'
+  | 'athena'
+  | 'bod'
+  | 'haas'
+  | 'crystal'
+  | 'brute_force'
+  | 'golden_staff'
+  | 'queens_wings';
+export type BattleSpellId = 'aegis' | 'inspire' | 'execute' | 'purify';
+export type HubScreen = 'home' | 'map' | 'heroes' | 'summon' | 'arena' | 'forge' | 'team' | 'more';
+
+export type LabyrinthRelicId =
+  | 'vamp_fang'
+  | 'dawn_wrath'
+  | 'titan_aegis'
+  | 'mana_spring'
+  | 'eclipse_edge'
+  | 'moon_blessing'
+  | 'thunder_seal'
+  | 'chrono_feather'
+  | 'boss_bane'
+  | 'guardian_heart';
+
+export interface LabyrinthRunState {
+  room: number; // 1..7
+  completed: boolean;
+  clears: number;
+  relics: LabyrinthRelicId[];
+  pendingChoices: LabyrinthRelicId[];
+  allyHpPct: Partial<Record<PlayableHeroId, number>>;
+  healsLeft: number;
+  branch?: 'standard' | 'elite';
+  mercenaryId?: PlayableHeroId | null;
+  mercenaryPool?: PlayableHeroId[];
+}
+
+export interface PreBattleContext {
+  mode: 'campaign' | 'tower' | 'boss' | 'labyrinth' | 'faction_tower';
+  title: string;
+  subtitle: string;
+  stageNum?: number;
+  towerFloor?: number;
+  labyrinthRoom?: number;
+  factionTowerFaction?: StandardFactionId;
+  factionTowerFloor?: number;
+  enemies: UnitId[];
+  enemyLevel: number;
+  enemyPower: number;
+  enemyLayout: [number, number][];
+  threats: string[];
+  tip: string;
+  modLabel?: string;
+}
+
+export interface HeroConfig {
+  id: UnitId;
+  name: string;
+  role: string;
+  faction: FactionId;
+  tier: HeroTier;
+  baseFacing: 1 | -1;
+  range: number;
+  hp: number;
+  atk: number;
+  def: number;
+  spd: number;
+  atkInt: number;
+  ultName: string;
+  ultType: 'aoe' | 'line';
+  ultR: number;
+  color: string;
+  accent: string;
+  emblem: string;
+  passiveName?: string;
+  passiveDesc?: string;
+  unlockShards?: number;
+  assassin?: boolean;
+  healer?: boolean;
+  levitate?: boolean;
+  isBoss?: boolean;
+}
+
+export interface OwnedHeroState {
+  level: number;
+  stars: number;
+  item: ItemId | null;
+  unlocked?: boolean;
+  shards?: number;
+  soulVessel?: number;
+}
+
+export interface SavedTeamPreset {
+  format: 3 | 5;
+  ids: PlayableHeroId[];
+  layout: [number, number][];
+}
+
+export interface LeagueLogEntry {
+  id: number;
+  win: boolean;
+  text: string;
+}
+
+export interface LeagueProgress {
+  log: LeagueLogEntry[];
+  wins: number[];
+  rounds: number[];
+  order: 0 | 1 | 2;
+}
+
+export type SummonBannerMode = 'dawn' | 'faction' | 'wish' | 'sacred';
+export type SummonRarity = 'standard' | 'radiant' | 'mythic';
+
+export interface SummonPullResult {
+  id: PlayableHeroId;
+  rarity: SummonRarity;
+  tier: HeroTier;
+  isNewUnlock: boolean;
+  starsBefore: number;
+  starsAfter: number;
+  starsGained: number;
+  shardsGained: number;
+  bonusGold: number;
+  isPity: boolean;
+}
+
+export interface BattleHistoryEntry {
+  ts: number;
+  title: string;
+  mode: 'campaign' | 'league' | 'trial' | 'training' | 'tower' | 'boss' | 'labyrinth' | 'faction_tower';
+  win: boolean;
+  mvpId?: UnitId;
+  mvpName?: string;
+  totalDmg: number;
+  combos: number;
+}
+
+export interface AccountStats {
+  battles: number;
+  wins: number;
+  combosTriggered: number;
+  bossInterrupts: number;
+  discoveredCombos: string[];
+  heroUsage: Partial<Record<PlayableHeroId, number>>;
+}
+
+export interface DailyQuestState {
+  dayKey: string;
+  battlesWon: number;
+  summonsDone: number;
+  upgradesOrCombos: number;
+  claimed: [boolean, boolean, boolean];
+}
+
+export interface GameProgress {
+  gold: number;
+  diamonds: number;
+  scrolls?: number;
+  stage: number;
+  format: 3 | 5;
+  activeSpell: BattleSpellId;
+  dockHigh: boolean;
+  lastAfk: number;
+  owned: Record<PlayableHeroId, OwnedHeroState>;
+  squad: PlayableHeroId[];
+  layouts?: Partial<Record<3 | 5, [number, number][]>>;
+  plan?: 0 | 1 | 2;
+  auto?: boolean;
+  fast?: boolean;
+  speedMode?: 1 | 2 | 3;
+  muted?: boolean;
+  lite?: boolean;
+  medals?: [boolean, boolean, boolean];
+  savedTeams?: Partial<Record<'A' | 'B', SavedTeamPreset>>;
+  forkL?: 1 | 2;
+  flagshipHero?: PlayableHeroId;
+  summonPity?: number;
+  sacredPity?: number;
+  summonWish?: PlayableHeroId;
+  summonFaction?: FactionId;
+  freeSummonAt?: number;
+  totalSummons?: number;
+  resonanceEnabled?: boolean;
+  itemTiers?: Partial<Record<ItemId, number>>;
+  towerFloor?: number;
+  worldBossBest?: number;
+  worldBossClaimedTier?: number;
+  achievementsClaimed?: string[];
+  galleryClaimed?: PlayableHeroId[];
+  emblems?: Partial<Record<HeroRoleId, number>>;
+  autoPush?: boolean;
+  labyrinth?: LabyrinthRunState;
+  factionTowers?: Partial<Record<StandardFactionId, number>>;
+  roadClaimed?: string[];
+  chapterChestsClaimed?: number[];
+  instantReward?: { dayKey: string; count: number };
+  market?: DailyMarketState;
+  stats?: AccountStats;
+  history?: BattleHistoryEntry[];
+  quests?: DailyQuestState;
+  league?: LeagueProgress;
+}
+
+export interface SaveBackupEntry {
+  id: string;
+  ts: number;
+  reason: string;
+  stageLabel: string;
+  towerFloor: number;
+  power: number;
+  progress: GameProgress;
+}
+
+export interface LeagueDraft {
+  i: number;
+  name: string;
+  kind: 'duel' | 'cup' | 'week';
+  style: string;
+  weak: string;
+  mine: PlayableHeroId[];
+  order: 0 | 1 | 2;
+  foeOrder: 0 | 1 | 2;
+  enemy: PlayableHeroId[];
+  layout: [number, number][];
+  formation: [number, number][];
+  change: string;
+  open?: boolean;
+  swapped?: boolean;
+  events: { t: string; s: string; key: boolean }[];
+  ray?: { targets: CombatUnit[]; end: number } | null;
+  extra?: { from: UnitId; to: UnitId; name: string; until: number } | null;
+  champion?: boolean;
+  winner?: string;
+}
+
+export interface CombatUnit {
+  uid: string;
+  id: UnitId;
+  cfg: HeroConfig;
+  team: 'ally' | 'enemy';
+  isBoss: boolean;
+  col: number;
+  row: number;
+  nx: number;
+  ny: number;
+  facing: 1 | -1;
+  hp: number;
+  maxHp: number;
+  atk: number;
+  def: number;
+  shield: number;
+  athenaCd: number;
+  itemId: ItemId | null;
+  itemTier: number;
+  soulVessel: number;
+  hasImmortality: boolean;
+  revivingTimer: number;
+  immortalTimer: number;
+  argusPassiveUsed?: boolean;
+  linkedAllyUid?: string;
+  atkBuffTimer: number;
+  atkBuffMult: number;
+  spdBuffTimer: number;
+  spdBuffMult: number;
+  energy: number;
+  energyRate: number;
+  drain: number;
+  alive: boolean;
+  deathTimer: number;
+  z: number;
+  vz: number;
+  stunTimer: number;
+  polyTimer: number;
+  hitFlash: number;
+  hitTilt: number;
+  atkCd: number;
+  skillCd: number;
+  atkPhase: number;
+  lungeX: number;
+  lungeY: number;
+  moving: boolean;
+  didDash: boolean;
+  bossRage: number;
+  bossCasting: number;
+  column?: number;
+  mass?: number;
+  guardedUntil?: number;
+  holdL?: number;
+  lastShieldFloat: number;
+  dmgDealt: number;
+  dmgTaken: number;
+  healDone: number;
+  kills: number;
+}
+
+export interface CombatEventsSummary {
+  combo: number;
+  slam: number;
+  wave: number;
+  jump: number;
+  blocks: number;
+  protected: number;
+  volley: number;
+  first: string;
+  rear: number;
+}
+
+export interface CombatCardSnapshot {
+  uid: string;
+  id: UnitId;
+  name: string;
+  hp: number;
+  maxHp: number;
+  energy: number;
+  alive: boolean;
+  stunned: boolean;
+  poly: boolean;
+  ready: boolean;
+  linked: boolean;
+  itemId: ItemId | null;
+  hasImmortality: boolean;
+  shieldPct: number;
+  immortalTimer: number;
+  atkBuffed: boolean;
+  blessed: boolean;
+}
+
+export interface CombatHudSnapshot {
+  timer: number;
+  duration: number;
+  stageTitle: string;
+  allyCrystals: boolean[];
+  enemyCrystals: boolean[];
+  boss: {
+    id: UnitId;
+    name: string;
+    hpPct: number;
+    ragePct: number;
+    castLabel: string;
+    casting: boolean;
+  } | null;
+  signalText: string;
+  signalWarn: boolean;
+  spellCd: number;
+  spellMaxCd: number;
+  cards: CombatCardSnapshot[];
+  linkPair: [string, string] | null;
+  linkTimerRatio: number;
+  aimActive: boolean;
+  cancelHot: boolean;
+  lastCastUid: string | null;
+  lastCastSeq: number;
+  comboBanner: {
+    from: UnitId;
+    to: UnitId;
+    name: string;
+    seq: number;
+  } | null;
+  ultCutIn: {
+    id: UnitId;
+    name: string;
+    ultName: string;
+    accent: string;
+    seq: number;
+  } | null;
+  worldBossDmg?: number;
+  labyrinthRelics?: LabyrinthRelicId[];
+  dailyBlessingLabel?: string;
+}
+
+export interface BattleResultData {
+  win: boolean;
+  stage: number;
+  training: boolean;
+  trial: number;
+  practice: number;
+  towerFloor?: number;
+  factionTower?: { faction: StandardFactionId; floor: number };
+  worldBoss?: boolean;
+  bossDamageDealt?: number;
+  labyrinthRoom?: number;
+  survivingHpPct?: Partial<Record<PlayableHeroId, number>>;
+  trialHeroId?: PlayableHeroId;
+  goldEarned: number;
+  diamondsEarned: number;
+  scrollsEarned?: number;
+  shardsEarned?: { heroId: PlayableHeroId; count: number };
+  interrupts: number;
+  events: CombatEventsSummary;
+  timerLeft: number;
+  allies: {
+    id: UnitId;
+    name: string;
+    dmgDealt: number;
+    dmgTaken?: number;
+    healDone: number;
+    kills: number;
+  }[];
+  enemies: {
+    id: UnitId;
+    name: string;
+    dmgDealt: number;
+    healDone: number;
+  }[];
+  leagueMatch?: LeagueDraft | null;
+  improvedHero?: PlayableHeroId;
+}
+
+export interface AssetSlotDef {
+  key: string;
+  file: string;
+  label: string;
+  cat: 'bg' | 'portrait' | 'sprite' | 'ui';
+  kw: string[];
+}
