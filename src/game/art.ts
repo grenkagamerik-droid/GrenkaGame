@@ -118,11 +118,13 @@ class ArtManager {
   }
 
   private async loadBuiltInAtlases(): Promise<void> {
+    // BASE_URL учитывает подпапку деплоя (GitHub Pages отдаёт игру из /GrenkaGame/).
+    const base = import.meta.env.BASE_URL;
     const [arenaImg, mainImg, landImg, seaImg] = await Promise.all([
-      this.loadImage('/assets/game/arena.webp'),
-      this.loadImage('/assets/game/mainArt.webp'),
-      this.loadImage('/assets/game/land.webp'),
-      this.loadImage('/assets/game/sea.webp'),
+      this.loadImage(`${base}assets/game/arena.webp`),
+      this.loadImage(`${base}assets/game/mainArt.webp`),
+      this.loadImage(`${base}assets/game/land.webp`),
+      this.loadImage(`${base}assets/game/sea.webp`),
     ]);
 
     const mapCanvas = this.sliceCanvas(arenaImg, 0, 0, 898, arenaImg.height);
