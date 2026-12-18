@@ -210,12 +210,6 @@ export function writeProgressSync(prog: GameProgress): boolean {
   return localOk || hasIndexedDB();
 }
 
-/** Асинхронно дождаться записи в IndexedDB (для тестов и закрытия вкладки). */
-export async function flushProgress(): Promise<boolean> {
-  if (!cachedProgress) return false;
-  return idbPut(PROGRESS_ID, cachedProgress);
-}
-
 // ---------------------------------------------------------------- бэкапы
 
 export function readBackupsSync(): SaveBackupEntry[] {
@@ -263,53 +257,6 @@ export function writeBackupsSync(backups: SaveBackupEntry[]): SaveBackupEntry[] 
 export const MAX_SAVE_BACKUPS = 4;
 
 // ---------------------------------------------------------------- диагностика
-
-export type StorageDiagnostics = {
-  indexedDb: 'ok' | 'unavailable' | 'unreadable';
-  localStorage: 'ok' | 'unavailable';
-  progressBytes: number;
-  backupsCount: number;
-  backupsBytes: number;
-};
-
-/**
- * Проверка хранилищ для экрана «Ассеты и сейвы».
- * Специально синхронно-терпимая: любой отказ превращается в статус, а не в throw.
- */
-export async function inspectStorage(): Promise<StorageDiagnostics> {
-  const localProbe = readLocal(progressStorageKey);
-  const backupsProbe = readLocal(backupsStorageKey);
-  const progressBytes = localProbe.raw ? new Blob([localProbe.raw]).size : 0;
-  const backupsBytes = backupsProbe.raw ? new Blob([backupsProbe.raw]).size : 0;
-  let backupsCount = 0;
-  if (backupsProbe.raw) {
-    try {
-      const arr = JSON.parse(backupsProbe.raw);
-      if (Array.isArray(arr)) backupsCount = arr.length;
-    } catch {
-      backupsCount = 0;
-    }
-  }
-
-  let indexedDb: StorageDiagnostics['indexedDb'] = 'unavailable';
-  if (hasIndexedDB()) {
-    const { db } = await openDb();
-    if (db) {
-      const probe = await idbGet<unknown>(PROGRESS_ID);
-      indexedDb = probe === null || typeof probe === 'object' ? 'ok' : 'unreadable';
-    } else {
-      indexedDb = 'unreadable';
-    }
-  }
-
-  return {
-    indexedDb,
-    localStorage: localProbe.error ? 'unavailable' : 'ok',
-    progressBytes,
-    backupsCount,
-    backupsBytes,
-  };
-}
 
 /** Сброс кэша — нужен тестам и импорту сейва. */
 export function resetStorageCache(): void {
