@@ -1,0 +1,7 @@
+3D character models: "KayKit - Character Pack : Adventurers" by Kay Lousberg
+https://kaylousberg.itch.io/kaykit-adventurers
+License: CC0 1.0 Universal (public domain) — free for personal and commercial use.
+
+Files knight.glb, barbarian.glb, mage.glb, rogue.glb, rogue_hooded.glb are
+trimmed copies of the originals: only 15 of the 76 animations are kept and
+unused data is pruned with gltf-transform.
