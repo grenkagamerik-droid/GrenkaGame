@@ -868,7 +868,7 @@ export const MISSIONS: {
   },
   {
     name: 'Небесный Страж',
-    roster: ['guardian'],
+    roster: ['guardian', 'eudora', 'balmond'],
     tip: 'Прерви замах оглушением или включи Эгиду перед ударом.',
   },
   {
@@ -888,7 +888,7 @@ export const MISSIONS: {
   },
   {
     name: 'Хозяин прилива',
-    roster: ['tide'],
+    roster: ['tide', 'estes', 'alice'],
     tip: 'Волна накроет самую занятую вертикаль. Разведи отряд по трём линиям.',
   },
   {
@@ -945,7 +945,7 @@ export const MISSIONS: {
   },
   {
     name: 'Зал Бесконечности',
-    roster: ['tide', 'lunox', 'miya'],
+    roster: ['lunox', 'miya', 'guinevere', 'tigreal', 'angela'],
     tip: 'Разведи героев от волны Хозяина прилива и не дай Люнокс накопить ульту.',
   },
   {
