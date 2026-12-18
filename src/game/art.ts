@@ -1,9 +1,9 @@
-import portraitAngelaUrl from '../assets/images/portrait_angela_1797071204664.jpg';
-import portraitArgusUrl from '../assets/images/portrait_argus_1797071206922.jpg';
-import portraitGuinevereUrl from '../assets/images/portrait_guinevere_1797071207654.jpg';
-import portraitGusionUrl from '../assets/images/portrait_gusion_1797071209063.jpg';
-import portraitLunoxUrl from '../assets/images/portrait_lunox_1797071205474.jpg';
-import portraitMiyaUrl from '../assets/images/portrait_miya_1797071206193.jpg';
+import portraitAngelaUrl from '../assets/images/portrait_angela_1797071204664.webp';
+import portraitArgusUrl from '../assets/images/portrait_argus_1797071206922.webp';
+import portraitGuinevereUrl from '../assets/images/portrait_guinevere_1797071207654.webp';
+import portraitGusionUrl from '../assets/images/portrait_gusion_1797071209063.webp';
+import portraitLunoxUrl from '../assets/images/portrait_lunox_1797071205474.webp';
+import portraitMiyaUrl from '../assets/images/portrait_miya_1797071206193.webp';
 import { ASSET_SLOTS, HERO_DB } from './data';
 import type { AssetSlotDef, PlayableHeroId, PortraitId, UnitId } from './types';
 
