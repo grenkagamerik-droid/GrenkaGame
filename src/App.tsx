@@ -2001,6 +2001,9 @@ export function App() {
           prog={prog}
           onToggleAuto={() => updateProg((p) => ({ ...p, auto: !p.auto }))}
           onToggleSpeed={handleToggleSpeed}
+          onToggleRenderMode={() =>
+            updateProg((p) => ({ ...p, renderMode: p.renderMode === '2d' ? '3d' : '2d' }))
+          }
           onBattleEnd={handleBattleEnd}
           onRestartBattle={handleRestartBattle}
           onEditFormation={() => {

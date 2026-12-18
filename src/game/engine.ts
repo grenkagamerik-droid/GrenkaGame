@@ -204,6 +204,7 @@ export class CombatEngine {
   private ultCutInSeq = 0;
   private lastCastUid: string | null = null;
   private lastCastSeq = 0;
+  private lastFrameDt = 0;
 
   private events: CombatEventsSummary = {
     combo: 0,
@@ -236,6 +237,8 @@ export class CombatEngine {
   private tokenCache = new Map<string, { face: CanvasImageSource; tile: HTMLCanvasElement; lite: boolean }>();
   private onHudUpdate: (snap: CombatHudSnapshot) => void;
   private onBattleEnd: (res: BattleResultData) => void;
+  /** Внешний слой рендера (3D): вызывается каждый кадр после 2D-отрисовки. */
+  private onFrame: ((state: ReturnType<CombatEngine['getRenderState']>, dt: number) => void) | null = null;
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -399,6 +402,50 @@ export class CombatEngine {
 
   public setSpeed(s: 1 | 2 | 3) {
     this.speed = s;
+  }
+
+  /** Подключить внешний 3D-слой рендера. Передать null, чтобы отключить. */
+  public setFrameSink(fn: ((state: ReturnType<CombatEngine['getRenderState']>, dt: number) => void) | null) {
+    this.onFrame = fn;
+  }
+
+  public isLite() {
+    return Boolean(this.prog?.lite);
+  }
+
+  /** Снимок состояния для внешнего 3D-слоя. Симуляцию не трогает. */
+  public getRenderState() {
+    return {
+      w: this.w,
+      h: this.h,
+      format: this.prog?.format ?? 3,
+      lite: Boolean(this.prog?.lite),
+      shake: this.shake,
+      units: this.units.map((u) => ({
+        uid: u.uid,
+        id: u.id,
+        team: u.team,
+        isBoss: u.isBoss,
+        nx: u.nx,
+        ny: u.ny,
+        z: u.z,
+        facing: u.facing,
+        alive: u.alive,
+        hp: u.hp,
+        maxHp: u.maxHp,
+        shield: u.shield,
+        moving: u.moving,
+        atkPhase: u.atkPhase,
+        hitFlash: u.hitFlash,
+        hitTilt: u.hitTilt,
+        lungeX: u.lungeX,
+        lungeY: u.lungeY,
+        stunTimer: u.stunTimer,
+        polyTimer: u.polyTimer,
+        bossCasting: u.bossCasting,
+        levitate: Boolean(u.cfg.levitate),
+      })),
+    };
   }
 
   private resetCombatState() {
@@ -2255,6 +2302,7 @@ export class CombatEngine {
     const elapsed = now / 1000;
 
     let dt = rawDt * this.speed;
+    this.lastFrameDt = rawDt;
     if (this.aim.active) dt = rawDt * 0.18;
     if (this.hitstop > 0) {
       this.hitstop -= rawDt;
@@ -3331,5 +3379,13 @@ export class CombatEngine {
     }
 
     ctx.restore();
+
+    if (this.onFrame) {
+      try {
+        this.onFrame(this.getRenderState(), this.lastFrameDt);
+      } catch {
+        this.onFrame = null;
+      }
+    }
   }
 }

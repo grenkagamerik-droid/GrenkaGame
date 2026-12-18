@@ -17,6 +17,7 @@ import {
   getStageTip,
   getTowerFloorDef,
 } from '../game/data';
+import { Arena3D } from '../game/arena3d';
 import { CombatEngine, type BattleStartConfig } from '../game/engine';
 import type { BattleResultData, BattleSpellId, CombatHudSnapshot, GameProgress } from '../game/types';
 
@@ -29,6 +30,7 @@ interface CombatViewProps {
   onRestartBattle: () => void;
   onRetreatToSquad: () => void;
   onEditFormation?: () => void;
+  onToggleRenderMode?: () => void;
 }
 
 function SpellIcon({ id }: { id: BattleSpellId }) {
@@ -47,8 +49,12 @@ export const CombatView: React.FC<CombatViewProps> = ({
   onRestartBattle,
   onRetreatToSquad,
   onEditFormation,
+  onToggleRenderMode,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const canvas3dRef = useRef<HTMLCanvasElement | null>(null);
+  const arenaRef = useRef<Arena3D | null>(null);
+  const use3d = prog.renderMode !== '2d';
   const cancelZoneRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<CombatEngine | null>(null);
   const [hud, setHud] = useState<CombatHudSnapshot | null>(null);
@@ -108,7 +114,31 @@ export const CombatView: React.FC<CombatViewProps> = ({
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('keydown', onKeyDown);
 
+    // --- 3D-слой: читает состояние движка каждый кадр, ничего не меняет в симуляции ---
+    let arena: Arena3D | null = null;
+    const c3d = canvas3dRef.current;
+    if (c3d && !engine.isLite() && prog.renderMode !== '2d') {
+      arena = Arena3D.create(c3d, {
+        arenaTexture: ArtStore.getArenaImage(0),
+        getSprite: (id) => ArtStore.getUnitSprite(id as never),
+      });
+      if (arena) {
+        arenaRef.current = arena;
+        arena.resize(c3d.clientWidth, c3d.clientHeight);
+        engine.setFrameSink((state, dt) => {
+          arena?.render(state, dt, {
+            arenaTexture: ArtStore.getArenaImage(0),
+            getSprite: (id) => ArtStore.getUnitSprite(id as never),
+          });
+        });
+      }
+    }
+    if (!arena) canvas3dRef.current?.classList.add('hidden');
+
     return () => {
+      engine.setFrameSink(null);
+      arena?.dispose();
+      arenaRef.current = null;
       window.removeEventListener('resize', onResize);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
@@ -179,12 +209,20 @@ export const CombatView: React.FC<CombatViewProps> = ({
       <div className="relative flex w-full h-full max-w-[1060px] lg:py-4 lg:px-6 lg:gap-6 items-stretch justify-center">
         {/* Main 2.5D Arena Viewport */}
         <div className="relative flex flex-col w-full max-w-[540px] h-full lg:rounded-xl overflow-hidden bg-[#0c242e] lg:border lg:border-[#c9a86b]/35 shadow-2xl">
-          {/* Canvas Layer */}
+          {/* Canvas Layer: 2D всегда под низом, 3D — прозрачный слой сверху */}
           <canvas
             ref={canvasRef}
             onPointerDown={(e) => engineRef.current?.handleCanvasPointerDown(e.clientX, e.clientY)}
             className="w-full flex-1 block touch-none cursor-crosshair"
           />
+          {use3d && (
+            <canvas
+              ref={canvas3dRef}
+              onPointerDown={(e) => engineRef.current?.handleCanvasPointerDown(e.clientX, e.clientY)}
+              className="absolute inset-x-0 top-0 bottom-0 w-full flex-1 block touch-none cursor-crosshair pointer-events-auto"
+              style={{ background: 'transparent' }}
+            />
+          )}
 
           {/* Top Compact HUD */}
           <div className="pointer-events-none absolute top-0 left-0 right-0 z-20 px-3 pt-2.5 flex flex-col gap-1.5">
@@ -222,6 +260,17 @@ export const CombatView: React.FC<CombatViewProps> = ({
                   </div>
                 </div>
               </div>
+
+              {/* Переключатель режима боя: 2D / 3D */}
+              <button
+                type="button"
+                onClick={onToggleRenderMode}
+                aria-label="Режим боя"
+                title={use3d ? 'Переключить на классический 2D' : 'Переключить на 3D-арену'}
+                className="pointer-events-auto h-10 px-2 rounded-xl flex items-center justify-center bg-[#0d2233]/92 border border-[#f3ca72]/65 text-[#fff3cf] hover:bg-[#173952] active:scale-95 transition-all shrink-0 text-[10px] font-bold tabular-nums"
+              >
+                {use3d ? '3D' : '2D'}
+              </button>
 
               {/* Pause Button */}
               <button
