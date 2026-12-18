@@ -332,7 +332,7 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
                             SFX.play('click');
                             onTestHero(id);
                           }}
-                          className="mt-1.5 w-full py-1 rounded-lg bg-white/10 hover:bg-[#f0be54] hover:text-[#2b1502] text-[11px] font-bold text-[#dcecf5] transition-colors"
+                          className="mt-1.5 min-h-[32px] w-full py-1 rounded-lg bg-white/10 hover:bg-[#f0be54] hover:text-[#2b1502] text-[11px] font-bold text-[#dcecf5] transition-colors"
                           title={`Испытать ${h.name} в пробном бою`}
                         >
                           Тест
@@ -391,7 +391,7 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
                         SFX.play('click');
                         onTestHero(wishHeroId);
                       }}
-                      className="px-2.5 py-1 rounded-lg btn-gold text-xs font-bold"
+                      className="min-h-[32px] px-2.5 py-1 rounded-lg btn-gold text-xs font-bold"
                     >
                       Тест в бою
                     </button>

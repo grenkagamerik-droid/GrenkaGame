@@ -418,7 +418,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                     SFX.play('click');
                     setSortBy(key);
                   }}
-                  className={`min-h-[30px] px-2 rounded-lg text-[11px] font-bold transition-colors ${
+                  className={`min-h-[32px] min-w-[32px] px-2 rounded-lg text-[11px] font-bold transition-colors ${
                     sortBy === key
                       ? 'bg-[#1b4668] text-[#fff2d2]'
                       : 'text-[#89aec4] hover:text-white'
@@ -896,7 +896,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                             SFX.play('click');
                             setConfirmReset(true);
                           }}
-                          className="px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-[#f0bfa8] font-semibold inline-flex items-center gap-1 transition-colors"
+                          className="min-h-[32px] px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-[#f0bfa8] font-semibold inline-flex items-center gap-1 transition-colors"
                           title="Сбросить уровень до 1 и вернуть 100% золота"
                         >
                           <RotateCcw className="w-3 h-3" /> Сброс ур.
@@ -909,7 +909,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                               onResetHeroLevel(activeId);
                               setConfirmReset(false);
                             }}
-                            className="px-2.5 py-1 rounded-lg btn-gold text-[11px] font-bold tabular-nums"
+                            className="min-h-[32px] px-2.5 py-1 rounded-lg btn-gold text-[11px] font-bold tabular-nums"
                           >
                             +{refundGold.toLocaleString('ru-RU')} зол.?
                           </button>

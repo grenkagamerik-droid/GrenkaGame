@@ -2173,7 +2173,7 @@ export function App() {
             <button
               type="button"
               onClick={() => goScreen('summon')}
-              className="flex items-center gap-2 sm:gap-3 px-2.5 sm:px-3.5 py-1.5 rounded-full bg-[#06131f]/78 hover:bg-[#0c2235]/90 border border-white/15 backdrop-blur-md text-[11px] sm:text-xs font-bold tabular-nums transition-colors whitespace-nowrap shadow-lg"
+              className="min-h-[34px] flex items-center gap-2 sm:gap-3 px-2.5 sm:px-3.5 py-1.5 rounded-full bg-[#06131f]/78 hover:bg-[#0c2235]/90 border border-white/15 backdrop-blur-md text-[11px] sm:text-xs font-bold tabular-nums transition-colors whitespace-nowrap shadow-lg"
               title="Открыть Храм Призыва"
             >
               <span className="flex items-center gap-1 text-[#d8b4fe]">
