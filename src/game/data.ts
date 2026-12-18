@@ -1122,9 +1122,17 @@ const TOWER_MODS: { key: TowerFloorDef['modKey']; title: string; desc: string }[
   { key: 'aegis_wall', title: 'Кристальный Щит', desc: 'В начале боя все отряды получают щит 18% ОЗ.' },
 ];
 
+// Награды яруса — фиксированная доля от силы яруса. Раньше золото росло линейно
+// (420 + 120f), а сила — геометрически, поэтому золото на единицу силы падало
+// с 0.146 на 5-м ярусе до 0.072 на 40-м. Доля сохраняет порядок величин
+// на первом и последнем ярусах (579 и 5323 золота) и даёт боссу +3% через силу.
+const TOWER_GOLD_PER_POWER = 0.065;
+const TOWER_DIAMOND_PER_POWER = 0.01;
+
 export function getTowerFloorDef(floor: number): TowerFloorDef {
   const f = Math.min(TOWER_MAX_FLOOR, Math.max(1, floor));
   const isBoss = f % 5 === 0;
+  const power = getTowerTargetPower(f);
   const enemyLevel = Math.max(2, Math.round(1 + f * 0.72));
   const mod = isBoss ? TOWER_MODS[(f / 5) % TOWER_MODS.length] : TOWER_MODS[f % TOWER_MODS.length];
   const bossUnits: UnitId[][] = [
@@ -1146,8 +1154,8 @@ export function getTowerFloorDef(floor: number): TowerFloorDef {
     modTitle: mod.title,
     modDesc: mod.desc,
     modKey: mod.key,
-    goldReward: 420 + f * 120 + (isBoss ? 650 : 0),
-    diamondReward: 75 + f * 12 + (isBoss ? 180 : 0),
+    goldReward: Math.round(power * TOWER_GOLD_PER_POWER),
+    diamondReward: Math.round(power * TOWER_DIAMOND_PER_POWER),
     scrollReward: isBoss ? (f >= 20 ? 2 : 1) : f % 3 === 0 ? 1 : 0,
     chapterSceneIdx: Math.floor((f - 1) / 10) % 3,
   };

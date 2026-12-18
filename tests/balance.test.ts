@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import {
   getStageEnemyPower,
   getTowerFloorPower,
+  getTowerFloorDef,
   MAX_CAMPAIGN_STAGE,
   TOWER_MAX_FLOOR,
 } from '../src/game/data.ts';
@@ -77,4 +78,36 @@ test('balance: сила башни положительна на всех 40 э�
   for (let f = 1; f <= TOWER_MAX_FLOOR; f++) {
     assert.ok(getTowerFloorPower(f, 3) > 0, `этаж ${f} должен иметь положительную силу`);
   }
+});
+
+test('balance: награды башни пропорциональны силе яруса (допуск ±25%)', () => {
+  const firstPower = getTowerFloorPower(1, 3);
+  const first = getTowerFloorDef(1);
+  const baseGoldRatio = first.goldReward / firstPower;
+  const baseDiamondRatio = first.diamondReward / firstPower;
+
+  for (let f = 1; f <= TOWER_MAX_FLOOR; f++) {
+    const def = getTowerFloorDef(f);
+    const power = getTowerFloorPower(f, 3);
+    const goldRatio = def.goldReward / power;
+    const diamondRatio = def.diamondReward / power;
+    // Доля от силы должна держаться на всей кривой, включая боссовые ярусы:
+    // иначе награда снова начнёт «опережать» или отставать от сложности.
+    assert.ok(
+      Math.abs(goldRatio / baseGoldRatio - 1) <= 0.25,
+      `ярус ${f}: золото/сила ${goldRatio.toFixed(4)} выбивается из ${baseGoldRatio.toFixed(4)}`,
+    );
+    assert.ok(
+      Math.abs(diamondRatio / baseDiamondRatio - 1) <= 0.25,
+      `ярус ${f}: алмазы/сила ${diamondRatio.toFixed(4)} выбиваются из ${baseDiamondRatio.toFixed(4)}`,
+    );
+  }
+
+  // Осознанные опорные значения: порядок величин на краях кривой сохранён
+  // (было 540/87 на 1-м и 5870/735 на 40-м ярусах).
+  assert.equal(first.goldReward, 579);
+  assert.equal(first.diamondReward, 89);
+  const last = getTowerFloorDef(TOWER_MAX_FLOOR);
+  assert.equal(last.goldReward, 5323);
+  assert.equal(last.diamondReward, 819);
 });
