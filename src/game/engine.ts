@@ -30,6 +30,7 @@ import {
   DEFAULT_SLOTS,
   FACTION_TOWER_META,
   HERO_DB,
+  LABYRINTH_MAX_ROOMS,
   MAX_CAMPAIGN_STAGE,
   RECOMMENDED_ITEMS,
   SPELL_MAP,
@@ -351,7 +352,7 @@ export class CombatEngine {
       this.notice('Испытание урона · Бей рекорды!');
     } else if (this.labyrinthRoom) {
       const roomDef = getLabyrinthRoomDef(this.labyrinthRoom, this.prog, this.labyrinthBranch);
-      this.stageTitle = `Лабиринт · Зал ${this.labyrinthRoom}/7`;
+      this.stageTitle = `Лабиринт · Зал ${this.labyrinthRoom}/${LABYRINTH_MAX_ROOMS}`;
       this.notice(
         `${roomDef.title}${this.labyrinthBranch === 'elite' && !roomDef.isBoss ? ' (Элита)' : ''} · Реликвий: ${this.labyrinthRelics.length}`
       );
@@ -1120,7 +1121,9 @@ export class CombatEngine {
       if (crit) mult *= 1.5;
 
       const baseDef = att.dmgType === 'magic' ? tgt.mdef : tgt.def;
-      const effDef = att.cfg.faction === 'chaos' ? baseDef * 0.78 : baseDef;
+      // Пробитие Хаоса: учитываем обе фракции гибрида (основную и faction2).
+      const attackerIsChaos = att.cfg.faction === 'chaos' || att.cfg.faction2 === 'chaos';
+      const effDef = attackerIsChaos ? baseDef * 0.78 : baseDef;
       dmg = Math.max(24, Math.round(raw * mult * (100 / (100 + effDef))));
       if (
         att.team === 'ally' &&

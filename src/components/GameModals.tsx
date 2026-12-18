@@ -992,7 +992,17 @@ export const GameModals: React.FC<GameModalsProps> = ({
           const w = WORLDS[modal.chapterIdx];
           return (
             <div className="p-5 space-y-4">
-              <div className="text-xs font-semibold text-[#f3ca72]">{w.place}</div>
+              <div className="flex items-center justify-between gap-3">
+                <div className="text-xs font-semibold text-[#f3ca72]">{w.place}</div>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Закрыть"
+                  className="w-9 h-9 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[#c9e1ee]"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
               <div className="flex items-center gap-3">
                 <img
                   src={ArtStore.getPortraitSrc(w.speaker)}

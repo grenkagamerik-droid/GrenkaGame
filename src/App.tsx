@@ -695,7 +695,7 @@ export function App() {
       const title = res.worldBoss
         ? 'Мировой Лорд'
         : res.labyrinthRoom
-          ? `Лабиринт · Зал ${res.labyrinthRoom}/7`
+          ? `Лабиринт · Зал ${res.labyrinthRoom}/${LABYRINTH_MAX_ROOMS}`
           : res.factionTower
             ? `${FACTION_TOWER_META[res.factionTower.faction].title} · Эт. ${res.factionTower.floor}`
             : res.towerFloor
