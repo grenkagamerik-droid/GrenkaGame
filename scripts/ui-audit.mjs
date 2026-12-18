@@ -195,6 +195,15 @@ async function audit(label, { topmostLabels = [] } = {}) {
       if (el.tagName === 'BUTTON' && !el.getAttribute('aria-label') && text && (r.height < 32 || r.width < 28)) {
         tiny.push(`${r.width.toFixed(0)}x${r.height.toFixed(0)} "${text.slice(0, 24)}"`);
       }
+      // Кнопка закрытия модалки обязана быть не меньше 32×32 даже с иконкой.
+      if (
+        el.tagName === 'BUTTON' &&
+        el.getAttribute('aria-label') === 'Закрыть' &&
+        el.closest('[role="dialog"]') &&
+        (r.height < 32 || r.width < 32)
+      ) {
+        tiny.push(`close ${r.width.toFixed(0)}x${r.height.toFixed(0)}`);
+      }
     }
     return {
       overflow: docOverflow,
@@ -207,7 +216,11 @@ async function audit(label, { topmostLabels = [] } = {}) {
   const notTop = [];
   for (const name of topmostLabels) {
     const hit = await page.evaluate((aria) => {
-      const el = document.querySelector(`button[aria-label="${aria}"]`);
+      // Берём видимую кнопку: скрытые копии в DOM не должны маскировать открытую.
+      const el = [...document.querySelectorAll(`button[aria-label="${aria}"]`)].find((x) => {
+        const r = x.getBoundingClientRect();
+        return r.width > 0 && r.height > 0;
+      });
       if (!el) return { present: false, ok: false, reason: 'нет кнопки' };
       const r = el.getBoundingClientRect();
       if (r.width === 0 || r.height === 0) return { present: true, ok: false, reason: 'скрыта' };
@@ -234,12 +247,187 @@ async function audit(label, { topmostLabels = [] } = {}) {
   return clean;
 }
 
+// ===== Помощники для модалок и внутренних состояний =====
+const dialogOpen = () => page.evaluate(() => !!document.querySelector('[role="dialog"]'));
+
+const requireDialog = async (label) => {
+  if (!(await dialogOpen())) errs.push('MODAL: не открылась ' + label);
+};
+
+// Клик по кнопке внутри открытого [role="dialog"] по тексту.
+const clickInDialog = async (pattern, { exact = false, label = pattern } = {}) => {
+  const ok = await page.evaluate(
+    (src, isExact) => {
+      const d = document.querySelector('[role="dialog"]');
+      if (!d) return false;
+      const rx = new RegExp(src);
+      const b = [...d.querySelectorAll('button')].find((x) => {
+        const r = x.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0) return false;
+        const t = (x.innerText || '').trim();
+        return isExact ? t === src : rx.test(t);
+      });
+      if (!b) return false;
+      b.click();
+      return true;
+    },
+    pattern,
+    exact
+  );
+  if (!ok) errs.push('MODAL: не найден элемент ' + label);
+  await sleep(500);
+  return ok;
+};
+
+// Клик по видимой кнопке с aria-label (необязательный — без ошибки, если нет).
+const clickAria = async (aria, label = aria, optional = false) => {
+  const ok = await page.evaluate((a) => {
+    const b = [...document.querySelectorAll(`button[aria-label="${a}"]`)].find((x) => {
+      const r = x.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    });
+    if (!b) return false;
+    b.click();
+    return true;
+  }, aria);
+  if (!ok && !optional) errs.push('NAV: не найден элемент для ' + label);
+  await sleep(450);
+  return ok;
+};
+
+const clickButtonByTitle = (title, label = title) =>
+  click(
+    (t) => {
+      const b = [...document.querySelectorAll('button')].find((x) => {
+        const r = x.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0) return false;
+        return (x.getAttribute('title') || '').includes(t);
+      });
+      if (!b) return false;
+      b.click();
+      return true;
+    },
+    title,
+    label
+  );
+
+const verifyClosed = async (label, baseLabel = null) => {
+  const still = await dialogOpen();
+  if (still) errs.push('MODAL: не закрылась ' + label);
+  console.log(`${still ? 'FAIL' : 'OK  '} ${label} [closed]`, JSON.stringify({ dialogOpen: still }));
+  results.push(!still);
+  if (baseLabel) results.push(await audit(baseLabel));
+  return !still;
+};
+
+const closeDialog = async (label, baseLabel = null) => {
+  const ok = await page.evaluate(() => {
+    const d = document.querySelector('[role="dialog"]');
+    if (!d) return false;
+    const b = [...d.querySelectorAll('button[aria-label="Закрыть"]')].find((x) => {
+      const r = x.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    });
+    if (!b) return false;
+    b.click();
+    return true;
+  });
+  if (!ok) errs.push('MODAL: не найдена кнопка закрытия ' + label);
+  await sleep(400);
+  await verifyClosed(label, baseLabel);
+};
+
 const results = [];
 try {
   // 1. Кампания (карта)
   results.push(await audit('map'));
 
-  // 2. Карточка героя: hero на карте → HeroStudioView detail → «Инфо» обратно в список
+  // 1b. Плавающая панель карты: на 420px она свёрнута — разворачиваем и замеряем.
+  const dockWasOpen = await page.evaluate(() => {
+    const b = document.querySelector('button[title="Ежедневные поручения"]');
+    const r = b && b.getBoundingClientRect();
+    return !!b && r.width > 0 && r.height > 0;
+  });
+  if (!dockWasOpen) await clickAria('Развернуть панель', 'map-dock-expand', true);
+  results.push(await audit('map-dock-open'));
+
+  // 1c. Модалка «Поручения дня» из dock.
+  await clickButtonByTitle('Ежедневные поручения', 'open-quests');
+  await requireDialog('modal-quests');
+  results.push(await audit('modal-quests', { topmostLabels: ['Закрыть'] }));
+  await closeDialog('modal-quests', 'map-after-quests');
+
+  // 1d. Модалка «Запасы и Храм Призыва» (Лавка + 4 алтаря в сегментированном виде).
+  await clickButtonByTitle('Походная Лавка дня', 'open-supplies');
+  await requireDialog('modal-supplies-shop');
+  results.push(await audit('modal-supplies-shop', { topmostLabels: ['Закрыть'] }));
+  await clickInDialog('AFK-сундук', { exact: true, label: 'supplies-tab-afk' });
+  results.push(await audit('modal-supplies-afk', { topmostLabels: ['Закрыть'] }));
+  await clickInDialog('Храм Призыва', { exact: true, label: 'supplies-tab-summon' });
+  results.push(await audit('modal-supplies-summon', { topmostLabels: ['Закрыть'] }));
+  for (const [key, title] of [
+    ['wish', 'Желание'],
+    ['dawn', 'Рассвет'],
+    ['faction', 'Стихии'],
+    ['sacred', 'Клятва UR'],
+  ]) {
+    await clickInDialog(title, { exact: true, label: 'supplies-altar-' + key });
+    results.push(await audit('modal-supplies-summon-' + key, { topmostLabels: ['Закрыть'] }));
+  }
+  await closeDialog('modal-supplies', 'map-after-supplies');
+  if (!dockWasOpen) await clickAria('Свернуть панель', 'map-dock-collapse', true);
+
+  // 1e. Модалка «Настройки и Сейв-Хранилище» из шапки: сейвы, откат, сброс, переключатели.
+  await clickAria('Настройки и сохранения', 'open-settings');
+  await requireDialog('modal-settings');
+  results.push(await audit('modal-settings', { topmostLabels: ['Закрыть'] }));
+  await clickInDialog('Создать сейв', { label: 'settings-create-backup' });
+  results.push(await audit('modal-settings-backup', { topmostLabels: ['Закрыть'] }));
+  await clickInDialog('Откатить', { exact: true, label: 'settings-restore' });
+  results.push(await audit('modal-settings-restore-confirm', { topmostLabels: ['Закрыть'] }));
+  await clickInDialog('✕', { exact: true, label: 'settings-restore-cancel' });
+  await clickInDialog('Сбросить прогресс кампании', { label: 'settings-reset' });
+  results.push(await audit('modal-settings-reset-confirm', { topmostLabels: ['Закрыть'] }));
+  await clickInDialog('Отмена', { exact: true, label: 'settings-reset-cancel' });
+  const toggled = await page.evaluate(() => {
+    const d = document.querySelector('[role="dialog"]');
+    if (!d) return false;
+    const btns = [...d.querySelectorAll('button')].filter((b) => {
+      const r = b.getBoundingClientRect();
+      const t = (b.innerText || '').trim();
+      return r.width > 0 && r.height > 0 && (t === 'Вкл' || t === 'Выкл');
+    });
+    if (btns.length < 3) return false;
+    btns.forEach((b) => b.click());
+    return true;
+  });
+  if (!toggled) errs.push('MODAL: не найдены переключатели настроек');
+  await sleep(400);
+  results.push(await audit('modal-settings-toggled', { topmostLabels: ['Закрыть'] }));
+  await page.evaluate(() => {
+    const d = document.querySelector('[role="dialog"]');
+    if (!d) return;
+    [...d.querySelectorAll('button')]
+      .filter((b) => {
+        const t = (b.innerText || '').trim();
+        return t === 'Вкл' || t === 'Выкл';
+      })
+      .forEach((b) => b.click());
+  });
+  await sleep(300);
+  await closeDialog('modal-settings', 'map-after-settings');
+
+  // 1f. Модалка «Профиль командира» (3 вкладки: Сводка/Достижения/Бои).
+  await clickButtonByTitle('Открыть профиль командира', 'open-profile');
+  await requireDialog('modal-profile');
+  results.push(await audit('modal-profile-stats', { topmostLabels: ['Закрыть'] }));
+  await clickInDialog('Достижения', { label: 'profile-tab-achievements' });
+  results.push(await audit('modal-profile-achievements', { topmostLabels: ['Закрыть'] }));
+  await clickInDialog('^Бои', { label: 'profile-tab-history' });
+  results.push(await audit('modal-profile-history', { topmostLabels: ['Закрыть'] }));
+  await closeDialog('modal-profile', 'map-after-profile');
+
+  // 2. Карточка героя: hero на карте → HeroStudioView detail → вкладки → «Инфо» обратно
   await click(
     () => {
       const b = document.querySelector('button[title*="Нажми, чтобы открыть карточку"]');
@@ -252,7 +440,17 @@ try {
     'hero-card-on-map'
   );
   results.push(await audit('hero-detail'));
+  for (const [key, tabLabel] of [
+    ['skills', 'Навыки'],
+    ['artifacts', 'Артефакт'],
+    ['power', 'Сила'],
+    ['hero', 'Герой'],
+  ]) {
+    await clickButton(tabLabel, { exact: true, label: 'hero-tab-' + key });
+    results.push(await audit('hero-detail-' + key));
+  }
   await clickButton('Инфо', { exact: true, label: 'hero-detail-back' });
+  results.push(await audit('map-after-hero-detail'));
 
   // 3. Подготовка боя
   await clickButton('Кампания', { label: 'nav-map' });
@@ -260,11 +458,20 @@ try {
   results.push(await audit('prebattle'));
   await clickSelector('button[aria-label="Закрыть расстановку"]', 'prebattle-close');
 
-  // 4. Город → Храм Призыва → Кузница Реликвий
+  // 4. Город → Храм Призыва (4 алтаря) → Кузница Реликвий
   await clickButton('Город', { label: 'nav-city' });
   results.push(await audit('city'));
   await clickButton('Храм Призыва', { label: 'city-summon' });
   results.push(await audit('summon'));
+  for (const [key, title] of [
+    ['wish', 'Список желаний'],
+    ['dawn', 'Зов Рассвета'],
+    ['faction', 'Алтарь Стихий'],
+    ['sacred', 'Священная Клятва'],
+  ]) {
+    await clickButton('^' + title, { label: 'summon-tab-' + key });
+    results.push(await audit('summon-' + key));
+  }
   await clickButton('Город', { label: 'summon-back' });
   await clickButton('Кузница Реликвий', { label: 'city-forge' });
   results.push(await audit('forge'));
@@ -284,18 +491,49 @@ try {
   await clickButton('Лига ИИ', { label: 'arena-tab-league' });
   results.push(await audit('arena-league'));
 
-  // 6. Герои (список) и Кодекс
-  for (const [label, re] of [['heroes', /^[!\s]*Герои/], ['codex', /^[!\s]*Кодекс/]]) {
-    await clickButton(re.source, { label: 'nav-' + label });
-    results.push(await audit(label));
+  // 6. Герои (список + галерея) и Кодекс + его инфо-модалки
+  await clickButton(/^[!\s]*Герои/.source, { label: 'nav-heroes' });
+  results.push(await audit('heroes'));
+  await clickButton('^Галерея', { label: 'heroes-gallery-tab' });
+  results.push(await audit('heroes-gallery'));
+  await clickButton('Список', { exact: true, label: 'heroes-list-tab' });
+  results.push(await audit('heroes-list'));
+
+  await clickButton(/^[!\s]*Кодекс/.source, { label: 'nav-codex' });
+  results.push(await audit('codex'));
+  for (const [key, title, hasClose] of [
+    ['combos', 'Связки ультимейтов', true],
+    ['spell', 'Боевые заклинания', true],
+    ['story', 'Хроники глав', false],
+    ['modes', 'Полигон и испытания', true],
+    ['assets', 'Менеджер ассетов', true],
+  ]) {
+    await clickButton('^' + title, { label: 'codex-open-' + key });
+    await requireDialog('modal-' + key);
+    results.push(await audit('modal-' + key, { topmostLabels: hasClose ? ['Закрыть'] : [] }));
+    if (hasClose) {
+      await closeDialog('modal-' + key, 'codex-after-' + key);
+    } else {
+      await clickInDialog('К карте', { label: 'modal-' + key + '-close' });
+      await verifyClosed('modal-' + key, 'codex-after-' + key);
+    }
   }
 
-  // 7. Бой: отдельный короткий шаг — HUD-кнопки 3D/пауза должны быть topmost.
+  // 7. Бой: HUD-кнопки topmost + оверлей паузы.
   await clickButton('Кампания', { label: 'nav-map-battle' });
   await clickButton('^Старт', { label: 'battle-start-2' });
   await clickButton('НАЧАТЬ БОЙ', { label: 'battle-begin' });
   await sleep(2800);
   results.push(await audit('battle', { topmostLabels: ['Режим боя', 'Пауза'] }));
+  await clickAria('Пауза', 'battle-pause-open');
+  await requireDialog('battle-pause');
+  results.push(await audit('battle-pause'));
+  await clickInDialog('Продолжить', { label: 'battle-pause-resume' });
+  const pauseStill = await dialogOpen();
+  if (pauseStill) errs.push('MODAL: не закрылась battle-pause');
+  console.log(`${pauseStill ? 'FAIL' : 'OK  '} battle-pause [closed]`, JSON.stringify({ dialogOpen: pauseStill }));
+  results.push(!pauseStill);
+  results.push(await audit('battle-after-pause', { topmostLabels: ['Режим боя', 'Пауза'] }));
 } finally {
   console.log('ERRORS', JSON.stringify(errs.slice(0, 8)));
   await browser.close();

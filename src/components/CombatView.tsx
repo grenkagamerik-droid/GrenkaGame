@@ -701,7 +701,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
 
           {/* Dark Sapphire & Brushed Gold Pause Overlay */}
           {paused && (
-            <div className="absolute inset-0 z-40 bg-[#050d15]/84 backdrop-blur-sm flex items-center justify-center p-4">
+            <div role="dialog" aria-modal="true" aria-label="Пауза" className="absolute inset-0 z-40 bg-[#050d15]/84 backdrop-blur-sm flex items-center justify-center p-4">
               <div className="w-full max-w-[340px] rounded-2xl bg-[#0d1b28] text-[#ebf4f8] border border-[#f3ca72]/45 p-5 flex flex-col gap-3.5 shadow-2xl animate-screen-in">
                 <div className="text-center">
                   <div className="text-xs font-semibold text-[#f3ca72]">
