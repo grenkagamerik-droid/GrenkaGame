@@ -8,6 +8,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   getStageEnemyPower,
+  getStageTargetPower,
+  getStageRewards,
   getTowerFloorPower,
   getTowerFloorDef,
   MAX_CAMPAIGN_STAGE,
@@ -110,4 +112,42 @@ test('balance: награды башни пропорциональны силе
   const last = getTowerFloorDef(TOWER_MAX_FLOOR);
   assert.equal(last.goldReward, 5323);
   assert.equal(last.diamondReward, 819);
+});
+
+test('balance: награды кампании пропорциональны силе этапа (допуск ±25%)', () => {
+  const firstPower = getStageTargetPower(1);
+  const first = getStageRewards(1);
+  const baseGoldRatio = first.goldReward / firstPower;
+  const baseDiamondRatio = first.diamondReward / firstPower;
+
+  let totalGold = 0;
+  let totalDiamonds = 0;
+  for (let s = 1; s <= MAX_CAMPAIGN_STAGE; s++) {
+    const power = getStageTargetPower(s);
+    const rewards = getStageRewards(s);
+    totalGold += rewards.goldReward;
+    totalDiamonds += rewards.diamondReward;
+    const goldRatio = rewards.goldReward / power;
+    const diamondRatio = rewards.diamondReward / power;
+    // Награда — доля силы этапа на всей кривой, включая боссовые этапы (4/8/12/16/20):
+    // иначе боссы снова начнут платить больше или меньше, чем стоят по сложности.
+    assert.ok(
+      Math.abs(goldRatio / baseGoldRatio - 1) <= 0.25,
+      `этап ${s}: золото/сила ${goldRatio.toFixed(4)} выбивается из ${baseGoldRatio.toFixed(4)}`,
+    );
+    assert.ok(
+      Math.abs(diamondRatio / baseDiamondRatio - 1) <= 0.25,
+      `этап ${s}: алмазы/сила ${diamondRatio.toFixed(4)} выбиваются из ${baseDiamondRatio.toFixed(4)}`,
+    );
+  }
+
+  // Осознанные опорные значения: было 600/85 на этапе 1, 1500/280 на боссах 4 и 20.
+  // Теперь боссовый бонус — только +5% силы в getStageTargetPower, без надбавки к награде.
+  assert.deepEqual(getStageRewards(1), { goldReward: 546, diamondReward: 84 });
+  assert.deepEqual(getStageRewards(4), { goldReward: 694, diamondReward: 107 });
+  assert.deepEqual(getStageRewards(20), { goldReward: 2032, diamondReward: 313 });
+
+  // Сумма за кампанию: было 28 650 золота и 2 675 алмазов.
+  assert.equal(totalGold, 22484);
+  assert.equal(totalDiamonds, 3459);
 });
