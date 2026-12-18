@@ -63,4 +63,14 @@ src/
 
 ## Деплой
 
+Живая версия: **https://grenkagamerik-droid.github.io/GrenkaGame/**
+
 GitHub Pages, ветка `gh-pages` (собирается из `dist/`).
+
+```bash
+npm run deploy   # GH_PAGES=true vite build + публикация dist/ в gh-pages
+```
+
+`vite.config.ts` выставляет `base: '/GrenkaGame/'` только при `GH_PAGES=true`, поэтому локальный
+dev остаётся на `/`. Все рантайм-ассеты берутся через `import.meta.env.BASE_URL` — не хардкодить
+абсолютные пути вида `/assets/...`, иначе они сломаются в подпапке Pages.
