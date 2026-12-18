@@ -1753,7 +1753,8 @@ export function computeEnemyThreatTargets(
 
   if (backSlotKey) {
     const assassins = enemies.filter((id) => HERO_DB[id]?.assassin);
-    assassins.forEach((aid) => addTag(backSlotKey!, `⚡ Прыжок: ${HERO_DB[aid].name}`));
+    // Короткая метка: в узкой клетке 3×3 полная фраза «Прыжок: …» обрезается.
+    assassins.forEach((aid) => addTag(backSlotKey!, `⚡ ${HERO_DB[aid].name}`));
     if (enemies.includes('franco')) {
       addTag(backSlotKey, '🪝 Хук Франко');
     }

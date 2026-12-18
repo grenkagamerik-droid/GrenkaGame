@@ -390,7 +390,7 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                             onClick={() => {
                               if (occIdx < 0) handleEmptyCellClick(c, r);
                             }}
-                            className={`relative h-[70px] rounded-xl border p-1.5 flex items-center gap-2 text-left transition-all ${
+                            className={`relative h-[70px] rounded-xl border p-1 sm:p-1.5 flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-0.5 sm:gap-2 text-center sm:text-left transition-all ${
                               isHovered
                                 ? 'bg-emerald-500/20 border-emerald-400 scale-[1.02]'
                                 : isSelected
@@ -419,7 +419,7 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                                     src={ArtStore.getPortraitSrc(heroId)}
                                     alt={HERO_DB[heroId].name}
                                     referrerPolicy="no-referrer"
-                                    className={`w-11 h-11 rounded-lg object-cover object-top border border-[#f3ca72]/60 shrink-0 ${
+                                    className={`w-8 h-8 sm:w-11 sm:h-11 rounded-lg object-cover object-top border border-[#f3ca72]/60 shrink-0 ${
                                       hpPct <= 0 ? 'grayscale opacity-50' : ''
                                     }`}
                                   />
@@ -432,14 +432,14 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                                     </span>
                                   )}
                                 </div>
-                                <div className="min-w-0 flex-1">
-                                  <div className="text-xs font-bold truncate leading-tight flex items-center gap-1">
+                                <div className="min-w-0 w-full sm:w-auto sm:flex-1">
+                                  <div className="text-[10px] sm:text-[11px] font-bold truncate leading-tight flex items-center justify-center sm:justify-start gap-1">
                                     <span className="truncate">{HERO_DB[heroId].name}</span>
                                     {isMerc && (
                                       <span className="text-[9px] font-extrabold text-[#f3ca72] shrink-0">★Н</span>
                                     )}
                                   </div>
-                                  <div className="text-[11px] text-[#9ac0d4] tabular-nums">
+                                  <div className="text-[9px] sm:text-[11px] text-[#9ac0d4] tabular-nums leading-tight truncate">
                                     Ур.{displayLvl} · {HERO_DB[heroId].role}
                                   </div>
                                   {isLab && (
@@ -527,7 +527,7 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                         return (
                           <div
                             key={`${c}-${r}`}
-                            className={`h-[70px] rounded-xl border p-1.5 flex items-center gap-2 ${
+                            className={`h-[70px] rounded-xl border p-1 sm:p-1.5 flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-0.5 sm:gap-2 text-center sm:text-left ${
                               cell?.isBoss
                                 ? 'bg-[#361624] border-[#f3ca72]/80 shadow-[0_0_12px_rgba(243,202,114,0.2)]'
                                 : cell
@@ -542,17 +542,17 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                                     src={ArtStore.getPortraitSrc(cell.id)}
                                     alt={eCfg.name}
                                     referrerPolicy="no-referrer"
-                                    className="w-11 h-11 rounded-lg object-cover object-top border border-rose-300/60"
+                                    className="w-8 h-8 sm:w-11 sm:h-11 rounded-lg object-cover object-top border border-rose-300/60"
                                   />
                                   {cell.isBoss && (
                                     <Crown className="w-3.5 h-3.5 text-[#f3ca72] absolute -top-1.5 -right-1.5 drop-shadow" />
                                   )}
                                 </div>
-                                <div className="min-w-0 flex-1">
-                                  <div className="text-xs font-bold text-rose-50 truncate leading-tight">
+                                <div className="min-w-0 w-full sm:w-auto sm:flex-1">
+                                  <div className="text-[10px] sm:text-[11px] font-bold text-rose-50 truncate leading-tight">
                                     {eCfg.name}
                                   </div>
-                                  <div className="text-[11px] text-rose-200/75 truncate">
+                                  <div className="text-[9px] sm:text-[11px] text-rose-200/75 truncate leading-tight">
                                     {cell.isBoss
                                       ? 'Босс'
                                       : eCfg.assassin
@@ -666,7 +666,7 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                     key={id}
                     type="button"
                     onClick={() => onToggleSquad(id)}
-                    className={`relative w-[64px] shrink-0 rounded-xl p-1 border transition-all active:scale-95 ${
+                    className={`relative w-[70px] shrink-0 rounded-xl p-1 border transition-all active:scale-95 ${
                       inMain
                         ? 'bg-[#17354a] border-[#f3ca72] text-white'
                         : 'bg-white/[0.03] border-white/10 text-[#8fb2c6] opacity-80 hover:opacity-100 hover:bg-white/[0.06]'

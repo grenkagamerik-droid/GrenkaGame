@@ -169,7 +169,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                     SFX.play('click');
                     onChangeChapter(idx);
                   }}
-                  className={`h-7 sm:h-8 px-2.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold transition-all whitespace-nowrap border ${
+                  className={`h-9 sm:h-8 px-2.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold transition-all whitespace-nowrap border ${
                     active
                       ? 'bg-[#f3ca72]/20 border-[#f3ca72]/70 text-[#ffefc8] shadow-sm'
                       : unlocked
@@ -189,7 +189,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
               SFX.play('click');
               onOpenModal({ type: 'story', chapterIdx: activeChapter });
             }}
-            className="h-7 sm:h-8 px-2.5 rounded-lg bg-[#091826]/75 hover:bg-[#122b40] border border-white/12 text-[11px] sm:text-xs font-semibold text-[#cde3f0] flex items-center gap-1.5 backdrop-blur-sm transition-colors shrink-0"
+            className="h-9 sm:h-8 px-2.5 rounded-lg bg-[#091826]/75 hover:bg-[#122b40] border border-white/12 text-[11px] sm:text-xs font-semibold text-[#cde3f0] flex items-center gap-1.5 backdrop-blur-sm transition-colors shrink-0"
           >
             <BookOpen className="w-3.5 h-3.5 text-[#f3ca72]" />
             <span className="hidden sm:inline">История главы</span>

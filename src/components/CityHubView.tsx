@@ -201,8 +201,8 @@ export const CityHubView: React.FC<CityHubViewProps> = ({
                   <Icon className="w-5 h-5" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className="text-xs font-bold text-[#f6fbfe] truncate">{lm.name}</div>
-                  <div className="text-[10px] text-[#9ec0d4] truncate mt-0.5">{lm.sub}</div>
+                  <div className="text-[11px] font-bold text-[#f6fbfe] leading-tight line-clamp-2">{lm.name}</div>
+                  <div className="text-[10px] text-[#9ec0d4] leading-tight line-clamp-2 mt-0.5">{lm.sub}</div>
                 </div>
                 {(lm.dot || (lm.badge ?? 0) > 0) && (
                   <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 border border-[#ffe6e6] text-white text-[10px] font-extrabold flex items-center justify-center shadow">
@@ -288,7 +288,7 @@ export const CityHubView: React.FC<CityHubViewProps> = ({
                 <span>{flagshipHero.name}</span>
                 <span className="text-[#88acc0] font-normal">· Советник</span>
               </div>
-              <p className="text-xs text-[#dcecf5] truncate">«{currentQuote}»</p>
+              <p className="text-xs text-[#dcecf5] leading-snug line-clamp-2">«{currentQuote}»</p>
             </button>
           </div>
 
