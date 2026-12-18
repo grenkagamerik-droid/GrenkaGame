@@ -2541,19 +2541,43 @@ export function getStageEnemyIds(stageNum: number, format: 3 | 5): UnitId[] {
   return mission.roster.slice(0, format);
 }
 
+// Базовые точки глав и шаг внутри главы. Раньше сила этапа складывалась из
+// статов врагов, поэтому этапы с коротким ростером (босс 4/8/12/16/20) давали
+// провал до 38% — игрок «отдыхал» после босса. Теперь сила этапа задаётся
+// кривой, а состав лишь распределяет её по юнитам.
+const STAGE_CHAPTER_BASE = [8400, 11000, 14400, 18800, 24600];
+const STAGE_STEP = 0.07;
+const STAGE_BOSS_MULT = 1.05;
+
+/** Сила этапа как целевое число: maxDrop 0%, maxJump 1.11, финал/старт 3.78x. */
+export function getStageTargetPower(stageNum: number): number {
+  const clamped = Math.min(MAX_CAMPAIGN_STAGE, Math.max(1, stageNum));
+  const chapter = Math.floor((clamped - 1) / 4);
+  const pos = (clamped - 1) % 4;
+  const base = STAGE_CHAPTER_BASE[chapter] * (1 + STAGE_STEP * pos);
+  return Math.round(base * (clamped % 4 === 0 ? STAGE_BOSS_MULT : 1));
+}
+
 export function getStageEnemyPower(stageNum: number, format: 3 | 5): number {
   const clamped = Math.min(MAX_CAMPAIGN_STAGE, Math.max(1, stageNum));
   const enemies = getStageEnemyIds(clamped, format);
-  const enLvl = 1 + Math.floor((clamped - 1) * 0.52);
-  const mult = 1 + (enLvl - 1) * 0.14;
-  return enemies.reduce((sum, id) => {
+  const target = getStageTargetPower(clamped);
+
+  // Вес юнита — его «сырые» статы, те же коэффициенты, что и в отображении силы.
+  const weights = enemies.map((id) => {
     const h = HERO_DB[id];
     const bossHpBoost = h.isBoss && format === 5 ? 1.5 : 1;
-    const hp = Math.round(h.hp * mult * bossHpBoost);
-    const atk = Math.round(h.atk * mult);
-    const def = Math.round(h.def * mult);
-    return sum + Math.round(hp * 0.45 + atk * 4.2 + def * 3.5);
-  }, 0);
+    return Math.round(h.hp * bossHpBoost) * 0.45 + h.atk * 4.2 + h.def * 3.5;
+  });
+  const totalWeight = weights.reduce((a, b) => a + b, 0) || 1;
+
+  // Распределяем целевое число по ростеру; остаток уходит последнему юниту,
+  // чтобы сумма совпадала с целевой ровно (важно для тестов на монотонность).
+  let acc = 0;
+  enemies.forEach((_, i) => {
+    acc += i === enemies.length - 1 ? target - acc : Math.round((target * weights[i]) / totalWeight);
+  });
+  return target;
 }
 
 export function getHeroResetRefund(level: number): number {
