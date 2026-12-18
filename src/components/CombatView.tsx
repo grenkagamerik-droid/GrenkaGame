@@ -151,6 +151,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
     const art = () => ({
       arenaTexture: ArtStore.getArenaImage(0),
       getSprite: (id: string) => ArtStore.getUnitSprite(id as never),
+      getPortrait: (id: string) => ArtStore.getUnitPortraitImage(id as never),
     });
     const arena = Arena3D.create(c3d, art());
     if (!arena) {

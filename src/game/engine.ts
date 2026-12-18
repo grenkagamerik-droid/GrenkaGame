@@ -445,6 +445,27 @@ export class CombatEngine {
         bossCasting: u.bossCasting,
         levitate: Boolean(u.cfg.levitate),
       })),
+      // Числа урона, прицел ульты и зона залпа — только для 3D-слоя:
+      // 2D-полотно при активном 3D-слое движок не рисует (см. render()).
+      floats: this.floats.map((f) => ({
+        nx: f.x / this.w,
+        ny: f.y / this.h,
+        text: f.text,
+        color: f.color,
+        life: Math.max(0, Math.min(1, f.life / f.maxLife)),
+      })),
+      aim:
+        this.aim.active && this.aim.unit
+          ? {
+              nx: this.aim.nx,
+              ny: this.aim.ny,
+              unitNx: this.aim.unit.nx,
+              unitNy: this.aim.unit.ny,
+              ultType: this.aim.unit.cfg.ultType,
+              ultR: this.aim.unit.cfg.ultR,
+            }
+          : null,
+      volley: Boolean(this.volley),
     };
   }
 
@@ -2845,6 +2866,17 @@ export class CombatEngine {
   }
 
   private render(elapsed: number) {
+    // 3D-слой активен (CombatView поставил кадровый приёмник): он рисует кадр
+    // сам, поэтому 2D-полотно не тратим. Если приёмник упал — снимаем его и
+    // со следующего кадра возвращаемся к 2D.
+    if (this.onFrame) {
+      try {
+        this.onFrame(this.getRenderState(), this.lastFrameDt);
+      } catch {
+        this.onFrame = null;
+      }
+      return;
+    }
     const ctx = this.ctx;
     const w = this.w;
     const h = this.h;
@@ -3379,13 +3411,5 @@ export class CombatEngine {
     }
 
     ctx.restore();
-
-    if (this.onFrame) {
-      try {
-        this.onFrame(this.getRenderState(), this.lastFrameDt);
-      } catch {
-        this.onFrame = null;
-      }
-    }
   }
 }
