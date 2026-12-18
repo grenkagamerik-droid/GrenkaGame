@@ -4,7 +4,7 @@
    - ассеты (js/css/webp/png/svg/шрифты): cache-first, т.к. имена файлов хэшированные;
    - всё остальное: просто сеть.
    При обновлении билда меняется CACHE_VERSION — старые кэши вычищаются. */
-const CACHE_VERSION = 'grenka-v1';
+const CACHE_VERSION = 'grenka-v2';
 const RUNTIME = `${CACHE_VERSION}-runtime`;
 
 const PRECACHE = [
@@ -36,7 +36,7 @@ self.addEventListener('activate', (event) => {
 });
 
 const isAsset = (url) =>
-  /\/assets\/|\/src\/assets\/|\.(?:js|css|webp|png|jpg|jpeg|svg|woff2?|ttf|json)$/i.test(url.pathname);
+  /\/assets\/|\/src\/assets\/|\/models\/|\.(?:js|css|webp|png|jpg|jpeg|svg|woff2?|ttf|json|glb|gltf)$/i.test(url.pathname);
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
