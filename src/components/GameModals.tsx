@@ -39,6 +39,7 @@ import {
   FACTION_TOWER_META,
   HERO_DB,
   HERO_TACTICS,
+  LABYRINTH_MAX_ROOMS,
   MARKET_MAX_REFRESHES,
   MARKET_REFRESH_COST,
   MAX_CAMPAIGN_STAGE,
@@ -74,6 +75,7 @@ import {
 } from '../game/data';
 import {
   COUNTER_BONUS,
+  DEFAULT_MDEF_RATIO,
   KAEDE_BLEED_PCT,
   KAEDE_BLEED_DUR,
   KAEDE_BLEED_MAX_STACKS,
@@ -1779,7 +1781,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                   </p>
                   <p>
                     <span className="font-bold text-[#7dd3fc]">Маг. урон</span> снижается магической защитой
-                    (MDEF = 85% от DEF).
+                    (MDEF = {Math.round(DEFAULT_MDEF_RATIO * 100)}% от DEF).
                   </p>
                   <p className="text-[#91b3c6]">Маги и поддержка бьют магией, остальные роли — физикой.</p>
                 </div>
@@ -2362,7 +2364,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                     : isBossTrial
                       ? 'Испытание Мирового Лорда · 45 с'
                       : isLab
-                        ? `Лабиринт Зари · Зал ${r.labyrinthRoom}/7`
+                        ? `Лабиринт Зари · Зал ${r.labyrinthRoom}/${LABYRINTH_MAX_ROOMS}`
                         : isFactionTower && r.factionTower
                           ? `${FACTION_TOWER_META[r.factionTower.faction].title} · Этаж ${r.factionTower.floor}`
                           : isTower

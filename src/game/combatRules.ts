@@ -48,9 +48,12 @@ export function resolveDmgType(cfg: { dmgType?: 'phys' | 'magic'; role: string }
   return 'phys';
 }
 
+/** Доля MDEF от DEF по умолчанию (85%) — единый источник для формулы и текста правил. */
+export const DEFAULT_MDEF_RATIO = 0.85;
+
 /** Магическая защита по умолчанию — 85% от физической. */
 export function defaultMdef(def: number): number {
-  return Math.round(def * 0.85);
+  return Math.round(def * DEFAULT_MDEF_RATIO);
 }
 
 // ── Kaede: кровотечение ──────────────────────────────────────────────────────

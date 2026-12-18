@@ -206,14 +206,25 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
   const activeSynergies = getActiveSynergies(activeSquadIds);
   const activeSpell = SPELL_MAP[prog.activeSpell];
   const squadPower = getSquadPower(prog);
-  const stageEnemyPower = completedAll ? 0 : getStageEnemyPower(prog.stage, prog.format);
+  const squadKey = `${prog.format}:${prog.squad.join(',')}`;
+  const currentStageNum = Math.min(MAX_CAMPAIGN_STAGE, prog.stage);
+  const stageEnemyPower = useMemo(
+    () => (completedAll ? 0 : getStageEnemyPower(prog.stage, prog.format)),
+    [completedAll, prog.stage, prog.format]
+  );
   const powerRatio = stageEnemyPower > 0 ? squadPower / stageEnemyPower : 1.5;
 
   const afk = getAfkRewards(prog);
   const instant = getInstantRewardState(prog);
-  const currentStageNum = Math.min(MAX_CAMPAIGN_STAGE, prog.stage);
-  const currentStageEnemyIds = completedAll ? [] : getStageEnemyIds(currentStageNum, prog.format);
-  const currentMatchup = analyzeFactions(activeSquadIds, currentStageEnemyIds);
+  const currentStageEnemyIds = useMemo(
+    () => (completedAll ? [] : getStageEnemyIds(currentStageNum, prog.format)),
+    [completedAll, currentStageNum, prog.format]
+  );
+  const currentMatchup = useMemo(
+    () => analyzeFactions(activeSquadIds, currentStageEnemyIds),
+    // squadKey покрывает состав/формат отряда; activeSquadIds пересоздаётся каждый рендер.
+    [squadKey, currentStageEnemyIds]
+  );
   const hasFactionClash =
     currentMatchup.advHeroCount > 0 || currentMatchup.vulnEnemyCount > 0;
   const advTooltip =
@@ -239,7 +250,20 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
     () =>
       COMBO_PAIRS.filter((p) => activeSquadIds.includes(p.from) && activeSquadIds.includes(p.to))
         .length,
-    [activeSquadIds]
+    [squadKey]
+  );
+
+  const stageCards = useMemo(
+    () =>
+      [0, 1, 2, 3].map((i) => {
+        const stNum = chapterStartStage + i;
+        const enemyIds = getStageEnemyIds(stNum, prog.format);
+        const enemyFactions = Array.from(new Set(enemyIds.flatMap((id) => getHeroFactions(id))));
+        const stageMatchup = analyzeFactions(activeSquadIds, enemyIds);
+        const enemyPower = getStageEnemyPower(stNum, prog.format);
+        return { enemyFactions, stageMatchup, enemyPower };
+      }),
+    [chapterStartStage, prog.format, squadKey]
   );
 
   const handleChestClick = () => {
@@ -351,9 +375,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
               const isNow = stNum === prog.stage;
               const isNext = stNum === prog.stage && !completedAll;
               const isBoss = stNum % 4 === 0;
-              const enemyIds = getStageEnemyIds(stNum, prog.format);
-              const enemyFactions = Array.from(new Set(enemyIds.flatMap((id) => getHeroFactions(id))));
-              const stageMatchup = analyzeFactions(activeSquadIds, enemyIds);
+              const { enemyFactions, stageMatchup, enemyPower } = stageCards[i];
               const enemyFactionsTitle = enemyFactions
                 .map((f) => {
                   const marker = stageMatchup.markers[f];
@@ -364,7 +386,6 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                   return `${FACTIONS[f].name}${tags.length ? ` ${tags.join(' ')}` : ''}`;
                 })
                 .join(' · ');
-              const enemyPower = getStageEnemyPower(stNum, prog.format);
               const deltaPct = enemyPower > 0 ? Math.round((squadPower / enemyPower - 1) * 100) : 0;
               return (
                 <button

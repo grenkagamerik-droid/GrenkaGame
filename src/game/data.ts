@@ -610,11 +610,11 @@ export const NEW_HERO_IDS: PlayableHeroId[] = ['kaede', 'morveyn', 'selesta', 't
 
 export const PLAYABLE_IDS: PlayableHeroId[] = [...STARTER_HERO_IDS, ...LEGEND_HERO_IDS];
 
-/** Все фракции героя: основная + вторая у гибрида (Каэдэ: chaos + dark). */
+/** Все фракции героя: основная + вторая у гибрида (Каэдэ: chaos + dark), без дублей. */
 export function getHeroFactions(id: UnitId): FactionId[] {
   const h = HERO_DB[id];
   if (!h) return [];
-  return h.faction2 ? [h.faction, h.faction2] : [h.faction];
+  return h.faction2 && h.faction2 !== h.faction ? [h.faction, h.faction2] : [h.faction];
 }
 
 /** Тип урона героя: dmgType, иначе Маг/Поддержка → magic, остальные → phys. */
@@ -821,6 +821,9 @@ export const PRESET_SQUADS: { name: string; ids: PlayableHeroId[] }[] = [
   { name: 'Порядок и Хаос (UR)', ids: ['argus', 'lunox', 'angela', 'miya', 'guinevere'] },
 ];
 
+// P3-4: связки и старые составы (MISSIONS/RIVALS/TOWER_PRESETS/rivals/rosters) намеренно
+// оставлены на базовых 16 героях — новые легенды живут в руках игрока и в призыве.
+// Если заказчик захочет их в боях/связках, это отдельная задача по балансу.
 export const COMBO_PAIRS: {
   from: PlayableHeroId;
   to: PlayableHeroId;
@@ -1041,6 +1044,7 @@ export const WORLDS: {
   },
 ];
 
+// Составы кампании (см. комментарий P3-4 у COMBO_PAIRS): только базовые 16 героев.
 export const MISSIONS: {
   name: string;
   roster: UnitId[];
@@ -1150,39 +1154,6 @@ export const MISSIONS: {
   },
 ];
 
-export const MAP_PINS: [number, number][][] = [
-  [
-    [34, 76],
-    [80, 43],
-    [46, 33],
-    [27, 15],
-  ],
-  [
-    [74, 75],
-    [54, 56],
-    [28, 40],
-    [79, 17],
-  ],
-  [
-    [19, 77],
-    [48, 62],
-    [76, 45],
-    [48, 18],
-  ],
-  [
-    [25, 74],
-    [68, 60],
-    [35, 38],
-    [72, 18],
-  ],
-  [
-    [76, 76],
-    [34, 58],
-    [64, 36],
-    [48, 15],
-  ],
-];
-
 export const TRIALS = [
   {
     name: 'В нужный миг',
@@ -1209,6 +1180,7 @@ export const TRIALS = [
 
 export const AI_ORDERS = ['Беречь тыл', 'Фокусировать лекаря', 'Копить ульты для связки'] as const;
 
+// Соперники лиги (см. комментарий P3-4 у COMBO_PAIRS): только базовые 16 героев.
 export const RIVALS: {
   name: string;
   ids: PlayableHeroId[];
@@ -1538,6 +1510,7 @@ export function getFactionTowerFloorDef(
   const isBoss = f % 5 === 0;
   const enemyLevel = Math.max(2, Math.round(2 + f * 0.85));
   const meta = FACTION_TOWER_META[faction];
+  // Порядок соперников башни фракций (см. комментарий P3-4 у COMBO_PAIRS).
   const rivalOrder: Record<StandardFactionId, UnitId[][]> = {
     light: [
       ['balmond', 'alice', 'nana', 'gusion', 'estes'],
@@ -1902,6 +1875,7 @@ export function getLabyrinthRoomDef(
   const isBoss = r === LABYRINTH_MAX_ROOMS;
   const isElite = !isBoss && (branch === 'elite' || r === 3 || r === 5);
   const eliteMult = !isBoss && branch === 'elite' ? 1.45 : 1;
+  // Составы Лабиринта (см. комментарий P3-4 у COMBO_PAIRS).
   const rosters: UnitId[][] = [
     ['balmond', 'layla', 'nana', 'tigreal', 'alice'],
     ['franco', 'eudora', 'alucard', 'estes', 'saber'],
@@ -2558,17 +2532,16 @@ export function getActiveSynergies(ids: PlayableHeroId[]): FactionId[] {
   });
 
   const active: FactionId[] = [];
-  const stdFactions: FactionId[] = ['light', 'tech', 'nature', 'dark'];
   let topStd: FactionId = 'light';
   let topCount = 0;
-  for (const f of stdFactions) {
+  for (const f of STANDARD_FACTIONS) {
     if (counts[f] > topCount) {
       topCount = counts[f];
       topStd = f;
     }
   }
 
-  for (const f of stdFactions) {
+  for (const f of STANDARD_FACTIONS) {
     const effective = counts[f] + (f === topStd && topCount > 0 ? counts.order : 0);
     if (effective >= 2) active.push(f);
   }

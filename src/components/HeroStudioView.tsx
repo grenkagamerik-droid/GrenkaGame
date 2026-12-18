@@ -49,6 +49,7 @@ import {
   getEmblemUpgradeCost,
   getHeroEffectiveStatsAtLevel,
   getHeroEmblemBonuses,
+  getHeroFactions,
   getHeroPower,
   getHeroResetRefund,
   getHeroRoleId,
@@ -149,14 +150,9 @@ const FACTION_SHORT = Object.fromEntries(
   FACTION_RAIL.filter((f) => f.key !== 'all').map((f) => [f.key, f.short])
 ) as Record<FactionId, string>;
 
-/** Фракции героя: [основная] либо [основная, вторая] для гибрида. */
-function heroFactions(h: { faction: FactionId; faction2?: FactionId }): FactionId[] {
-  return h.faction2 && h.faction2 !== h.faction ? [h.faction, h.faction2] : [h.faction];
-}
-
 /** Подпись фракций: «Хаос» или «Хаос + Тьма». */
-function heroFactionLabel(h: { faction: FactionId; faction2?: FactionId }, short = false): string {
-  return heroFactions(h)
+function heroFactionLabel(id: PlayableHeroId, short = false): string {
+  return getHeroFactions(id)
     .map((f) => (short ? FACTION_SHORT[f] : FACTIONS[f].name))
     .join(' + ');
 }
@@ -165,8 +161,9 @@ function heroFactionLabel(h: { faction: FactionId; faction2?: FactionId }, short
  * Строка контр-системы фракций: кого герой бьёт сильнее (+30%) и от кого получает +30%.
  * Гибрид-защитник бонуса контр не получает (см. counterMult), поэтому «без слабостей».
  */
-function heroCounterHint(h: { faction: FactionId; faction2?: FactionId }): string {
-  const mine = heroFactions(h);
+function heroCounterHint(id: PlayableHeroId): string {
+  const h = HERO_DB[id];
+  const mine = getHeroFactions(id);
   const hybrid = mine.length > 1;
   const strong = ALL_FACTION_IDS.filter((f) => mine.some((m) => factionBeats(m, f))).map(
     (f) => FACTIONS[f].name
@@ -790,9 +787,9 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                     <div className="absolute top-1.5 left-1.5 flex flex-col items-start gap-1 pointer-events-none">
                       <div
                         className="flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#06131f]/85 border border-white/15 backdrop-blur-xs"
-                        title={heroFactionLabel(h)}
+                        title={heroFactionLabel(id)}
                       >
-                        {heroFactions(h).map((f) => (
+                        {getHeroFactions(id).map((f) => (
                           <span
                             key={f}
                             className="w-2 h-2 rounded-full shrink-0"
@@ -974,7 +971,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
           </button>
 
           <div className="hidden sm:flex items-center gap-1.5 text-xs text-[#9ac0d4] min-w-0">
-            {heroFactions(hero).map((f) => (
+            {getHeroFactions(activeId).map((f) => (
               <span
                 key={f}
                 className="w-2 h-2 rounded-full shrink-0"
@@ -982,7 +979,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
               />
             ))}
             <span className="truncate">
-              {heroFactionLabel(hero)} · {hero.role}
+              {heroFactionLabel(activeId)} · {hero.role}
             </span>
             <DmgTypeBadge cfg={hero} />
           </div>
@@ -1078,7 +1075,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
 
                   {/* Faction(s) + damage type badges */}
                   <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                    {heroFactions(hero).map((f) => (
+                    {getHeroFactions(activeId).map((f) => (
                       <span
                         key={f}
                         className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-white/[0.05] border border-white/15 text-[10px] font-bold leading-none text-[#e6f6ff] whitespace-nowrap"
@@ -1179,14 +1176,14 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
 
                 {/* Faction counter-system hint */}
                 <div className="pt-2 border-t border-white/10 text-[11px] leading-snug text-[#9ec0d4]">
-                  {heroCounterHint(hero)}
+                  {heroCounterHint(activeId)}
                 </div>
 
                 {/* Reset Level & Resonance Helper */}
                 {unlocked && (
                   <div className="pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px]">
                     <span className="text-[#88acc0]">
-                      {isResonated ? `Личный ур. ${own.level}` : heroFactionLabel(hero)}
+                      {isResonated ? `Личный ур. ${own.level}` : heroFactionLabel(activeId)}
                     </span>
 
                     {own.level > 1 &&
@@ -1395,7 +1392,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                     title={
                       comboPair
                         ? `Связка «${comboPair.name}»`
-                        : `Навыки и фракция ${heroFactionLabel(hero)}`
+                        : `Навыки и фракция ${heroFactionLabel(activeId)}`
                     }
                   >
                     {partnerId ? (
@@ -1413,16 +1410,16 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                     ) : (
                       <>
                         <span className="flex items-center gap-0.5">
-                          {heroFactions(hero).map((f) => (
+                          {getHeroFactions(activeId).map((f) => (
                             <Sparkles
                               key={f}
-                              className={heroFactions(hero).length > 1 ? 'w-3.5 h-3.5' : 'w-5 h-5'}
+                              className={getHeroFactions(activeId).length > 1 ? 'w-3.5 h-3.5' : 'w-5 h-5'}
                               style={{ color: FACTIONS[f].color }}
                             />
                           ))}
                         </span>
                         <span className="text-[9px] font-bold text-[#cde6f5] truncate max-w-[90%]">
-                          {heroFactionLabel(hero, true)}
+                          {heroFactionLabel(activeId, true)}
                         </span>
                       </>
                     )}
@@ -1540,7 +1537,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                       </div>
                     ) : (
                       <div className="text-xs sm:text-sm text-[#9ec0d4] space-y-1">
-                        {heroFactions(hero).map((f, idx) => (
+                        {getHeroFactions(activeId).map((f, idx) => (
                           <div key={f}>
                             {idx === 0 ? 'Фракция' : 'Вторая фракция'}{' '}
                             <strong className="text-white">{FACTIONS[f].name}</strong>

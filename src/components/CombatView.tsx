@@ -8,6 +8,7 @@ import {
   HERO_DB,
   ITEM_GLYPHS,
   ITEM_MAP,
+  LABYRINTH_MAX_ROOMS,
   LABYRINTH_RELIC_MAP,
   SPELL_MAP,
   TRIALS,
@@ -183,7 +184,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
     : config.worldBoss
       ? 'За 45 секунд нанеси максимум урона Мировому Лорду — каждый порог открывает сундук наград!'
       : config.labyrinthRoom
-        ? `Лабиринт · Зал ${config.labyrinthRoom}/7 (${getLabyrinthRoomDef(config.labyrinthRoom, config.prog, config.labyrinthBranch).title}). Здоровье героев сохраняется между залами — береги щиты и лечение!`
+        ? `Лабиринт · Зал ${config.labyrinthRoom}/${LABYRINTH_MAX_ROOMS} (${getLabyrinthRoomDef(config.labyrinthRoom, config.prog, config.labyrinthBranch).title}). Здоровье героев сохраняется между залами — береги щиты и лечение!`
         : config.factionTower
           ? `${FACTION_TOWER_META[config.factionTower.faction].title} · Этаж ${config.factionTower.floor}. ${FACTION_TOWER_META[config.factionTower.faction].subtitle}.`
           : config.towerFloor

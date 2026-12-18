@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowUpRight,
   Coins,
@@ -93,11 +93,22 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
   const [pulls, setPulls] = useState<SummonPullResult[]>([]);
   const [revealed, setRevealed] = useState<boolean[]>([]);
   const [nowTick, setNowTick] = useState(0);
+  const summonTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     const id = window.setInterval(() => setNowTick((t) => t + 1), 1000);
     return () => window.clearInterval(id);
   }, []);
+
+  useEffect(
+    () => () => {
+      if (summonTimerRef.current !== null) {
+        window.clearTimeout(summonTimerRef.current);
+        summonTimerRef.current = null;
+      }
+    },
+    []
+  );
 
   void nowTick;
   const freeMs = getFreeSummonRemainingMs(prog);
@@ -136,7 +147,9 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
 
     SFX.play('ult');
     setPhase('charging');
-    window.setTimeout(() => {
+    if (summonTimerRef.current !== null) window.clearTimeout(summonTimerRef.current);
+    summonTimerRef.current = window.setTimeout(() => {
+      summonTimerRef.current = null;
       setPhase('reveal');
       if (results.length === 1) {
         setRevealed([true]);

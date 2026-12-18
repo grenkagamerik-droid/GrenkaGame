@@ -147,7 +147,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 p-1.5 rounded-2xl bg-white/[0.04] border border-white/10">
         {(
           [
-            ['labyrinth', 'Лабиринт', Compass, hasPendingRelics ? '!' : lab.completed ? '7/7' : `${labRoom}/7`],
+            ['labyrinth', 'Лабиринт', Compass, hasPendingRelics ? '!' : lab.completed ? `${LABYRINTH_MAX_ROOMS}/${LABYRINTH_MAX_ROOMS}` : `${labRoom}/${LABYRINTH_MAX_ROOMS}`],
             ['tower', 'Башня Зари', Sparkles, `${Math.min(TOWER_MAX_FLOOR, currentFloor)}/${TOWER_MAX_FLOOR}`],
             ['faction', 'Башни фракций', Crown, `${totalFactionFloors}/${FACTION_TOWER_MAX_FLOOR * 4}`],
             ['boss', 'Мировой Лорд', Flame, claimableBossCount > 0 ? `+${claimableBossCount}` : '45 с'],
@@ -458,7 +458,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
                   {lab.completed
                     ? 'Забег завершён'
                     : labRoomDef.isBoss
-                      ? `Босс Лабиринта · Зал ${labRoom}/7`
+                      ? `Босс Лабиринта · Зал ${labRoom}/${LABYRINTH_MAX_ROOMS}`
                       : `Зал ${labRoom} из ${LABYRINTH_MAX_ROOMS}`}
                 </div>
                 <h3 className="font-display text-2xl sm:text-3xl font-bold text-[#fff6e0] mt-1">
@@ -569,7 +569,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
                     className="w-full min-h-[52px] rounded-xl btn-gold disabled:opacity-40 font-display text-xl font-bold flex items-center justify-center gap-2"
                   >
                     <Swords className="w-5 h-5" />
-                    {hasPendingRelics ? 'Выбери реликвию слева' : `Штурм зала ${labRoom}/7`}
+                    {hasPendingRelics ? 'Выбери реликвию слева' : `Штурм зала ${labRoom}/${LABYRINTH_MAX_ROOMS}`}
                   </button>
                   <button
                     type="button"
