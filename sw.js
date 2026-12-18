@@ -1,0 +1,79 @@
+/* Земли Рассвета — service worker.
+   Стратегии:
+   - навигация: network-first с фолбэком на кэш (чтобы офлайн открывался шелл);
+   - ассеты (js/css/webp/png/svg/шрифты): cache-first, т.к. имена файлов хэшированные;
+   - всё остальное: просто сеть.
+   При обновлении билда меняется CACHE_VERSION — старые кэши вычищаются. */
+const CACHE_VERSION = 'grenka-v1';
+const RUNTIME = `${CACHE_VERSION}-runtime`;
+
+const PRECACHE = [
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './favicon.svg',
+  './icon-192.png',
+  './icon-512.png',
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_VERSION).then((cache) =>
+      // PRECACHE конкретных файлов не должен ронять установку целиком
+      Promise.allSettled(PRECACHE.map((url) => cache.add(url)))
+    ).then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(
+        keys.filter((k) => !k.startsWith(CACHE_VERSION)).map((k) => caches.delete(k))
+      ))
+      .then(() => self.clients.claim())
+  );
+});
+
+const isAsset = (url) =>
+  /\/assets\/|\/src\/assets\/|\.(?:js|css|webp|png|jpg|jpeg|svg|woff2?|ttf|json)$/i.test(url.pathname);
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin && !/fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) {
+    return;
+  }
+
+  // Навигация: свежий HTML, офлайн — из кэша
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          const copy = res.clone();
+          caches.open(CACHE_VERSION).then((c) => c.put('./index.html', copy)).catch(() => {});
+          return res;
+        })
+        .catch(() => caches.match(req).then((hit) => hit || caches.match('./index.html')))
+    );
+    return;
+  }
+
+  // Ассеты: cache-first
+  if (isAsset(url)) {
+    event.respondWith(
+      caches.match(req).then((hit) => {
+        if (hit) return hit;
+        return fetch(req).then((res) => {
+          if (res && res.status === 200 && (res.type === 'basic' || res.type === 'cors')) {
+            const copy = res.clone();
+            caches.open(RUNTIME).then((c) => c.put(req, copy)).catch(() => {});
+          }
+          return res;
+        });
+      })
+    );
+  }
+});
