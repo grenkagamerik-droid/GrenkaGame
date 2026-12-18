@@ -6,6 +6,9 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    // GitHub Pages отдаёт игру из подпапки /GrenkaGame/, поэтому ассеты должны
+    // собираться с этим префиксом. Для локального dev/preview база остаётся '/'.
+    base: process.env.GH_PAGES === 'true' ? '/GrenkaGame/' : '/',
     plugins: [
       react(),
       tailwindcss(),
