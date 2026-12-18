@@ -108,6 +108,15 @@ export const CombatView: React.FC<CombatViewProps> = ({
     };
 
     window.addEventListener('resize', onResize);
+    // Панель боя меняет высоту (появляются карты, тултипы) — следим за
+    // размером контейнера, а не только окна: иначе буфер canvas остаётся
+    // старым, и картинка растягивается/смещается относительно HUD.
+    const ro = new ResizeObserver(() => {
+      engine.resize();
+      const c3 = canvas3dRef.current;
+      if (c3 && arenaRef.current) arenaRef.current.resize(c3.clientWidth, c3.clientHeight);
+    });
+    ro.observe(canvas);
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
     window.addEventListener('pointercancel', onPointerCancel);
@@ -139,6 +148,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
       engine.setFrameSink(null);
       arena?.dispose();
       arenaRef.current = null;
+      ro.disconnect();
       window.removeEventListener('resize', onResize);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
@@ -205,24 +215,34 @@ export const CombatView: React.FC<CombatViewProps> = ({
   }
 
   return (
-    <div className="fixed inset-0 z-30 flex items-center justify-center bg-[#091b22] select-none overflow-hidden">
+    // z-40: шапка и нижняя навигация оболочки тоже z-30 и идут позже в DOM,
+    // поэтому при равном z они перекрывали бой (кнопки 3D/пауза были за
+    // ресурсной плашкой). Модалки — z-50, тост — z-70, порядок сохранён.
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#091b22] select-none overflow-hidden">
       <div className="relative flex w-full h-full max-w-[1060px] lg:py-4 lg:px-6 lg:gap-6 items-stretch justify-center">
         {/* Main 2.5D Arena Viewport */}
         <div className="relative flex flex-col w-full max-w-[540px] h-full lg:rounded-xl overflow-hidden bg-[#0c242e] lg:border lg:border-[#c9a86b]/35 shadow-2xl">
-          {/* Canvas Layer: 2D всегда под низом, 3D — прозрачный слой сверху */}
-          <canvas
-            ref={canvasRef}
-            onPointerDown={(e) => engineRef.current?.handleCanvasPointerDown(e.clientX, e.clientY)}
-            className="w-full flex-1 block touch-none cursor-crosshair"
-          />
-          {use3d && (
+          {/* Canvas Layer: 2D всегда под низом, 3D — прозрачный слой сверху.
+              Оба лежат в одном flex-1 контейнере (min-h-0 обязателен: canvas —
+              replaced-элемент, и без него min-height:auto не даёт сжать его,
+              нижняя панель боя уезжала за экран). Раньше 3D-canvas был absolute
+              inset top-0 bottom-0 и был выше 2D-canvas на высоту панели, из-за
+              чего сцены 2D и 3D не совпадали по вертикали. */}
+          <div className="relative w-full flex-1 min-h-0">
             <canvas
-              ref={canvas3dRef}
+              ref={canvasRef}
               onPointerDown={(e) => engineRef.current?.handleCanvasPointerDown(e.clientX, e.clientY)}
-              className="absolute inset-x-0 top-0 bottom-0 w-full flex-1 block touch-none cursor-crosshair pointer-events-auto"
-              style={{ background: 'transparent' }}
+              className="absolute inset-0 w-full h-full block touch-none cursor-crosshair"
             />
-          )}
+            {use3d && (
+              <canvas
+                ref={canvas3dRef}
+                onPointerDown={(e) => engineRef.current?.handleCanvasPointerDown(e.clientX, e.clientY)}
+                className="absolute inset-0 w-full h-full block touch-none cursor-crosshair pointer-events-auto"
+                style={{ background: 'transparent' }}
+              />
+            )}
+          </div>
 
           {/* Top Compact HUD */}
           <div className="pointer-events-none absolute top-0 left-0 right-0 z-20 px-3 pt-2.5 flex flex-col gap-1.5">
