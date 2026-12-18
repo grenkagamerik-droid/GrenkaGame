@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
-    "deploy": "GH_PAGES=true vite build && npx gh-pages -d dist --nojekyll"
+    "deploy": "bash scripts/deploy.sh"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",
@@ -26,7 +26,6 @@
     "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.4.21",
     "esbuild": "^0.28.0",
-    "gh-pages": "^6.3.0",
     "tailwindcss": "^4.3.3",
     "typescript": "^7.0.2"
   }

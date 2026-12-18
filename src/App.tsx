@@ -23,24 +23,35 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { ArenaLeagueView, type ChallengesTab } from './components/ArenaLeagueView';
+import type { ChallengesTab } from './components/ArenaLeagueView';
 import { BattlePrepView } from './components/BattlePrepView';
 import { CampaignHomeView } from './components/CampaignHomeView';
 import { CityHubView } from './components/CityHubView';
-import { HeroStudioView } from './components/HeroStudioView';
 import type { ActiveModal } from './components/GameModals';
+import { SuburbHubView } from './components/SuburbHubView';
 
-// Тяжёлые экраны грузим отдельными чанками: бой и модалки не нужны на старте.
+// Каждый тяжёлый экран — отдельный чанк: на старте нужен только сценический хаб.
 const CombatView = lazy(() =>
   import('./components/CombatView').then((m) => ({ default: m.CombatView }))
 );
 const GameModals = lazy(() =>
   import('./components/GameModals').then((m) => ({ default: m.GameModals }))
 );
-import { RelicForgeView } from './components/RelicForgeView';
-import { SquadBoardView } from './components/SquadBoardView';
-import { SuburbHubView } from './components/SuburbHubView';
-import { SummonTempleView } from './components/SummonTempleView';
+const HeroStudioView = lazy(() =>
+  import('./components/HeroStudioView').then((m) => ({ default: m.HeroStudioView }))
+);
+const ArenaLeagueView = lazy(() =>
+  import('./components/ArenaLeagueView').then((m) => ({ default: m.ArenaLeagueView }))
+);
+const SummonTempleView = lazy(() =>
+  import('./components/SummonTempleView').then((m) => ({ default: m.SummonTempleView }))
+);
+const SquadBoardView = lazy(() =>
+  import('./components/SquadBoardView').then((m) => ({ default: m.SquadBoardView }))
+);
+const RelicForgeView = lazy(() =>
+  import('./components/RelicForgeView').then((m) => ({ default: m.RelicForgeView }))
+);
 import { ArtStore } from './game/art';
 import { SFX } from './game/audio';
 import {
