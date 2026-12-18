@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { ArtStore } from '../game/art';
 import { SFX } from '../game/audio';
+import { factionBeats } from '../game/combatRules';
 import {
   CHAPTER_CHEST_DIAMONDS,
   CHAPTER_CHEST_SCROLLS,
@@ -34,8 +35,10 @@ import {
   getChapterIndex,
   getDailyBlessing,
   getEffectiveHeroLevel,
+  getHeroFactions,
   getInstantRewardState,
   getSquadPower,
+  getStageEnemyIds,
   getStageEnemyPower,
   getStageLabel,
   getStageName,
@@ -43,8 +46,112 @@ import {
   isChapterChestClaimed,
   isChapterChestReady,
 } from '../game/data';
-import type { GameProgress, PlayableHeroId } from '../game/types';
+import type { FactionId, GameProgress, PlayableHeroId, UnitId } from '../game/types';
 import type { ActiveModal } from './GameModals';
+
+type FactionPair = { from: FactionId; to: FactionId; count: number };
+
+interface FactionMarker {
+  /** Враг этой фракции имеет преимущество хотя бы над одним героем отряда. */
+  beatsSquad: boolean;
+  /** Врага этой фракции бьёт хотя бы одна фракция отряда. */
+  losesToSquad: boolean;
+}
+
+interface FactionMatchup {
+  advHeroCount: number;
+  vulnEnemyCount: number;
+  advPairs: FactionPair[];
+  vulnPairs: FactionPair[];
+  markers: Partial<Record<FactionId, FactionMarker>>;
+}
+
+interface FactionActor {
+  factions: FactionId[];
+  isHybrid: boolean;
+  primary?: FactionId;
+}
+
+function getActorInfo(id: UnitId): FactionActor {
+  const cfg = HERO_DB[id];
+  if (!cfg) return { factions: [], isHybrid: false, primary: undefined };
+  return {
+    factions: getHeroFactions(id),
+    isHybrid: Boolean(cfg.faction2),
+    primary: cfg.faction,
+  };
+}
+
+function addPair(map: Map<string, FactionPair>, from: FactionId, to: FactionId) {
+  const key = `${from}>${to}`;
+  const cur = map.get(key);
+  if (cur) cur.count += 1;
+  else map.set(key, { from, to, count: 1 });
+}
+
+// Правила зеркалят counterMult из combatRules:
+// - гибрид-защитник (faction2) всегда получает 1.0 — его нельзя «контрить»;
+// - гибрид-атакующий бьёт, если любая из его фракций превосходит фракцию цели.
+function analyzeFactions(squadIds: PlayableHeroId[], enemyIds: UnitId[]): FactionMatchup {
+  const squad = squadIds.map((id) => ({ id, ...getActorInfo(id) }));
+  const enemies = enemyIds.map((id, idx) => ({ id, idx, ...getActorInfo(id) }));
+
+  const advPairsMap = new Map<string, FactionPair>();
+  const vulnPairsMap = new Map<string, FactionPair>();
+  const advHeroIds = new Set<PlayableHeroId>();
+  const vulnEnemyIdxs = new Set<number>();
+
+  enemies.forEach((enemy) => {
+    if (!enemy.primary) return;
+    squad.forEach((hero) => {
+      if (!hero.primary) return;
+      // Отряд атакует врага (враг-гибрид не получает бонус контр).
+      if (!enemy.isHybrid) {
+        const beating = hero.factions.filter((f) => factionBeats(f, enemy.primary!));
+        if (beating.length > 0) {
+          advHeroIds.add(hero.id);
+          beating.forEach((f) => addPair(advPairsMap, f, enemy.primary!));
+        }
+      }
+      // Враг атакует героя (герой-гибрид не считается уязвимым).
+      if (!hero.isHybrid) {
+        const beating = enemy.factions.filter((f) => factionBeats(f, hero.primary!));
+        if (beating.length > 0) {
+          vulnEnemyIdxs.add(enemy.idx);
+          beating.forEach((f) => addPair(vulnPairsMap, f, hero.primary!));
+        }
+      }
+    });
+  });
+
+  const markers: Partial<Record<FactionId, FactionMarker>> = {};
+  const enemyFactionSet = new Set<FactionId>();
+  enemies.forEach((e) => e.factions.forEach((f) => enemyFactionSet.add(f)));
+  enemyFactionSet.forEach((f) => {
+    const beatsSquad =
+      enemies.some((e) => e.factions.includes(f)) &&
+      squad.some((h) => Boolean(h.primary) && !h.isHybrid && factionBeats(f, h.primary!));
+    const losesToSquad =
+      enemies.some((e) => !e.isHybrid && e.primary === f) &&
+      squad.some((h) => h.factions.some((sf) => factionBeats(sf, f)));
+    markers[f] = { beatsSquad, losesToSquad };
+  });
+
+  return {
+    advHeroCount: advHeroIds.size,
+    vulnEnemyCount: vulnEnemyIdxs.size,
+    advPairs: Array.from(advPairsMap.values()),
+    vulnPairs: Array.from(vulnPairsMap.values()),
+    markers,
+  };
+}
+
+function formatFactionPairs(pairs: FactionPair[]): string {
+  return [...pairs]
+    .sort((a, b) => b.count - a.count)
+    .map((p) => `${FACTIONS[p.from].name} → ${FACTIONS[p.to].name} ×${p.count}`)
+    .join(' · ');
+}
 
 interface CampaignHomeViewProps {
   prog: GameProgress;
@@ -103,6 +210,20 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
   const afk = getAfkRewards(prog);
   const instant = getInstantRewardState(prog);
   const currentStageNum = Math.min(MAX_CAMPAIGN_STAGE, prog.stage);
+  const currentStageEnemyIds = completedAll ? [] : getStageEnemyIds(currentStageNum, prog.format);
+  const currentMatchup = analyzeFactions(activeSquadIds, currentStageEnemyIds);
+  const hasFactionClash =
+    currentMatchup.advHeroCount > 0 || currentMatchup.vulnEnemyCount > 0;
+  const advTooltip =
+    currentMatchup.advPairs.length > 0
+      ? `▲ +30% урона: ${formatFactionPairs(currentMatchup.advPairs)}`
+      : undefined;
+  const vulnTooltip =
+    currentMatchup.vulnPairs.length > 0
+      ? `▼ Враги бьют твоих героев (+30% получаемого урона): ${formatFactionPairs(
+          currentMatchup.vulnPairs
+        )}`
+      : undefined;
   const chapterClearedCount = Math.max(0, Math.min(4, prog.stage - chapterStartStage));
   const remainingInChapter = Math.max(0, 4 - chapterClearedCount);
   const chapterChestReady = isChapterChestReady(prog, activeChapter);
@@ -160,6 +281,8 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
             {WORLDS.map((w, idx) => {
               const unlocked = idx <= currentChapter || completedAll;
               const active = idx === activeChapter;
+              const cleared = Math.max(0, Math.min(4, prog.stage - (idx * 4 + 1)));
+              const done = cleared >= 4;
               return (
                 <button
                   key={w.place}
@@ -169,7 +292,8 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                     SFX.play('click');
                     onChangeChapter(idx);
                   }}
-                  className={`h-9 sm:h-8 px-2.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold transition-all whitespace-nowrap border ${
+                  title={`Глава ${idx + 1} · ${w.place}: пройдено ${cleared}/4`}
+                  className={`h-10 sm:h-9 px-2 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold transition-all whitespace-nowrap border ${
                     active
                       ? 'bg-[#f3ca72]/20 border-[#f3ca72]/70 text-[#ffefc8] shadow-sm'
                       : unlocked
@@ -177,7 +301,24 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                         : 'bg-[#07131e]/55 border-white/5 text-[#587487] cursor-not-allowed'
                   }`}
                 >
-                  Гл.{idx + 1} <span className="hidden sm:inline">· {w.place}</span>
+                  <span className="inline-flex items-center gap-1">
+                    <span>
+                      Гл.{idx + 1}
+                      <span className="hidden sm:inline"> · {w.place}</span>
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md border text-[10px] font-extrabold tabular-nums leading-none ${
+                        done
+                          ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
+                          : cleared > 0
+                            ? 'bg-[#f3ca72]/12 border-[#f3ca72]/35 text-[#ffe6a0]'
+                            : 'bg-white/5 border-white/10 text-[#9cc0d4]'
+                      }`}
+                    >
+                      {done && <Check className="w-2.5 h-2.5" />}
+                      {cleared}/4
+                    </span>
+                  </span>
                 </button>
               );
             })}
@@ -189,7 +330,8 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
               SFX.play('click');
               onOpenModal({ type: 'story', chapterIdx: activeChapter });
             }}
-            className="h-9 sm:h-8 px-2.5 rounded-lg bg-[#091826]/75 hover:bg-[#122b40] border border-white/12 text-[11px] sm:text-xs font-semibold text-[#cde3f0] flex items-center gap-1.5 backdrop-blur-sm transition-colors shrink-0"
+            className="h-10 sm:h-9 px-2.5 rounded-lg bg-[#091826]/75 hover:bg-[#122b40] border border-white/12 text-[11px] sm:text-xs font-semibold text-[#cde3f0] flex items-center gap-1.5 backdrop-blur-sm transition-colors shrink-0"
+            aria-label="История главы"
           >
             <BookOpen className="w-3.5 h-3.5 text-[#f3ca72]" />
             <span className="hidden sm:inline">История главы</span>
@@ -205,7 +347,23 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
               const stNum = chapterStartStage + i;
               const isDone = stNum < prog.stage;
               const isNow = stNum === prog.stage;
+              const isNext = stNum === prog.stage && !completedAll;
               const isBoss = stNum % 4 === 0;
+              const enemyIds = getStageEnemyIds(stNum, prog.format);
+              const enemyFactions = Array.from(new Set(enemyIds.flatMap((id) => getHeroFactions(id))));
+              const stageMatchup = analyzeFactions(activeSquadIds, enemyIds);
+              const enemyFactionsTitle = enemyFactions
+                .map((f) => {
+                  const marker = stageMatchup.markers[f];
+                  const tags = [
+                    marker?.beatsSquad ? '▲ бьёт твой отряд (+30%)' : '',
+                    marker?.losesToSquad ? '▼ слабее твоего отряда' : '',
+                  ].filter(Boolean);
+                  return `${FACTIONS[f].name}${tags.length ? ` ${tags.join(' ')}` : ''}`;
+                })
+                .join(' · ');
+              const enemyPower = getStageEnemyPower(stNum, prog.format);
+              const deltaPct = enemyPower > 0 ? Math.round((squadPower / enemyPower - 1) * 100) : 0;
               return (
                 <button
                   key={stNum}
@@ -214,8 +372,10 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                     SFX.play('click');
                     onOpenModal({ type: 'scout', stageNum: stNum });
                   }}
-                  className="group flex flex-col items-center gap-1"
-                  title={`${getStageLabel(stNum)} · ${getStageName(stNum)}`}
+                  className="group flex flex-col items-center gap-1 min-w-0"
+                  title={`${getStageLabel(stNum)} · ${getStageName(stNum)} · БМ ${enemyPower.toLocaleString(
+                    'ru-RU'
+                  )} (отряд ${squadPower.toLocaleString('ru-RU')})`}
                 >
                   <span
                     className={`relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center font-display text-xs sm:text-sm font-bold transition-transform group-hover:scale-110 shadow-lg border ${
@@ -236,8 +396,13 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                       getStageLabel(stNum)
                     )}
                   </span>
+                  {isNext && (
+                    <span className="px-1.5 py-0.5 rounded-md bg-[#f3ca72]/20 border border-[#f3ca72]/55 text-[9px] font-extrabold uppercase tracking-wide text-[#ffe6a0] leading-none">
+                      Дальше
+                    </span>
+                  )}
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold truncate max-w-full backdrop-blur-sm ${
+                    className={`px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold whitespace-nowrap max-w-full backdrop-blur-sm ${
                       isNow
                         ? 'bg-[#081725]/90 text-[#ffe6a0] border border-[#f3ca72]/50'
                         : 'bg-[#081725]/65 text-[#b7d4e4]'
@@ -245,6 +410,59 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                   >
                     {getStageLabel(stNum)}
                   </span>
+                  {/* Faction preview of stage enemies with ▲/▼ vs squad */}
+                  <span
+                    className="flex items-center justify-center gap-x-1 gap-y-0.5 flex-wrap max-w-full"
+                    title={`Враги: ${enemyFactionsTitle || 'без фракций'}`}
+                  >
+                    {enemyFactions.map((f) => {
+                      const marker = stageMatchup.markers[f];
+                      return (
+                        <span key={f} className="inline-flex items-center gap-0.5">
+                          <span
+                            className="w-2 h-2 rounded-full border border-white/30 shadow-sm"
+                            style={{ backgroundColor: FACTIONS[f].color }}
+                          />
+                          {marker?.beatsSquad && (
+                            <span
+                              className="text-[8px] font-black leading-none text-rose-300"
+                              aria-label="сильнее отряда"
+                            >
+                              ▲
+                            </span>
+                          )}
+                          {marker?.losesToSquad && (
+                            <span
+                              className="text-[8px] font-black leading-none text-emerald-300"
+                              aria-label="слабее отряда"
+                            >
+                              ▼
+                            </span>
+                          )}
+                        </span>
+                      );
+                    })}
+                  </span>
+                  {isDone ? (
+                    <span className="text-[9px] sm:text-[10px] font-bold text-emerald-300/90 leading-none">
+                      Пройден
+                    </span>
+                  ) : (
+                    <span
+                      className={`text-[9px] sm:text-[10px] font-extrabold tabular-nums leading-none ${
+                        deltaPct >= 5
+                          ? 'text-emerald-300'
+                          : deltaPct >= -15
+                            ? 'text-amber-300'
+                            : 'text-rose-300'
+                      }`}
+                      title={`БМ отряда ${squadPower.toLocaleString('ru-RU')} · БМ этапа ${enemyPower.toLocaleString(
+                        'ru-RU'
+                      )}`}
+                    >
+                      {`БМ ${deltaPct > 0 ? '+' : ''}${deltaPct}%`}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -292,6 +510,44 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
           <p className="text-[11px] sm:text-xs text-[#d6eaf5] drop-shadow line-clamp-2">
             {completedAll ? WORLDS[WORLDS.length - 1].epilogue : getStageTip(prog.stage)}
           </p>
+          {!completedAll && (
+            <div className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 pt-1">
+              {!hasFactionClash ? (
+                <span
+                  className="px-2 py-0.5 rounded-full bg-white/8 border border-white/12 text-[#a9c6d6] text-[10px] sm:text-[11px] font-semibold whitespace-nowrap"
+                  title="Нет активных контр-пар: фракции отряда и врагов нейтральны друг к другу"
+                >
+                  Фракции: нейтрально
+                </span>
+              ) : (
+                <>
+                  {currentMatchup.advHeroCount > 0 && (
+                    <span
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-200 text-[10px] sm:text-[11px] font-bold whitespace-nowrap tabular-nums"
+                      title={advTooltip}
+                    >
+                      <span aria-hidden>▲</span>
+                      <span>{currentMatchup.advHeroCount} преимущество</span>
+                    </span>
+                  )}
+                  {currentMatchup.advHeroCount > 0 && currentMatchup.vulnEnemyCount > 0 && (
+                    <span aria-hidden className="text-white/30 text-[11px] leading-none">
+                      ·
+                    </span>
+                  )}
+                  {currentMatchup.vulnEnemyCount > 0 && (
+                    <span
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-500/15 border border-rose-400/40 text-rose-200 text-[10px] sm:text-[11px] font-bold whitespace-nowrap tabular-nums"
+                      title={vulnTooltip}
+                    >
+                      <span aria-hidden>▼</span>
+                      <span>{currentMatchup.vulnEnemyCount} уязвимость</span>
+                    </span>
+                  )}
+                </>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Squad Formation Arc standing behind the Golden Treasure Chest */}
@@ -300,9 +556,9 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
           <div className="flex items-end justify-center gap-2 sm:gap-4 flex-wrap">
             {activeSquadIds.map((id, idx) => {
               const own = prog.owned[id];
-              const h = HERO_DB[id];
+              const h = HERO_DB[id] ?? HERO_DB.tigreal;
               const effLvl = getEffectiveHeroLevel(prog, id);
-              const canUp = prog.gold >= own.level * 180;
+              const canUp = prog.gold >= (own?.level ?? 1) * 180;
               const isCenter = idx === Math.floor(activeSquadIds.length / 2);
 
               return (
@@ -322,11 +578,20 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                       background: `linear-gradient(145deg, ${h.accent}, #0d2233 65%, #f3ca72)`,
                     }}
                   >
+                    <span
+                      className="pointer-events-none absolute inset-[2px] flex items-center justify-center rounded-[14px] bg-[#091824] text-2xl leading-none"
+                      aria-hidden
+                    >
+                      {h.emblem}
+                    </span>
                     <img
                       src={ArtStore.getPortraitSrc(id)}
                       alt={h.name}
                       referrerPolicy="no-referrer"
-                      className={`rounded-[14px] object-cover object-top bg-[#091824] ${
+                      onError={(e) => {
+                        e.currentTarget.style.visibility = 'hidden';
+                      }}
+                      className={`relative rounded-[14px] object-cover object-top bg-[#091824] ${
                         activeSquadIds.length <= 3
                           ? 'w-16 h-16 sm:w-20 sm:h-20'
                           : 'w-13 h-13 sm:w-16 sm:h-16'
@@ -417,7 +682,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                 <button
                   type="button"
                   onClick={() => onClaimChapterChest(activeChapter)}
-                  className="relative px-3 py-1 rounded-full btn-gold text-[11px] font-extrabold flex items-center gap-1.5 shadow-lg tabular-nums animate-pulse"
+                  className="relative min-h-[36px] px-3 py-1 rounded-full btn-gold text-[11px] font-extrabold inline-flex items-center gap-1.5 shadow-lg tabular-nums animate-pulse"
                 >
                   <Gem className="w-3.5 h-3.5" />
                   <span>

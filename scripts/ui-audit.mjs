@@ -139,7 +139,7 @@ const click = async (fn, a, label = '') => {
 // Клик по видимой кнопке, чей текст удовлетворяет regex (или равен строке).
 const clickButton = (pattern, { exact = false, label = pattern } = {}) =>
   click(
-    (src, isExact) => {
+    ({ src, isExact }) => {
       const rx = new RegExp(src);
       const b = [...document.querySelectorAll('button')].find((x) => {
         const r = x.getBoundingClientRect();
@@ -151,7 +151,7 @@ const clickButton = (pattern, { exact = false, label = pattern } = {}) =>
       b.click();
       return true;
     },
-    exact ? pattern : pattern,
+    { src: String(pattern), isExact: exact },
     label
   );
 
@@ -338,6 +338,69 @@ const closeDialog = async (label, baseLabel = null) => {
 };
 
 const results = [];
+
+// Проверка, что открыт именно модальный диалог: role="dialog" + aria-modal="true".
+const requireGameDialog = async (label) => {
+  const info = await page.evaluate(() => {
+    const d = document.querySelector('[role="dialog"]');
+    if (!d) return { present: false, ariaModal: false, visible: false };
+    const r = d.getBoundingClientRect();
+    const h = d.querySelector('h1, h2, h3');
+    return {
+      present: true,
+      ariaModal: d.getAttribute('aria-modal') === 'true',
+      visible: r.width > 0 && r.height > 0,
+      title: h ? (h.textContent || '').trim().slice(0, 40) : '',
+    };
+  });
+  if (!info.present || !info.visible) errs.push('MODAL: не открылась ' + label);
+  if (info.present && !info.ariaModal) errs.push('MODAL: нет aria-modal="true" у ' + label);
+  const ok = info.present && info.visible && info.ariaModal;
+  console.log(`${ok ? 'OK  ' : 'FAIL'} ${label} [dialog]`, JSON.stringify(info));
+  return ok;
+};
+
+const waitForDialog = async (timeoutMs) => {
+  const until = Date.now() + timeoutMs;
+  while (Date.now() < until) {
+    if (await dialogOpen()) return true;
+    await sleep(500);
+  }
+  return false;
+};
+
+// Сид сейва в localStorage (ключ mlbb_mla_25d_save_v2) с перезагрузкой страницы.
+// normalizeProgress дополнит отсутствующие поля дефолтами.
+const seedSave = async (overrides, { boostSquad = false } = {}) => {
+  await page.evaluate(
+    (ov, boost) => {
+      const KEY = 'mlbb_mla_25d_save_v2';
+      let base = {};
+      try {
+        base = JSON.parse(localStorage.getItem(KEY) || '{}') || {};
+      } catch {
+        base = {};
+      }
+      const next = { ...base, ...ov };
+      // JSON.stringify выбрасывает undefined — так можно снять ключ (например, forkL).
+      if (boost) {
+        const owned = { ...(next.owned || {}) };
+        for (const id of ['tigreal', 'saber', 'layla', 'franco', 'estes']) {
+          if (owned[id]) {
+            owned[id] = { ...owned[id], level: Math.max(owned[id].level || 1, 25) };
+          }
+        }
+        if (Object.keys(owned).length) next.owned = owned;
+      }
+      localStorage.setItem(KEY, JSON.stringify(next));
+    },
+    overrides,
+    boostSquad
+  );
+  await page.reload({ waitUntil: 'domcontentloaded', timeout: 60000 });
+  await sleep(2500);
+};
+
 try {
   // 1. Кампания (карта)
   results.push(await audit('map'));
@@ -427,6 +490,20 @@ try {
   results.push(await audit('modal-profile-history', { topmostLabels: ['Закрыть'] }));
   await closeDialog('modal-profile', 'map-after-profile');
 
+  // 1g. Модалка «Разведка этапа» с карты (кнопка-название этапа).
+  await clickButtonByTitle('Нажми, чтобы разведать состав врагов этапа', 'open-scout');
+  await requireGameDialog('modal-scout');
+  results.push(await audit('modal-scout', { topmostLabels: ['Закрыть'] }));
+  await closeDialog('modal-scout', 'map-after-scout');
+
+  // 1h. Модалка «Составы отряда»: карта → Строй → Составы.
+  await clickButton('Строй', { label: 'open-squad-board' });
+  await clickButton('Составы', { label: 'open-presets' });
+  await requireGameDialog('modal-presets');
+  results.push(await audit('modal-presets', { topmostLabels: ['Закрыть'] }));
+  await closeDialog('modal-presets');
+  await clickButton('Кампания', { label: 'presets-back-map' });
+
   // 2. Карточка героя: hero на карте → HeroStudioView detail → вкладки → «Инфо» обратно
   await click(
     () => {
@@ -491,6 +568,25 @@ try {
   await clickButton('Лига ИИ', { label: 'arena-tab-league' });
   results.push(await audit('arena-league'));
 
+  // 5b. Модалки лиги: Кубок, Журнал и драфт соперника (+ раскрытый состав).
+  await clickButton('Кубок', { exact: true, label: 'league-open-cup' });
+  await requireGameDialog('modal-cup');
+  results.push(await audit('modal-cup', { topmostLabels: ['Закрыть'] }));
+  await closeDialog('modal-cup');
+
+  await clickButton('Журнал', { exact: true, label: 'league-open-journal' });
+  await requireGameDialog('modal-journal');
+  results.push(await audit('modal-journal', { topmostLabels: ['Закрыть'] }));
+  await closeDialog('modal-journal');
+
+  await clickButton('Вызвать на бой|Взять реванш', { label: 'league-open-draft' });
+  await requireGameDialog('modal-draft');
+  results.push(await audit('modal-draft', { topmostLabels: ['Закрыть'] }));
+  await clickInDialog('Раскрыть состав соперника', { exact: true, label: 'draft-reveal' });
+  await requireGameDialog('modal-draft-open');
+  results.push(await audit('modal-draft-open', { topmostLabels: ['Закрыть'] }));
+  await closeDialog('modal-draft', 'arena-league-after-draft');
+
   // 6. Герои (список + галерея) и Кодекс + его инфо-модалки
   await clickButton(/^[!\s]*Герои/.source, { label: 'nav-heroes' });
   results.push(await audit('heroes'));
@@ -534,6 +630,31 @@ try {
   console.log(`${pauseStill ? 'FAIL' : 'OK  '} battle-pause [closed]`, JSON.stringify({ dialogOpen: pauseStill }));
   results.push(!pauseStill);
   results.push(await audit('battle-after-pause', { topmostLabels: ['Режим боя', 'Пауза'] }));
+
+  // 8. «Развилка»: честный путь — этап 3 и forkL не выбран, жмём «Старт» на карте.
+  // Перезагрузка с сидом заодно гарантированно сбрасывает незавершённый бой из шага 7.
+  await seedSave({ stage: 3, forkL: undefined });
+  await clickButton('^Старт', { label: 'fork-start' });
+  await requireGameDialog('modal-fork');
+  results.push(await audit('modal-fork'));
+  await clickInDialog('Позже', { exact: true, label: 'fork-later' });
+  await verifyClosed('modal-fork', 'map-after-fork');
+
+  // 9. «Результат боя» и «Улучшение» из результата: реальный бой до конца на 3x/авто/2D.
+  await seedSave(
+    { stage: 1, forkL: 2, gold: 60000, speedMode: 3, auto: true, renderMode: '2d' },
+    { boostSquad: true }
+  );
+  await clickButton('^Старт', { label: 'result-battle-start' });
+  await clickButton('НАЧАТЬ БОЙ', { label: 'result-battle-begin' });
+  const resultReady = await waitForDialog(45000);
+  if (!resultReady) errs.push('MODAL: не дождались результата боя');
+  await requireGameDialog('modal-result');
+  results.push(await audit('modal-result'));
+  await clickInDialog('↑ Улучшить', { exact: true, label: 'result-open-upgrade' });
+  await requireGameDialog('modal-upgrade');
+  results.push(await audit('modal-upgrade', { topmostLabels: ['Закрыть'] }));
+  await closeDialog('modal-upgrade', 'map-after-result');
 } finally {
   console.log('ERRORS', JSON.stringify(errs.slice(0, 8)));
   await browser.close();

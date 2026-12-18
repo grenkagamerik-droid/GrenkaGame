@@ -14,7 +14,9 @@ import {
   Hammer,
   Heart,
   Lock,
+  Plus,
   RotateCcw,
+  Search,
   Shield,
   Sparkles,
   Star,
@@ -22,6 +24,7 @@ import {
   User,
   Users,
   Wand2,
+  X,
 } from 'lucide-react';
 import { ArtStore } from '../game/art';
 import { SFX } from '../game/audio';
@@ -55,6 +58,7 @@ import {
   getUnlockedHeroIds,
   isHeroUnlocked,
 } from '../game/data';
+import { factionBeats, resolveDmgType } from '../game/combatRules';
 import type { FactionId, GameProgress, HeroRoleId, ItemId, PlayableHeroId } from '../game/types';
 
 export interface HeroStudioViewProps {
@@ -85,6 +89,19 @@ export interface HeroStudioViewProps {
 type FactionRailKey = 'all' | FactionId;
 type DetailTab = 'hero' | 'skills' | 'artifacts' | 'power';
 type RosterSortKey = 'power' | 'level' | 'stars';
+type RosterQuickFilter = 'all' | 'squad' | 'upgradable';
+
+const HERO_STAR_SHARD_COST = 20;
+
+const ROLE_FILTERS: { key: string; label: string }[] = [
+  { key: 'all', label: 'Все' },
+  { key: 'Танк', label: 'Танк' },
+  { key: 'Боец', label: 'Боец' },
+  { key: 'Маг', label: 'Маг' },
+  { key: 'Стрелок', label: 'Стрелок' },
+  { key: 'Убийца', label: 'Убийца' },
+  { key: 'Поддержка', label: 'Поддержка' },
+];
 
 const FACTION_RAIL: { key: FactionRailKey; label: string; short: string; color: string }[] = [
   { key: 'all', label: 'Все', short: 'ALL', color: '#7dd3fc' },
@@ -111,6 +128,67 @@ function getTierCardFrame(tier: 'SR' | 'SSR' | 'UR', unlocked: boolean): string 
   return 'from-[#7dd3fc] via-[#38bdf8] to-[#94a3b8]';
 }
 
+const ALL_FACTION_IDS: FactionId[] = ['light', 'tech', 'nature', 'dark', 'order', 'chaos'];
+
+const FACTION_SHORT = Object.fromEntries(
+  FACTION_RAIL.filter((f) => f.key !== 'all').map((f) => [f.key, f.short])
+) as Record<FactionId, string>;
+
+/** Фракции героя: [основная] либо [основная, вторая] для гибрида. */
+function heroFactions(h: { faction: FactionId; faction2?: FactionId }): FactionId[] {
+  return h.faction2 && h.faction2 !== h.faction ? [h.faction, h.faction2] : [h.faction];
+}
+
+/** Подпись фракций: «Хаос» или «Хаос + Тьма». */
+function heroFactionLabel(h: { faction: FactionId; faction2?: FactionId }, short = false): string {
+  return heroFactions(h)
+    .map((f) => (short ? FACTION_SHORT[f] : FACTIONS[f].name))
+    .join(' + ');
+}
+
+/**
+ * Строка контр-системы фракций: кого герой бьёт сильнее (+30%) и от кого получает +30%.
+ * Гибрид-защитник бонуса контр не получает (см. counterMult), поэтому «без слабостей».
+ */
+function heroCounterHint(h: { faction: FactionId; faction2?: FactionId }): string {
+  const mine = heroFactions(h);
+  const hybrid = mine.length > 1;
+  const strong = ALL_FACTION_IDS.filter((f) => mine.some((m) => factionBeats(m, f))).map(
+    (f) => FACTIONS[f].name
+  );
+  const weak = hybrid
+    ? []
+    : ALL_FACTION_IDS.filter((f) => factionBeats(f, h.faction)).map((f) => FACTIONS[f].name);
+  const strongText = strong.length ? strong.join(', ') : '—';
+  if (hybrid) {
+    return `Сильнее против: ${strongText} (любая из фракций) · без слабостей`;
+  }
+  const weakText = weak.length ? weak.join(', ') : '—';
+  return `Сильнее против: ${strongText} · Слабее против: ${weakText}`;
+}
+
+const DMG_BADGE_CLASS: Record<'phys' | 'magic', string> = {
+  phys: 'bg-[#3a1a0c]/85 border-orange-300/45 text-[#fdba74]',
+  magic: 'bg-[#0b2a40]/85 border-sky-300/45 text-[#bae6fd]',
+};
+
+/** Компактный бейдж типа урона: «Физ» (оранжево-красный) / «Маг» (голубой). */
+const DmgTypeBadge: React.FC<{
+  cfg: { dmgType?: 'phys' | 'magic'; role: string };
+  className?: string;
+}> = ({ cfg, className = '' }) => {
+  const dmg = resolveDmgType(cfg);
+  return (
+    <span
+      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[10px] font-bold leading-none whitespace-nowrap ${DMG_BADGE_CLASS[dmg]} ${className}`}
+      title={dmg === 'magic' ? 'Магический урон' : 'Физический урон'}
+    >
+      {dmg === 'magic' ? <Wand2 className="w-2.5 h-2.5" /> : <Swords className="w-2.5 h-2.5" />}
+      {dmg === 'magic' ? 'Маг' : 'Физ'}
+    </span>
+  );
+};
+
 export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
   prog,
   selectedHeroId,
@@ -136,6 +214,9 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
   onOpenSquadBoard,
 }) => {
   const [factionFilter, setFactionFilter] = useState<FactionRailKey>('all');
+  const [roleFilter, setRoleFilter] = useState<string>('all');
+  const [quickFilter, setQuickFilter] = useState<RosterQuickFilter>('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const [listMode, setListMode] = useState<'roster' | 'gallery'>('roster');
   const [sortBy, setSortBy] = useState<RosterSortKey>('power');
   const [detailTab, setDetailTab] = useState<DetailTab>('hero');
@@ -167,10 +248,25 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
   );
 
   const filteredIds = useMemo(() => {
-    const base =
-      factionFilter === 'all'
-        ? PLAYABLE_IDS
-        : PLAYABLE_IDS.filter((id) => HERO_DB[id].faction === factionFilter);
+    const query = searchQuery.trim().toLowerCase();
+    const base = PLAYABLE_IDS.filter((id) => {
+      const h = HERO_DB[id];
+      if (factionFilter !== 'all' && h.faction !== factionFilter && h.faction2 !== factionFilter) {
+        return false;
+      }
+      if (roleFilter !== 'all' && h.role !== roleFilter) return false;
+      if (query && !h.name.toLowerCase().includes(query)) return false;
+      if (quickFilter === 'squad' && !prog.squad.includes(id)) return false;
+      if (quickFilter === 'upgradable') {
+        const own = prog.owned[id];
+        if (isHeroUnlocked(prog, id)) {
+          if (prog.gold < computeUpgradeCost(own.level, 1)) return false;
+        } else if ((own.shards ?? 0) < (h.unlockShards ?? 30)) {
+          return false;
+        }
+      }
+      return true;
+    });
     return [...base].sort((a, b) => {
       const aUnlocked = isHeroUnlocked(prog, a);
       const bUnlocked = isHeroUnlocked(prog, b);
@@ -203,7 +299,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
       const bShards = prog.owned[b].shards ?? 0;
       return bShards - aShards;
     });
-  }, [factionFilter, listMode, sortBy, galleryClaimedSet, prog]);
+  }, [factionFilter, roleFilter, quickFilter, searchQuery, listMode, sortBy, galleryClaimedSet, prog]);
 
   const activeId: PlayableHeroId = PLAYABLE_IDS.includes(selectedHeroId)
     ? selectedHeroId
@@ -472,6 +568,87 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
           </div>
         </div>
 
+        {/* Roster Filters: Search + Quick Toggles + Role Chips */}
+        <div className="mt-3 flex flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative flex-1 min-w-[170px] max-w-[300px]">
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#7ca4bc] pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Поиск героя по имени…"
+                aria-label="Поиск героя по имени"
+                className="w-full min-h-[36px] pl-8 pr-9 rounded-xl bg-[#091826] border border-white/12 text-xs font-semibold text-[#dff4ff] placeholder:text-[#6f93a8] focus:outline-none focus:border-sky-400/55"
+              />
+              {searchQuery.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    SFX.play('click');
+                    setSearchQuery('');
+                  }}
+                  aria-label="Очистить поиск"
+                  title="Очистить поиск"
+                  className="absolute right-1 top-1/2 -translate-y-1/2 min-h-[32px] min-w-[32px] flex items-center justify-center rounded-lg text-[#89aec4] hover:text-white hover:bg-white/[0.06] transition-colors"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            <div className="inline-flex items-center p-0.5 rounded-xl bg-[#091826] border border-white/12 max-w-full">
+              {(
+                [
+                  ['all', 'Все'],
+                  ['squad', 'В отряде'],
+                  ['upgradable', 'Можно усилить'],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => {
+                    SFX.play('click');
+                    setQuickFilter(key);
+                  }}
+                  className={`min-h-[34px] min-w-[34px] px-2.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition-colors ${
+                    quickFilter === key
+                      ? 'bg-[#1b4668] text-[#fff2d2]'
+                      : 'text-[#89aec4] hover:text-white'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[10px] font-bold uppercase tracking-wide text-[#7ca4bc] mr-0.5">Роль:</span>
+            {ROLE_FILTERS.map((r) => {
+              const active = roleFilter === r.key;
+              return (
+                <button
+                  key={r.key}
+                  type="button"
+                  onClick={() => {
+                    SFX.play('click');
+                    setRoleFilter(r.key);
+                  }}
+                  className={`min-h-[34px] min-w-[34px] px-2.5 rounded-lg text-[11px] font-bold whitespace-nowrap border transition-colors ${
+                    active
+                      ? 'bg-[#1b4668] border-sky-300/45 text-[#fff2d2]'
+                      : 'bg-[#091826] border-white/10 text-[#89aec4] hover:text-white hover:bg-white/[0.06]'
+                  }`}
+                >
+                  {r.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         {/* Gallery Claim-All Banner when in Gallery tab */}
         {listMode === 'gallery' && unclaimedGalleryIds.length > 0 && (
           <div className="mt-3 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#1a3a52]/95 via-[#132c42]/95 to-[#1d2e3d]/95 border border-[#f3ca72]/45 flex flex-wrap items-center justify-between gap-2">
@@ -529,6 +706,27 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
 
           {/* Tall Portrait Hero Cards Grid */}
           <div className="flex-1 min-w-0 grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-6 gap-2.5 sm:gap-3 pb-4">
+            {filteredIds.length === 0 && (
+              <div className="col-span-full rounded-2xl bg-[#0a1a29]/95 border border-white/10 p-5 flex flex-col items-center gap-3 text-center">
+                <Search className="w-5 h-5 text-[#7ca4bc]" />
+                <div className="text-xs font-semibold text-[#9fc2d6]">
+                  Герои не найдены. Измени поиск или сбрось фильтры.
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    SFX.play('click');
+                    setFactionFilter('all');
+                    setRoleFilter('all');
+                    setQuickFilter('all');
+                    setSearchQuery('');
+                  }}
+                  className="min-h-[36px] min-w-[36px] px-3 rounded-xl bg-[#10283d] hover:bg-[#173955] border border-sky-400/35 text-[#dff4ff] text-xs font-bold whitespace-nowrap"
+                >
+                  Сбросить фильтры
+                </button>
+              </div>
+            )}
             {filteredIds.map((id) => {
               const h = HERO_DB[id];
               const o = prog.owned[id];
@@ -548,6 +746,11 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                   ? unclaimedDia
                   : readyToCraft || unclaimedDia || svUpgradable;
               const frameGrad = getTierCardFrame(h.tier, isOpen);
+              const shardTarget = isOpen ? HERO_STAR_SHARD_COST : reqSh;
+              const shardPct = Math.min(100, Math.round((curSh / Math.max(1, shardTarget)) * 100));
+              const quickCost = computeUpgradeCost(o.level, 1);
+              const canQuickLevel = isOpen && prog.gold >= quickCost;
+              const inReserve = isOpen && sqPos >= 0 && !inActiveMain;
 
               return (
                 <div
@@ -568,29 +771,47 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                       }`}
                     />
 
-                    {/* Top-left Tier + Faction Badge */}
-                    <div className="absolute top-1.5 left-1.5 flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#06131f]/85 border border-white/15 backdrop-blur-xs">
-                      <span
-                        className="w-2 h-2 rounded-full shrink-0"
-                        style={{ backgroundColor: FACTIONS[h.faction].color }}
-                      />
-                      <span
-                        className={`text-[10px] font-black leading-none ${
-                          h.tier === 'UR'
-                            ? 'text-[#f4c95d]'
-                            : h.tier === 'SSR'
-                              ? 'text-[#fda4af]'
-                              : 'text-[#93c5fd]'
-                        }`}
+                    {/* Top-left Tier + Faction Badge + Role Badge */}
+                    <div className="absolute top-1.5 left-1.5 flex flex-col items-start gap-1 pointer-events-none">
+                      <div
+                        className="flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#06131f]/85 border border-white/15 backdrop-blur-xs"
+                        title={heroFactionLabel(h)}
                       >
-                        {h.tier}
+                        {heroFactions(h).map((f) => (
+                          <span
+                            key={f}
+                            className="w-2 h-2 rounded-full shrink-0"
+                            style={{ backgroundColor: FACTIONS[f].color }}
+                          />
+                        ))}
+                        <span
+                          className={`text-[10px] font-black leading-none ${
+                            h.tier === 'UR'
+                              ? 'text-[#f4c95d]'
+                              : h.tier === 'SSR'
+                                ? 'text-[#fda4af]'
+                                : 'text-[#93c5fd]'
+                          }`}
+                        >
+                          {h.tier}
+                        </span>
+                      </div>
+                      <span className="px-1.5 py-0.5 rounded-md bg-[#06131f]/85 border border-white/15 backdrop-blur-xs text-[10px] font-bold leading-none text-[#cfe6f5] whitespace-nowrap">
+                        {h.role}
                       </span>
+                      <DmgTypeBadge cfg={h} />
                     </div>
 
-                    {/* In-Squad Crown/Shield Indicator */}
-                    {inActiveMain && (
-                      <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-md bg-[#f3ca72] text-[#281502] text-[9px] font-black leading-none shadow">
-                        В строю
+                    {/* Squad Indicator */}
+                    {(inActiveMain || inReserve) && (
+                      <span
+                        className={`absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-md text-[10px] font-black leading-none shadow whitespace-nowrap ${
+                          inActiveMain
+                            ? 'bg-[#f3ca72] text-[#281502]'
+                            : 'bg-[#0e2a3c] border border-sky-300/45 text-[#bfe6ff]'
+                        }`}
+                      >
+                        В отряде
                       </span>
                     )}
 
@@ -612,8 +833,8 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                             {o.stars}
                           </span>
                         ) : (
-                          <span className="text-[10px] font-bold text-[#9fc2d6] tabular-nums">
-                            {curSh}/{reqSh}
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#9fc2d6]">
+                            <Lock className="w-2.5 h-2.5" /> Осколки
                           </span>
                         )}
 
@@ -634,16 +855,51 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                         {h.name}
                       </div>
 
-                      {!isOpen && (
-                        <div className="mt-1 h-1 rounded-full bg-white/15 overflow-hidden">
+                      {/* Shard progress to next star / unlock */}
+                      <div className="mt-1 flex items-center gap-1">
+                        <div className="flex-1 min-w-0 h-1 rounded-full bg-white/15 overflow-hidden">
                           <div
-                            className="h-full bg-gradient-to-r from-[#e6a432] to-[#fde047]"
-                            style={{ width: `${Math.min(100, Math.round((curSh / reqSh) * 100))}%` }}
+                            className={`h-full ${
+                              isOpen
+                                ? 'bg-gradient-to-r from-[#38bdf8] to-[#7dd3fc]'
+                                : 'bg-gradient-to-r from-[#e6a432] to-[#fde047]'
+                            }`}
+                            style={{ width: `${shardPct}%` }}
                           />
                         </div>
-                      )}
+                        <span className="text-[9px] font-bold leading-none text-[#cfe6f5] tabular-nums shrink-0">
+                          {curSh}/{shardTarget}
+                        </span>
+                      </div>
                     </div>
                   </button>
+
+                  {/* Quick +1 Level Button */}
+                  {isOpen && (
+                    <button
+                      type="button"
+                      disabled={!canQuickLevel}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (!canQuickLevel) return;
+                        SFX.play('click');
+                        onQuickLevelUp(id, 1);
+                      }}
+                      aria-label={`Повысить уровень ${h.name} на 1`}
+                      title={
+                        canQuickLevel
+                          ? `Повысить уровень на 1 (${quickCost.toLocaleString('ru-RU')} зол.)`
+                          : `Недостаточно золота (${quickCost.toLocaleString('ru-RU')})`
+                      }
+                      className={`absolute top-9 right-1.5 z-20 min-h-[32px] min-w-[32px] rounded-lg flex items-center justify-center border shadow transition-colors ${
+                        canQuickLevel
+                          ? 'bg-[#10283d]/92 hover:bg-[#1b4668] border-sky-300/50 text-[#bfe6ff]'
+                          : 'bg-[#06131f]/80 border-white/15 text-[#5f7f93] opacity-70 cursor-not-allowed'
+                      }`}
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                    </button>
+                  )}
 
                   {/* MLA Top-Right Red Exclamation Badge */}
                   {showAlert && !inActiveMain && (
@@ -702,13 +958,17 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
           </button>
 
           <div className="hidden sm:flex items-center gap-1.5 text-xs text-[#9ac0d4] min-w-0">
-            <span
-              className="w-2 h-2 rounded-full shrink-0"
-              style={{ backgroundColor: FACTIONS[hero.faction].color }}
-            />
+            {heroFactions(hero).map((f) => (
+              <span
+                key={f}
+                className="w-2 h-2 rounded-full shrink-0"
+                style={{ backgroundColor: FACTIONS[f].color }}
+              />
+            ))}
             <span className="truncate">
-              {FACTIONS[hero.faction].name} · {hero.role}
+              {heroFactionLabel(hero)} · {hero.role}
             </span>
+            <DmgTypeBadge cfg={hero} />
           </div>
         </div>
 
@@ -742,14 +1002,16 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                 SFX.play('click');
                 onSelectFlagship(activeId);
               }}
-              className={`min-h-[34px] px-2.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 border transition-colors ${
+              aria-label={isFlagship ? 'Советник' : 'В Город'}
+              title={isFlagship ? 'Советник' : 'Сделать советником и вернуться в Город'}
+              className={`min-h-[34px] min-w-[34px] px-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 border transition-colors shrink-0 ${
                 isFlagship
                   ? 'bg-[#f3ca72]/15 border-[#f3ca72]/45 text-[#f3ca72] cursor-default'
                   : 'bg-white/[0.04] hover:bg-white/[0.1] border-white/10 text-[#b5d2e3] hover:text-white'
               }`}
             >
               <Crown className="w-3.5 h-3.5" />
-              <span className="hidden xs:inline">{isFlagship ? 'Советник' : 'В Город'}</span>
+              <span className="hidden sm:inline">{isFlagship ? 'Советник' : 'В Город'}</span>
             </button>
           </div>
         )}
@@ -795,6 +1057,23 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                     <span className="text-[11px] font-bold text-[#f3ca72] ml-1 tabular-nums">
                       {own.stars}/10
                     </span>
+                  </div>
+
+                  {/* Faction(s) + damage type badges */}
+                  <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                    {heroFactions(hero).map((f) => (
+                      <span
+                        key={f}
+                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-white/[0.05] border border-white/15 text-[10px] font-bold leading-none text-[#e6f6ff] whitespace-nowrap"
+                      >
+                        <span
+                          className="w-2 h-2 rounded-full shrink-0"
+                          style={{ backgroundColor: FACTIONS[f].color }}
+                        />
+                        {FACTIONS[f].name}
+                      </span>
+                    ))}
+                    <DmgTypeBadge cfg={hero} />
                   </div>
                 </div>
 
@@ -881,11 +1160,16 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                   </div>
                 </div>
 
+                {/* Faction counter-system hint */}
+                <div className="pt-2 border-t border-white/10 text-[11px] leading-snug text-[#9ec0d4]">
+                  {heroCounterHint(hero)}
+                </div>
+
                 {/* Reset Level & Resonance Helper */}
                 {unlocked && (
                   <div className="pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px]">
                     <span className="text-[#88acc0]">
-                      {isResonated ? `Личный ур. ${own.level}` : FACTIONS[hero.faction].name}
+                      {isResonated ? `Личный ур. ${own.level}` : heroFactionLabel(hero)}
                     </span>
 
                     {own.level > 1 &&
@@ -1091,7 +1375,11 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                       setDetailTab('skills');
                     }}
                     className="w-[62px] h-[62px] sm:w-[74px] sm:h-[74px] rounded-2xl bg-gradient-to-b from-[#172c44] to-[#0b1826] border-2 border-white/20 hover:border-[#f3ca72]/60 flex flex-col items-center justify-center gap-1 transition-transform hover:scale-105 shadow-xl overflow-hidden"
-                    title={comboPair ? `Связка «${comboPair.name}»` : `Навыки и фракция ${FACTIONS[hero.faction].name}`}
+                    title={
+                      comboPair
+                        ? `Связка «${comboPair.name}»`
+                        : `Навыки и фракция ${heroFactionLabel(hero)}`
+                    }
                   >
                     {partnerId ? (
                       <>
@@ -1107,9 +1395,17 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                       </>
                     ) : (
                       <>
-                        <Sparkles className="w-5 h-5" style={{ color: FACTIONS[hero.faction].color }} />
+                        <span className="flex items-center gap-0.5">
+                          {heroFactions(hero).map((f) => (
+                            <Sparkles
+                              key={f}
+                              className={heroFactions(hero).length > 1 ? 'w-3.5 h-3.5' : 'w-5 h-5'}
+                              style={{ color: FACTIONS[f].color }}
+                            />
+                          ))}
+                        </span>
                         <span className="text-[9px] font-bold text-[#cde6f5] truncate max-w-[90%]">
-                          {FACTIONS[hero.faction].name}
+                          {heroFactionLabel(hero, true)}
                         </span>
                       </>
                     )}
@@ -1223,9 +1519,15 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                         )}
                       </div>
                     ) : (
-                      <div className="text-xs sm:text-sm text-[#9ec0d4]">
-                        Фракция <strong className="text-white">{FACTIONS[hero.faction].name}</strong>:{' '}
-                        {FACTIONS[hero.faction].bonus}
+                      <div className="text-xs sm:text-sm text-[#9ec0d4] space-y-1">
+                        {heroFactions(hero).map((f, idx) => (
+                          <div key={f}>
+                            {idx === 0 ? 'Фракция' : 'Вторая фракция'}{' '}
+                            <strong className="text-white">{FACTIONS[f].name}</strong>
+                            {': '}
+                            {FACTIONS[f].bonus}
+                          </div>
+                        ))}
                       </div>
                     )}
                   </div>

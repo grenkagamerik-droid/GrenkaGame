@@ -38,7 +38,12 @@ export type PlayableHeroId =
   | 'argus'
   | 'lunox'
   | 'guinevere'
-  | 'gusion';
+  | 'gusion'
+  | 'kaede'
+  | 'morveyn'
+  | 'selesta'
+  | 'torn'
+  | 'veil';
 
 export type BossId = 'guardian' | 'tide' | 'owl';
 export type UnitId = PlayableHeroId | BossId;
@@ -103,6 +108,12 @@ export interface HeroConfig {
   name: string;
   role: string;
   faction: FactionId;
+  /** Вторая фракция для гибрида (не получает бонуса контр-системы как защитник). */
+  faction2?: FactionId;
+  /** Тип урона: по умолчанию Маг/Поддержка → magic, остальные → phys. */
+  dmgType?: 'phys' | 'magic';
+  /** Магическая защита; по умолчанию defaultMdef(def). */
+  mdef?: number;
   tier: HeroTier;
   baseFacing: 1 | -1;
   range: number;
@@ -339,6 +350,23 @@ export interface CombatUnit {
   dmgTaken: number;
   healDone: number;
   kills: number;
+  /** Магическая защита (щит от magic-урона). */
+  mdef: number;
+  /** Тип урона юнита: phys или magic. */
+  dmgType: 'phys' | 'magic';
+  /** Кровотечение Каэдэ: стаки, урон за стак, срок жизни и источник. */
+  bleedStacks: number;
+  bleedDmg: number;
+  bleedUntil: number;
+  bleedNextTick: number;
+  bleedSrcId: string;
+  /** Метка Селесты: стаки уязвимости и срок жизни. */
+  markStacks: number;
+  markUntil: number;
+  /** Торн: время следующей регенерации. */
+  tornRegenAt: number;
+  /** Вейл: uid помеченной цели. */
+  veilTargetId: string;
 }
 
 export interface CombatEventsSummary {

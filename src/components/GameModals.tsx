@@ -70,6 +70,20 @@ import {
   isHeroUnlocked,
   validateImportedProgress,
 } from '../game/data';
+import {
+  COUNTER_BONUS,
+  KAEDE_BLEED_PCT,
+  KAEDE_BLEED_DUR,
+  KAEDE_BLEED_MAX_STACKS,
+  MORVEYN_EXEC_THRESHOLD,
+  MORVEYN_EXEC_BONUS,
+  SELESTA_MARK_VULN,
+  SELESTA_MARK_DUR,
+  SELESTA_MARK_STACKS_STUN,
+  SELESTA_STUN_DUR,
+  TORN_CORA_DR,
+  VEIL_MARK_BONUS,
+} from '../game/combatRules';
 import type {
   BattleResultData,
   BattleSpellId,
@@ -106,6 +120,7 @@ export type ActiveModal =
   | { type: 'journal' }
   | { type: 'trophies' }
   | { type: 'combos' }
+  | { type: 'rules' }
   | { type: 'assets' }
   | { type: 'settings' }
   | { type: 'result'; result: BattleResultData };
@@ -1667,6 +1682,121 @@ export const GameModals: React.FC<GameModalsProps> = ({
           );
         })()}
 
+        {/* RULES: контр-фракции, типы урона, статусы */}
+        {modal.type === 'rules' && (() => {
+          const counterRows: { f: FactionId; stronger: FactionId; weaker: FactionId }[] = [
+            { f: 'nature', stronger: 'tech', weaker: 'dark' },
+            { f: 'tech', stronger: 'light', weaker: 'nature' },
+            { f: 'light', stronger: 'dark', weaker: 'tech' },
+            { f: 'dark', stronger: 'nature', weaker: 'light' },
+          ];
+          const counterPct = Math.round((COUNTER_BONUS - 1) * 100);
+          const statuses: { name: string; desc: string; color: string }[] = [
+            {
+              name: 'Кровотечение',
+              desc: `${Math.round(KAEDE_BLEED_PCT * 100)}% АТК/с, ${KAEDE_BLEED_DUR} с, до ${KAEDE_BLEED_MAX_STACKS} стаков. Тикает раз в секунду, игнорирует защиту.`,
+              color: '#ef4444',
+            },
+            {
+              name: 'Метка',
+              desc: `+${Math.round(SELESTA_MARK_VULN * 100)}% получаемого урона ${SELESTA_MARK_DUR} с; ${SELESTA_MARK_STACKS_STUN} стака — оглушение ${SELESTA_STUN_DUR} с.`,
+              color: '#fde68a',
+            },
+            {
+              name: 'Казнь',
+              desc: `+${Math.round(MORVEYN_EXEC_BONUS * 100)}% урона по цели ниже ${Math.round(MORVEYN_EXEC_THRESHOLD * 100)}% ОЗ.`,
+              color: '#a78bfa',
+            },
+            {
+              name: 'Щит и оглушение',
+              desc: 'Щит поглощает урон до уменьшения ОЗ. Оглушение отменяет атаки и ульты.',
+              color: '#7dd3fc',
+            },
+            {
+              name: 'Бессмертие',
+              desc: 'При смертельном ударе герой остаётся жив на 1 ОЗ и не может умереть до конца эффекта.',
+              color: '#fef08a',
+            },
+          ];
+          return (
+            <div className="p-5 space-y-4 overflow-y-auto custom-scroll">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="font-display text-2xl font-bold text-[#f4f9fc]">Правила боя</h2>
+                  <p className="text-xs text-[#91b3c6]">Контр-фракции, типы урона и статусы</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Закрыть"
+                  className="w-9 h-9 shrink-0 rounded-lg flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#c9e1ee]"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="space-y-2">
+                <div className="text-xs font-bold text-[#f3ca72]">
+                  Контр-фракции · +{counterPct}% урона
+                </div>
+                {counterRows.map((r) => (
+                  <div
+                    key={r.f}
+                    className="rounded-xl bg-white/[0.04] border border-white/10 px-3.5 py-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs"
+                  >
+                    <span className="font-bold" style={{ color: FACTIONS[r.f].color }}>
+                      {FACTIONS[r.f].name}
+                    </span>
+                    <span className="text-[#91b3c6]">сильнее</span>
+                    <span className="font-bold" style={{ color: FACTIONS[r.stronger].color }}>
+                      {FACTIONS[r.stronger].name}
+                    </span>
+                    <span className="text-[#5e7d90]">·</span>
+                    <span className="text-[#91b3c6]">слабее</span>
+                    <span className="font-bold" style={{ color: FACTIONS[r.weaker].color }}>
+                      {FACTIONS[r.weaker].name}
+                    </span>
+                  </div>
+                ))}
+                <p className="text-xs text-[#91b3c6] leading-relaxed">
+                  Порядок ↔ Хаос бьют друг друга взаимно. Гибридный герой (например, Каэдэ: Хаос + Тьма) бьёт по
+                  выгодной фракции и не получает бонуса контр как защитник.
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <div className="text-xs font-bold text-[#f3ca72]">Типы урона</div>
+                <div className="rounded-xl bg-white/[0.04] border border-white/10 px-3.5 py-2.5 space-y-1 text-xs text-[#c5dfee]">
+                  <p>
+                    <span className="font-bold text-[#ffb37a]">Физ. урон</span> снижается защитой (DEF).
+                  </p>
+                  <p>
+                    <span className="font-bold text-[#7dd3fc]">Маг. урон</span> снижается магической защитой
+                    (MDEF = 85% от DEF).
+                  </p>
+                  <p className="text-[#91b3c6]">Маги и поддержка бьют магией, остальные роли — физикой.</p>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <div className="text-xs font-bold text-[#f3ca72]">Статусы и механики</div>
+                {statuses.map((s) => (
+                  <div key={s.name} className="rounded-xl bg-white/[0.04] border border-white/10 px-3.5 py-2.5">
+                    <div className="text-xs font-bold" style={{ color: s.color }}>
+                      {s.name}
+                    </div>
+                    <p className="text-xs text-[#c5dfee] leading-snug mt-0.5">{s.desc}</p>
+                  </div>
+                ))}
+                <p className="text-xs text-[#91b3c6] leading-relaxed">
+                  Дополнительно: метка охотника Вейла даёт +{Math.round(VEIL_MARK_BONUS * 100)}% урона по цели, а
+                  «Древесная кора» Торна снижает входящий урон на {Math.round(TORN_CORA_DR * 100)}%, пока ОЗ выше 50%.
+                </p>
+              </div>
+            </div>
+          );
+        })()}
+
         {/* COMBOS */}
         {modal.type === 'combos' && (
           <div className="p-5 space-y-4 overflow-y-auto custom-scroll">
@@ -2355,7 +2485,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                           key={k}
                           type="button"
                           onClick={() => setResultStatMode(k)}
-                          className={`px-2.5 py-1 rounded-md text-xs font-bold transition-colors ${
+                          className={`min-h-[34px] min-w-[34px] px-2.5 py-1 rounded-md text-xs font-bold inline-flex items-center justify-center transition-colors ${
                             resultStatMode === k
                               ? 'bg-[#f3ca72] text-[#281604]'
                               : 'text-[#9fc0d2] hover:text-white'
@@ -2459,7 +2589,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                       <button
                         type="button"
                         onClick={() => setAutoPushCountdown(null)}
-                        className="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold"
+                        className="min-h-[34px] min-w-[34px] px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold inline-flex items-center justify-center"
                       >
                         Стоп
                       </button>
@@ -2470,7 +2600,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                         setAutoPushCountdown(null);
                         onToggleAutoPush();
                       }}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-extrabold ${
+                      className={`min-h-[34px] min-w-[44px] px-3 py-1.5 rounded-lg text-xs font-extrabold inline-flex items-center justify-center ${
                         prog.autoPush
                           ? 'bg-[#38bdf8] text-[#051a24]'
                           : 'bg-white/10 text-[#cbe3ef] hover:bg-white/18'

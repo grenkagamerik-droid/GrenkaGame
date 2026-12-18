@@ -56,7 +56,7 @@ const BANNER_INFO: Record<
   dawn: {
     title: 'Зов Рассвета',
     shortTitle: 'Рассвет',
-    subtitle: 'Все 16 героев, включая SSR-легенд',
+    subtitle: `Все ${PLAYABLE_IDS.length} героев, включая SSR-легенд`,
     oddsNote: 'Шанс мгновенно открыть нового SSR-героя · каждые 10 призывов — Мифический гарант (+2★)',
   },
   faction: {

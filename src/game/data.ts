@@ -28,6 +28,7 @@ import {
   writeBackupsSync,
   writeProgressSync,
 } from './storage.ts';
+import { resolveDmgType } from './combatRules.ts';
 
 export const MAX_CAMPAIGN_STAGE = 20;
 export const MAX_CAMPAIGN_CHAPTERS = 5;
@@ -440,6 +441,133 @@ export const HERO_DB: Record<UnitId, HeroConfig> = {
     passiveName: 'Равновесие миров',
     passiveDesc: 'Джокер фракций! Исцеляет команду Светом и сжигает врагов и боссов уроном от их макс. ОЗ.',
   },
+  // === 5 NEW LEGENDS: kaede / morveyn / selesta / torn / veil ===
+  kaede: {
+    id: 'kaede',
+    name: 'Каэдэ',
+    role: 'Убийца',
+    faction: 'chaos',
+    faction2: 'dark',
+    tier: 'SSR',
+    unlockShards: 30,
+    baseFacing: 1,
+    assassin: true,
+    range: 0.15,
+    hp: 2580,
+    atk: 415,
+    def: 46,
+    spd: 0.29,
+    atkInt: 0.76,
+    ultName: 'Багровый крест',
+    ultType: 'line',
+    ultR: 0.18,
+    color: '#991b1b',
+    accent: '#fca5a5',
+    emblem: '🩸',
+    dmgType: 'phys',
+    passiveName: 'Кровавый след',
+    passiveDesc:
+      'Атаки и ульта накладывают кровотечение (35% АТК/с, 4 с, до 2 стаков). Цель, погибшая от кровотечения, лечит Каэдэ на 15% макс. ОЗ.',
+  },
+  morveyn: {
+    id: 'morveyn',
+    name: 'Морвейн',
+    role: 'Боец',
+    faction: 'dark',
+    tier: 'SSR',
+    unlockShards: 30,
+    baseFacing: 1,
+    range: 0.15,
+    hp: 3350,
+    atk: 360,
+    def: 64,
+    spd: 0.23,
+    atkInt: 0.9,
+    ultName: 'Жатва',
+    ultType: 'aoe',
+    ultR: 0.25,
+    color: '#312e81',
+    accent: '#a78bfa',
+    emblem: '☠️',
+    dmgType: 'phys',
+    passiveName: 'Казнь',
+    passiveDesc:
+      'По врагам ниже 25% ОЗ +60% урона. «Жатва» бьёт на 50% сильнее по врагам ниже 30% ОЗ, а убийство ультой возвращает 30 энергии.',
+  },
+  selesta: {
+    id: 'selesta',
+    name: 'Селеста',
+    role: 'Маг',
+    faction: 'tech',
+    tier: 'SSR',
+    unlockShards: 30,
+    baseFacing: 1,
+    range: 0.46,
+    hp: 2650,
+    atk: 380,
+    def: 44,
+    spd: 0.2,
+    atkInt: 0.88,
+    ultName: 'Звёздный дождь',
+    ultType: 'aoe',
+    ultR: 0.27,
+    color: '#0369a1',
+    accent: '#fde68a',
+    emblem: '✨',
+    dmgType: 'magic',
+    passiveName: 'Звёздная метка',
+    passiveDesc: 'Ульта вешает метку: враг получает +18% урона 4 с; 3 метки — оглушение 0,8 с.',
+  },
+  torn: {
+    id: 'torn',
+    name: 'Торн',
+    role: 'Танк',
+    faction: 'nature',
+    tier: 'SSR',
+    unlockShards: 30,
+    baseFacing: 1,
+    range: 0.14,
+    hp: 4300,
+    atk: 205,
+    def: 90,
+    spd: 0.19,
+    atkInt: 1.1,
+    ultName: 'Пробуждение корней',
+    ultType: 'aoe',
+    ultR: 0.24,
+    color: '#14532d',
+    accent: '#fbbf24',
+    emblem: '🌳',
+    dmgType: 'phys',
+    passiveName: 'Древесная кора',
+    passiveDesc:
+      'Пока ОЗ выше 50% — входящий урон −18%; ниже 50% — лечится на 6% макс. ОЗ раз в 3 с. Ульта оглушает врагов в круге на 1,4 с и даёт щит 25% макс. ОЗ.',
+  },
+  veil: {
+    id: 'veil',
+    name: 'Вейл',
+    role: 'Стрелок',
+    faction: 'light',
+    tier: 'SSR',
+    unlockShards: 30,
+    baseFacing: 1,
+    range: 0.52,
+    hp: 2360,
+    atk: 385,
+    def: 38,
+    spd: 0.21,
+    atkInt: 0.78,
+    ultName: 'Пристрел',
+    ultType: 'line',
+    ultR: 0.15,
+    color: '#92400e',
+    accent: '#fde68a',
+    emblem: '🏹',
+    dmgType: 'phys',
+    passiveName: 'Метка охотника',
+    passiveDesc:
+      'Фокусирует самого раненого врага: +25% урона по нему и +8 энергии за попадание. Ульта — пробивающий выстрел по линии.',
+  },
   guardian: GUARDIAN_BASE,
   tide: { ...GUARDIAN_BASE, id: 'tide', name: 'Хозяин прилива', ultName: 'Девятый вал' },
   owl: { ...GUARDIAN_BASE, id: 'owl', name: 'Хранительница ночи', ultName: 'Лунное затмение' },
@@ -465,9 +593,28 @@ export const LEGEND_HERO_IDS: PlayableHeroId[] = [
   'gusion',
   'argus',
   'lunox',
+  'kaede',
+  'morveyn',
+  'selesta',
+  'torn',
+  'veil',
 ];
 
 export const PLAYABLE_IDS: PlayableHeroId[] = [...STARTER_HERO_IDS, ...LEGEND_HERO_IDS];
+
+/** Все фракции героя: основная + вторая у гибрида (Каэдэ: chaos + dark). */
+export function getHeroFactions(id: UnitId): FactionId[] {
+  const h = HERO_DB[id];
+  if (!h) return [];
+  return h.faction2 ? [h.faction, h.faction2] : [h.faction];
+}
+
+/** Тип урона героя: dmgType, иначе Маг/Поддержка → magic, остальные → phys. */
+export function getHeroDmgType(id: UnitId): 'phys' | 'magic' {
+  const h = HERO_DB[id];
+  if (!h) return 'phys';
+  return resolveDmgType(h);
+}
 
 export const MLBB_ITEMS: { id: ItemId; name: string; desc: string; forgeBonus: string }[] = [
   {
@@ -636,6 +783,26 @@ export const HERO_TACTICS: Record<PlayableHeroId, [string, string]> = {
     'Универсальный маг Порядка: считается джокером любой фракции и сжигает боссов процентом от ОЗ.',
     'Главный козырь против Мирового Лорда и верхних этажей Башни Зари.',
   ],
+  kaede: [
+    'Гибрид Хаоса и Тьмы: кровотечение добивает бегущих врагов и лечит саму Каэдэ. Прыгает в тыл как убийца.',
+    'Хрупкая против фокуса — заходи после контроля союзников.',
+  ],
+  morveyn: [
+    'Жнец казнит раненых: «Жатва» добивает цель ниже 30% ОЗ и возвращает энергию для новой ульты.',
+    'Против здоровых целей урон средний — нужна подготовка.',
+  ],
+  selesta: [
+    '«Звёздный дождь» метит группу врагов: +18% получаемого урона, а третья метка оглушает.',
+    'Уязвима для прыжков в тыл — прикрой щитом или контролем.',
+  ],
+  torn: [
+    'Корневой танк: кора режет входящий урон, пока жив, а ульта оглушает круг и даёт щит.',
+    'Мало урона — полагается на команду.',
+  ],
+  veil: [
+    'Стрелок-охотник: метит самого раненого врага и копит энергию каждым попаданием по нему.',
+    'Ульта бьёт по линии — ставь Вейл так, чтобы враги выстроились.',
+  ],
 };
 
 export const PRESET_SQUADS: { name: string; ids: PlayableHeroId[] }[] = [
@@ -799,6 +966,26 @@ export const HERO_GREETINGS: Record<PlayableHeroId, [string, string]> = {
   lunox: [
     'Свет и Тьма сплетаются в равновесии. Я усилю любую твою фракцию, командир.',
     'Даже древние боссы не устоят перед мощью Порядка и Хаоса.',
+  ],
+  kaede: [
+    'Один порез — и след крови приведёт меня к жертве.',
+    'Тьма и Хаос в одном клинке. Командир, веди — остальное сделает кровь.',
+  ],
+  morveyn: [
+    'Жатва начинается там, где враг уже боится умереть.',
+    'Раненых я не оставляю. Даже если придётся забрать их сам.',
+  ],
+  selesta: [
+    'Звёзды падают туда, куда я укажу. Считай метки, командир.',
+    'Три знака на враге — и небо заговорит за меня.',
+  ],
+  torn: [
+    'Корни держат землю. Я — её продолжение.',
+    'Пока кора цела, я выстою. А если треснет — лес меня подлечит.',
+  ],
+  veil: [
+    'Охотник всегда выбирает самую слабую цель. Я уже её вижу.',
+    'Один выстрел, одна линия, и в строю врага больше нет пустого места.',
   ],
 };
 
@@ -1190,6 +1377,49 @@ export const WORLD_BOSS_TIERS = [
   { tier: 4, name: 'Мифический сундук', threshold: 260_000, gold: 5500, diamonds: 900, scrolls: 5 },
 ] as const;
 
+export interface WorldBossClaimSummary {
+  /** Максимальный взятый tier после получения (worldBossClaimedTier). */
+  tier: number;
+  /** Сундуки, награды которых реально начисляются этим получением. */
+  tiers: number[];
+  gold: number;
+  diamonds: number;
+  scrolls: number;
+}
+
+/** Взятые сундуки Мирового Лорда: все tier <= worldBossClaimedTier. */
+export function getClaimedWorldBossTiers(prog: GameProgress): number[] {
+  const maxTier = prog.worldBossClaimedTier ?? 0;
+  return WORLD_BOSS_TIERS.filter((t) => t.tier <= maxTier).map((t) => t.tier);
+}
+
+/**
+ * Что именно даст «Забрать» у сундука `tier`: награды ВСЕХ ещё не взятых
+ * сундуков с tier <= tier (чтобы взятие старшего не теряло младшие).
+ * null — сундук ещё недоступен или уже взят.
+ */
+export function getWorldBossClaimSummary(
+  prog: GameProgress,
+  tier: number
+): WorldBossClaimSummary | null {
+  const def = WORLD_BOSS_TIERS.find((t) => t.tier === tier);
+  if (!def) return null;
+  const best = prog.worldBossBest ?? 0;
+  const maxTier = prog.worldBossClaimedTier ?? 0;
+  if (tier <= maxTier || best < def.threshold) return null;
+  const pending = WORLD_BOSS_TIERS.filter(
+    (t) => t.tier > maxTier && t.tier <= tier && best >= t.threshold
+  );
+  if (pending.length === 0) return null;
+  return {
+    tier: Math.max(maxTier, tier),
+    tiers: pending.map((t) => t.tier),
+    gold: pending.reduce((sum, t) => sum + t.gold, 0),
+    diamonds: pending.reduce((sum, t) => sum + t.diamonds, 0),
+    scrolls: pending.reduce((sum, t) => sum + t.scrolls, 0),
+  };
+}
+
 // === DAILY FACTION BLESSING (ROTATES EVERY DAY) ===
 export interface DailyBlessingInfo {
   faction: StandardFactionId;
@@ -1218,7 +1448,8 @@ export function isHeroBlessedToday(id: UnitId): boolean {
   const h = HERO_DB[id];
   if (!h) return false;
   const blessing = getDailyBlessing();
-  return h.faction === blessing.faction || h.faction === 'order';
+  // Гибрид получает благословение любой своей фракции; Порядок — джокер.
+  return getHeroFactions(id).some((f) => f === blessing.faction || f === 'order');
 }
 
 // === 4 FACTION TOWERS (MLA ELEMENTAL / FACTION MIRACLE TOWERS) ===
@@ -1276,8 +1507,8 @@ export function getFactionTowerFloor(prog: GameProgress, faction: StandardFactio
 }
 
 export function getFactionTowerEligibleIds(prog: GameProgress, faction: StandardFactionId): PlayableHeroId[] {
-  return getUnlockedHeroIds(prog).filter(
-    (id) => HERO_DB[id].faction === faction || HERO_DB[id].faction === 'order'
+  return getUnlockedHeroIds(prog).filter((id) =>
+    getHeroFactions(id).some((f) => f === faction || f === 'order')
   );
 }
 
@@ -2057,7 +2288,7 @@ export const ACHIEVEMENT_DEFS: AchievementDef[] = [
   {
     id: 'unlock_all',
     title: 'Великий пантеон',
-    desc: 'Собери всех 16 героев (включая Порядок и Хаос)',
+    desc: `Собери всех ${PLAYABLE_IDS.length} героев (включая Порядок и Хаос)`,
     gold: 5000,
     diamonds: 1200,
     scrolls: 5,
@@ -2308,8 +2539,11 @@ export function getActiveSynergies(ids: PlayableHeroId[]): FactionId[] {
     chaos: 0,
   };
   ids.forEach((id) => {
-    const f = HERO_DB[id]?.faction;
-    if (f) counts[f]++;
+    const h = HERO_DB[id];
+    if (!h) return;
+    // Гибрид считается в ОБЕИХ фракциях (Каэдэ: chaos + dark).
+    if (h.faction) counts[h.faction]++;
+    if (h.faction2) counts[h.faction2]++;
   });
 
   const active: FactionId[] = [];
@@ -2333,9 +2567,8 @@ export function getActiveSynergies(ids: PlayableHeroId[]): FactionId[] {
 }
 
 export function hasEclipseResonance(ids: PlayableHeroId[]): boolean {
-  const hasOrder = ids.some((id) => HERO_DB[id]?.faction === 'order');
-  const hasChaos = ids.some((id) => HERO_DB[id]?.faction === 'chaos');
-  return hasOrder && hasChaos;
+  const hasFaction = (f: FactionId) => ids.some((id) => getHeroFactions(id).includes(f));
+  return hasFaction('order') && hasFaction('chaos');
 }
 
 export function getAfkRewards(prog: GameProgress): { sec: number; gold: number; dia: number } {
@@ -2540,12 +2773,61 @@ export function getHeroPower(prog: GameProgress, id: PlayableHeroId): number {
   return Math.round(hp * 0.45 + atk * 4.2 + def * 3.5 + itemScore + embScore);
 }
 
-export function getSquadPower(prog: GameProgress): number {
-  const ids = getActiveSquadIds(prog);
+/** Множитель БМ отряда от фракционных синергий (общий для getSquadPower и pickBestSquad). */
+export function getSquadSynergyMultiplier(ids: PlayableHeroId[]): number {
   const syns = getActiveSynergies(ids);
   const eclipseBonus = hasEclipseResonance(ids) ? 0.1 : 0;
+  return 1 + syns.length * 0.08 + eclipseBonus;
+}
+
+export function getSquadPower(prog: GameProgress): number {
+  const ids = getActiveSquadIds(prog);
   const base = ids.reduce((sum, id) => sum + getHeroPower(prog, id), 0);
-  return Math.round(base * (1 + syns.length * 0.08 + eclipseBonus));
+  return Math.round(base * getSquadSynergyMultiplier(ids));
+}
+
+/**
+ * Лучший состав под текущий формат (3 или 5): перебирает сочетания открытых
+ * героев и максимизирует getSquadPower с учётом синергий. Сила героя от состава
+ * не зависит, поэтому считается один раз; C(21,5) = 20349 вариантов.
+ */
+export function pickBestSquad(prog: GameProgress): PlayableHeroId[] {
+  const unlocked = getUnlockedHeroIds(prog);
+  const size = prog.format === 5 ? 5 : 3;
+  if (unlocked.length <= size) return unlocked;
+
+  const powerById = new Map<PlayableHeroId, number>();
+  for (const id of unlocked) powerById.set(id, getHeroPower(prog, id));
+
+  let best: PlayableHeroId[] = unlocked.slice(0, size);
+  let bestScore = -1;
+  let bestBase = -1;
+  const combo: PlayableHeroId[] = new Array(size);
+
+  const consider = (base: number) => {
+    const score = Math.round(base * getSquadSynergyMultiplier(combo));
+    if (score > bestScore || (score === bestScore && base > bestBase)) {
+      bestScore = score;
+      bestBase = base;
+      best = combo.slice();
+    }
+  };
+
+  const walk = (start: number, depth: number, base: number) => {
+    if (depth === size) {
+      consider(base);
+      return;
+    }
+    const last = unlocked.length - (size - depth);
+    for (let i = start; i <= last; i++) {
+      const id = unlocked[i];
+      combo[depth] = id;
+      walk(i + 1, depth + 1, base + (powerById.get(id) ?? 0));
+    }
+  };
+
+  walk(0, 0, 0);
+  return best;
 }
 
 export function getStageEnemyIds(stageNum: number, format: 3 | 5): UnitId[] {
@@ -2639,6 +2921,11 @@ export const RECOMMENDED_ITEMS: Record<PlayableHeroId, ItemId[]> = {
   gusion: ['bod', 'crystal', 'haas', 'immortality'],
   argus: ['golden_staff', 'haas', 'bod', 'queens_wings'],
   lunox: ['crystal', 'bod', 'golden_staff', 'athena'],
+  kaede: ['bod', 'crystal', 'haas', 'immortality'],
+  morveyn: ['bod', 'haas', 'queens_wings', 'immortality'],
+  selesta: ['crystal', 'golden_staff', 'athena', 'immortality'],
+  torn: ['immortality', 'athena', 'brute_force', 'queens_wings'],
+  veil: ['golden_staff', 'bod', 'haas', 'immortality'],
 };
 
 export function getTodayKey(): string {
@@ -2733,6 +3020,12 @@ function makeDefaultOwned(): Record<PlayableHeroId, OwnedHeroState> {
     gusion: { level: 1, stars: 2, item: null, unlocked: false, shards: 5, soulVessel: 0 },
     argus: { level: 1, stars: 3, item: null, unlocked: false, shards: 0, soulVessel: 0 },
     lunox: { level: 1, stars: 3, item: null, unlocked: false, shards: 0, soulVessel: 0 },
+    // 5 NEW Legends (kaede / morveyn / selesta / torn / veil) — locked, 0 shards
+    kaede: { level: 1, stars: 2, item: null, unlocked: false, shards: 0, soulVessel: 0 },
+    morveyn: { level: 1, stars: 2, item: null, unlocked: false, shards: 0, soulVessel: 0 },
+    selesta: { level: 1, stars: 2, item: null, unlocked: false, shards: 0, soulVessel: 0 },
+    torn: { level: 1, stars: 2, item: null, unlocked: false, shards: 0, soulVessel: 0 },
+    veil: { level: 1, stars: 2, item: null, unlocked: false, shards: 0, soulVessel: 0 },
   };
 }
 

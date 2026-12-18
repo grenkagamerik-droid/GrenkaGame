@@ -1,10 +1,15 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Award,
+  Check,
+  ChevronRight,
+  Clock,
+  Gift,
   Hammer,
   MessageCircle,
   ShoppingBag,
   Sparkles,
+  Star,
   Swords,
   Zap,
 } from 'lucide-react';
@@ -13,12 +18,21 @@ import { SFX } from '../game/audio';
 import {
   HERO_DB,
   HERO_GREETINGS,
+  MAX_CAMPAIGN_STAGE,
+  MAX_ITEM_TIER,
+  MLBB_ITEMS,
   PLAYABLE_IDS,
   TRIALS,
+  formatCash,
   getActiveSquadIds,
+  getAfkRewards,
   getClaimableAchievementCount,
+  getDailyMarket,
   getFreeSummonRemainingMs,
+  getItemUpgradeCost,
   getResonanceLevel,
+  getStageLabel,
+  getStageName,
   getUnlockedHeroIds,
   isHeroUnlocked,
 } from '../game/data';
@@ -42,8 +56,28 @@ interface CityLandmark {
   accent: string;
   badge?: number;
   dot?: boolean;
-  posClass: string;
+  pill?: string;
+  pillTone?: 'timer' | 'ready' | 'info';
+  title?: string;
   onClick: () => void;
+}
+
+const AFK_CAP_SEC = 12 * 3600;
+
+function formatCountdown(ms: number): string {
+  const totalSec = Math.max(0, Math.ceil(ms / 1000));
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  if (h > 0) return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function formatAfkDuration(sec: number): string {
+  const capped = Math.min(AFK_CAP_SEC, Math.max(0, sec));
+  const h = Math.floor(capped / 3600);
+  const m = Math.floor((capped % 3600) / 60);
+  return `${h} ч ${String(m).padStart(2, '0')} мин`;
 }
 
 export const CityHubView: React.FC<CityHubViewProps> = ({
@@ -58,6 +92,13 @@ export const CityHubView: React.FC<CityHubViewProps> = ({
 
   const [quoteIdx, setQuoteIdx] = useState(0);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [nowTs, setNowTs] = useState(() => Date.now());
+
+  // Живые таймеры: бесплатный призыв + накопление AFK-добычи.
+  useEffect(() => {
+    const id = window.setInterval(() => setNowTs(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
 
   const cityBg = ArtStore.bundle.scenes[0] || ArtStore.bundle.scenes[3];
   const activeSquadIds = getActiveSquadIds(prog);
@@ -70,13 +111,96 @@ export const CityHubView: React.FC<CityHubViewProps> = ({
   const quotes = HERO_GREETINGS[flagshipId];
   const currentQuote = quotes[quoteIdx % quotes.length];
 
-  const freeSummonReady = getFreeSummonRemainingMs(prog) === 0;
+  const freeSummonMs = useMemo(() => getFreeSummonRemainingMs(prog), [prog, nowTs]);
+  const freeSummonReady = freeSummonMs === 0;
+  const freeSummonTimer = formatCountdown(freeSummonMs);
   const scrolls = prog.scrolls ?? 0;
   const claimableAch = getClaimableAchievementCount(prog);
   const medalsEarned = (prog.medals || [false, false, false]).filter(Boolean).length;
   const resonanceLevel = getResonanceLevel(prog);
   const resonanceOn = prog.resonanceEnabled !== false;
   const totalForged = Object.values(prog.itemTiers || {}).reduce((s, v) => s + (v || 0), 0);
+
+  // AFK-добыча: накопленное + скорость в час (через тот же расчёт, что и сундук).
+  const afk = getAfkRewards(prog);
+  const afkPerHour = getAfkRewards({ ...prog, lastAfk: Date.now() - 3600_000 });
+  const afkPct = Math.min(100, (afk.sec / AFK_CAP_SEC) * 100);
+  const afkAtCap = afk.sec >= AFK_CAP_SEC;
+
+  // Лавка дня: есть ли доступный к покупке лот (видно по prog).
+  const market = getDailyMarket(prog);
+  const marketHasOffer = market.offers.some(
+    (o) =>
+      !market.purchasedIds.includes(o.id) &&
+      (o.currency === 'gold' ? prog.gold >= o.price : prog.diamonds >= o.price)
+  );
+
+  // Кузница: есть ли заточка, которую можно оплатить прямо сейчас.
+  const forgeReady = MLBB_ITEMS.some((item) => {
+    const tier = prog.itemTiers?.[item.id] ?? 0;
+    return tier < MAX_ITEM_TIER && prog.gold >= getItemUpgradeCost(tier);
+  });
+
+  // Герои, которых уже можно собрать из осколков.
+  const craftableHeroes = PLAYABLE_IDS.filter(
+    (id) => !isHeroUnlocked(prog, id) && (prog.owned[id]?.shards ?? 0) >= (HERO_DB[id].unlockShards ?? 30)
+  );
+
+  const recommendation = (() => {
+    if (afk.gold > 0 || afk.dia > 0) {
+      return {
+        title: 'Забрать AFK-добычу',
+        sub: `+${formatCash(afk.gold)} зол.${afk.dia > 0 ? ` · +${formatCash(afk.dia)} алм.` : ''} уже накоплено`,
+        cta: 'Забрать',
+        icon: Gift,
+        accent: '#f3ca72',
+        onClick: () => onOpenModal({ type: 'supplies', tab: 'afk' }),
+      };
+    }
+    if (freeSummonReady) {
+      return {
+        title: 'Бесплатный призыв готов',
+        sub: 'Бесплатный свиток ждёт — забери его первым делом',
+        cta: 'Призвать',
+        icon: Sparkles,
+        accent: '#c084fc',
+        onClick: () => onGoScreen('summon'),
+      };
+    }
+    if (craftableHeroes.length > 0) {
+      const heroId = craftableHeroes[0];
+      const need = HERO_DB[heroId].unlockShards ?? 30;
+      const have = prog.owned[heroId]?.shards ?? 0;
+      return {
+        title: 'Собрать героя из осколков',
+        sub: `${HERO_DB[heroId].name}: ${have}/${need} осколков${
+          craftableHeroes.length > 1 ? ` · ещё ${craftableHeroes.length - 1}` : ''
+        }`,
+        cta: 'Собрать',
+        icon: Star,
+        accent: '#fbbf24',
+        onClick: () => onGoScreen('heroes'),
+      };
+    }
+    if (prog.stage <= MAX_CAMPAIGN_STAGE) {
+      return {
+        title: `Продолжить кампанию · ${getStageLabel(prog.stage)}`,
+        sub: getStageName(prog.stage),
+        cta: 'К карте',
+        icon: Swords,
+        accent: '#7dd3fc',
+        onClick: () => onGoScreen('map'),
+      };
+    }
+    return {
+      title: 'Все главы пройдены',
+      sub: 'Проверь отряд в Испытаниях Пригорода',
+      cta: 'Открыть',
+      icon: Award,
+      accent: '#f59e0b',
+      onClick: () => onGoScreen('arena'),
+    };
+  })();
 
   const landmarks = useMemo<CityLandmark[]>(
     () => [
@@ -87,7 +211,9 @@ export const CityHubView: React.FC<CityHubViewProps> = ({
         icon: Sparkles,
         accent: '#c084fc',
         dot: freeSummonReady || scrolls > 0,
-        posClass: 'md:left-[50%] md:top-[28%]',
+        pill: freeSummonReady ? 'Готово ✓' : freeSummonTimer,
+        pillTone: freeSummonReady ? 'ready' : 'timer',
+        title: freeSummonReady ? 'Бесплатный призыв готов' : `Бесплатный призыв через ${freeSummonTimer}`,
         onClick: () => onGoScreen('summon'),
       },
       {
@@ -96,7 +222,9 @@ export const CityHubView: React.FC<CityHubViewProps> = ({
         sub: 'Осколки и свитки дня',
         icon: ShoppingBag,
         accent: '#f3ca72',
-        posClass: 'md:left-[26%] md:top-[36%]',
+        pill: marketHasOffer ? 'Есть лоты' : undefined,
+        pillTone: 'info',
+        title: 'Походная Лавка дня',
         onClick: () => onOpenModal({ type: 'supplies', tab: 'shop' }),
       },
       {
@@ -105,7 +233,9 @@ export const CityHubView: React.FC<CityHubViewProps> = ({
         sub: `Заточка артефактов (+${totalForged})`,
         icon: Hammer,
         accent: '#38bdf8',
-        posClass: 'md:left-[67%] md:top-[38%]',
+        pill: forgeReady ? 'Готово ✓' : undefined,
+        pillTone: 'ready',
+        title: forgeReady ? 'Есть заточка по карману' : 'Кузница Реликвий',
         onClick: () => onGoScreen('forge'),
       },
       {
@@ -115,7 +245,6 @@ export const CityHubView: React.FC<CityHubViewProps> = ({
         icon: Award,
         accent: '#f59e0b',
         badge: claimableAch,
-        posClass: 'md:left-[20%] md:top-[58%]',
         onClick: () => onOpenModal({ type: 'profile' }),
       },
       {
@@ -124,7 +253,6 @@ export const CityHubView: React.FC<CityHubViewProps> = ({
         sub: `Резонанс Ур.${resonanceLevel} · ${resonanceOn ? 'ВКЛ' : 'ВЫКЛ'}`,
         icon: Zap,
         accent: '#34d399',
-        posClass: 'md:left-[47%] md:top-[62%]',
         onClick: onToggleResonance,
       },
       {
@@ -133,23 +261,27 @@ export const CityHubView: React.FC<CityHubViewProps> = ({
         sub: `Медали: ${medalsEarned}/${TRIALS.length}`,
         icon: Swords,
         accent: '#fb923c',
-        posClass: 'md:left-[69%] md:top-[64%]',
         onClick: () => onOpenModal({ type: 'modes' }),
       },
     ],
     [
       freeSummonReady,
+      freeSummonTimer,
       scrolls,
       totalForged,
       claimableAch,
       resonanceLevel,
       resonanceOn,
       medalsEarned,
+      marketHasOffer,
+      forgeReady,
       onGoScreen,
       onOpenModal,
       onToggleResonance,
     ]
   );
+
+  const RecIcon = recommendation.icon;
 
   return (
     <section className="relative w-full h-full flex-1 flex flex-col justify-between overflow-hidden bg-[#07111a] animate-screen-in">
@@ -167,7 +299,7 @@ export const CityHubView: React.FC<CityHubViewProps> = ({
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#06111c]/75 via-[#071724]/25 to-[#061019]/88" />
 
       {/* TOP TITLE STRIP */}
-      <div className="relative z-10 w-full max-w-[1200px] mx-auto pl-4 pr-[58px] sm:pl-6 sm:pr-[82px] lg:px-8 pt-16 sm:pt-[70px] flex items-center justify-between">
+      <div className="relative z-10 w-full max-w-[920px] mx-auto pl-4 pr-[58px] sm:pl-6 sm:pr-[82px] lg:px-6 pt-16 sm:pt-[70px] flex items-center justify-between">
         <div>
           <div className="text-[11px] font-bold text-[#f3ca72] uppercase tracking-wider">
             Город · Цитадель Рассвета
@@ -178,85 +310,146 @@ export const CityHubView: React.FC<CityHubViewProps> = ({
         </div>
       </div>
 
-      {/* INTERACTIVE CITY LANDMARKS (ORGANIC ON DESKTOP, CLEAN 2-COL GRID ON PORTRAIT MOBILE) */}
-      <div className="relative z-10 flex-1 w-full max-w-[1160px] mx-auto px-3.5 sm:pl-6 sm:pr-[82px] md:px-6 flex items-center justify-center">
-        {/* Mobile Portrait Grid (< md) */}
-        <div className="md:hidden grid grid-cols-2 gap-2.5 w-full my-auto py-3">
-          {landmarks.map((lm) => {
-            const Icon = lm.icon;
-            return (
-              <button
-                key={lm.id}
-                type="button"
-                onClick={() => {
-                  SFX.play('click');
-                  lm.onClick();
-                }}
-                className="relative rounded-2xl bg-[#081928]/86 hover:bg-[#102b42] border border-white/15 backdrop-blur-md p-3 text-left flex items-center gap-2.5 shadow-xl active:scale-[0.98] transition-all"
-              >
-                <span
-                  className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border border-white/15"
-                  style={{ backgroundColor: `${lm.accent}22`, color: lm.accent }}
-                >
-                  <Icon className="w-5 h-5" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="text-[11px] font-bold text-[#f6fbfe] leading-tight line-clamp-2">{lm.name}</div>
-                  <div className="text-[10px] text-[#9ec0d4] leading-tight line-clamp-2 mt-0.5">{lm.sub}</div>
-                </div>
-                {(lm.dot || (lm.badge ?? 0) > 0) && (
-                  <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 border border-[#ffe6e6] text-white text-[10px] font-extrabold flex items-center justify-center shadow">
-                    {lm.badge && lm.badge > 0 ? lm.badge : '!'}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
+      {/* CENTERED CONTENT: RECOMMENDATION + AFK INCOME + 2/3-COL LANDMARK GRID */}
+      <div className="relative z-10 flex-1 min-h-0 w-full max-w-[920px] mx-auto px-3.5 sm:px-6 lg:px-6 overflow-y-auto custom-scroll">
+        <div className="min-h-full flex flex-col justify-center gap-2.5 py-2">
+          {/* RECOMMENDED ACTION BANNER */}
+          <button
+            type="button"
+            onClick={() => {
+              SFX.play('click');
+              recommendation.onClick();
+            }}
+            className="w-full text-left rounded-2xl bg-[#081928]/90 hover:bg-[#102b42] border border-[#f3ca72]/45 backdrop-blur-md px-3 py-2.5 sm:px-4 sm:py-3 flex items-center gap-3 shadow-xl active:scale-[0.99] transition-all min-h-[58px]"
+          >
+            <span
+              className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0 border border-white/15"
+              style={{ backgroundColor: `${recommendation.accent}22`, color: recommendation.accent }}
+            >
+              <RecIcon className="w-5 h-5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[10px] font-bold text-[#f3ca72] uppercase tracking-wider">
+                Рекомендуемое действие
+              </span>
+              <span className="block text-xs sm:text-sm font-bold text-[#f6fbfe] leading-snug">
+                {recommendation.title}
+              </span>
+              <span className="block text-[10px] sm:text-[11px] text-[#9ec0d4] leading-snug">
+                {recommendation.sub}
+              </span>
+            </span>
+            <span className="shrink-0 inline-flex items-center gap-1 px-2.5 h-8 rounded-xl bg-[#f3ca72]/15 border border-[#f3ca72]/40 text-[11px] font-bold text-[#ffe6a0] whitespace-nowrap">
+              {recommendation.cta}
+              <ChevronRight className="w-3.5 h-3.5" />
+            </span>
+          </button>
 
-        {/* Desktop / Landscape Diegetic Building Nameplates (md+) */}
-        <div className="hidden md:block relative w-full h-full min-h-[360px]">
-          {landmarks.map((lm) => {
-            const Icon = lm.icon;
-            return (
-              <button
-                key={lm.id}
-                type="button"
-                onClick={() => {
-                  SFX.play('click');
-                  lm.onClick();
-                }}
-                className={`group absolute -translate-x-1/2 -translate-y-1/2 ${lm.posClass} flex flex-col items-center gap-1.5 transition-transform hover:scale-105 active:scale-95`}
-              >
-                <span
-                  className="relative w-12 h-12 rounded-2xl bg-[#091c2d]/90 border-2 flex items-center justify-center shadow-[0_8px_24px_rgba(0,0,0,0.55)] backdrop-blur-md group-hover:brightness-110 transition-all"
-                  style={{ borderColor: `${lm.accent}aa`, color: lm.accent }}
+          {/* COMPACT AFK INCOME CARD */}
+          <button
+            type="button"
+            onClick={() => {
+              SFX.play('click');
+              onOpenModal({ type: 'supplies', tab: 'afk' });
+            }}
+            title="Открыть AFK-сундук"
+            className="w-full text-left rounded-2xl bg-[#081928]/88 hover:bg-[#102b42] border border-white/12 backdrop-blur-md px-3 py-2.5 sm:px-4 flex flex-col gap-1.5 shadow-lg active:scale-[0.99] transition-all min-h-[64px]"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex items-center gap-2 min-w-0">
+                <span className="w-8 h-8 rounded-lg bg-[#f3ca72]/15 border border-[#f3ca72]/35 text-[#f3ca72] flex items-center justify-center shrink-0">
+                  <Gift className="w-4 h-4" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-[11px] sm:text-xs font-bold text-[#f6fbfe] leading-tight">
+                    AFK-добыча
+                  </span>
+                  <span className="block text-[10px] sm:text-[11px] text-[#9ec0d4] leading-tight tabular-nums">
+                    +{formatCash(afkPerHour.gold)} зол./ч
+                    {afkPerHour.dia > 0 ? ` · +${formatCash(afkPerHour.dia)} алм./ч` : ''}
+                  </span>
+                </span>
+              </span>
+              <span className="shrink-0 text-right leading-tight">
+                <span className="block text-[11px] sm:text-xs font-extrabold text-[#ffe6a0] tabular-nums whitespace-nowrap">
+                  {formatCash(afk.gold)} зол.
+                </span>
+                <span className="block text-[10px] text-sky-200 tabular-nums whitespace-nowrap">
+                  {formatCash(afk.dia)} алм.
+                </span>
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="flex-1 h-1.5 rounded-full bg-white/10 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-[#f3ca72] to-[#fde68a]"
+                  style={{ width: `${afkPct}%` }}
+                />
+              </div>
+              <span className="text-[10px] text-[#9ec0d4] tabular-nums whitespace-nowrap">
+                {afkAtCap ? 'Кап 12 ч ✓' : `${formatAfkDuration(afk.sec)} / 12 ч`}
+              </span>
+            </div>
+          </button>
+
+          {/* LANDMARK GRID: 2 COLS NARROW, 3 COLS WIDE */}
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 w-full">
+            {landmarks.map((lm) => {
+              const Icon = lm.icon;
+              return (
+                <button
+                  key={lm.id}
+                  type="button"
+                  title={lm.title || lm.name}
+                  onClick={() => {
+                    SFX.play('click');
+                    lm.onClick();
+                  }}
+                  className="relative rounded-2xl bg-[#081928]/88 hover:bg-[#102b42] border border-white/15 backdrop-blur-md p-3 text-left flex items-center gap-2.5 shadow-xl active:scale-[0.98] transition-all min-h-[64px]"
                 >
-                  <Icon className="w-6 h-6" />
+                  <span
+                    className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border border-white/15"
+                    style={{ backgroundColor: `${lm.accent}22`, color: lm.accent }}
+                  >
+                    <Icon className="w-5 h-5" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[11px] sm:text-xs font-bold text-[#f6fbfe] leading-tight break-words">
+                      {lm.name}
+                    </div>
+                    <div className="text-[10px] sm:text-[11px] text-[#9ec0d4] leading-tight mt-0.5 break-words">
+                      {lm.sub}
+                    </div>
+                    {lm.pill && (
+                      <span
+                        className={`mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[10px] font-bold leading-none tabular-nums whitespace-nowrap ${
+                          lm.pillTone === 'ready'
+                            ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
+                            : lm.pillTone === 'timer'
+                              ? 'bg-[#071522]/80 border-white/15 text-[#cde3f0]'
+                              : 'bg-[#f3ca72]/12 border-[#f3ca72]/35 text-[#ffe6a0]'
+                        }`}
+                      >
+                        {lm.pillTone === 'timer' && <Clock className="w-2.5 h-2.5 shrink-0" />}
+                        {lm.pillTone === 'ready' && <Check className="w-2.5 h-2.5 shrink-0" />}
+                        {lm.pill}
+                      </span>
+                    )}
+                  </div>
                   {(lm.dot || (lm.badge ?? 0) > 0) && (
-                    <span className="absolute -top-2 -right-2 min-w-[20px] h-[20px] px-1 rounded-full bg-rose-600 border-2 border-[#fff2d6] text-white text-[10px] font-black flex items-center justify-center shadow">
+                    <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 border border-[#ffe6e6] text-white text-[10px] font-extrabold flex items-center justify-center shadow">
                       {lm.badge && lm.badge > 0 ? lm.badge : '!'}
                     </span>
                   )}
-                </span>
-
-                {/* Classic MLA translucent horizontal nameplate */}
-                <div className="px-4 py-1 rounded-lg bg-gradient-to-r from-[#071522]/40 via-[#081a2b]/92 to-[#071522]/40 border-y border-white/15 backdrop-blur-sm text-center shadow-lg">
-                  <div className="font-display text-sm font-bold text-[#fff8ea] whitespace-nowrap drop-shadow">
-                    {lm.name}
-                  </div>
-                  <div className="text-[11px] font-medium text-[#a9cce0] whitespace-nowrap">
-                    {lm.sub}
-                  </div>
-                </div>
-              </button>
-            );
-          })}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
       {/* BOTTOM-LEFT QUIET ADVISOR WHISPER BOX (MLA CHAT BOX POSITION) */}
-      <div className="relative z-10 w-full max-w-[1200px] mx-auto px-3.5 sm:px-6 lg:px-8 pb-3 sm:pb-4 flex items-end justify-between gap-3">
+      <div className="relative z-10 w-full max-w-[920px] mx-auto px-3.5 sm:px-6 lg:px-6 pb-3 sm:pb-4 flex items-end justify-between gap-3">
         <div className="w-full sm:max-w-[380px] rounded-xl bg-[#071421]/84 border border-white/12 px-3 py-2 backdrop-blur-md shadow-lg">
           <div className="flex items-center gap-2.5">
             <button

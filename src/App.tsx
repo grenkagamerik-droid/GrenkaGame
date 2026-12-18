@@ -110,7 +110,6 @@ import {
   getFactionTowerFloor,
   getFactionTowerSquadIds,
   getFreeSummonRemainingMs,
-  getHeroPower,
   getHeroResetRefund,
   getInstantRewardState,
   getItemTier,
@@ -125,12 +124,14 @@ import {
   getStageName,
   getUnlockedHeroIds,
   getWeekNumber,
+  getWorldBossClaimSummary,
   hasAnyClaimableChapterChest,
   isChapterChestReady,
   isHeroUnlocked,
   loadProgress,
   loadSaveBackups,
   normalizeProgress,
+  pickBestSquad,
   rollRelicChoices,
   saveProgress,
   simulateQuickAiMatch,
@@ -259,9 +260,15 @@ export function App() {
   const [musicEnabled, setMusicEnabled] = useState(false);
   const [powerDelta, setPowerDelta] = useState<{ delta: number; seq: number } | null>(null);
   const prevPowerRef = useRef<number>(getSquadPower(prog));
+  const progRef = useRef<GameProgress>(prog);
+  const afkPreviewRef = useRef<{ sec: number; gold: number; dia: number }>(getAfkRewards(prog));
 
   const animatedGold = useAnimatedNumber(prog.gold);
   const animatedDiamonds = useAnimatedNumber(prog.diamonds);
+  progRef.current = prog;
+  // Snapshot of the AFK chest values shown in the current render; claim uses
+  // exactly this snapshot so the panel, toast and credited amount match.
+  afkPreviewRef.current = getAfkRewards(prog);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -297,7 +304,7 @@ export function App() {
   }, [musicEnabled, currentChapter]);
 
   useEffect(() => {
-    const id = window.setInterval(() => setAfkTick((t) => t + 1), 15_000);
+    const id = window.setInterval(() => setAfkTick((t) => t + 1), 1_000);
     return () => window.clearInterval(id);
   }, []);
 
@@ -719,9 +726,8 @@ export function App() {
       };
 
       let autoBackupLabel: string | null = null;
-      let latestProgForBackup: GameProgress | null = null;
 
-      updateProg((prev) => {
+      const applyBattleResult = (prev: GameProgress): GameProgress => {
         const next: GameProgress = { ...prev };
 
         // Update Account Stats & Battle History
@@ -758,7 +764,6 @@ export function App() {
             next.worldBossBest = dmg;
             autoBackupLabel = `Рекорд Мирового Лорда: ${dmg.toLocaleString('ru-RU')}`;
           }
-          latestProgForBackup = next;
           return next;
         }
 
@@ -809,7 +814,6 @@ export function App() {
             };
           }
           setChallengesTab('labyrinth');
-          latestProgForBackup = next;
           return next;
         }
 
@@ -841,7 +845,6 @@ export function App() {
             }
           }
           setChallengesTab('faction');
-          latestProgForBackup = next;
           return next;
         }
 
@@ -858,7 +861,6 @@ export function App() {
               }
             }
           }
-          latestProgForBackup = next;
           return next;
         }
 
@@ -913,7 +915,6 @@ export function App() {
             }
           }
           next.league = b;
-          latestProgForBackup = next;
           return next;
         }
 
@@ -935,12 +936,14 @@ export function App() {
           medals[res.trial] = true;
           next.medals = medals;
         }
-        latestProgForBackup = next;
         return next;
-      });
+      };
 
-      if (autoBackupLabel && latestProgForBackup) {
-        recordBackup(latestProgForBackup, autoBackupLabel);
+      const nextProg = applyBattleResult(progRef.current);
+      updateProg(() => nextProg);
+
+      if (autoBackupLabel) {
+        recordBackup(nextProg, autoBackupLabel);
       }
 
       setLastResult(res);
@@ -1048,23 +1051,19 @@ export function App() {
     const req = HERO_DB[id].unlockShards ?? 30;
     if (!own || isHeroUnlocked(prog, id) || (own.shards ?? 0) < req) return;
     SFX.play('victory');
-    let snapshot: GameProgress | null = null;
-    updateProg((prev) => {
-      const next: GameProgress = {
-        ...prev,
-        owned: {
-          ...prev.owned,
-          [id]: {
-            ...prev.owned[id],
-            unlocked: true,
-            shards: Math.max(0, (prev.owned[id].shards ?? 0) - req),
-          },
+    const next: GameProgress = {
+      ...prog,
+      owned: {
+        ...prog.owned,
+        [id]: {
+          ...own,
+          unlocked: true,
+          shards: Math.max(0, (own.shards ?? 0) - req),
         },
-      };
-      snapshot = next;
-      return next;
-    });
-    if (snapshot) recordBackup(snapshot, `Открыт герой: ${HERO_DB[id].name}`);
+      },
+    };
+    updateProg(() => next);
+    recordBackup(next, `Открыт герой: ${HERO_DB[id].name}`);
     showToast(`Легенда открыта: ${HERO_DB[id].name}!`);
   };
 
@@ -1074,23 +1073,19 @@ export function App() {
     );
     if (ready.length === 0) return;
     SFX.play('victory');
-    let snapshot: GameProgress | null = null;
-    updateProg((prev) => {
-      const nextOwned = { ...prev.owned };
-      for (const id of ready) {
-        const req = HERO_DB[id].unlockShards ?? 30;
-        nextOwned[id] = {
-          ...nextOwned[id],
-          unlocked: true,
-          shards: Math.max(0, (nextOwned[id].shards ?? 0) - req),
-        };
-      }
-      const next: GameProgress = { ...prev, owned: nextOwned };
-      snapshot = next;
-      return next;
-    });
+    const nextOwned = { ...prog.owned };
+    for (const id of ready) {
+      const req = HERO_DB[id].unlockShards ?? 30;
+      nextOwned[id] = {
+        ...nextOwned[id],
+        unlocked: true,
+        shards: Math.max(0, (nextOwned[id].shards ?? 0) - req),
+      };
+    }
+    const next: GameProgress = { ...prog, owned: nextOwned };
+    updateProg(() => next);
     const names = ready.map((id) => HERO_DB[id].name).join(', ');
-    if (snapshot) recordBackup(snapshot, `Открыты из осколков: ${names}`);
+    recordBackup(next, `Открыты из осколков: ${names}`);
     showToast(
       ready.length === 1
         ? `Легенда открыта: ${names}!`
@@ -1308,18 +1303,23 @@ export function App() {
 
   const handleAutoEquipSquad = () => {
     SFX.play('equip');
-    let changed = 0;
+    // Счётчик считаем ДО обновления состояния: updater setProg выполняется
+    // асинхронно (в рендере), поэтому раньше тост читал ещё 0 и врал.
+    const changed = getActiveSquadIds(prog).filter((id) => {
+      const bestItem = RECOMMENDED_ITEMS[id]?.[0] || 'bod';
+      return prog.owned[id]?.item !== bestItem;
+    }).length;
     updateProg((prev) => {
-      const activeIds = getActiveSquadIds(prev);
       const nextOwned = { ...prev.owned };
-      for (const id of activeIds) {
+      let applied = 0;
+      for (const id of getActiveSquadIds(prev)) {
         const bestItem = RECOMMENDED_ITEMS[id]?.[0] || 'bod';
         if (nextOwned[id].item !== bestItem) {
           nextOwned[id] = { ...nextOwned[id], item: bestItem };
-          changed++;
+          applied++;
         }
       }
-      return { ...prev, owned: nextOwned };
+      return applied > 0 ? { ...prev, owned: nextOwned } : prev;
     });
     showToast(
       changed > 0
@@ -1330,13 +1330,18 @@ export function App() {
 
   const handleAutoPickBestSquad = () => {
     SFX.play('equip');
-    updateProg((prev) => {
-      const unlocked = getUnlockedHeroIds(prev);
-      const ranked = [...unlocked].sort((a, b) => getHeroPower(prev, b) - getHeroPower(prev, a));
-      const picked = ranked.slice(0, 5);
-      return { ...prev, squad: picked };
-    });
-    showToast('Выбраны сильнейшие открытые герои по боевой мощи');
+    const before = getSquadPower(prog);
+    const picked = pickBestSquad(prog);
+    const after = getSquadPower({ ...prog, squad: picked });
+    updateProg((prev) =>
+      prev === prog ? { ...prev, squad: picked } : { ...prev, squad: pickBestSquad(prev) }
+    );
+    const delta = after - before;
+    showToast(
+      delta > 0
+        ? `Отряд собран: БМ +${delta.toLocaleString('ru-RU')}`
+        : 'Отряд уже сильнейший по БМ'
+    );
   };
 
   const handleToggleSquad = (id: PlayableHeroId) => {
@@ -1379,7 +1384,7 @@ export function App() {
   };
 
   const handleQuickClaimAfk = (): { gold: number; dia: number } | null => {
-    const d = getAfkRewards(prog);
+    const d = afkPreviewRef.current;
     if (d.gold <= 0 && d.dia <= 0) {
       showToast('Сундук пока копится');
       return null;
@@ -1396,8 +1401,7 @@ export function App() {
   };
 
   const handleClaimAfk = () => {
-    const claimed = handleQuickClaimAfk();
-    if (claimed) setModal(null);
+    handleQuickClaimAfk();
   };
 
   const handleClaimInstantReward = (): { gold: number; dia: number } | null => {
@@ -1417,27 +1421,29 @@ export function App() {
       diamonds: prev.diamonds - state.nextCost + state.dia,
       instantReward: { dayKey: state.dayKey, count: state.count + 1 },
     }));
+    const netDia = state.dia - state.nextCost;
+    const costNote =
+      state.nextCost > 0
+        ? ` (−${state.nextCost} 💎, итого ${netDia >= 0 ? '+' : '−'}${Math.abs(netDia)})`
+        : '';
     showToast(
-      `Мгновенная добыча: +${state.gold.toLocaleString('ru-RU')} зол. · +${state.dia} алм.`
+      `Мгновенная добыча: +${state.gold.toLocaleString('ru-RU')} зол. · +${state.dia} алм.${costNote}`
     );
-    return { gold: state.gold, dia: state.dia };
+    // Возвращаем чистую дельту: всплывашка на карте показывает именно её.
+    return { gold: state.gold, dia: netDia };
   };
 
   const handleClaimChapterChest = (chapterIdx: number) => {
     if (!isChapterChestReady(prog, chapterIdx)) return;
     SFX.play('victory');
-    let snapshot: GameProgress | null = null;
-    updateProg((prev) => {
-      const next: GameProgress = {
-        ...prev,
-        diamonds: prev.diamonds + CHAPTER_CHEST_DIAMONDS,
-        scrolls: (prev.scrolls ?? 0) + CHAPTER_CHEST_SCROLLS,
-        chapterChestsClaimed: Array.from(new Set([...(prev.chapterChestsClaimed || []), chapterIdx])),
-      };
-      snapshot = next;
-      return next;
-    });
-    if (snapshot) recordBackup(snapshot, `Награда главы ${chapterIdx + 1}`);
+    const next: GameProgress = {
+      ...prog,
+      diamonds: prog.diamonds + CHAPTER_CHEST_DIAMONDS,
+      scrolls: (prog.scrolls ?? 0) + CHAPTER_CHEST_SCROLLS,
+      chapterChestsClaimed: Array.from(new Set([...(prog.chapterChestsClaimed || []), chapterIdx])),
+    };
+    updateProg(() => next);
+    recordBackup(next, `Награда главы ${chapterIdx + 1}`);
     showToast(
       `Глава ${chapterIdx + 1} закрыта: +${CHAPTER_CHEST_DIAMONDS} алм. · +${CHAPTER_CHEST_SCROLLS} свиток!`
     );
@@ -1516,24 +1522,34 @@ export function App() {
       scrolls: (prev.scrolls ?? 0) + def.scrolls,
       achievementsClaimed: [...(prev.achievementsClaimed || []), id],
     }));
-    showToast(`Достижение «${def.title}»: +${def.diamonds} алм. · +${def.scrolls} свит.`);
+    showToast(
+      `Достижение «${def.title}»: ${def.gold > 0 ? `+${def.gold} зол. · ` : ''}+${def.diamonds} алм. · +${def.scrolls} свит.`
+    );
   };
 
   const handleClaimWorldBossChest = (tier: number) => {
-    const def = WORLD_BOSS_TIERS.find((t) => t.tier === tier);
-    if (!def) return;
-    if ((prog.worldBossBest ?? 0) < def.threshold) return;
-    if ((prog.worldBossClaimedTier ?? 0) >= tier) return;
+    const claim = getWorldBossClaimSummary(prog, tier);
+    if (!claim) return;
 
     SFX.play('victory');
-    updateProg((prev) => ({
-      ...prev,
-      gold: prev.gold + def.gold,
-      diamonds: prev.diamonds + def.diamonds,
-      scrolls: (prev.scrolls ?? 0) + def.scrolls,
-      worldBossClaimedTier: Math.max(prev.worldBossClaimedTier ?? 0, tier),
-    }));
-    showToast(`${def.name}: +${def.gold} зол. · +${def.diamonds} алм. · +${def.scrolls} свит.!`);
+    updateProg((prev) => {
+      const next = getWorldBossClaimSummary(prev, tier);
+      if (!next) return prev;
+      return {
+        ...prev,
+        gold: prev.gold + next.gold,
+        diamonds: prev.diamonds + next.diamonds,
+        scrolls: (prev.scrolls ?? 0) + next.scrolls,
+        worldBossClaimedTier: next.tier,
+      };
+    });
+    const label =
+      claim.tiers.length === 1
+        ? WORLD_BOSS_TIERS.find((t) => t.tier === claim.tiers[0])?.name ?? 'Сундук'
+        : `Сундуки Мирового Лорда (${claim.tiers.length})`;
+    showToast(
+      `${label}: +${claim.gold.toLocaleString('ru-RU')} зол. · +${claim.diamonds} алм. · +${claim.scrolls} свит.!`
+    );
   };
 
   // === 16-HERO GACHA SUMMON ENGINE (WITH UNLOCKING, SHARDS & SACRED OATH) ===
@@ -1697,29 +1713,25 @@ export function App() {
       });
     }
 
-    let snapshotForBackup: GameProgress | null = null;
-    updateProg((prev) => {
-      const q = { ...getDailyQuests(prev) };
-      q.summonsDone += count;
-      const next: GameProgress = {
-        ...prev,
-        scrolls: (prev.scrolls ?? 0) - useScrolls,
-        diamonds: prev.diamonds - useDiamonds,
-        gold: prev.gold + totalGoldBonus,
-        owned: nextOwned,
-        summonPity: normalPity,
-        sacredPity,
-        freeSummonAt: useFree ? Date.now() : prev.freeSummonAt,
-        totalSummons: (prev.totalSummons ?? 0) + count,
-        quests: q,
-      };
-      snapshotForBackup = next;
-      return next;
-    });
+    const q = { ...getDailyQuests(prog) };
+    q.summonsDone += count;
+    const next: GameProgress = {
+      ...prog,
+      scrolls: (prog.scrolls ?? 0) - useScrolls,
+      diamonds: prog.diamonds - useDiamonds,
+      gold: prog.gold + totalGoldBonus,
+      owned: nextOwned,
+      summonPity: normalPity,
+      sacredPity,
+      freeSummonAt: useFree ? Date.now() : prog.freeSummonAt,
+      totalSummons: (prog.totalSummons ?? 0) + count,
+      quests: q,
+    };
+    updateProg(() => next);
 
-    if (snapshotForBackup && (anyNewUnlock || count === 5)) {
+    if (anyNewUnlock || count === 5) {
       recordBackup(
-        snapshotForBackup,
+        next,
         anyNewUnlock ? `Призыв легенды: ${unlockedHeroName}` : `Серия 5× в Храме Призыва`
       );
     }
@@ -1757,42 +1769,38 @@ export function App() {
 
     let toastMsg = `Куплено: ${offer.title}`;
     let unlockedHeroName: string | null = null;
-    let snapshot: GameProgress | null = null;
 
-    updateProg((prev) => {
-      const curMarket = getDailyMarket(prev);
-      const next: GameProgress = {
-        ...prev,
-        gold: offer.currency === 'gold' ? prev.gold - offer.price : prev.gold,
-        diamonds: offer.currency === 'diamonds' ? prev.diamonds - offer.price : prev.diamonds,
-        market: {
-          ...curMarket,
-          purchasedIds: [...curMarket.purchasedIds, offer.id],
-        },
-      };
+    const curMarket = getDailyMarket(prog);
+    const next: GameProgress = {
+      ...prog,
+      gold: offer.currency === 'gold' ? prog.gold - offer.price : prog.gold,
+      diamonds: offer.currency === 'diamonds' ? prog.diamonds - offer.price : prog.diamonds,
+      market: {
+        ...curMarket,
+        purchasedIds: [...curMarket.purchasedIds, offer.id],
+      },
+    };
 
-      if (offer.kind === 'scrolls') {
-        next.scrolls = (prev.scrolls ?? 0) + offer.amount;
-      } else if (offer.kind === 'gold') {
-        next.gold += offer.amount;
-      } else if (offer.kind === 'shards' && offer.heroId) {
-        const applied = applyHeroShards(prev.owned, offer.heroId, offer.amount);
-        next.owned = applied.nextOwned;
-        next.gold += applied.bonusGold;
-        if (applied.unlockedNow) {
-          unlockedHeroName = HERO_DB[offer.heroId].name;
-          toastMsg = `Легенда открыта: ${HERO_DB[offer.heroId].name}!`;
-        } else if (applied.starsAdded > 0) {
-          toastMsg = `${HERO_DB[offer.heroId].name}: +${applied.starsAdded}★ из осколков!`;
-        }
+    if (offer.kind === 'scrolls') {
+      next.scrolls = (prog.scrolls ?? 0) + offer.amount;
+    } else if (offer.kind === 'gold') {
+      next.gold += offer.amount;
+    } else if (offer.kind === 'shards' && offer.heroId) {
+      const applied = applyHeroShards(prog.owned, offer.heroId, offer.amount);
+      next.owned = applied.nextOwned;
+      next.gold += applied.bonusGold;
+      if (applied.unlockedNow) {
+        unlockedHeroName = HERO_DB[offer.heroId].name;
+        toastMsg = `Легенда открыта: ${HERO_DB[offer.heroId].name}!`;
+      } else if (applied.starsAdded > 0) {
+        toastMsg = `${HERO_DB[offer.heroId].name}: +${applied.starsAdded}★ из осколков!`;
       }
-      snapshot = next;
-      return next;
-    });
+    }
 
+    updateProg(() => next);
     SFX.play(unlockedHeroName ? 'victory' : 'coin');
-    if (unlockedHeroName && snapshot) {
-      recordBackup(snapshot, `Открыт герой в Лавке: ${unlockedHeroName}`);
+    if (unlockedHeroName) {
+      recordBackup(next, `Открыт герой в Лавке: ${unlockedHeroName}`);
     }
     showToast(toastMsg);
   };
@@ -1833,35 +1841,33 @@ export function App() {
     if ((prog.roadClaimed || []).includes(id)) return;
     if (getRoadMilestoneProgress(prog, m) < m.targetValue) return;
 
+    let nextOwned = prog.owned;
     let unlockedHeroName: string | null = null;
-    let snapshot: GameProgress | null = null;
+    let totalGold = m.gold;
+    if (m.shards) {
+      const applied = applyHeroShards(prog.owned, m.shards.heroId, m.shards.count);
+      nextOwned = applied.nextOwned;
+      totalGold += applied.bonusGold;
+      if (applied.unlockedNow) unlockedHeroName = HERO_DB[m.shards.heroId].name;
+    }
+    const next: GameProgress = {
+      ...prog,
+      gold: prog.gold + totalGold,
+      diamonds: prog.diamonds + m.diamonds,
+      scrolls: (prog.scrolls ?? 0) + m.scrolls,
+      owned: nextOwned,
+      roadClaimed: [...(prog.roadClaimed || []), id],
+    };
 
-    updateProg((prev) => {
-      const next: GameProgress = {
-        ...prev,
-        gold: prev.gold + m.gold,
-        diamonds: prev.diamonds + m.diamonds,
-        scrolls: (prev.scrolls ?? 0) + m.scrolls,
-        roadClaimed: [...(prev.roadClaimed || []), id],
-      };
-      if (m.shards) {
-        const applied = applyHeroShards(prev.owned, m.shards.heroId, m.shards.count);
-        next.owned = applied.nextOwned;
-        next.gold += applied.bonusGold;
-        if (applied.unlockedNow) unlockedHeroName = HERO_DB[m.shards.heroId].name;
-      }
-      snapshot = next;
-      return next;
-    });
-
+    updateProg(() => next);
     SFX.play('victory');
-    if (unlockedHeroName && snapshot) {
-      recordBackup(snapshot, `Путь Рассвета · Открыт ${unlockedHeroName}`);
+    if (unlockedHeroName) {
+      recordBackup(next, `Путь Рассвета · Открыт ${unlockedHeroName}`);
     }
     showToast(
       unlockedHeroName
-        ? `Путь Рассвета: открыт герой ${unlockedHeroName} + ${m.scrolls} свит.!`
-        : `Веха «${m.title}»: +${m.gold} зол. · +${m.diamonds} алм. · +${m.scrolls} свит.`
+        ? `Путь Рассвета: открыт герой ${unlockedHeroName} · +${totalGold} зол. · +${m.diamonds} алм. · +${m.scrolls} свит.!`
+        : `Веха «${m.title}»: +${totalGold} зол. · +${m.diamonds} алм. · +${m.scrolls} свит.`
     );
   };
 
@@ -1876,41 +1882,36 @@ export function App() {
     let totalDia = 0;
     let totalScrolls = 0;
     const unlockedNames: string[] = [];
-    let snapshot: GameProgress | null = null;
+    let nextOwned = prog.owned;
 
-    updateProg((prev) => {
-      let nextOwned = prev.owned;
-      let extraGold = 0;
-      ready.forEach((m) => {
-        totalGold += m.gold;
-        totalDia += m.diamonds;
-        totalScrolls += m.scrolls;
-        if (m.shards) {
-          const applied = applyHeroShards(nextOwned, m.shards.heroId, m.shards.count);
-          nextOwned = applied.nextOwned;
-          extraGold += applied.bonusGold;
-          if (applied.unlockedNow) unlockedNames.push(HERO_DB[m.shards.heroId].name);
-        }
-      });
-      const next: GameProgress = {
-        ...prev,
-        gold: prev.gold + totalGold + extraGold,
-        diamonds: prev.diamonds + totalDia,
-        scrolls: (prev.scrolls ?? 0) + totalScrolls,
-        owned: nextOwned,
-        roadClaimed: Array.from(new Set([...(prev.roadClaimed || []), ...ready.map((m) => m.id)])),
-      };
-      snapshot = next;
-      return next;
+    ready.forEach((m) => {
+      totalGold += m.gold;
+      totalDia += m.diamonds;
+      totalScrolls += m.scrolls;
+      if (m.shards) {
+        const applied = applyHeroShards(nextOwned, m.shards.heroId, m.shards.count);
+        nextOwned = applied.nextOwned;
+        totalGold += applied.bonusGold;
+        if (applied.unlockedNow) unlockedNames.push(HERO_DB[m.shards.heroId].name);
+      }
     });
+    const next: GameProgress = {
+      ...prog,
+      gold: prog.gold + totalGold,
+      diamonds: prog.diamonds + totalDia,
+      scrolls: (prog.scrolls ?? 0) + totalScrolls,
+      owned: nextOwned,
+      roadClaimed: Array.from(new Set([...(prog.roadClaimed || []), ...ready.map((m) => m.id)])),
+    };
 
+    updateProg(() => next);
     SFX.play('victory');
-    if (unlockedNames.length > 0 && snapshot) {
-      recordBackup(snapshot, `Путь Рассвета: открыты ${unlockedNames.join(', ')}`);
+    if (unlockedNames.length > 0) {
+      recordBackup(next, `Путь Рассвета: открыты ${unlockedNames.join(', ')}`);
     }
     showToast(
       unlockedNames.length > 0
-        ? `Путь Рассвета (${ready.length}): открыт ${unlockedNames.join(', ')} и +${totalScrolls} свит.!`
+        ? `Путь Рассвета (${ready.length}): открыт ${unlockedNames.join(', ')} · +${totalGold} зол. · +${totalDia} алм. · +${totalScrolls} свит.`
         : `Путь Рассвета (${ready.length}): +${totalGold} зол. · +${totalDia} алм. · +${totalScrolls} свит.`
     );
   };
@@ -2547,10 +2548,24 @@ export function App() {
                         },
                         {
                           title: 'Связки ультимейтов',
-                          sub: `${COMBO_PAIRS.length} командных комбинаций для 16 героев`,
+                          sub: `${COMBO_PAIRS.length} командных комбинаций для ${PLAYABLE_IDS.length} героев`,
                           icon: Trophy,
                           alert: false,
                           action: () => setModal({ type: 'combos' }),
+                        },
+                        {
+                          title: 'Правила боя',
+                          sub: 'Контр-фракции +30%, физ/маг урон, статусы',
+                          icon: Shield,
+                          alert: false,
+                          action: () => setModal({ type: 'rules' }),
+                        },
+                        {
+                          title: 'Зал трофеев',
+                          sub: 'Награды лиги и медали испытаний',
+                          icon: Trophy,
+                          alert: false,
+                          action: () => setModal({ type: 'trophies' }),
                         },
                         {
                           title: 'Боевые заклинания',
@@ -2901,7 +2916,7 @@ export function App() {
 
       {/* Floating Toast Notification */}
       {toast && (
-        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-[70] max-w-[92vw] px-4 py-2 rounded-xl bg-[#143d4d] border border-[#e6be72] text-[#fff2cf] text-xs font-bold shadow-xl text-center">
+        <div className="fixed top-20 sm:top-16 left-1/2 -translate-x-1/2 z-[70] max-w-[92vw] px-4 py-2 rounded-xl bg-[#143d4d] border border-[#e6be72] text-[#fff2cf] text-xs font-bold shadow-xl text-center pointer-events-none">
           {toast}
         </div>
       )}

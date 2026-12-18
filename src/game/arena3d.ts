@@ -11,13 +11,18 @@
  * сплошным прямоугольником во весь размер юнита, а 2D-слой просвечивал
  * сквозь прозрачное полотно. Теперь:
  *   - сцена непрозрачная: фон-задник из арены главы + процедурный пол;
- *   - юнит — спрайт (если загружен) или медальон: портрет/эмблема героя
- *     в командном кольце (альянец — голубой, враг — розовый);
+ *   - юнит — спрайт (если пользователь загрузил картинку); иначе —
+ *     процедурная low-poly 3D-фигурка бойца (Танк/Боец/Стрелок/Убийца/
+ *     Маг/Поддержка/Босс) с оружием и анимациями (idle, шаг, замах,
+ *     хит-флеш, стан, каст, левитация). Круглый медальон-портрет остался
+ *     только как fallback, если 3D-риг не собрался;
  *   - полосы здоровья и числа урона рисуются в 3D.
  */
 import * as THREE from 'three';
 import { HERO_DB } from './data';
 import type { HeroConfig } from './types';
+import { buildFighter } from './fighters';
+import type { FighterRig } from './fighters';
 
 export interface Arena3DUnit {
   uid: string;
@@ -119,7 +124,10 @@ interface TexEntry {
 }
 
 interface UnitNode {
-  sprite: THREE.Sprite;
+  /** Спрайт-ветка: кастомный спрайт пользователя или fallback-медальон. */
+  sprite?: THREE.Sprite;
+  /** 3D-фигурка для юнитов без пользовательского спрайта (kind === 'token'). */
+  rig?: FighterRig;
   shadow: THREE.Mesh;
   aura: THREE.Mesh;
   barBg: THREE.Sprite;
@@ -144,10 +152,10 @@ function imgSize(src: HTMLImageElement | HTMLCanvasElement): { w: number; h: num
   return { w: src.width || 1, h: src.height || 1 };
 }
 
-function heroLook(id: string): { color: string; accent: string; emblem: string } {
+function heroLook(id: string): { color: string; accent: string; emblem: string; role: string } {
   const h = (HERO_DB as Record<string, HeroConfig | undefined>)[id];
-  if (h) return { color: h.color, accent: h.accent, emblem: h.emblem };
-  return { color: '#31506a', accent: '#a5d8ef', emblem: '⚔' };
+  if (h) return { color: h.color, accent: h.accent, emblem: h.emblem, role: h.role };
+  return { color: '#31506a', accent: '#a5d8ef', emblem: '⚔', role: '' };
 }
 
 /**
@@ -672,7 +680,7 @@ export class Arena3D {
     return tex;
   }
 
-  /** Текстура-медальон юнита: портрет или эмблема в командном кольце. */
+  /** Текстура-медальон юнита (fallback, если 3D-риг не собрался): портрет/эмблема в кольце. */
   private makeTokenTexture(id: string, team: string, portrait: HTMLImageElement | HTMLCanvasElement | undefined): THREE.CanvasTexture {
     const S = 256;
     const c = document.createElement('canvas');
@@ -765,18 +773,41 @@ export class Arena3D {
   }
 
   private makeNode(u: Arena3DUnit, art: TexEntry): UnitNode {
-    const mat = new THREE.SpriteMaterial({
-      map: art.tex,
-      transparent: true,
-      depthWrite: false,
-      alphaTest: 0.02,
-      fog: false,
-      toneMapped: false,
-    });
-    const sprite = new THREE.Sprite(mat);
-    sprite.center.set(0.5, 0.5);
-    sprite.renderOrder = 6;
-    this.scene.add(sprite);
+    let sprite: THREE.Sprite | undefined;
+    let rig: FighterRig | undefined;
+
+    if (art.kind === 'token') {
+      // Юниты без пользовательского спрайта — процедурная 3D-фигурка бойца.
+      try {
+        const look = heroLook(u.id);
+        rig = buildFighter({
+          role: look.role,
+          color: look.color,
+          accent: look.accent,
+          isBoss: u.isBoss,
+          team: u.team,
+          id: u.id,
+        });
+        this.scene.add(rig.root);
+      } catch {
+        rig = undefined; // fallback ниже — медальон-спрайт
+      }
+    }
+
+    if (!rig) {
+      const mat = new THREE.SpriteMaterial({
+        map: art.tex,
+        transparent: true,
+        depthWrite: false,
+        alphaTest: 0.02,
+        fog: false,
+        toneMapped: false,
+      });
+      sprite = new THREE.Sprite(mat);
+      sprite.center.set(0.5, 0.5);
+      sprite.renderOrder = 6;
+      this.scene.add(sprite);
+    }
 
     const shadowGeo = new THREE.CircleGeometry(0.62, 20);
     shadowGeo.rotateX(-Math.PI / 2);
@@ -832,12 +863,19 @@ export class Arena3D {
     barFill.renderOrder = 21;
     this.scene.add(barFill);
 
-    return { sprite, shadow, aura, barBg, barFill, texKey: art.key, kind: art.kind, aspect: art.aspect };
+    return { sprite, rig, shadow, aura, barBg, barFill, texKey: art.key, kind: art.kind, aspect: art.aspect };
   }
 
   private disposeNode(node: UnitNode) {
-    this.scene.remove(node.sprite, node.shadow, node.aura, node.barBg, node.barFill);
-    (node.sprite.material as THREE.SpriteMaterial).dispose();
+    if (node.sprite) {
+      this.scene.remove(node.sprite);
+      (node.sprite.material as THREE.SpriteMaterial).dispose();
+    }
+    if (node.rig) {
+      this.scene.remove(node.rig.root);
+      node.rig.dispose();
+    }
+    this.scene.remove(node.shadow, node.aura, node.barBg, node.barFill);
     node.shadow.geometry.dispose();
     (node.shadow.material as THREE.Material).dispose();
     node.aura.geometry.dispose();
@@ -965,63 +1003,83 @@ export class Arena3D {
       const isBoss = u.isBoss;
       const baseH = isBoss ? 2.05 : 1.3;
       const sizeK = state.format === 5 ? 0.9 : 1;
-
-      // Одушевление: покачивание, выпад, прыжок от poly
-      let bob = 0;
-      let lean = u.hitTilt * 0.3;
-      let sq = 1;
-      if (u.alive) {
-        if (u.moving) {
-          bob = Math.abs(Math.sin(t * 11 + u.nx * 9)) * 0.2;
-        } else if (u.levitate) {
-          bob = 0.16 + Math.sin(t * 3.4 + u.nx * 6) * 0.14;
-        } else {
-          const br = Math.sin(t * 3.2 + u.nx * 7);
-          bob = br * 0.04;
-          sq = 1 + br * 0.018;
-        }
-        if (u.atkPhase > 0) {
-          const ap = 1 - u.atkPhase / 0.3;
-          lean += (ap < 0.35 ? -0.12 : 0.2) * u.facing;
-        }
-        if (u.polyTimer > 0) bob += Math.abs(Math.sin(t * 12)) * 0.32;
-      }
-
-      const spriteH = baseH * sizeK * sq;
-      const spriteW = spriteH * (node.kind === 'token' ? 1 : node.aspect);
-      const baseY = 0.04 + u.z / 240 + bob;
-      // Медальон парит над подставкой, полнотелый спрайт стоит ногами на полу
-      const hover = node.kind === 'token' ? 0.3 : 0;
-      const cy = baseY + hover + spriteH * 0.5;
       const px = x + u.lungeX / 260;
       const pz = z + u.lungeY / 260;
+      const floorY = 0.04 + u.z / 240;
 
-      node.sprite.scale.set(spriteW, spriteH, 1);
-      node.sprite.position.set(px, cy, pz);
-      node.sprite.material.rotation = -lean * 0.5;
+      let visW = 0;        // ширина для тени/ауры/полосы
+      let barTopY = 0;     // верх фигурки/спрайта — от него полоса здоровья
+
+      if (node.rig) {
+        // 3D-фигурка: стоит ногами на полу, рост = baseH*sizeK, анимации внутри рига.
+        const rigH = baseH * sizeK;
+        const rig = node.rig;
+        rig.root.position.set(px, floorY, pz);
+        rig.root.scale.setScalar(rigH);
+        rig.root.visible = u.alive;
+        if (u.alive) rig.update(t, dt, u);
+        visW = rigH * (isBoss ? 0.66 : 0.6);
+        barTopY = floorY + rigH;
+      } else if (node.sprite) {
+        // Спрайт-ветка: кастомный спрайт пользователя или fallback-медальон.
+        // Одушевление: покачивание, выпад, прыжок от poly
+        let bob = 0;
+        let lean = u.hitTilt * 0.3;
+        let sq = 1;
+        if (u.alive) {
+          if (u.moving) {
+            bob = Math.abs(Math.sin(t * 11 + u.nx * 9)) * 0.2;
+          } else if (u.levitate) {
+            bob = 0.16 + Math.sin(t * 3.4 + u.nx * 6) * 0.14;
+          } else {
+            const br = Math.sin(t * 3.2 + u.nx * 7);
+            bob = br * 0.04;
+            sq = 1 + br * 0.018;
+          }
+          if (u.atkPhase > 0) {
+            const ap = 1 - u.atkPhase / 0.3;
+            lean += (ap < 0.35 ? -0.12 : 0.2) * u.facing;
+          }
+          if (u.polyTimer > 0) bob += Math.abs(Math.sin(t * 12)) * 0.32;
+        }
+
+        const spriteH = baseH * sizeK * sq;
+        const spriteW = spriteH * (node.kind === 'token' ? 1 : node.aspect);
+        const baseY = floorY + bob;
+        // Медальон парит над подставкой, полнотелый спрайт стоит ногами на полу
+        const hover = node.kind === 'token' ? 0.3 : 0;
+        const cy = baseY + hover + spriteH * 0.5;
+
+        node.sprite.scale.set(spriteW, spriteH, 1);
+        node.sprite.position.set(px, cy, pz);
+        node.sprite.material.rotation = -lean * 0.5;
+        visW = spriteW;
+        barTopY = cy + spriteH * 0.5;
+      }
 
       if (!u.alive) {
-        node.sprite.visible = false;
+        if (node.sprite) node.sprite.visible = false;
+        if (node.rig) node.rig.root.visible = false;
         node.shadow.visible = false;
         node.aura.visible = false;
         node.barBg.visible = false;
         node.barFill.visible = false;
         continue;
       }
-      node.sprite.visible = true;
+      if (node.sprite) node.sprite.visible = true;
       node.shadow.visible = true;
       node.aura.visible = true;
       node.barBg.visible = true;
       node.barFill.visible = true;
 
       const sc = Math.max(0.4, 1 - u.z / 200);
-      const shR = spriteW * (isBoss ? 0.56 : 0.48);
+      const shR = visW * (isBoss ? 0.56 : 0.48);
       const shK = shR / 0.62;
       node.shadow.scale.set(shK, 1, shK);
       node.shadow.position.set(px, 0.012, pz);
       (node.shadow.material as THREE.MeshBasicMaterial).opacity = 0.44 * sc;
 
-      const auraK = (spriteW * 0.64) / 0.78;
+      const auraK = (visW * 0.64) / 0.78;
       node.aura.position.set(px, 0.03, pz);
       node.aura.scale.set(auraK * (1 + Math.sin(t * 4 + u.nx * 5) * 0.05), 1, auraK);
       const auraMat = node.aura.material as THREE.MeshBasicMaterial;
@@ -1029,9 +1087,9 @@ export class Arena3D {
       auraMat.color.set(u.bossCasting > 0 ? '#f97316' : u.team === 'ally' ? '#38bdf8' : '#f43f5e');
 
       // Полоса здоровья
-      const barW = Math.max(0.68, spriteW * (isBoss ? 0.92 : 0.8));
+      const barW = Math.max(0.68, visW * (isBoss ? 0.92 : 0.8));
       const barH = barW * 0.135;
-      const barY = cy + spriteH * 0.5 + 0.16;
+      const barY = barTopY + 0.16;
       node.barBg.scale.set(barW, barH, 1);
       node.barBg.position.set(px, barY, pz);
       const ratio = u.maxHp > 0 ? Math.max(0, Math.min(1, u.hp / u.maxHp)) : 0;
@@ -1039,10 +1097,12 @@ export class Arena3D {
       node.barFill.position.set(px - barW / 2 + 0.06, barY, pz);
       node.barFill.visible = ratio > 0.004;
 
-      // Вспышка при попадании
-      const mat = node.sprite.material as THREE.SpriteMaterial;
-      mat.color.setStyle(u.hitFlash > 0 ? '#ffd0d0' : u.stunTimer > 0 ? '#ffe9a3' : '#ffffff');
-      mat.opacity = 1;
+      // Вспышка при попадании (у 3D-рига хит-флеш/стан красятся в rig.update)
+      if (node.sprite) {
+        const mat = node.sprite.material as THREE.SpriteMaterial;
+        mat.color.setStyle(u.hitFlash > 0 ? '#ffd0d0' : u.stunTimer > 0 ? '#ffe9a3' : '#ffffff');
+        mat.opacity = 1;
+      }
     }
 
     // Убираем узлы умерших/ушедших юнитов

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowUpRight,
   Layers,
@@ -32,7 +32,7 @@ import {
   getUnlockedHeroIds,
   hasEclipseResonance,
 } from '../game/data';
-import type { GameProgress, PlayableHeroId } from '../game/types';
+import type { FactionId, GameProgress, PlayableHeroId } from '../game/types';
 
 interface SquadBoardViewProps {
   prog: GameProgress;
@@ -56,6 +56,143 @@ const ROW_BONUS_LABELS = [
   'Задний ряд · Атака +12%',
 ];
 
+const ROW_NAMES = ['передний ряд', 'средний ряд', 'задний ряд'];
+
+// Рекомендации по ролям: в каких рядах герой раскрывается, а где проваливается.
+const ROLE_ROW_HINTS: Record<string, { rows: number[]; text: string; warn: string }> = {
+  'Танк': {
+    rows: [0, 1],
+    text: 'Танк → передний ряд: держит удар под Щитом +18%',
+    warn: 'щит почти не работает — переставь в передний ряд',
+  },
+  'Боец': {
+    rows: [0, 1],
+    text: 'Боец → передний или средний ряд: ровный урон и живучесть',
+    warn: 'теряет темп — ставь в передний или средний ряд',
+  },
+  'Убийца': {
+    rows: [1, 2],
+    text: 'Убийца → средний или задний ряд: обходит и прыгает в строй врага',
+    warn: 'успеют снять до прыжка — лучше средний или задний ряд',
+  },
+  'Маг': {
+    rows: [2],
+    text: 'Маг → задний ряд: Атака +12% и защита от рывков',
+    warn: 'под ударом — переставь в задний ряд',
+  },
+  'Стрелок': {
+    rows: [2],
+    text: 'Стрелок → задний ряд: Атака +12%, бьёт из-за спины',
+    warn: 'уязвим — переставь в задний ряд',
+  },
+  'Поддержка': {
+    rows: [2],
+    text: 'Поддержка → задний ряд: лечит и баффает из безопасной зоны',
+    warn: 'рискует первой — убери в задний ряд',
+  },
+};
+
+const getRoleRowHint = (heroId: PlayableHeroId) => {
+  const role = HERO_DB[heroId].role;
+  return {
+    role,
+    ...(ROLE_ROW_HINTS[role] || {
+      rows: [0, 1, 2],
+      text: 'Любой ряд — ориентируйся на синергии',
+      warn: '',
+    }),
+  };
+};
+
+// Клон прогресса с подменённым составом и расстановкой — чтобы честно посчитать
+// getSquadPower для «а что если» без мутации живого прогресса.
+const cloneProgWithSquad = (
+  prog: GameProgress,
+  ids: PlayableHeroId[],
+  layout?: [number, number][]
+): GameProgress => ({
+  ...prog,
+  squad: ids,
+  layouts: layout
+    ? { ...(prog.layouts || {}), [prog.format]: layout.map(([c, r]) => [c, r] as [number, number]) }
+    : prog.layouts,
+});
+
+// Компактная дельта БМ: «+1,2к БМ» / «−340 БМ» — влезает в чип кандидата.
+const formatDelta = (delta: number): string => {
+  if (delta === 0) return '±0 БМ';
+  const sign = delta > 0 ? '+' : '−';
+  const abs = Math.abs(delta);
+  const body = abs >= 1000 ? `${(abs / 1000).toFixed(1).replace('.', ',')}к` : abs.toLocaleString('ru-RU');
+  return `${sign}${body} БМ`;
+};
+
+const deltaTextClass = (delta: number): string =>
+  delta > 0 ? 'text-emerald-300' : delta < 0 ? 'text-rose-300' : 'text-[#9dbccd]';
+
+type PowerVerdict = 'strong' | 'edge' | 'even' | 'weak' | 'none';
+
+const getPowerVerdict = (mine: number, enemy: number): PowerVerdict => {
+  if (enemy <= 0) return 'none';
+  if (mine >= enemy * 1.15) return 'strong';
+  if (mine >= enemy) return 'edge';
+  if (mine >= enemy * 0.9) return 'even';
+  return 'weak';
+};
+
+const VERDICT_META: Record<PowerVerdict, { label: string; chip: string; number: string; enemy: string }> = {
+  strong: {
+    label: 'Уверенное преимущество',
+    chip: 'bg-emerald-500/15 border-emerald-400/45 text-emerald-200',
+    number: 'text-emerald-300',
+    enemy: 'text-rose-200',
+  },
+  edge: {
+    label: 'Небольшой перевес',
+    chip: 'bg-emerald-500/10 border-emerald-400/35 text-emerald-200',
+    number: 'text-emerald-300',
+    enemy: 'text-rose-200',
+  },
+  even: {
+    label: 'Почти на равных — решит расстановка',
+    chip: 'bg-amber-500/15 border-amber-400/45 text-amber-200',
+    number: 'text-amber-300',
+    enemy: 'text-rose-200',
+  },
+  weak: {
+    label: 'Враг сильнее — усиль отряд',
+    chip: 'bg-rose-500/15 border-rose-400/45 text-rose-200',
+    number: 'text-rose-300',
+    enemy: 'text-rose-200',
+  },
+  none: {
+    label: '',
+    chip: 'bg-white/5 border-white/10 text-[#9dbccd]',
+    number: 'text-emerald-300',
+    enemy: 'text-rose-200',
+  },
+};
+
+// Оценка шансов — простое соотношение БМ, без выдуманных формул.
+const advantageText = (mine: number, enemy: number): string => {
+  if (enemy <= 0) return '';
+  const pct = Math.round((mine / enemy - 1) * 100);
+  if (pct > 0) return `Твой БМ выше на ${pct}%`;
+  if (pct < 0) return `Твой БМ ниже на ${Math.abs(pct)}%`;
+  return 'БМ равны — исход решит расстановка';
+};
+
+interface CandidateInfo {
+  inSquad: boolean;
+  swapDelta: number;
+  clickDelta: number;
+  addedSyn: FactionId[];
+  lostSyn: FactionId[];
+  eclipseGained: boolean;
+  clickAddedSyn: FactionId[];
+  clickEclipse: boolean;
+}
+
 export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
   prog,
   onMoveHero,
@@ -77,6 +214,7 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
 
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [placing, setPlacing] = useState(false);
+  const [hoverId, setHoverId] = useState<PlayableHeroId | null>(null);
 
   const [dragState, setDragState] = useState<{
     idx: number;
@@ -106,7 +244,13 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
   const squadPower = getSquadPower(prog);
   const enemyIds = completedAll ? [] : getStageEnemyIds(prog.stage, prog.format);
   const enemyPower = completedAll ? 0 : getStageEnemyPower(prog.stage, prog.format);
-  const powerRatio = enemyPower > 0 ? squadPower / enemyPower : 1.5;
+  const verdict = getPowerVerdict(squadPower, enemyPower);
+  const verdictMeta = VERDICT_META[verdict];
+  const advantageLine = advantageText(squadPower, enemyPower);
+  const myBarPct =
+    enemyPower > 0
+      ? Math.max(10, Math.min(90, Math.round((squadPower / (squadPower + enemyPower)) * 100)))
+      : 100;
 
   const unlockedRoster = getUnlockedHeroIds(prog);
   const sortedRoster = [...unlockedRoster].sort((a, b) => {
@@ -115,6 +259,75 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
     if (aActive !== bActive) return bActive - aActive;
     return getHeroPower(prog, b) - getHeroPower(prog, a);
   });
+
+  const squadKey = squadIds.join(',');
+  const layoutKey = layout.map(([c, r]) => `${c}:${r}`).join('|');
+
+  // «А что если» для каждого кандидата: подменяем выбранный слот (или убираем
+  // героя из отряда) в клоне прогресса и честно пересчитываем getSquadPower + синергии.
+  const candidateInfo = useMemo<Partial<Record<PlayableHeroId, CandidateInfo>>>(() => {
+    const basePower = getSquadPower(prog);
+    const baseSyn = getActiveSynergies(squadIds);
+    const baseEclipse = hasEclipseResonance(squadIds);
+    const evaluate = (nextIds: PlayableHeroId[]) => {
+      const nextProg = cloneProgWithSquad(prog, nextIds, layout);
+      const resolved = getActiveSquadIds(nextProg);
+      const syn = getActiveSynergies(resolved);
+      const ecl = hasEclipseResonance(resolved);
+      return {
+        power: getSquadPower(nextProg),
+        addedSyn: syn.filter((f) => !baseSyn.includes(f)),
+        lostSyn: baseSyn.filter((f) => !syn.includes(f)),
+        eclipseGained: ecl && !baseEclipse,
+      };
+    };
+    const map: Partial<Record<PlayableHeroId, CandidateInfo>> = {};
+    for (const id of sortedRoster) {
+      if (squadIds.includes(id)) {
+        const removeRes = evaluate(squadIds.filter((x) => x !== id));
+        map[id] = {
+          inSquad: true,
+          swapDelta: removeRes.power - basePower,
+          clickDelta: removeRes.power - basePower,
+          addedSyn: removeRes.addedSyn,
+          lostSyn: removeRes.lostSyn,
+          eclipseGained: removeRes.eclipseGained,
+          clickAddedSyn: removeRes.addedSyn,
+          clickEclipse: removeRes.eclipseGained,
+        };
+        continue;
+      }
+      const swapIds =
+        squadIds.length > 0
+          ? squadIds.map((x, i) => (i === safeIdx ? id : x))
+          : [id];
+      const swapRes = evaluate(swapIds);
+      const clickIds = [id, ...squadIds.filter((x) => x !== id)].slice(0, prog.format);
+      const clickRes = evaluate(clickIds);
+      map[id] = {
+        inSquad: false,
+        swapDelta: swapRes.power - basePower,
+        clickDelta: clickRes.power - basePower,
+        addedSyn: swapRes.addedSyn,
+        lostSyn: swapRes.lostSyn,
+        eclipseGained: swapRes.eclipseGained,
+        clickAddedSyn: clickRes.addedSyn,
+        clickEclipse: clickRes.eclipseGained,
+      };
+    }
+    return map;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prog, squadKey, layoutKey, safeIdx]);
+
+  const hoveredInfo = hoverId ? candidateInfo[hoverId] : undefined;
+
+  const dragActive = Boolean(dragState?.moved);
+  const activeRow = dragActive && dragState?.overCell != null
+    ? Math.floor(dragState.overCell / 3)
+    : Math.min(2, Math.max(0, selectedPos[1] ?? 0));
+  const activeHeroId = dragActive && dragState ? dragState.heroId : selectedHeroId;
+  const activeAdvice = getRoleRowHint(activeHeroId);
+  const activeRowMatch = activeAdvice.rows.includes(activeRow);
 
   const getCellFromPoint = (clientX: number, clientY: number): number | null => {
     const el = boardRef.current;
@@ -148,7 +361,9 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
     const onUp = (e: PointerEvent) => {
       if (dragState.moved) {
         const dropCell = getCellFromPoint(e.clientX, e.clientY);
-        if (dropCell !== null) {
+        const ownPos = layout[dragState.idx];
+        const ownCell = ownPos ? ownPos[1] * 3 + ownPos[0] : -1;
+        if (dropCell !== null && dropCell !== ownCell) {
           onMoveHero(dragState.idx, dropCell);
           setSelectedIdx(dragState.idx);
         }
@@ -160,15 +375,29 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
       setDragState(null);
     };
 
+    // Отмена (pointercancel / Esc) — карточка просто возвращается на место, без хода.
+    const onCancel = () => {
+      setDragState(null);
+    };
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setDragState(null);
+        setPlacing(false);
+      }
+    };
+
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', onUp);
+    window.addEventListener('pointercancel', onCancel);
+    window.addEventListener('keydown', onKey);
     return () => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+      window.removeEventListener('keydown', onKey);
     };
-  }, [dragState, onMoveHero]);
+  }, [dragState, onMoveHero, layout]);
 
   const handleEmptyCellClick = (cellIndex: number) => {
     onMoveHero(safeIdx, cellIndex);
@@ -205,42 +434,63 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
           </button>
         </div>
 
-        {/* Opponent Preview & Live Combat Power Bar */}
+        {/* Power Preview: Твой БМ vs Враг БМ + оценка шансов */}
         {!completedAll && (
-          <div className="surface-panel rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <span className="text-xs font-bold text-[#f3ca72] shrink-0">
-                Этап {getStageLabel(prog.stage)}
-              </span>
-              <div className="flex items-center -space-x-1.5">
-                {enemyIds.map((id, i) => (
-                  <img
-                    key={`${id}-${i}`}
-                    src={ArtStore.getPortraitSrc(id)}
-                    alt={HERO_DB[id].name}
-                    title={HERO_DB[id].name}
-                    referrerPolicy="no-referrer"
-                    className="w-8 h-8 rounded-full object-cover object-top border border-rose-400/75 bg-[#081520]"
-                  />
-                ))}
+          <div className="surface-panel rounded-xl px-4 py-3 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="text-xs font-bold text-[#f3ca72] shrink-0">
+                  Этап {getStageLabel(prog.stage)}
+                </span>
+                <div className="flex items-center -space-x-1.5">
+                  {enemyIds.map((id, i) => (
+                    <img
+                      key={`${id}-${i}`}
+                      src={ArtStore.getPortraitSrc(id)}
+                      alt={HERO_DB[id].name}
+                      title={HERO_DB[id].name}
+                      referrerPolicy="no-referrer"
+                      className="w-8 h-8 rounded-full object-cover object-top border border-rose-400/75 bg-[#081520]"
+                    />
+                  ))}
+                </div>
+              </div>
+              {enemyPower > 0 && (
+                <span
+                  className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold leading-tight ${verdictMeta.chip}`}
+                >
+                  {verdictMeta.label}
+                </span>
+              )}
+            </div>
+
+            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 tabular-nums">
+              <div className="min-w-0">
+                <div className="text-[11px] text-[#8db1c4] font-semibold">Твой БМ</div>
+                <div className={`text-2xl font-extrabold leading-tight ${verdictMeta.number}`}>
+                  {squadPower.toLocaleString('ru-RU')}
+                </div>
+              </div>
+              <span className="text-xs font-extrabold text-[#f3ca72] px-1">VS</span>
+              <div className="min-w-0 text-right">
+                <div className="text-[11px] text-rose-200/75 font-semibold">Враг БМ</div>
+                <div className={`text-2xl font-extrabold leading-tight ${verdictMeta.enemy}`}>
+                  {enemyPower.toLocaleString('ru-RU')}
+                </div>
               </div>
             </div>
 
-            <div className="text-xs font-bold tabular-nums flex items-center gap-2">
-              <span className="text-emerald-300">Ты: {squadPower.toLocaleString('ru-RU')}</span>
-              <span className="text-white/30">vs</span>
-              <span
-                className={
-                  powerRatio >= 1.05
-                    ? 'text-sky-200'
-                    : powerRatio >= 0.85
-                      ? 'text-amber-300'
-                      : 'text-rose-300'
-                }
-              >
-                Враг: {enemyPower.toLocaleString('ru-RU')}
-              </span>
-            </div>
+            {enemyPower > 0 && (
+              <>
+                <div className="h-2 rounded-full bg-white/10 overflow-hidden flex">
+                  <div className="h-full bg-emerald-400/85" style={{ width: `${myBarPct}%` }} />
+                  <div className="h-full bg-rose-400/80" style={{ width: `${100 - myBarPct}%` }} />
+                </div>
+                <div className="text-[11px] text-[#9dbccd] leading-snug">
+                  {advantageLine} · оценка по соотношению БМ
+                </div>
+              </>
+            )}
           </div>
         )}
 
@@ -311,7 +561,15 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
                 aria-label={`Ряд ${row + 1}, позиция ${col + 1}`}
                 className={`relative z-10 flex flex-col items-center justify-center p-1 transition-all focus-visible:outline-2 focus-visible:outline-[#f3ca72] ${
                   isRightFlankDanger ? 'flank-danger-stripe' : ''
-                } ${isDropTarget ? 'bg-[#f3ca72]/25 ring-2 ring-inset ring-[#f3ca72]' : ''} ${
+                } ${
+                  isDropTarget
+                    ? 'bg-[#f3ca72]/25 ring-2 ring-inset ring-[#f3ca72] z-20 scale-[1.03]'
+                    : dragActive && !isBeingDragged
+                      ? occupantIdx >= 0
+                        ? 'bg-[#f3ca72]/10 ring-1 ring-inset ring-[#f3ca72]/45'
+                        : 'bg-emerald-400/[0.08] ring-1 ring-inset ring-emerald-400/50'
+                      : ''
+                } ${
                   occupantIdx >= 0 ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
                 }`}
               >
@@ -353,7 +611,9 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
                     className={`w-9 h-9 rotate-45 rounded-md border flex items-center justify-center transition-colors ${
                       isDropTarget || placing
                         ? 'border-2 border-[#f3ca72] bg-[#f3ca72]/20 text-[#f5d58b]'
-                        : 'border-white/20 bg-white/[0.04] text-[#8db2c6]'
+                        : dragActive
+                          ? 'border-2 border-emerald-400/70 bg-emerald-400/10 text-emerald-200'
+                          : 'border-white/20 bg-white/[0.04] text-[#8db2c6]'
                     }`}
                   >
                     <span className="-rotate-45 text-lg font-display leading-none">+</span>
@@ -364,42 +624,79 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
           })}
         </div>
 
-        {/* Floating Pointer Drag Ghost */}
+        {/* Floating Pointer Drag Ghost — «взлетевшая» карточка с тенью и подсказкой ряда */}
         {dragState?.moved && (
           <div
             className="pointer-events-none fixed z-[80] -translate-x-1/2 -translate-y-1/2"
             style={{ left: dragState.x, top: dragState.y }}
           >
-            <div className="rounded-full p-1 bg-[#f3ca72] shadow-[0_12px_28px_rgba(0,0,0,0.5)] scale-110">
-              <img
-                src={ArtStore.getPortraitSrc(dragState.heroId)}
-                alt={HERO_DB[dragState.heroId].name}
-                referrerPolicy="no-referrer"
-                className="w-14 h-14 rounded-full object-cover object-top border-2 border-white"
-              />
+            <div className="flex flex-col items-center gap-1.5">
+              <div className="rounded-full p-1 bg-[#f3ca72] scale-110 rotate-3 shadow-[0_18px_38px_rgba(0,0,0,0.6)]">
+                <img
+                  src={ArtStore.getPortraitSrc(dragState.heroId)}
+                  alt={HERO_DB[dragState.heroId].name}
+                  referrerPolicy="no-referrer"
+                  className="w-14 h-14 rounded-full object-cover object-top border-2 border-white"
+                />
+              </div>
+              {dragState.overCell !== null && (
+                <span className="px-2 py-0.5 rounded-md bg-[#07131d]/95 border border-[#f3ca72]/45 text-[10px] font-bold text-[#ffe6a6] whitespace-nowrap shadow-lg">
+                  {ROW_BONUS_LABELS[Math.floor(dragState.overCell / 3)]}
+                </span>
+              )}
             </div>
           </div>
         )}
 
-        {/* Active Synergies & Row Hint */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs px-1">
-          <div className="font-medium text-emerald-300 space-y-0.5">
-            <div>
-              {activeSynergies.length > 0
-                ? `Синергия: ${activeSynergies
-                    .map((f) => `${FACTIONS[f].name} (${FACTIONS[f].bonus})`)
-                    .join(' · ')}`
-                : '2+ героя одной фракции или Порядок/Хаос дают командный бонус'}
-            </div>
+        {/* Row / Role Hint + Active Synergies */}
+        <div className="surface-panel rounded-xl px-3.5 py-2.5 space-y-1.5 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <span className="font-bold text-[#f3ca72] flex items-center gap-1.5">
+              <Shield className="w-3.5 h-3.5 shrink-0" />
+              {ROW_BONUS_LABELS[activeRow]}
+            </span>
+            <span className="text-[#91b3c6] font-medium">
+              {dragActive
+                ? 'Отпусти на подсвеченной клетке'
+                : placing
+                  ? 'Нажми на клетку, чтобы переставить'
+                  : 'Клик по герою — подсказка по ряду и роли'}
+            </span>
+          </div>
+          <div
+            className={`leading-snug ${activeRowMatch ? 'text-[#c4dce9]' : 'text-amber-200'}`}
+          >
+            <span className="font-bold">{HERO_DB[activeHeroId].name}</span>
+            {activeRowMatch
+              ? ` · ${activeAdvice.text}`
+              : ` (${activeAdvice.role}) в ${ROW_NAMES[activeRow]} — ${activeAdvice.warn}`}
+          </div>
+          <div className="pt-1.5 border-t border-white/[0.07] font-medium text-emerald-300 space-y-0.5">
+            {activeSynergies.length > 0 ? (
+              <div className="flex flex-wrap gap-1">
+                {activeSynergies.map((f) => (
+                  <span
+                    key={f}
+                    className="px-1.5 py-0.5 rounded-md border text-[11px] font-semibold"
+                    style={{
+                      color: FACTIONS[f].color,
+                      borderColor: `${FACTIONS[f].color}55`,
+                      backgroundColor: `${FACTIONS[f].color}14`,
+                    }}
+                  >
+                    {FACTIONS[f].name} ({FACTIONS[f].bonus})
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <div>2+ героя одной фракции или Порядок/Хаос дают командный бонус</div>
+            )}
             {eclipseActive && (
               <div className="text-purple-300 font-bold">
                 ✦ Затмение Эонов (Порядок + Хаос): +15% к урону всех ультимейтов!
               </div>
             )}
           </div>
-          <span className="text-[#91b3c6] font-medium shrink-0">
-            {placing ? 'Нажми на клетку для перемещения' : ROW_BONUS_LABELS[selectedPos[1]]}
-          </span>
         </div>
 
         {/* Unlocked Hero Quick-Swap Bar */}
@@ -426,28 +723,125 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
             </div>
           </div>
 
+          {/* Candidate Hover Hint: дельта БМ и новые синергии при замене выбранного слота */}
+          <div className="rounded-xl bg-white/[0.03] border border-white/[0.08] px-2.5 py-1.5 text-[11px] leading-snug min-h-[46px]">
+            {hoverId && hoveredInfo ? (
+              <div className="space-y-0.5">
+                <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                  <span className="font-bold text-[#f5f9fc]">{HERO_DB[hoverId].name}</span>
+                  {hoveredInfo.inSquad ? (
+                    <>
+                      <span className="text-[#9dbccd]">уже в отряде · убрать:</span>
+                      <span className={`font-bold tabular-nums ${deltaTextClass(hoveredInfo.swapDelta)}`}>
+                        {formatDelta(hoveredInfo.swapDelta)}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="text-[#9dbccd]">вместо {selectedHero.name}:</span>
+                      <span className={`font-bold tabular-nums ${deltaTextClass(hoveredInfo.swapDelta)}`}>
+                        {formatDelta(hoveredInfo.swapDelta)}
+                      </span>
+                    </>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[#8db1c4]">
+                  {hoveredInfo.addedSyn.map((f) => (
+                    <span
+                      key={f}
+                      className="px-1.5 py-px rounded border border-emerald-400/45 bg-emerald-500/10 text-emerald-200 font-bold"
+                    >
+                      +{FACTIONS[f].name}
+                    </span>
+                  ))}
+                  {hoveredInfo.lostSyn.map((f) => (
+                    <span
+                      key={f}
+                      className="px-1.5 py-px rounded border border-rose-400/45 bg-rose-500/10 text-rose-200 font-bold"
+                    >
+                      −{FACTIONS[f].name}
+                    </span>
+                  ))}
+                  {hoveredInfo.eclipseGained && (
+                    <span className="px-1.5 py-px rounded border border-purple-400/45 bg-purple-500/10 text-purple-200 font-bold">
+                      +Затмение
+                    </span>
+                  )}
+                  {!hoveredInfo.inSquad && (
+                    <span>
+                      При клике встанет в начало строя:{' '}
+                      <span className={`font-bold tabular-nums ${deltaTextClass(hoveredInfo.clickDelta)}`}>
+                        {formatDelta(hoveredInfo.clickDelta)}
+                      </span>
+                      {(hoveredInfo.clickAddedSyn.length > 0 || hoveredInfo.clickEclipse) && (
+                        <span className="text-emerald-300 font-bold">
+                          {' '}
+                          ·{' '}
+                          {[
+                            ...hoveredInfo.clickAddedSyn.map((f) => `+${FACTIONS[f].name}`),
+                            ...(hoveredInfo.clickEclipse ? ['+Затмение'] : []),
+                          ].join(' ')}
+                        </span>
+                      )}
+                    </span>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="text-[#8db1c4]">
+                Наведи или выбери героя — покажу{' '}
+                <span className="text-emerald-300 font-bold">+N БМ</span> /{' '}
+                <span className="text-rose-300 font-bold">−N БМ</span> при замене выбранного слота.
+              </div>
+            )}
+          </div>
+
           <div className="grid grid-cols-5 sm:grid-cols-8 gap-1.5">
             {sortedRoster.map((id) => {
               const activeIdx = squadIds.indexOf(id);
               const inActive = activeIdx >= 0;
               const own = prog.owned[id];
               const effLvl = getEffectiveHeroLevel(prog, id);
+              const info = candidateInfo[id];
+              const hovered = hoverId === id;
+              const newSynergy = !inActive && Boolean(
+                info && (info.addedSyn.length > 0 || info.clickAddedSyn.length > 0 || info.eclipseGained || info.clickEclipse)
+              );
+              const synergyNames = info
+                ? [
+                    ...info.addedSyn.map((f) => FACTIONS[f].name),
+                    ...(info.eclipseGained ? ['Затмение'] : []),
+                    ...info.clickAddedSyn
+                      .filter((f) => !info.addedSyn.includes(f))
+                      .map((f) => `${FACTIONS[f].name} (при клике)`),
+                    ...(info.clickEclipse && !info.eclipseGained ? ['Затмение (при клике)'] : []),
+                  ]
+                : [];
               return (
                 <button
                   key={id}
                   type="button"
+                  onMouseEnter={() => setHoverId(id)}
+                  onMouseLeave={() => setHoverId((prev) => (prev === id ? null : prev))}
+                  onFocus={() => setHoverId(id)}
+                  onBlur={() => setHoverId((prev) => (prev === id ? null : prev))}
                   onClick={() => {
                     SFX.play('click');
+                    setHoverId(null);
                     onToggleSquadHero(id);
                   }}
                   title={`${HERO_DB[id].name} · Ур.${effLvl} · ★${own.stars} (${
                     inActive ? 'убрать из боя' : 'поставить в бой'
-                  })`}
+                  })${info ? ` · ${formatDelta(info.swapDelta)}` : ''}${
+                    newSynergy ? ` · новая синергия: ${synergyNames.join(', ')}` : ''
+                  }`}
                   className={`relative p-1.5 rounded-xl border transition-all active:scale-95 flex flex-col items-center ${
                     inActive
                       ? 'bg-[#17354a] border-[#f3ca72] text-white'
-                      : 'bg-white/[0.03] border-white/10 text-[#91b3c6] opacity-85 hover:opacity-100 hover:bg-white/[0.06]'
-                  }`}
+                      : newSynergy
+                        ? 'bg-[#123142] border-emerald-400/70 text-white opacity-95 hover:opacity-100 ring-1 ring-emerald-400/40'
+                        : 'bg-white/[0.03] border-white/10 text-[#91b3c6] opacity-85 hover:opacity-100 hover:bg-white/[0.06]'
+                  } ${hovered ? 'ring-2 ring-[#f3ca72]/70' : ''}`}
                 >
                   <img
                     src={ArtStore.getPortraitSrc(id)}
@@ -455,9 +849,36 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
                     referrerPolicy="no-referrer"
                     className="w-9 h-9 rounded-full object-cover object-top border border-white/40"
                   />
-                  <span className="text-[10px] font-semibold truncate max-w-full mt-1">
+                  <span className="text-[9.5px] font-semibold whitespace-normal break-words text-center leading-tight min-h-[2.4em] max-w-full mt-1">
                     {HERO_DB[id].name}
                   </span>
+                  <span
+                    className={`text-[9px] font-bold tabular-nums h-3 leading-none mt-0.5 whitespace-nowrap ${
+                      info
+                        ? inActive
+                          ? hovered
+                            ? deltaTextClass(info.swapDelta)
+                            : 'text-[#f3ca72]/80'
+                          : deltaTextClass(info.swapDelta)
+                        : ''
+                    }`}
+                  >
+                    {info
+                      ? inActive
+                        ? hovered
+                          ? formatDelta(info.swapDelta)
+                          : 'в строю'
+                        : formatDelta(info.swapDelta)
+                      : ''}
+                  </span>
+                  {newSynergy && (
+                    <span
+                      title={`Активирует синергию: ${synergyNames.join(', ')}`}
+                      className="absolute -top-1 -left-1 w-4 h-4 rounded-full bg-emerald-500 text-[#05231a] text-[9px] font-black flex items-center justify-center shadow"
+                    >
+                      ✦
+                    </span>
+                  )}
                   {inActive && (
                     <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#f3ca72] text-[#281604] text-[9px] font-extrabold flex items-center justify-center">
                       ✓

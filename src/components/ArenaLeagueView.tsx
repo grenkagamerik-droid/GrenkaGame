@@ -31,6 +31,7 @@ import {
   WORLD_BOSS_TIERS,
   createDefaultLabyrinthRun,
   getActiveSquadIds,
+  getClaimedWorldBossTiers,
   getDailyBlessing,
   getFactionTowerEligibleIds,
   getFactionTowerFloor,
@@ -41,6 +42,7 @@ import {
   getSquadPower,
   getTowerFloorDef,
   getTowerFloorPower,
+  getWorldBossClaimSummary,
 } from '../game/data';
 import type { GameProgress, LabyrinthRelicId, PlayableHeroId, StandardFactionId } from '../game/types';
 
@@ -125,9 +127,10 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
 
   // World Boss derived state
   const bossBest = prog.worldBossBest ?? 0;
-  const bossClaimed = prog.worldBossClaimedTier ?? 0;
+  // Взятые сундуки: считаем реально полученные, а не max tier.
+  const bossClaimedTiers = getClaimedWorldBossTiers(prog);
   const claimableBossCount = WORLD_BOSS_TIERS.filter(
-    (t) => t.tier > bossClaimed && bossBest >= t.threshold
+    (t) => getWorldBossClaimSummary(prog, t.tier) !== null
   ).length;
 
   // League derived state
@@ -889,14 +892,14 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
               <div className="flex items-baseline justify-between pb-3 border-b border-white/10">
                 <h2 className="font-display text-2xl font-bold text-[#fff6e0]">Сундуки за урон</h2>
                 <span className="text-xs font-semibold text-[#f3ca72] tabular-nums">
-                  Получено {bossClaimed} / {WORLD_BOSS_TIERS.length}
+                  Получено {bossClaimedTiers.length} / {WORLD_BOSS_TIERS.length}
                 </span>
               </div>
 
               <div className="divide-y divide-white/8">
                 {WORLD_BOSS_TIERS.map((tierDef) => {
                   const reached = bossBest >= tierDef.threshold;
-                  const claimed = bossClaimed >= tierDef.tier;
+                  const claimed = bossClaimedTiers.includes(tierDef.tier);
                   const pct = Math.min(100, Math.round((bossBest / tierDef.threshold) * 100));
                   return (
                     <div key={tierDef.tier} className={`py-3 first:pt-0 last:pb-0 ${claimed ? 'opacity-55' : ''}`}>

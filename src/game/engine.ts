@@ -1,6 +1,30 @@
 import { ArtStore } from './art';
 import { SFX } from './audio';
 import {
+  KAEDE_BLEED_DUR,
+  KAEDE_BLEED_HEAL_PCT,
+  KAEDE_BLEED_MAX_STACKS,
+  KAEDE_BLEED_PCT,
+  MORVEYN_EXEC_BONUS,
+  MORVEYN_EXEC_THRESHOLD,
+  MORVEYN_KILL_ENERGY,
+  MORVEYN_ULT_LOW_BONUS,
+  MORVEYN_ULT_LOW_THRESHOLD,
+  SELESTA_MARK_DUR,
+  SELESTA_MARK_STACKS_STUN,
+  SELESTA_MARK_VULN,
+  SELESTA_STUN_DUR,
+  TORN_CORA_DR,
+  TORN_CORA_THRESHOLD,
+  TORN_REGEN_CD,
+  TORN_REGEN_PCT,
+  VEIL_ENERGY_PER_HIT,
+  VEIL_MARK_BONUS,
+  counterMult,
+  defaultMdef,
+  resolveDmgType,
+} from './combatRules';
+import {
   BATTLE_SPELLS,
   COMBO_PAIRS,
   DEFAULT_SLOTS,
@@ -662,6 +686,7 @@ export class CombatEngine {
       }
 
       const { nx, ny } = this.gridToNorm(team, col, row);
+      const dotted = resolveDmgType(cfg);
       return {
         uid,
         id,
@@ -677,6 +702,17 @@ export class CombatEngine {
         maxHp: hp,
         atk,
         def,
+        mdef: cfg.mdef !== undefined ? cfg.mdef : defaultMdef(def),
+        dmgType: dotted,
+        bleedStacks: 0,
+        bleedDmg: 0,
+        bleedUntil: 0,
+        bleedNextTick: 0,
+        bleedSrcId: '',
+        markStacks: 0,
+        markUntil: 0,
+        tornRegenAt: this.timer - TORN_REGEN_CD,
+        veilTargetId: '',
         shield: initShield,
         athenaCd: 12,
         itemId: effItem,
@@ -993,41 +1029,103 @@ export class CombatEngine {
     });
   }
 
-  private applyDamage(att: CombatUnit, tgt: CombatUnit, raw: number, isUlt = false): number {
-    if (!tgt.alive || tgt.revivingTimer > 0) return 0;
-    let mult = 1.0;
-    if (att.atkBuffTimer > 0) mult *= att.atkBuffMult;
-    if (isUlt && att.soulVessel > 0) mult *= 1 + att.soulVessel * 0.02;
-    if (isUlt && att.team === 'ally' && this.eclipseActive) mult *= 1.15;
-    if (tgt.id === 'owl' && this.isOwlLinked()) {
-      mult *= 0.18;
-      this.events.protected++;
-    }
-    if (att.itemId === 'bod' && tgt.hp < tgt.maxHp * 0.5) mult *= 1.3 + att.itemTier * 0.04;
-    if (att.itemId === 'crystal' && isUlt) mult *= 1.3 + att.itemTier * 0.06;
-    if (att.team === 'ally' && this.labyrinthRoom) {
-      if (isUlt && this.labyrinthRelics.includes('eclipse_edge')) mult *= 1.3;
-      if (tgt.stunTimer > 0 && this.labyrinthRelics.includes('chrono_feather')) mult *= 1.35;
-      if (this.labyrinthRelics.includes('thunder_seal')) mult *= 1.08;
-    }
-    if (tgt.team === 'ally' && this.labyrinthRoom && this.labyrinthRelics.includes('guardian_heart')) {
-      mult *= 0.88;
-    }
-    if (tgt.itemId === 'queens_wings' && tgt.hp < tgt.maxHp * 0.45) {
-      mult *= Math.max(0.42, 0.65 - tgt.itemTier * 0.04);
-    }
-    const crit = Math.random() < (isUlt ? 0.28 : 0.18);
-    if (crit) mult *= 1.5;
+  /** Обновляет метку Вейла: самый раненый (по % ОЗ) живой враг. */
+  private refreshVeilTarget(att: CombatUnit) {
+    const weak = this.units
+      .filter((x) => x.alive && x.team !== att.team && x.revivingTimer <= 0)
+      .sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
+    att.veilTargetId = weak ? weak.uid : '';
+  }
 
-    const effDef = att.cfg.faction === 'chaos' ? tgt.def * 0.78 : tgt.def;
-    let dmg = Math.max(24, Math.round(raw * mult * (100 / (100 + effDef))));
-    if (
-      att.team === 'ally' &&
-      this.labyrinthRoom &&
-      this.labyrinthRelics.includes('boss_bane') &&
-      (tgt.isBoss || this.labyrinthRoom === 3 || this.labyrinthRoom === 5)
-    ) {
-      dmg += Math.round(tgt.maxHp * 0.025);
+  /** Накладывает/обновляет кровотечение Каэдэ. */
+  private applyBleed(att: CombatUnit, tgt: CombatUnit, stacks: number) {
+    if (!tgt.alive || stacks <= 0) return;
+    // Таймер боя идёт вниз: дедлайны храним как timer - длительность,
+    // эффект активен, пока this.timer > дедлайн.
+    const fresh = tgt.bleedStacks <= 0 || this.timer <= tgt.bleedUntil;
+    tgt.bleedStacks = Math.min(KAEDE_BLEED_MAX_STACKS, (fresh ? 0 : tgt.bleedStacks) + stacks);
+    tgt.bleedDmg = Math.max(1, Math.round(att.atk * KAEDE_BLEED_PCT));
+    tgt.bleedSrcId = att.uid;
+    tgt.bleedUntil = this.timer - KAEDE_BLEED_DUR;
+    // Тик через 1 с; при обновлении активного кровотечения не сдвигаем уже назначенный тик.
+    if (fresh) tgt.bleedNextTick = this.timer - 1;
+    else if (tgt.bleedNextTick < tgt.bleedUntil) tgt.bleedNextTick = tgt.bleedUntil;
+  }
+
+  /** Добавляет стак метки Селесты; на 3-м стаке оглушает и сбрасывает стаки. */
+  private applySelestaMark(tgt: CombatUnit, stacks = 1) {
+    if (!tgt.alive) return;
+    tgt.markStacks += stacks;
+    tgt.markUntil = this.timer - SELESTA_MARK_DUR;
+    if (tgt.markStacks >= SELESTA_MARK_STACKS_STUN) {
+      this.applyStun(tgt, SELESTA_STUN_DUR, 'МЕТКА');
+      tgt.markStacks = 0;
+    }
+    this.addFloat(tgt.nx, tgt.ny, `✧ ${tgt.markStacks || SELESTA_MARK_STACKS_STUN}`, '#93c5fd', 11.5);
+  }
+
+  private applyDamage(att: CombatUnit, tgt: CombatUnit, raw: number, isUlt = false, pure = false): number {
+    if (!tgt.alive || tgt.revivingTimer > 0) return 0;
+    if (!pure && att.id === 'veil' && !isUlt) this.refreshVeilTarget(att);
+
+    let dmg: number;
+    let crit = false;
+    let veilMarked = false;
+
+    if (pure) {
+      // Чистый урон DoT (кровотечение): без множителей, крита и DEF/MDEF.
+      dmg = Math.max(1, Math.round(raw));
+    } else {
+      let mult = 1.0;
+      if (att.atkBuffTimer > 0) mult *= att.atkBuffMult;
+      if (isUlt && att.soulVessel > 0) mult *= 1 + att.soulVessel * 0.02;
+      if (isUlt && att.team === 'ally' && this.eclipseActive) mult *= 1.15;
+      if (tgt.id === 'owl' && this.isOwlLinked()) {
+        mult *= 0.18;
+        this.events.protected++;
+      }
+      if (att.itemId === 'bod' && tgt.hp < tgt.maxHp * 0.5) mult *= 1.3 + att.itemTier * 0.04;
+      if (att.itemId === 'crystal' && isUlt) mult *= 1.3 + att.itemTier * 0.06;
+      if (att.team === 'ally' && this.labyrinthRoom) {
+        if (isUlt && this.labyrinthRelics.includes('eclipse_edge')) mult *= 1.3;
+        if (tgt.stunTimer > 0 && this.labyrinthRelics.includes('chrono_feather')) mult *= 1.35;
+        if (this.labyrinthRelics.includes('thunder_seal')) mult *= 1.08;
+      }
+      if (tgt.team === 'ally' && this.labyrinthRoom && this.labyrinthRelics.includes('guardian_heart')) {
+        mult *= 0.88;
+      }
+      if (tgt.itemId === 'queens_wings' && tgt.hp < tgt.maxHp * 0.45) {
+        mult *= Math.max(0.42, 0.65 - tgt.itemTier * 0.04);
+      }
+      // Контр-система фракций: +30% за превосходство; гибрид-защитник бонуса не даёт.
+      if (att.team !== tgt.team) mult *= counterMult(att.cfg, tgt.cfg);
+      // Метка Селесты: +18% получаемого урона, пока активна.
+      if (tgt.markUntil !== 0 && this.timer > tgt.markUntil) mult *= 1 + SELESTA_MARK_VULN;
+      // Пассивка Морвейна: казнь целей ниже 25% ОЗ (+60%).
+      if (att.id === 'morveyn' && tgt.hp < tgt.maxHp * MORVEYN_EXEC_THRESHOLD) {
+        mult *= 1 + MORVEYN_EXEC_BONUS;
+      }
+      // Пассивка Вейла: +25% урона по помеченной цели.
+      veilMarked = att.id === 'veil' && att.veilTargetId !== '' && tgt.uid === att.veilTargetId;
+      if (veilMarked) mult *= 1 + VEIL_MARK_BONUS;
+      // Пассивка Торна: кора снижает входящий урон, пока ОЗ выше 50%.
+      if (tgt.id === 'torn' && tgt.hp > tgt.maxHp * TORN_CORA_THRESHOLD) {
+        mult *= 1 - TORN_CORA_DR;
+      }
+      crit = Math.random() < (isUlt ? 0.28 : 0.18);
+      if (crit) mult *= 1.5;
+
+      const baseDef = att.dmgType === 'magic' ? tgt.mdef : tgt.def;
+      const effDef = att.cfg.faction === 'chaos' ? baseDef * 0.78 : baseDef;
+      dmg = Math.max(24, Math.round(raw * mult * (100 / (100 + effDef))));
+      if (
+        att.team === 'ally' &&
+        this.labyrinthRoom &&
+        this.labyrinthRelics.includes('boss_bane') &&
+        (tgt.isBoss || this.labyrinthRoom === 3 || this.labyrinthRoom === 5)
+      ) {
+        dmg += Math.round(tgt.maxHp * 0.025);
+      }
     }
     if (tgt.shield > 0) {
       const abs = Math.min(tgt.shield, dmg);
@@ -1054,32 +1152,39 @@ export class CombatEngine {
     att.dmgDealt += dmg;
     tgt.dmgTaken += dmg;
 
-    const ls =
-      att.drain +
-      (att.itemId === 'haas' ? 0.25 + att.itemTier * 0.04 : 0) +
-      (att.itemId === 'queens_wings' && att.hp < att.maxHp * 0.45 ? 0.3 : 0) +
-      (att.id === 'argus' && att.immortalTimer > 0 ? 1.0 : 0) +
-      (att.team === 'ally' && this.inspireBuff > 0 ? 0.25 : 0);
+    const ls = pure
+      ? 0
+      : att.drain +
+        (att.itemId === 'haas' ? 0.25 + att.itemTier * 0.04 : 0) +
+        (att.itemId === 'queens_wings' && att.hp < att.maxHp * 0.45 ? 0.3 : 0) +
+        (att.id === 'argus' && att.immortalTimer > 0 ? 1.0 : 0) +
+        (att.team === 'ally' && this.inspireBuff > 0 ? 0.25 : 0);
     if (att.alive && ls > 0) {
       const hl = Math.min(att.maxHp - att.hp, Math.round(dmg * ls));
       att.hp = Math.min(att.maxHp, att.hp + hl);
       att.healDone += hl;
     }
 
-    if (tgt.itemId === 'brute_force' && att.cfg.range <= 0.22 && att.alive) {
+    if (!pure && tgt.itemId === 'brute_force' && att.cfg.range <= 0.22 && att.alive) {
       att.hp = Math.max(1, att.hp - Math.round(dmg * (0.2 + tgt.itemTier * 0.04)));
     }
 
-    const enMult = att.itemId === 'crystal' ? 1.2 : 1.0;
-    tgt.energy = Math.min(100, tgt.energy + 12 * tgt.energyRate);
-    if (!isUlt) att.energy = Math.min(100, att.energy + 18 * enMult * att.energyRate);
+    if (!pure) {
+      const enMult = att.itemId === 'crystal' ? 1.2 : 1.0;
+      tgt.energy = Math.min(100, tgt.energy + 12 * tgt.energyRate);
+      if (!isUlt) att.energy = Math.min(100, att.energy + 18 * enMult * att.energyRate);
+      // Вейл: +8 энергии за удар по помеченной цели.
+      if (veilMarked) att.energy = Math.min(100, att.energy + VEIL_ENERGY_PER_HIT);
+      // Каэдэ: реальный урон накладывает кровотечение (обычная атака — 1 стак, ульта — 2).
+      if (att.id === 'kaede' && tgt.hp > 0) this.applyBleed(att, tgt, isUlt ? 2 : 1);
+    }
 
     this.addFloat(
       tgt.nx,
       tgt.ny,
-      `${isUlt ? '✦ ' : ''}−${dmg}${crit ? '!' : ''}`,
-      tgt.team === 'ally' ? '#ff9782' : crit ? '#ffe29d' : '#fff2dc',
-      crit ? 15.5 : 12.5
+      pure ? `🩸 −${dmg}` : `${isUlt ? '✦ ' : ''}−${dmg}${crit ? '!' : ''}`,
+      pure ? '#ef4444' : tgt.team === 'ally' ? '#ff9782' : crit ? '#ffe29d' : '#fff2dc',
+      pure ? 12.5 : crit ? 15.5 : 12.5
     );
 
     if (tgt.hp <= 0) {
@@ -1122,7 +1227,21 @@ export class CombatEngine {
       tgt.alive = false;
       tgt.deathTimer = 0.65;
       tgt.vz = 140;
+      tgt.bleedStacks = 0;
+      tgt.bleedDmg = 0;
+      tgt.bleedSrcId = '';
+      tgt.bleedUntil = 0;
+      tgt.bleedNextTick = 0;
+      tgt.markStacks = 0;
+      tgt.markUntil = 0;
       att.kills++;
+      // Каэдэ: если кровотечение добивает цель — лечится на 15% maxHp.
+      if (pure && att.id === 'kaede' && att.alive) {
+        const hl = Math.min(att.maxHp - att.hp, Math.round(att.maxHp * KAEDE_BLEED_HEAL_PCT));
+        att.hp = Math.min(att.maxHp, att.hp + hl);
+        att.healDone += hl;
+        this.addFloat(att.nx, att.ny, `КРОВЬ +${hl}`, '#f87171', 13.5);
+      }
       if (this.leagueMatch) this.recordLeagueEvent(att, `выбивает ${tgt.cfg.name}`, true);
 
       this.vfx.push({
@@ -1154,6 +1273,44 @@ export class CombatEngine {
     }
 
     return dmg;
+  }
+
+  /** Тик статусов: кровотечение Каэдэ, истечение метки Селесты, регенерация Торна. */
+  private tickStatuses() {
+    for (const u of this.units) {
+      if (!u.alive || u.revivingTimer > 0) continue;
+
+      if (u.bleedStacks > 0) {
+        if (this.timer <= u.bleedUntil) {
+          u.bleedStacks = 0;
+          u.bleedDmg = 0;
+          u.bleedSrcId = '';
+        } else if (this.timer <= u.bleedNextTick) {
+          u.bleedNextTick -= 1;
+          const src = this.units.find((x) => x.uid === u.bleedSrcId);
+          if (src) {
+            this.applyDamage(src, u, u.bleedDmg * u.bleedStacks, false, true);
+          } else {
+            u.bleedStacks = 0;
+            u.bleedDmg = 0;
+            u.bleedSrcId = '';
+          }
+        }
+      }
+
+      if (u.markUntil !== 0 && this.timer <= u.markUntil) {
+        u.markStacks = 0;
+        u.markUntil = 0;
+      }
+
+      if (u.id === 'torn' && u.hp > 0 && u.hp < u.maxHp * TORN_CORA_THRESHOLD && this.timer <= u.tornRegenAt) {
+        const hl = Math.min(u.maxHp - u.hp, Math.round(u.maxHp * TORN_REGEN_PCT));
+        u.hp = Math.min(u.maxHp, u.hp + hl);
+        u.healDone += hl;
+        u.tornRegenAt = this.timer - TORN_REGEN_CD;
+        this.addFloat(u.nx, u.ny, `+${hl}`, '#4ade80', 12.5);
+      }
+    }
   }
 
   private applyStun(tgt: CombatUnit, dur: number, lbl = 'СТАН') {
@@ -1700,6 +1857,168 @@ export class CombatEngine {
         if (Math.hypot(e.nx - tx, e.ny - ty) < 0.24) {
           this.applyDamage(u, e, u.atk * (e.hp < 0.4 * e.maxHp ? 4.8 : 2.2), true);
         }
+      }
+    } else if (u.id === 'kaede') {
+      // «Багровый крест»: рывок-разрез по линии, 2.6× АТК + 2 стака кровотечения.
+      SFX.play('slash');
+      const dx = tx - u.nx;
+      const dy = ty - u.ny;
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len;
+      const uy = dy / len;
+      const reach = Math.max(0.45, Math.min(0.95, len + 0.2));
+      const endX = u.nx + ux * reach;
+      const endY = u.ny + uy * reach;
+      this.vfx.push({
+        type: 'beam',
+        x1: u.nx * this.w,
+        y1: u.ny * this.h - 26,
+        x2: endX * this.w,
+        y2: endY * this.h - 26,
+        color: '#ef4444',
+        width: 20,
+        life: 0.44,
+        maxLife: 0.44,
+      });
+      this.vfx.push({
+        type: 'cross',
+        x: endX * this.w,
+        y: endY * this.h - 30,
+        color: '#f87171',
+        life: 0.4,
+        maxLife: 0.4,
+      });
+      enemies.forEach((e) => {
+        const rx = e.nx - u.nx;
+        const ry = e.ny - u.ny;
+        const proj = rx * ux + ry * uy;
+        const perp = Math.abs(rx * uy - ry * ux);
+        if (proj < -0.02 || proj > reach || perp > 0.15) return;
+        this.applyDamage(u, e, u.atk * 2.6, true);
+      });
+    } else if (u.id === 'morveyn') {
+      // «Жатва»: круг 2.4× АТК; по врагам ниже 30% ОЗ ещё ×1.5; за убийство +30 энергии.
+      SFX.play('boom');
+      this.vfx.push({
+        type: 'ring',
+        nx: tx,
+        ny: ty,
+        r: 12,
+        maxR: 110,
+        color: '#a855f7',
+        life: 0.5,
+        maxLife: 0.5,
+      });
+      let kills = 0;
+      enemies.forEach((e) => {
+        if (Math.hypot(e.nx - tx, e.ny - ty) >= 0.25) return;
+        const wasAlive = e.alive;
+        const low = e.hp / e.maxHp < MORVEYN_ULT_LOW_THRESHOLD;
+        this.applyDamage(u, e, u.atk * 2.4 * (low ? 1 + MORVEYN_ULT_LOW_BONUS : 1), true);
+        if (wasAlive && !e.alive) kills++;
+      });
+      if (kills > 0) {
+        u.energy = Math.min(100, u.energy + MORVEYN_KILL_ENERGY);
+        this.addFloat(u.nx, u.ny, `ЖАТВА +${MORVEYN_KILL_ENERGY}`, '#a855f7', 13.5);
+      }
+    } else if (u.id === 'selesta') {
+      // «Звёздный дождь»: 5 звёзд по 0.7× АТК в круге; каждая вешает стак метки (3 → стан 0.8с).
+      SFX.play('laser');
+      const stars = enemies.filter((e) => Math.hypot(e.nx - tx, e.ny - ty) < 0.27);
+      this.vfx.push({
+        type: 'ring',
+        nx: tx,
+        ny: ty,
+        r: 14,
+        maxR: 100,
+        color: '#93c5fd',
+        life: 0.5,
+        maxLife: 0.5,
+      });
+      if (stars.length) {
+        for (let i = 0; i < 5; i++) {
+          const e = stars[i % stars.length];
+          if (!e.alive) continue;
+          this.vfx.push({
+            type: 'beam',
+            x1: e.nx * this.w,
+            y1: (e.ny - 0.36) * this.h,
+            x2: e.nx * this.w,
+            y2: e.ny * this.h - 24,
+            color: '#bfdbfe',
+            width: 5,
+            life: 0.36,
+            maxLife: 0.36,
+          });
+          this.applyDamage(u, e, u.atk * 0.7, true);
+          if (e.alive) this.applySelestaMark(e, 1);
+        }
+      }
+    } else if (u.id === 'torn') {
+      // «Пробуждение корней»: 1.6× АТК и оглушение 1.4с в круге; себе щит 25% maxHp.
+      SFX.play('boom');
+      u.shield += Math.round(u.maxHp * 0.25);
+      this.addFloat(u.nx, u.ny, 'ЩИТ', '#86efac', 13);
+      this.vfx.push({
+        type: 'ring',
+        nx: tx,
+        ny: ty,
+        r: 12,
+        maxR: 112,
+        color: '#22c55e',
+        life: 0.5,
+        maxLife: 0.5,
+      });
+      enemies.forEach((e) => {
+        if (Math.hypot(e.nx - tx, e.ny - ty) >= 0.24) return;
+        this.applyStun(e, 1.4, 'КОРНИ');
+        this.applyDamage(u, e, u.atk * 1.6, true);
+      });
+    } else if (u.id === 'veil') {
+      // «Пристрел»: пробивающий выстрел 2.2× АТК по линии и метка на самого раненого врага.
+      SFX.play('laser');
+      const weakBefore = [...enemies].filter((e) => e.alive).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
+      const dx = tx - u.nx;
+      const dy = ty - u.ny;
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len;
+      const uy = dy / len;
+      const reach = 0.95;
+      const endX = u.nx + ux * reach;
+      const endY = u.ny + uy * reach;
+      this.vfx.push({
+        type: 'beam',
+        x1: u.nx * this.w,
+        y1: u.ny * this.h - 26,
+        x2: endX * this.w,
+        y2: endY * this.h - 26,
+        color: '#f59e0b',
+        width: 16,
+        life: 0.42,
+        maxLife: 0.42,
+      });
+      enemies.forEach((e) => {
+        const rx = e.nx - u.nx;
+        const ry = e.ny - u.ny;
+        const proj = rx * ux + ry * uy;
+        const perp = Math.abs(rx * uy - ry * ux);
+        if (proj < -0.02 || proj > reach || perp > 0.12) return;
+        this.applyDamage(u, e, u.atk * 2.2, true);
+      });
+      const marked = weakBefore && weakBefore.alive ? weakBefore : undefined;
+      u.veilTargetId = marked ? marked.uid : '';
+      if (marked) {
+        this.addFloat(marked.nx, marked.ny, 'МЕТКА', '#fbbf24', 13);
+        this.vfx.push({
+          type: 'ring',
+          nx: marked.nx,
+          ny: marked.ny,
+          r: 6,
+          maxR: 44,
+          color: '#fbbf24',
+          life: 0.4,
+          maxLife: 0.4,
+        });
       }
     } else if (u.cfg.ultType === 'line') {
       SFX.play('laser');
@@ -2372,6 +2691,8 @@ export class CombatEngine {
       }
       return b.ticks > 0;
     });
+
+    this.tickStatuses();
 
     if (this.spellCd > 0) this.spellCd = Math.max(0, this.spellCd - dt);
     if (this.inspireBuff > 0) this.inspireBuff = Math.max(0, this.inspireBuff - dt);

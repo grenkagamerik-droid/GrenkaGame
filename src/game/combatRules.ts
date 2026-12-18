@@ -1,0 +1,102 @@
+// Чистые боевые правила без DOM/Canvas — импортируются движком, UI и тестами Node.
+// Здесь только математика: контр-система фракций, тип урона, MDEF и константы механик
+// новых героев (kaede / morveyn / selesta / torn / veil).
+import type { FactionId } from './types';
+
+/** Бонус урона при превосходстве фракции атакующего над фракцией цели. */
+export const COUNTER_BONUS = 1.3;
+
+/** Кто кого превосходит: Стихии > Техно > Свет > Тьма > Стихии; Порядок ↔ Хаос. */
+const BEATS: Record<FactionId, readonly FactionId[]> = {
+  nature: ['tech'],
+  tech: ['light'],
+  light: ['dark'],
+  dark: ['nature'],
+  order: ['chaos'],
+  chaos: ['order'],
+};
+
+/** Превосходит ли фракция `a` фракцию `b`. */
+export function factionBeats(a: FactionId, b: FactionId): boolean {
+  return BEATS[a]?.includes(b) ?? false;
+}
+
+/**
+ * Множитель контр-фракции.
+ * - Гибрид-защитник (faction2 задан) бонуса контр не получает — как MLA Hybrid: всегда 1.
+ * - Гибрид-атакующий использует любую свою фракцию с превосходством.
+ * - Порядок ↔ Хаос взаимны ×1.3.
+ */
+export function counterMult(
+  att: { faction: FactionId; faction2?: FactionId },
+  def: { faction: FactionId; faction2?: FactionId }
+): number {
+  if (!att?.faction || !def?.faction) return 1;
+  if (def.faction2) return 1;
+  if (factionBeats(att.faction, def.faction)) return COUNTER_BONUS;
+  if (att.faction2 && factionBeats(att.faction2, def.faction)) return COUNTER_BONUS;
+  return 1;
+}
+
+/** Тип урона: явное поле dmgType, иначе Маг/Поддержка → magic, остальные → phys. */
+export function resolveDmgType(cfg: { dmgType?: 'phys' | 'magic'; role: string }): 'phys' | 'magic' {
+  if (cfg.dmgType === 'phys' || cfg.dmgType === 'magic') return cfg.dmgType;
+  const role = (cfg.role || '').toLowerCase();
+  if (role.includes('маг') || role.includes('поддерж') || role === 'mage' || role === 'support') {
+    return 'magic';
+  }
+  return 'phys';
+}
+
+/** Магическая защита по умолчанию — 85% от физической. */
+export function defaultMdef(def: number): number {
+  return Math.round(def * 0.85);
+}
+
+// ── Kaede: кровотечение ──────────────────────────────────────────────────────
+/** Доля АТК Каэдэ в уроне кровотечения за 1 стак в секунду. */
+export const KAEDE_BLEED_PCT = 0.35;
+/** Длительность кровотечения, с. */
+export const KAEDE_BLEED_DUR = 4;
+/** Максимум стаков кровотечения. */
+export const KAEDE_BLEED_MAX_STACKS = 2;
+/** Доля maxHp, которую Каэдэ лечится, если кровотечение добивает цель. */
+export const KAEDE_BLEED_HEAL_PCT = 0.15;
+
+// ── Morveyn: казнь ───────────────────────────────────────────────────────────
+/** Порог ОЗ цели для пассивной казни (доля maxHp). */
+export const MORVEYN_EXEC_THRESHOLD = 0.25;
+/** Добавочный урон пассивной казни (+60%). */
+export const MORVEYN_EXEC_BONUS = 0.6;
+/** Порог ОЗ для усиления ульты «Жатва». */
+export const MORVEYN_ULT_LOW_THRESHOLD = 0.3;
+/** Добавочный урон ульты по малоиммущим целям (+50%). */
+export const MORVEYN_ULT_LOW_BONUS = 0.5;
+/** Энергия, возвращаемая за убийство ультой. */
+export const MORVEYN_KILL_ENERGY = 30;
+
+// ── Selesta: метка ───────────────────────────────────────────────────────────
+/** Уязвимость цели под меткой (+18% получаемого урона). */
+export const SELESTA_MARK_VULN = 0.18;
+/** Длительность метки, с. */
+export const SELESTA_MARK_DUR = 4;
+/** Сколько стаков метки нужно для оглушения. */
+export const SELESTA_MARK_STACKS_STUN = 3;
+/** Длительность оглушения от третьей метки, с. */
+export const SELESTA_STUN_DUR = 0.8;
+
+// ── Torn: кора и регенерация ─────────────────────────────────────────────────
+/** Порог ОЗ для снижения урона пассивкой. */
+export const TORN_CORA_THRESHOLD = 0.5;
+/** Снижение получаемого урона, пока ОЗ выше порога (−18%). */
+export const TORN_CORA_DR = 0.18;
+/** Доля maxHp, восстанавливаемая регенерацией за тик. */
+export const TORN_REGEN_PCT = 0.06;
+/** Перезарядка регенерации, с. */
+export const TORN_REGEN_CD = 3;
+
+// ── Veil: метка цели ─────────────────────────────────────────────────────────
+/** Добавочный урон по помеченной цели (+25%). */
+export const VEIL_MARK_BONUS = 0.25;
+/** Энергия Вейл за каждый удар по помеченной цели. */
+export const VEIL_ENERGY_PER_HIT = 8;
