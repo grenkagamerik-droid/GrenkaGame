@@ -196,7 +196,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
               style={{ backgroundColor: dailyBlessing.color }}
             />
             <span className="font-bold text-[#f3ca72]">Благословение дня:</span>
-            <span className="text-white font-semibold">{dailyBlessing.name} (+ Люнокс)</span>
+            <span className="text-white font-semibold">{dailyBlessing.name} (+ Люнокс, гибриды)</span>
           </div>
           <span className="text-[#9ec0d4]">{dailyBlessing.bonusText}</span>
         </div>

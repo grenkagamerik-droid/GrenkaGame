@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
   Check,
@@ -33,7 +33,6 @@ import {
   getActiveSynergies,
   getAfkRewards,
   getChapterIndex,
-  getDailyBlessing,
   getEffectiveHeroLevel,
   getHeroFactions,
   getInstantRewardState,
@@ -156,7 +155,6 @@ function formatFactionPairs(pairs: FactionPair[]): string {
 interface CampaignHomeViewProps {
   prog: GameProgress;
   viewChapter: number;
-  afkTick: number;
   artVersion: number;
   onChangeChapter: (chapterIdx: number) => void;
   onOpenHeroDetail: (heroId: PlayableHeroId) => void;
@@ -172,7 +170,6 @@ interface CampaignHomeViewProps {
 export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
   prog,
   viewChapter,
-  afkTick,
   artVersion,
   onChangeChapter,
   onOpenHeroDetail,
@@ -184,10 +181,16 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
   onClaimChapterChest,
   onOpenModal,
 }) => {
-  void afkTick;
   void artVersion;
 
   const [afkBurst, setAfkBurst] = useState<{ gold: number; dia: number; seq: number } | null>(null);
+  // Локальный секундный тик для AFK-таймера: перерисовывает только экран карты,
+  // а не весь App (иначе ломается отсчёт Auto-Push в модалке результата).
+  const [, setClock] = useState(0);
+  useEffect(() => {
+    const id = window.setInterval(() => setClock((t) => t + 1), 1_000);
+    return () => window.clearInterval(id);
+  }, []);
 
   const currentChapter = getChapterIndex(prog.stage);
   const completedAll = prog.stage > MAX_CAMPAIGN_STAGE;
@@ -202,7 +205,6 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
   const activeSquadIds = getActiveSquadIds(prog);
   const activeSynergies = getActiveSynergies(activeSquadIds);
   const activeSpell = SPELL_MAP[prog.activeSpell];
-  const dailyBlessing = getDailyBlessing();
   const squadPower = getSquadPower(prog);
   const stageEnemyPower = completedAll ? 0 : getStageEnemyPower(prog.stage, prog.format);
   const powerRatio = stageEnemyPower > 0 ? squadPower / stageEnemyPower : 1.5;
@@ -722,10 +724,6 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
             <span className="text-white/25">·</span>
             <span>
               Связок: <strong className="text-white">{activeComboCount}</strong> · {activeSpell.name}
-            </span>
-            <span className="hidden sm:inline text-white/25">·</span>
-            <span className="hidden sm:inline text-[#ffe4a0]" title={dailyBlessing.bonusText}>
-              ✦ Дар дня: {dailyBlessing.name}
             </span>
           </div>
         </div>

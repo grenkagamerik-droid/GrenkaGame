@@ -600,6 +600,11 @@ export const LEGEND_HERO_IDS: PlayableHeroId[] = [
   'veil',
 ];
 
+/** SSR-легенды (всё, что не UR) — единый пул для призыва и рынка. */
+export const SSR_LEGEND_IDS: PlayableHeroId[] = LEGEND_HERO_IDS.filter(
+  (id) => HERO_DB[id].tier === 'SSR'
+);
+
 /** Пятеро новых легенд волны: на карточке и в деталях им показывается бейдж «Новинка». */
 export const NEW_HERO_IDS: PlayableHeroId[] = ['kaede', 'morveyn', 'selesta', 'torn', 'veil'];
 
@@ -1058,7 +1063,7 @@ export const MISSIONS: {
   },
   {
     name: 'Небесный Страж',
-    roster: ['guardian', 'eudora', 'balmond'],
+    roster: ['guardian'],
     tip: 'Прерви замах оглушением или включи Эгиду перед ударом.',
   },
   {
@@ -1078,7 +1083,7 @@ export const MISSIONS: {
   },
   {
     name: 'Хозяин прилива',
-    roster: ['tide', 'estes', 'alice'],
+    roster: ['tide'],
     tip: 'Волна накроет самую занятую вертикаль. Разведи отряд по трём линиям.',
   },
   {
@@ -1119,8 +1124,8 @@ export const MISSIONS: {
   },
   {
     name: 'Владыка Пепла',
-    roster: ['guardian', 'argus', 'gusion'],
-    tip: 'Босс Главы 4: Небесный Страж под прикрытием Аргуса и Госсена!',
+    roster: ['guardian', 'argus', 'alice'],
+    tip: 'Босс Главы 4: Небесный Страж под прикрытием Аргуса и Алисы!',
   },
   // Chapter 5: Трон Вечности
   {
@@ -1140,8 +1145,8 @@ export const MISSIONS: {
   },
   {
     name: 'Трон Вечности',
-    roster: ['owl', 'lunox', 'argus'],
-    tip: 'Финальный босс кампании! Сбей защиту Совы, одолев Люнокс и Аргуса.',
+    roster: ['owl', 'lunox', 'angela'],
+    tip: 'Финальный босс кампании! Сбей защиту Совы, одолев Люнокс и Ангелу.',
   },
 ];
 
@@ -1714,7 +1719,7 @@ export const MARKET_REFRESH_COST = 60;
 export function generateDailyMarketOffers(seed: number): MarketOffer[] {
   const pick = <T,>(arr: T[], offset: number): T =>
     arr[Math.abs(seed * 7 + offset * 13) % arr.length];
-  const ssrPool: PlayableHeroId[] = ['angela', 'miya', 'guinevere', 'gusion'];
+  const ssrPool: PlayableHeroId[] = SSR_LEGEND_IDS;
   const urPool: PlayableHeroId[] = ['lunox', 'argus'];
   const ssr1 = pick(ssrPool, 1);
   const ssr2 = ssrPool[(ssrPool.indexOf(ssr1) + 1 + (seed % 3)) % ssrPool.length];
@@ -2027,7 +2032,7 @@ export const EMBLEM_DEFS: EmblemDef[] = [
     roleLabel: 'Танк',
     title: 'Эмблема Танка',
     icon: '🛡️',
-    desc: '+4% ОЗ и +3% защиты за уровень всем Танкам',
+    desc: '+4% ОЗ, +1% АТК и +3% защиты за уровень всем Танкам',
     hpPerLvl: 0.04,
     atkPerLvl: 0.01,
     defPerLvl: 0.03,
@@ -2039,7 +2044,7 @@ export const EMBLEM_DEFS: EmblemDef[] = [
     roleLabel: 'Боец',
     title: 'Эмблема Бойца',
     icon: '⚔️',
-    desc: '+3% АТК, +2,5% ОЗ и +1% вампиризма за уровень всем Бойцам',
+    desc: '+3% АТК, +2,5% ОЗ, +1,5% защиты и +1% вампиризма за уровень всем Бойцам',
     hpPerLvl: 0.025,
     atkPerLvl: 0.03,
     defPerLvl: 0.015,
@@ -2051,7 +2056,7 @@ export const EMBLEM_DEFS: EmblemDef[] = [
     roleLabel: 'Убийца',
     title: 'Эмблема Убийцы',
     icon: '🗡️',
-    desc: '+4% АТК и +2% набора энергии за уровень всем Убийцам',
+    desc: '+4% АТК, +2% энергии, +1% ОЗ и защиты, +0,8% вампиризма за уровень всем Убийцам',
     hpPerLvl: 0.01,
     atkPerLvl: 0.04,
     defPerLvl: 0.01,
@@ -2063,7 +2068,7 @@ export const EMBLEM_DEFS: EmblemDef[] = [
     roleLabel: 'Маг',
     title: 'Эмблема Мага',
     icon: '🔮',
-    desc: '+3,5% АТК и +2,5% набора энергии за уровень всем Магам',
+    desc: '+3,5% АТК, +2,5% энергии и +1% ОЗ и защиты за уровень всем Магам',
     hpPerLvl: 0.01,
     atkPerLvl: 0.035,
     defPerLvl: 0.01,
@@ -2075,7 +2080,7 @@ export const EMBLEM_DEFS: EmblemDef[] = [
     roleLabel: 'Стрелок',
     title: 'Эмблема Стрелка',
     icon: '🏹',
-    desc: '+4% АТК и +1,5% вампиризма за уровень всем Стрелкам',
+    desc: '+4% АТК, +1,5% вампиризма, +1% ОЗ, защиты и энергии за уровень всем Стрелкам',
     hpPerLvl: 0.01,
     atkPerLvl: 0.04,
     defPerLvl: 0.01,
@@ -2087,7 +2092,7 @@ export const EMBLEM_DEFS: EmblemDef[] = [
     roleLabel: 'Поддержка',
     title: 'Эмблема Поддержки',
     icon: '💚',
-    desc: '+3% ОЗ, +2% АТК/лечения и +3% энергии за уровень всей Поддержке',
+    desc: '+3% ОЗ, +2% АТК/лечения и защиты, +3% энергии за уровень всей Поддержке',
     hpPerLvl: 0.03,
     atkPerLvl: 0.02,
     defPerLvl: 0.02,
@@ -2159,7 +2164,7 @@ export function buildPreBattleContext(
       threats: analyzeEnemyThreats(enemies),
       tip: def.shardReward
         ? `Награда за этаж: +${def.shardReward.count} осколков ${HERO_DB[def.shardReward.heroId].name} и ${def.diamondReward} алмазов!`
-        : `Допускаются только герои фракции «${FACTIONS[f].name}» и Люнокс (Порядок).`,
+        : `Допускаются только герои фракции «${FACTIONS[f].name}», Люнокс (Порядок) и гибриды.`,
       modLabel: `${FACTIONS[f].name} + Люнокс/гибриды`,
     };
   }
@@ -2225,7 +2230,7 @@ export function buildPreBattleContext(
 
   const st = Math.min(MAX_CAMPAIGN_STAGE, Math.max(1, targetNum ?? prog.stage));
   const enemies = getStageEnemyIds(st, prog.format);
-  const enemyLevel = Math.max(1, st + Math.floor(st / 2));
+  const enemyLevel = getStageEnemyLevel(st);
   return {
     mode: 'campaign',
     title: `Кампания · Этап ${getStageLabel(st)}`,
@@ -2273,11 +2278,14 @@ export const ACHIEVEMENT_DEFS: AchievementDef[] = [
   {
     id: 'campaign_clear',
     title: 'Герой Земель Рассвета',
-    desc: 'Пройди все 12 этапов кампании',
+    desc: `Пройди все ${MAX_CAMPAIGN_STAGE} этапов кампании`,
     gold: 2500,
     diamonds: 600,
     scrolls: 3,
-    getProgress: (p) => ({ current: Math.min(12, Math.max(0, p.stage - 1)), target: 12 }),
+    getProgress: (p) => ({
+      current: Math.min(MAX_CAMPAIGN_STAGE, Math.max(0, p.stage - 1)),
+      target: MAX_CAMPAIGN_STAGE,
+    }),
   },
   {
     id: 'unlock_legend',
@@ -2833,6 +2841,11 @@ export function pickBestSquad(prog: GameProgress): PlayableHeroId[] {
   return best;
 }
 
+/**
+ * Единый источник правды по составу врагов кампании (UI, разведка и движок).
+ * Боссовые этапы (каждый 4-й) возвращают полный ростер из MISSIONS: первый
+ * элемент — босс, остальные — его крылья (у этапов 4 и 8 крыльев нет).
+ */
 export function getStageEnemyIds(stageNum: number, format: 3 | 5): UnitId[] {
   const clamped = Math.min(MAX_CAMPAIGN_STAGE, Math.max(1, stageNum));
   const mission = MISSIONS[clamped - 1];
@@ -2840,6 +2853,12 @@ export function getStageEnemyIds(stageNum: number, format: 3 | 5): UnitId[] {
     return mission.roster;
   }
   return mission.roster.slice(0, format);
+}
+
+/** Уровень врагов кампании — один для движка, разведки и превью подготовки. */
+export function getStageEnemyLevel(stageNum: number): number {
+  const clamped = Math.min(MAX_CAMPAIGN_STAGE, Math.max(1, stageNum));
+  return 1 + Math.floor((clamped - 1) * 0.52);
 }
 
 // Базовые точки глав и шаг внутри главы. Раньше сила этапа складывалась из
@@ -3016,7 +3035,7 @@ function makeDefaultOwned(): Record<PlayableHeroId, OwnedHeroState> {
     nana: { level: 3, stars: 1, item: null, unlocked: true, shards: 0, soulVessel: 0 },
     alucard: { level: 3, stars: 1, item: null, unlocked: true, shards: 0, soulVessel: 0 },
     eudora: { level: 3, stars: 1, item: null, unlocked: true, shards: 0, soulVessel: 0 },
-    // 6 Summonable Legends (unlocked via Summon Temple or Shards!)
+    // 11 Summonable Legends (unlocked via Summon Temple or Shards!)
     angela: { level: 1, stars: 2, item: null, unlocked: false, shards: 10, soulVessel: 0 },
     miya: { level: 1, stars: 2, item: null, unlocked: false, shards: 10, soulVessel: 0 },
     guinevere: { level: 1, stars: 2, item: null, unlocked: false, shards: 5, soulVessel: 0 },
@@ -3191,7 +3210,7 @@ export function validateImportedProgress(raw: unknown): GameProgress {
 
   const owned = d.owned as Record<string, { level: unknown; stars: unknown; item: unknown }>;
   check(owned && typeof owned === 'object');
-  // Validate starter 10 required; allow older saves without the 6 new legends (normalizeProgress fills them)
+  // Validate starter 10 required; allow older saves without the 5 new legends (normalizeProgress fills them)
   for (const id of STARTER_HERO_IDS) {
     const h = owned[id];
     check(

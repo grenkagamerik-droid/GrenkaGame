@@ -31,7 +31,6 @@ import {
   FACTION_TOWER_META,
   HERO_DB,
   MAX_CAMPAIGN_STAGE,
-  MISSIONS,
   RECOMMENDED_ITEMS,
   SPELL_MAP,
   TRIALS,
@@ -47,6 +46,8 @@ import {
   getLabyrinthRoomDef,
   getResonanceLevel,
   getSquadLayout,
+  getStageEnemyIds,
+  getStageEnemyLevel,
   getStageLabel,
   getStageRewards,
   getTowerFloorDef,
@@ -164,6 +165,11 @@ const ULTIMATE_GLYPHS: Partial<Record<UnitId, string>> = {
   gusion: '❖',
   argus: '☩',
   lunox: '☯',
+  kaede: '✠',
+  morveyn: '☠',
+  selesta: '✶',
+  torn: '❧',
+  veil: '⌖',
 };
 
 export class CombatEngine {
@@ -951,8 +957,8 @@ export class CombatEngine {
       return;
     }
 
-    const mission = MISSIONS[stageNum - 1] || MISSIONS[0];
-    const enLvl = 1 + Math.floor((stageNum - 1) * 0.52);
+    const enLvl = getStageEnemyLevel(stageNum);
+    const stageEnemyIds = getStageEnemyIds(stageNum, count as 3 | 5);
 
     if (match) {
       match.enemy.forEach((id, i) => {
@@ -964,7 +970,8 @@ export class CombatEngine {
         this.units.push(e);
       });
     } else if (stageNum % 4 === 0) {
-      const boss = createUnit('boss', mission.roster[0], 'enemy', 1, 1, enLvl, stageNum >= 16 ? 2 : 1, null, true);
+      const [bossId, ...wings] = stageEnemyIds;
+      const boss = createUnit('boss', bossId, 'enemy', 1, 1, enLvl, stageNum >= 16 ? 2 : 1, null, true);
       boss.ny = 0.36;
       boss.bossRage = 65;
       boss.hp = boss.maxHp = Math.round(boss.hp * (count === 5 ? 1.5 : 1));
@@ -976,26 +983,15 @@ export class CombatEngine {
         });
       this.units.push(boss);
 
-      const wings =
-        stageNum === 12
-          ? (['estes', 'nana'] as const)
-          : stageNum === 16
-            ? (['argus', 'alice'] as const)
-            : stageNum === 20
-              ? (['lunox', 'angela'] as const)
-              : null;
-
-      if (wings) {
-        wings.forEach((id, i) => {
-          const wing = createUnit(`wing_${i}`, id, 'enemy', i * 2, 0, Math.max(1, enLvl - 2), 1, null, false);
-          wing.hp = wing.maxHp = Math.round(wing.maxHp * 0.93);
-          wing.shield = stageNum >= 16 ? 1200 : 600;
-          wing.ny = 0.32;
-          this.units.push(wing);
-        });
-      }
+      wings.forEach((id, i) => {
+        const wing = createUnit(`wing_${i}`, id, 'enemy', i * 2, 0, Math.max(1, enLvl - 2), 1, null, false);
+        wing.hp = wing.maxHp = Math.round(wing.maxHp * 0.93);
+        wing.shield = stageNum >= 16 ? 1200 : 600;
+        wing.ny = 0.32;
+        this.units.push(wing);
+      });
     } else {
-      mission.roster.slice(0, count).forEach((id, i) => {
+      stageEnemyIds.forEach((id, i) => {
         const [ec, er] = enemySlots[i];
         this.units.push(createUnit(`e_${id}_${i}`, id, 'enemy', ec, er, enLvl, stageNum >= 13 ? 2 : 1, null, false));
       });

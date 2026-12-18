@@ -422,7 +422,7 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
             onClick={onToggleFormat}
             className="min-h-[42px] px-3 rounded-xl btn-teal text-xs sm:text-sm font-bold tabular-nums whitespace-nowrap"
           >
-            Формат {prog.format}×{prog.format} ⇄
+            Формат {prog.format} гер. ⇄
           </button>
           <button
             type="button"

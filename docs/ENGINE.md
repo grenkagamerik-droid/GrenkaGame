@@ -6,8 +6,8 @@
 ## Жизненный цикл
 
 ```ts
-const engine = new CombatEngine(canvas, prog, onHudUpdate, onBattleEnd);
-engine.start(config);   // конфиг BattleStartConfig
+const engine = new CombatEngine(canvas, onHudUpdate, onBattleEnd);
+engine.start(config);   // конфиг BattleStartConfig (прогресс — в config.prog)
 engine.stop();          // отменяет rAF, гасит бой
 ```
 
@@ -69,7 +69,7 @@ engine.stop();          // отменяет rAF, гасит бой
 
 1. Когда `from` применяет свой ультимейт, движок ставит метку на цели и включает окно связки.
 2. Если за это окно `to` кастует ультимейт, срабатывает `extraLink` + `comboBanner`.
-3. Эффект каждой связки захардкожен по индексу пары (урон, щит, оглушение, лечение) —
+3. Эффект каждой связки захардкожен по участникам пары (`u.id`) —
    при добавлении новой пары нужно дописать её обработчик в секции `castUlt`/`applyDamage`.
 
 События (`events.combo`) аккумулируются и уходят в `BattleResultData.events`.
@@ -78,7 +78,7 @@ engine.stop();          // отменяет rAF, гасит бой
 
 | Режим | Флаг в конфиге | Награды |
 |---|---|---|
-| Кампания | — | `600 + 90*(stage-1)` золота, 85 алмазов, сундук каждые 4 стадии |
+| Кампания | — | `getStageRewards(stage)` (0.065 / 0.010 от силы этапа), сундук каждые 4 стадии |
 | Тренировка | `training` | без наград |
 | Испытания | `trial` / `trialHeroId` | без наград, особая логика победы |
 | Башня | `towerFloor` | из `getTowerFloorDef` |

@@ -82,6 +82,7 @@ import {
   ROAD_OF_DAWN_MILESTONES,
   SACRED_PITY_MAX,
   SPELL_MAP,
+  SSR_LEGEND_IDS,
   SUMMON_PITY_MAX,
   TOWER_MAX_FLOOR,
   TRIALS,
@@ -110,6 +111,7 @@ import {
   getFactionTowerFloor,
   getFactionTowerSquadIds,
   getFreeSummonRemainingMs,
+  getHeroFactions,
   getHeroResetRefund,
   getInstantRewardState,
   getItemTier,
@@ -256,19 +258,14 @@ export function App() {
   const [battleRunId, setBattleRunId] = useState(0);
   const [artVersion, setArtVersion] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
-  const [afkTick, setAfkTick] = useState(0);
   const [musicEnabled, setMusicEnabled] = useState(false);
   const [powerDelta, setPowerDelta] = useState<{ delta: number; seq: number } | null>(null);
   const prevPowerRef = useRef<number>(getSquadPower(prog));
   const progRef = useRef<GameProgress>(prog);
-  const afkPreviewRef = useRef<{ sec: number; gold: number; dia: number }>(getAfkRewards(prog));
 
   const animatedGold = useAnimatedNumber(prog.gold);
   const animatedDiamonds = useAnimatedNumber(prog.diamonds);
   progRef.current = prog;
-  // Snapshot of the AFK chest values shown in the current render; claim uses
-  // exactly this snapshot so the panel, toast and credited amount match.
-  afkPreviewRef.current = getAfkRewards(prog);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -302,11 +299,6 @@ export function App() {
   useEffect(() => {
     SFX.setMusic(musicEnabled, currentChapter);
   }, [musicEnabled, currentChapter]);
-
-  useEffect(() => {
-    const id = window.setInterval(() => setAfkTick((t) => t + 1), 1_000);
-    return () => window.clearInterval(id);
-  }, []);
 
   const recordBackup = useCallback((snapshotProg: GameProgress, reason: string) => {
     const updated = createSaveBackup(snapshotProg, reason);
@@ -1384,7 +1376,7 @@ export function App() {
   };
 
   const handleQuickClaimAfk = (): { gold: number; dia: number } | null => {
-    const d = afkPreviewRef.current;
+    const d = getAfkRewards(prog);
     if (d.gold <= 0 && d.dia <= 0) {
       showToast('Сундук пока копится');
       return null;
@@ -1501,8 +1493,15 @@ export function App() {
       scrolls: (prev.scrolls ?? 0) + addScrolls,
       quests: { ...getDailyQuests(prev), claimed: nextClaimed },
     }));
+    const scrollTail = addScrolls % 10;
+    const scrollWord =
+      scrollTail === 1 && addScrolls % 100 !== 11
+        ? 'свиток'
+        : scrollTail >= 2 && scrollTail <= 4 && (addScrolls % 100 < 12 || addScrolls % 100 > 14)
+          ? 'свитка'
+          : 'свитков';
     showToast(
-      `Все награды: +${addGold} зол. · +${addDia} алм.${addScrolls > 0 ? ` · +${addScrolls} свитков` : ''}`
+      `Все награды: +${addGold} зол. · +${addDia} алм.${addScrolls > 0 ? ` · +${addScrolls} ${scrollWord}` : ''}`
     );
   };
 
@@ -1552,7 +1551,7 @@ export function App() {
     );
   };
 
-  // === 16-HERO GACHA SUMMON ENGINE (WITH UNLOCKING, SHARDS & SACRED OATH) ===
+  // === 21-HERO GACHA SUMMON ENGINE (WITH UNLOCKING, SHARDS & SACRED OATH) ===
   const handleSummon = (
     count: 1 | 5,
     mode: SummonBannerMode,
@@ -1580,9 +1579,9 @@ export function App() {
 
     const wishHero: PlayableHeroId = prog.summonWish || 'lunox';
     const targetFaction: FactionId = prog.summonFaction || 'light';
-    const factionPool = PLAYABLE_IDS.filter((id) => HERO_DB[id].faction === targetFaction);
+    const factionPool = PLAYABLE_IDS.filter((id) => getHeroFactions(id).includes(targetFaction));
     const urPool: PlayableHeroId[] = ['lunox', 'argus'];
-    const ssrLegends: PlayableHeroId[] = ['angela', 'miya', 'guinevere', 'gusion'];
+    const ssrLegends: PlayableHeroId[] = SSR_LEGEND_IDS;
 
     let normalPity = prog.summonPity ?? 0;
     let sacredPity = prog.sacredPity ?? 0;
@@ -1943,7 +1942,6 @@ export function App() {
 
   // Derived Hub Data
   void artVersion;
-  void afkTick;
   const squadPower = getSquadPower(prog);
   const claimableQuests = getClaimableQuestCount(prog);
   const claimableAch = getClaimableAchievementCount(prog);
@@ -2320,7 +2318,6 @@ export function App() {
             <CampaignHomeView
               prog={prog}
               viewChapter={viewChapter}
-              afkTick={afkTick}
               artVersion={artVersion}
               onChangeChapter={setViewChapter}
               onOpenHeroDetail={(id) => openHeroStudio(id)}
@@ -2420,8 +2417,11 @@ export function App() {
                   onPromoteHero={handlePromoteHero}
                   onEquipItem={handleEquipItem}
                   onSelectFlagship={(heroId) => {
-                    updateProg((p) => ({ ...p, flagshipHero: heroId }));
-                    showToast(`Советник Города: ${HERO_DB[heroId].name}`);
+                    if (prog.flagshipHero !== heroId) {
+                      updateProg((p) => ({ ...p, flagshipHero: heroId }));
+                      showToast(`Советник Города: ${HERO_DB[heroId].name}`);
+                    }
+                    goScreen('home');
                   }}
                   onOpenSummon={() => goScreen('summon')}
                   onOpenForge={() => goScreen('forge')}
@@ -2871,7 +2871,7 @@ export function App() {
           setProg(nextProg);
           setModal({ type: 'draft', draft: createLeagueDraft(nextProg, b.rounds[0], 'cup') });
         }}
-        onNextCampaignBattle={() => launchCampaignBattle()}
+        onNextCampaignBattle={launchCampaignBattle}
         onOpenPrepFromResult={handleOpenPrepFromResult}
         onGoScreen={goScreen}
         onOpenChallengesTab={openChallenges}

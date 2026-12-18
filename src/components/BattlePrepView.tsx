@@ -28,10 +28,12 @@ import {
   getEffectiveHeroLevel,
   getFactionTowerEligibleIds,
   getFactionTowerSquadIds,
+  getHeroFactions,
   getHeroPower,
   getResonanceLevel,
   getSquadLayout,
   getSquadPower,
+  getSquadSynergyMultiplier,
   getUnlockedHeroIds,
   hasEclipseResonance,
   isHeroBlessedToday,
@@ -271,9 +273,8 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
   const myPower = useMemo(() => {
     if (!isFactionTower) return getSquadPower(prog);
     const raw = squadIds.reduce((sum, id) => sum + getHeroPower(prog, id), 0);
-    const synMult = 1 + synergies.length * 0.06 + (eclipse ? 0.08 : 0);
-    return Math.round(raw * synMult);
-  }, [isFactionTower, prog, squadIds, synergies, eclipse]);
+    return Math.round(raw * getSquadSynergyMultiplier(squadIds));
+  }, [isFactionTower, prog, squadIds]);
   const labHp = prog.labyrinth?.allyHpPct || {};
   const dailyBlessing = useMemo(() => getDailyBlessing(), []);
   const blessingApplies = context.mode !== 'campaign';
@@ -314,9 +315,10 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
       const cfg = HERO_DB[id];
       if (!cfg) continue;
       roles.set(cfg.role, (roles.get(cfg.role) || 0) + 1);
-      const f = cfg.faction as FactionId;
-      if (f && f !== 'order' && f !== 'chaos') {
-        factions.set(f, (factions.get(f) || 0) + 1);
+      for (const f of getHeroFactions(id)) {
+        if (f !== 'order' && f !== 'chaos') {
+          factions.set(f, (factions.get(f) || 0) + 1);
+        }
       }
     }
     return {
@@ -375,12 +377,7 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
       } else {
         const counted = isLab ? nextIds.filter((id) => isHeroUnlocked(prog, id)) : nextIds;
         const raw = counted.reduce((sum, id) => sum + getHeroPower(prog, id), 0);
-        const syns = getActiveSynergies(counted);
-        const ecl = hasEclipseResonance(counted);
-        const mult = isFactionTower
-          ? 1 + syns.length * 0.06 + (ecl ? 0.08 : 0)
-          : 1 + syns.length * 0.08 + (ecl ? 0.1 : 0);
-        power = Math.round(raw * mult);
+        power = Math.round(raw * getSquadSynergyMultiplier(counted));
         synergyIds = counted;
       }
       const syn = getActiveSynergies(synergyIds);
@@ -641,7 +638,7 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                           backgroundColor: `${FACTION_TOWER_META[factionTowerId].accent}18`,
                         }}
                       >
-                        {FACTIONS[factionTowerId].name} + Порядок
+                        {FACTIONS[factionTowerId].name} + Порядок/гибриды
                       </span>
                     )}
                   </div>
@@ -869,7 +866,7 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                     )}
                     {blessingApplies && blessedCount > 0 && (
                       <span className="px-2 py-0.5 rounded-md bg-[#f3ca72]/15 border border-[#f3ca72]/40 text-[#ffe6a6] font-semibold">
-                        ✦ Дар дня: {dailyBlessing.name} ×{blessedCount} (+15% АТК/Мана)
+                        ✦ Дар дня: {dailyBlessing.name} ×{blessedCount} (+15% АТК/Энергия)
                       </span>
                     )}
                   </>
@@ -1064,9 +1061,9 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                 type="button"
                 onClick={onToggleFormat}
                 className="min-h-[32px] px-3 rounded-lg btn-teal text-xs font-bold flex items-center gap-1 whitespace-nowrap"
-                title="Переключить формат отряда 3×3 / 5×5"
+                title="Переключить формат отряда: 3 или 5 героев на доске 3×3"
               >
-                <Users className="w-3.5 h-3.5" /> {prog.format}×{prog.format}
+                <Users className="w-3.5 h-3.5" /> {prog.format} гер.
               </button>
               {!isFactionTower && (
                 <button

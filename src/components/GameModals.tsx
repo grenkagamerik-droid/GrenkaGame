@@ -63,6 +63,8 @@ import {
   getItemUpgradeCost,
   getLeagueBook,
   getRoadMilestoneProgress,
+  getStageEnemyIds,
+  getStageEnemyLevel,
   getStageLabel,
   getStageName,
   getUnlockedHeroIds,
@@ -246,6 +248,20 @@ export const GameModals: React.FC<GameModalsProps> = ({
   const [autoPushCountdown, setAutoPushCountdown] = useState<number | null>(null);
   const singleSlotRef = useRef<string | null>(null);
   const singleInputRef = useRef<HTMLInputElement | null>(null);
+  // Колбэки следующего боя держим в ref: их пересоздание в App не должно
+  // перезапускать секундный таймер Auto-Push.
+  const autoPushCbRef = useRef({ onNextCampaignBattle, onStartTower, onStartFactionTower });
+  autoPushCbRef.current = { onNextCampaignBattle, onStartTower, onStartFactionTower };
+
+  const isAutoPushMode = (r: BattleResultData): boolean =>
+    !r.training &&
+    !r.leagueMatch &&
+    !r.worldBoss &&
+    !r.labyrinthRoom &&
+    !r.trialHeroId &&
+    ((r.factionTower && r.factionTower.floor < FACTION_TOWER_MAX_FLOOR) ||
+      (r.towerFloor && r.towerFloor < TOWER_MAX_FLOOR) ||
+      (!r.towerFloor && !r.factionTower && r.stage < MAX_CAMPAIGN_STAGE));
 
   useEffect(() => {
     setConfirmReset(false);
@@ -259,42 +275,32 @@ export const GameModals: React.FC<GameModalsProps> = ({
       if (firstPlayable) setResultUpgradeHero(firstPlayable.id as PlayableHeroId);
     }
     // Auto-Push 3-second countdown for Campaign, Tower & Faction Tower victories
-    if (
-      modal?.type === 'result' &&
-      prog.autoPush &&
-      modal.result.win &&
-      !modal.result.training &&
-      !modal.result.leagueMatch &&
-      !modal.result.worldBoss &&
-      !modal.result.labyrinthRoom &&
-      !modal.result.trialHeroId &&
-      ((modal.result.factionTower && modal.result.factionTower.floor < FACTION_TOWER_MAX_FLOOR) ||
-        (modal.result.towerFloor && modal.result.towerFloor < TOWER_MAX_FLOOR) ||
-        (!modal.result.towerFloor && !modal.result.factionTower && modal.result.stage < MAX_CAMPAIGN_STAGE))
-    ) {
+    if (modal?.type === 'result' && prog.autoPush && modal.result.win && isAutoPushMode(modal.result)) {
       setAutoPushCountdown(3);
     } else {
       setAutoPushCountdown(null);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modal, prog.autoPush]);
 
   useEffect(() => {
     if (autoPushCountdown === null || modal?.type !== 'result') return;
     if (autoPushCountdown <= 0) {
       const r = modal.result;
+      const cb = autoPushCbRef.current;
       setAutoPushCountdown(null);
       if (r.factionTower && r.factionTower.floor < FACTION_TOWER_MAX_FLOOR) {
-        onStartFactionTower(r.factionTower.faction, r.factionTower.floor + 1);
+        cb.onStartFactionTower(r.factionTower.faction, r.factionTower.floor + 1);
       } else if (r.towerFloor && r.towerFloor < TOWER_MAX_FLOOR) {
-        onStartTower(r.towerFloor + 1);
+        cb.onStartTower(r.towerFloor + 1);
       } else if (!r.towerFloor && !r.factionTower && r.stage < MAX_CAMPAIGN_STAGE) {
-        onNextCampaignBattle();
+        cb.onNextCampaignBattle();
       }
       return;
     }
     const id = window.setTimeout(() => setAutoPushCountdown((c) => (c !== null ? c - 1 : null)), 1000);
     return () => window.clearTimeout(id);
-  }, [autoPushCountdown, modal, onNextCampaignBattle, onStartTower, onStartFactionTower]);
+  }, [autoPushCountdown, modal]);
 
   useEffect(() => {
     if (!modal) return;
@@ -597,7 +603,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
               <div>
                 <h2 className="font-display text-xl font-bold text-[#f4f9fc]">Герои и снаряжение</h2>
                 <div className="text-xs text-[#91b3c6] tabular-nums mt-0.5">
-                  В казне: {prog.gold.toLocaleString('ru-RU')} золота · Отряд {prog.format}×{prog.format}
+                  В казне: {prog.gold.toLocaleString('ru-RU')} золота · Отряд: {prog.format} гер.
                 </div>
               </div>
               <button
@@ -794,7 +800,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
               </button>
             </div>
             <p className="text-sm text-[#95b8cc]">
-              Готовые тактики для {prog.format}×{prog.format}. Сохрани свой строй в слот A или B перед сменой.
+              Готовые тактики для {prog.format} гер. Сохрани свой строй в слот A или B перед сменой.
             </p>
             <div className="space-y-2">
               {PRESET_SQUADS.map((p, idx) => {
@@ -849,7 +855,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                       onClick={() => onLoadSlot(slot)}
                       className="min-h-[42px] rounded-xl btn-emerald disabled:opacity-40 text-xs font-semibold"
                     >
-                      {saved ? `Взять ${slot} · ${saved.format}×${saved.format}` : 'Пусто'}
+                      {saved ? `Взять ${slot} · ${saved.format} гер.` : 'Пусто'}
                     </button>
                   </div>
                 );
@@ -907,17 +913,8 @@ export const GameModals: React.FC<GameModalsProps> = ({
         {modal.type === 'scout' && (() => {
           const stageNum = Math.min(MAX_CAMPAIGN_STAGE, modal.stageNum);
           const mission = MISSIONS[stageNum - 1];
-          const isBoss = stageNum % 4 === 0;
-          const enemyIds: UnitId[] = isBoss
-            ? stageNum === 12
-              ? ['owl', 'estes', 'nana']
-              : stageNum === 16
-                ? ['guardian', 'argus', 'alice']
-                : stageNum === 20
-                  ? ['owl', 'lunox', 'angela']
-                  : [mission.roster[0]]
-            : mission.roster.slice(0, prog.format);
-          const enLvl = 1 + Math.floor((stageNum - 1) * 0.46);
+          const enemyIds: UnitId[] = getStageEnemyIds(stageNum, prog.format);
+          const enLvl = getStageEnemyLevel(stageNum);
           const currentPlan = prog.plan ?? 0;
 
           return (
@@ -2325,14 +2322,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
           const isFactionTower = Boolean(r.factionTower);
           const isLab = Boolean(r.labyrinthRoom);
           const isHeroDemo = Boolean(r.trialHeroId);
-          const canAutoPushMode =
-            !r.training &&
-            !isLab &&
-            !isBossTrial &&
-            !isHeroDemo &&
-            ((isFactionTower && (r.factionTower?.floor ?? 0) < FACTION_TOWER_MAX_FLOOR) ||
-              (isTower && (r.towerFloor ?? 0) < TOWER_MAX_FLOOR) ||
-              (!isTower && !isFactionTower && r.stage < MAX_CAMPAIGN_STAGE));
+          const canAutoPushMode = isAutoPushMode(r);
           const bossDmg = r.bossDamageDealt ?? 0;
 
           return (
