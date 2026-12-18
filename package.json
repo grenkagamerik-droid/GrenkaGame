@@ -11,7 +11,8 @@
     "lint": "tsc --noEmit",
     "deploy": "bash scripts/deploy.sh",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
-    "audit:ui": "node scripts/ui-audit.mjs"
+    "audit:ui": "node scripts/ui-audit.mjs",
+    "smoke:battle": "node scripts/smoke-battle.mjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",
