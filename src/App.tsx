@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -27,9 +27,16 @@ import { ArenaLeagueView, type ChallengesTab } from './components/ArenaLeagueVie
 import { BattlePrepView } from './components/BattlePrepView';
 import { CampaignHomeView } from './components/CampaignHomeView';
 import { CityHubView } from './components/CityHubView';
-import { CombatView } from './components/CombatView';
-import { GameModals, type ActiveModal } from './components/GameModals';
 import { HeroStudioView } from './components/HeroStudioView';
+import type { ActiveModal } from './components/GameModals';
+
+// Тяжёлые экраны грузим отдельными чанками: бой и модалки не нужны на старте.
+const CombatView = lazy(() =>
+  import('./components/CombatView').then((m) => ({ default: m.CombatView }))
+);
+const GameModals = lazy(() =>
+  import('./components/GameModals').then((m) => ({ default: m.GameModals }))
+);
 import { RelicForgeView } from './components/RelicForgeView';
 import { SquadBoardView } from './components/SquadBoardView';
 import { SuburbHubView } from './components/SuburbHubView';
@@ -1976,7 +1983,8 @@ export function App() {
     <div className="h-dvh w-full bg-[#07111a] text-[#ebf4f8] flex flex-col overflow-hidden">
       {/* Live 2.5D Combat View */}
       {battleConfig && (
-        <CombatView
+        <Suspense fallback={<BattleFallback />}>
+          <CombatView
           key={battleRunId}
           config={battleConfig}
           prog={prog}
@@ -2041,7 +2049,8 @@ export function App() {
               setPreBattle(buildPreBattleContext('campaign', prog, prog.stage));
             }
           }}
-        />
+          />
+        </Suspense>
       )}
 
       {/* Unified 3x3 vs 3x3 Pre-Battle Formation Screen */}
@@ -2698,7 +2707,8 @@ export function App() {
       </div>
 
       {/* Modals Layer */}
-      <GameModals
+      <Suspense fallback={null}>
+        <GameModals
         modal={modal}
         prog={prog}
         artVersion={artVersion}
@@ -2872,7 +2882,8 @@ export function App() {
         onOpenDraft={openDraft}
         onToggleAutoPush={handleToggleAutoPush}
         onTestHero={handleStartHeroTrial}
-      />
+        />
+      </Suspense>
 
       {/* Floating Toast Notification */}
       {toast && (
@@ -2884,4 +2895,16 @@ export function App() {
   );
 }
 
+function BattleFallback() {
+  return (
+    <div className="h-dvh w-full bg-[#07111a] text-[#ebf4f8] flex items-center justify-center">
+      <div className="flex flex-col items-center gap-3">
+        <div className="w-8 h-8 rounded-full border-2 border-[#e6be72]/30 border-t-[#e6be72] animate-spin" />
+        <span className="text-xs font-bold text-[#8fb2c6]">Загрузка арены…</span>
+      </div>
+    </div>
+  );
+}
+
 export default App;
+
