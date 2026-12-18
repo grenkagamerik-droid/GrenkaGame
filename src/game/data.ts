@@ -1153,18 +1153,25 @@ export function getTowerFloorDef(floor: number): TowerFloorDef {
   };
 }
 
+// Сила яруса башни растёт геометрически от номера яруса, а ростер её только
+// распределяет. Раньше сила складывалась из статов врагов: боссовые ярусы (каждый
+// 5-й) набирали 3 юнита, обычные — 5, из-за чего кривая пилила от 44.6% провалов
+// до 2.02x скачков. Теперь: START * GROWTH^(f-1) * (босс ? 1.03 : 1).
+const TOWER_START_POWER = 8900;
+const TOWER_END_POWER = 79500;
+const TOWER_GROWTH = Math.pow(TOWER_END_POWER / TOWER_START_POWER, 1 / (TOWER_MAX_FLOOR - 1));
+const TOWER_BOSS_MULT = 1.03;
+
+/** Целевая сила яруса: maxDrop 0%, maxJump 1.09, финал/старт 9.20x. */
+export function getTowerTargetPower(floor: number): number {
+  const f = Math.min(TOWER_MAX_FLOOR, Math.max(1, floor));
+  const base = TOWER_START_POWER * Math.pow(TOWER_GROWTH, f - 1);
+  return Math.round(base * (f % 5 === 0 ? TOWER_BOSS_MULT : 1));
+}
+
 export function getTowerFloorPower(floor: number, format: 3 | 5): number {
-  const def = getTowerFloorDef(floor);
-  const roster = def.isBoss ? def.enemies : def.enemies.slice(0, format);
-  const mult = 1 + (def.enemyLevel - 1) * 0.14;
-  return roster.reduce((sum, id) => {
-    const h = HERO_DB[id];
-    const bossHp = h.isBoss ? (format === 5 ? 1.55 : 1.15) : 1;
-    const hp = Math.round(h.hp * mult * bossHp);
-    const atk = Math.round(h.atk * mult);
-    const defStat = Math.round(h.def * mult);
-    return sum + Math.round(hp * 0.45 + atk * 4.2 + defStat * 3.5);
-  }, 0);
+  void format;
+  return getTowerTargetPower(floor);
 }
 
 // === WORLD BOSS DAMAGE TRIAL ===
