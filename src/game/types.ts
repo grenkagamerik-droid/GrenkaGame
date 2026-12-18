@@ -86,7 +86,7 @@ export interface LabyrinthRunState {
 }
 
 export interface PreBattleContext {
-  mode: 'campaign' | 'tower' | 'boss' | 'labyrinth' | 'faction_tower';
+  mode: 'campaign' | 'elite' | 'tower' | 'boss' | 'labyrinth' | 'faction_tower';
   title: string;
   subtitle: string;
   stageNum?: number;
@@ -184,7 +184,16 @@ export interface SummonPullResult {
 export interface BattleHistoryEntry {
   ts: number;
   title: string;
-  mode: 'campaign' | 'league' | 'trial' | 'training' | 'tower' | 'boss' | 'labyrinth' | 'faction_tower';
+  mode:
+    | 'campaign'
+    | 'elite'
+    | 'league'
+    | 'trial'
+    | 'training'
+    | 'tower'
+    | 'boss'
+    | 'labyrinth'
+    | 'faction_tower';
   win: boolean;
   mvpId?: UnitId;
   mvpName?: string;
@@ -252,6 +261,8 @@ export interface GameProgress {
   factionTowers?: Partial<Record<StandardFactionId, number>>;
   roadClaimed?: string[];
   chapterChestsClaimed?: number[];
+  /** Номера этапов кампании (1..MAX_CAMPAIGN_STAGE), чей элитный вариант пройден. */
+  eliteCleared?: number[];
   instantReward?: { dayKey: string; count: number };
   market?: DailyMarketState;
   stats?: AccountStats;
@@ -455,6 +466,8 @@ export interface BattleResultData {
   worldBoss?: boolean;
   bossDamageDealt?: number;
   labyrinthRoom?: number;
+  /** Номер этапа, чей элитный вариант играется (undefined — обычный бой). */
+  eliteStage?: number;
   survivingHpPct?: Partial<Record<PlayableHeroId, number>>;
   trialHeroId?: PlayableHeroId;
   goldEarned: number;

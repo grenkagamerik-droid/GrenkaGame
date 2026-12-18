@@ -2114,11 +2114,36 @@ export function getHeroEmblemBonuses(prog: GameProgress, id: UnitId) {
 }
 
 export function buildPreBattleContext(
-  mode: 'campaign' | 'tower' | 'faction_tower' | 'boss' | 'labyrinth',
+  mode: 'campaign' | 'elite' | 'tower' | 'faction_tower' | 'boss' | 'labyrinth',
   prog: GameProgress,
   targetNum?: number,
   faction?: StandardFactionId
 ): PreBattleContext {
+  if (mode === 'elite') {
+    const st = Math.min(MAX_CAMPAIGN_STAGE, Math.max(1, targetNum ?? prog.stage));
+    const enemies = getStageEnemyIds(st, prog.format);
+    const enemyLevel = getStageEliteLevel(st);
+    const firstClear = !(prog.eliteCleared ?? []).includes(st);
+    const rw = getEliteRewards(st, firstClear);
+    return {
+      mode: 'elite',
+      title: `Элита · Этап ${getStageLabel(st)}`,
+      subtitle: `${getStageName(st)} · ур. врагов ${enemyLevel}`,
+      stageNum: st,
+      enemies,
+      enemyLevel,
+      enemyPower: getStageElitePower(st, prog.format),
+      enemyLayout: getEnemyDefaultLayout(enemies),
+      threats: analyzeEnemyThreats(enemies, st),
+      tip: firstClear
+        ? `Элитный вариант этапа: враги на ${STAGE_ELITE_LEVEL_BONUS} уровней сильнее. Первая победа: +${rw.gold} зол., +${rw.diamonds} алм., +${rw.shards} оск. ${HERO_DB[rw.shardHeroId].name}.`
+        : `Элита этапа ${getStageLabel(st)}: враги на ${STAGE_ELITE_LEVEL_BONUS} уровней сильнее. Повторная победа приносит только золото (+${rw.gold}).`,
+      modLabel: firstClear
+        ? `Элита · ур. +${STAGE_ELITE_LEVEL_BONUS} · награда за первое прохождение`
+        : `Элита · ур. +${STAGE_ELITE_LEVEL_BONUS}`,
+    };
+  }
+
   if (mode === 'faction_tower') {
     const f: StandardFactionId = faction ?? 'light';
     const floor = Math.min(FACTION_TOWER_MAX_FLOOR, Math.max(1, targetNum ?? getFactionTowerFloor(prog, f)));
@@ -2690,6 +2715,11 @@ export function simulateQuickAiMatch(x: number, y: number): number {
 }
 
 export function getBattleAdvice(res: BattleResultData, prog: GameProgress): string {
+  if (res.eliteStage) {
+    return res.win
+      ? `Элитный этап ${getStageLabel(res.eliteStage)} пройден! Проходи элиту других этапов ради осколков легенд.`
+      : `Элита этапа ${getStageLabel(res.eliteStage)} на ${STAGE_ELITE_LEVEL_BONUS} уровней сильнее обычного боя. Подтяни уровни героев и собери синергии.`;
+  }
   if (res.worldBoss) {
     return `Отличный замер урона! Пробуй Люнокс, Лейлу, Мию и Ангелу для новых рекордов по Лорду.`;
   }
@@ -2722,7 +2752,8 @@ export function getBattleAdvice(res: BattleResultData, prog: GameProgress): stri
 }
 
 export function getCampfireQuote(res: BattleResultData): string | null {
-  if (!res.win || res.training || res.towerFloor || res.worldBoss || res.stage !== 4) return null;
+  if (!res.win || res.training || res.towerFloor || res.worldBoss || res.eliteStage || res.stage !== 4)
+    return null;
   if (res.interrupts > 0) return 'У костра · «Так вовремя! Я уже зажмурилась», — Лейла.';
   if (res.events.blocks > 0) return 'У костра · «Щит выдержал. А кружка нет», — Тигрил.';
   return 'У костра · «Мы на перевале. Кто за чаем?» — Нана.';
@@ -2890,6 +2921,77 @@ export function getStageEnemyPower(stageNum: number, format: 3 | 5): number {
   return target;
 }
 
+// ── Элитные этапы кампании ───────────────────────────────────────────────────
+// Элита этапа открывается после обычного прохождения (stage < prog.stage):
+// те же враги, но на STAGE_ELITE_LEVEL_BONUS уровней выше и с усиленными
+// наградами за первое прохождение (осколки легенды, алмазы, двойное золото).
+
+/** Прибавка к уровню врагов на элитном этапе. */
+export const STAGE_ELITE_LEVEL_BONUS = 5;
+/** Множитель золота этапа за первое прохождение элиты. */
+export const ELITE_FIRST_CLEAR_GOLD_MULT = 2;
+/** Алмазы за первое прохождение элиты: база + шаг за номер главы (0-based). */
+export const ELITE_FIRST_CLEAR_DIAMONDS_BASE = 60;
+export const ELITE_FIRST_CLEAR_DIAMONDS_PER_CHAPTER = 10;
+/** Осколков легенды за первое прохождение элитного этапа. */
+export const ELITE_FIRST_CLEAR_SHARDS = 10;
+
+/** Доступен ли элитный вариант этапа: только для уже пройденных этапов кампании. */
+export function isStageEliteUnlocked(prog: GameProgress, stageNum: number): boolean {
+  if (!Number.isInteger(stageNum) || stageNum < 1 || stageNum > MAX_CAMPAIGN_STAGE) return false;
+  return stageNum < prog.stage;
+}
+
+/** Пройден ли элитный вариант этапа (для галочки на карте). */
+export function isStageEliteCleared(prog: GameProgress, stageNum: number): boolean {
+  return (prog.eliteCleared ?? []).includes(stageNum);
+}
+
+/** Уровень врагов элитного этапа — обычный уровень этапа + STAGE_ELITE_LEVEL_BONUS. */
+export function getStageEliteLevel(stageNum: number): number {
+  return getStageEnemyLevel(stageNum) + STAGE_ELITE_LEVEL_BONUS;
+}
+
+/**
+ * Превью БМ элитного этапа для экрана подготовки: сила обычного этапа,
+ * пересчитанная на прирост статов от +5 уровней (в createUnit статы растут
+ * как 1 + (уровень − 1) × 0.14).
+ */
+export function getStageElitePower(stageNum: number, format: 3 | 5): number {
+  const base = getStageEnemyPower(stageNum, format);
+  const baseLvl = getStageEnemyLevel(stageNum);
+  const eliteLvl = getStageEliteLevel(stageNum);
+  const ratio = (1 + (eliteLvl - 1) * 0.14) / (1 + (baseLvl - 1) * 0.14);
+  return Math.round(base * ratio);
+}
+
+export interface EliteRewards {
+  gold: number;
+  diamonds: number;
+  shards: number;
+  shardHeroId: PlayableHeroId;
+}
+
+/**
+ * Награды элитного этапа. Первое прохождение: золото ×2 от этапа, алмазы
+ * 60 + 10×глава, 10 осколков LEGEND_HERO_IDS[(stage−1) % len]. Повтор — только золото этапа.
+ */
+export function getEliteRewards(stageNum: number, firstClear: boolean): EliteRewards {
+  const st = Math.min(MAX_CAMPAIGN_STAGE, Math.max(1, Math.floor(stageNum)));
+  const base = getStageRewards(st);
+  const shardHeroId = LEGEND_HERO_IDS[(st - 1) % LEGEND_HERO_IDS.length];
+  if (!firstClear) {
+    return { gold: base.goldReward, diamonds: 0, shards: 0, shardHeroId };
+  }
+  const chapter = getChapterIndex(st);
+  return {
+    gold: base.goldReward * ELITE_FIRST_CLEAR_GOLD_MULT,
+    diamonds: ELITE_FIRST_CLEAR_DIAMONDS_BASE + ELITE_FIRST_CLEAR_DIAMONDS_PER_CHAPTER * chapter,
+    shards: ELITE_FIRST_CLEAR_SHARDS,
+    shardHeroId,
+  };
+}
+
 export function getHeroResetRefund(level: number): number {
   if (level <= 1) return 0;
   let total = 0;
@@ -3048,6 +3150,7 @@ export function createDefaultProgress(): GameProgress {
     factionTowers: { light: 1, tech: 1, nature: 1, dark: 1 },
     worldBossBest: 0,
     worldBossClaimedTier: 0,
+    eliteCleared: [],
     achievementsClaimed: [],
     roadClaimed: [],
     galleryClaimed: [],
@@ -3111,6 +3214,16 @@ export function normalizeProgress(raw: Partial<GameProgress>): GameProgress {
     autoPush: Boolean(raw.autoPush),
     roadClaimed: [...(raw.roadClaimed || [])],
     chapterChestsClaimed: Array.isArray(raw.chapterChestsClaimed) ? [...raw.chapterChestsClaimed] : [],
+    eliteCleared: Array.isArray(raw.eliteCleared)
+      ? Array.from(
+          new Set(
+            raw.eliteCleared.filter(
+              (n): n is number =>
+                typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= MAX_CAMPAIGN_STAGE
+            )
+          )
+        ).sort((a, b) => a - b)
+      : [],
     instantReward: raw.instantReward ? { ...raw.instantReward } : undefined,
     galleryClaimed: [...(raw.galleryClaimed || [])],
     labyrinth: raw.labyrinth

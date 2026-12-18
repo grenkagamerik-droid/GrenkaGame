@@ -15,6 +15,7 @@ import {
   RotateCcw,
   ScrollText,
   ShoppingBag,
+  Skull,
   Sparkles,
   Swords,
   Trash2,
@@ -261,6 +262,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
     !r.worldBoss &&
     !r.labyrinthRoom &&
     !r.trialHeroId &&
+    !r.eliteStage &&
     ((r.factionTower && r.factionTower.floor < FACTION_TOWER_MAX_FLOOR) ||
       (r.towerFloor && r.towerFloor < TOWER_MAX_FLOOR) ||
       (!r.towerFloor && !r.factionTower && r.stage < MAX_CAMPAIGN_STAGE));
@@ -2301,7 +2303,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
 
           const campfire = getCampfireQuote(r);
           const epilogue =
-            r.win && !r.training && !r.towerFloor && !r.worldBoss && r.stage % 4 === 0
+            r.win && !r.training && !r.towerFloor && !r.worldBoss && !r.eliteStage && r.stage % 4 === 0
               ? WORLDS[getChapterIndex(r.stage)].epilogue
               : null;
           const summaryBits = [
@@ -2373,8 +2375,15 @@ export const GameModals: React.FC<GameModalsProps> = ({
                               ? TRIALS[r.trial].name
                               : r.training
                                 ? 'Тренировка'
-                                : `${getStageLabel(r.stage)} · ${getStageName(r.stage)}`}
+                                : r.eliteStage
+                                  ? `Элита · ${getStageLabel(r.stage)} · ${getStageName(r.stage)}`
+                                  : `${getStageLabel(r.stage)} · ${getStageName(r.stage)}`}
                 </div>
+                {r.eliteStage && (
+                  <div className="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-fuchsia-500/15 border border-fuchsia-400/45 text-[11px] font-extrabold text-fuchsia-200">
+                    <Skull className="w-3.5 h-3.5" /> Элитный этап{r.win ? ' пройден' : ''}
+                  </div>
+                )}
                 <div className="flex items-center gap-3.5 mt-2">
                   {(r.win || isBossTrial || isHeroDemo) && (
                     <img

@@ -10,6 +10,7 @@ import {
   Hourglass,
   ScrollText,
   Shield,
+  Skull,
   Sparkles,
   Swords,
 } from 'lucide-react';
@@ -39,11 +40,14 @@ import {
   getSquadPower,
   getStageEnemyIds,
   getStageEnemyPower,
+  getStageEliteLevel,
   getStageLabel,
   getStageName,
   getStageTip,
   isChapterChestClaimed,
   isChapterChestReady,
+  isStageEliteCleared,
+  isStageEliteUnlocked,
 } from '../game/data';
 import type { FactionId, GameProgress, PlayableHeroId, UnitId } from '../game/types';
 import type { ActiveModal } from './GameModals';
@@ -160,6 +164,7 @@ interface CampaignHomeViewProps {
   onOpenHeroDetail: (heroId: PlayableHeroId) => void;
   onOpenSquadBoard: () => void;
   onLaunchCampaign: () => void;
+  onOpenElitePrep: (stageNum: number) => void;
   onOpenChallenges: () => void;
   onQuickClaimAfk: () => { gold: number; dia: number } | null;
   onClaimInstantReward: () => { gold: number; dia: number } | null;
@@ -175,6 +180,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
   onOpenHeroDetail,
   onOpenSquadBoard,
   onLaunchCampaign,
+  onOpenElitePrep,
   onOpenChallenges,
   onQuickClaimAfk,
   onClaimInstantReward,
@@ -388,8 +394,8 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                 .join(' · ');
               const deltaPct = enemyPower > 0 ? Math.round((squadPower / enemyPower - 1) * 100) : 0;
               return (
+                <div key={stNum} className="flex flex-col items-center gap-1 min-w-0">
                 <button
-                  key={stNum}
                   type="button"
                   onClick={() => {
                     SFX.play('click');
@@ -467,9 +473,11 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                     })}
                   </span>
                   {isDone ? (
-                    <span className="text-[9px] sm:text-[10px] font-bold text-emerald-300/90 leading-none">
-                      Пройден
-                    </span>
+                    isStageEliteUnlocked(prog, stNum) ? null : (
+                      <span className="text-[9px] sm:text-[10px] font-bold text-emerald-300/90 leading-none">
+                        Пройден
+                      </span>
+                    )
                   ) : (
                     <span
                       className={`text-[9px] sm:text-[10px] font-extrabold tabular-nums leading-none ${
@@ -487,6 +495,30 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                     </span>
                   )}
                 </button>
+                {isDone && isStageEliteUnlocked(prog, stNum) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      SFX.play('click');
+                      onOpenElitePrep(stNum);
+                    }}
+                    aria-label={`Элитный этап ${getStageLabel(stNum)}`}
+                    title={`Элита ${getStageLabel(stNum)} · враги ${getStageEliteLevel(stNum)} ур.${
+                      isStageEliteCleared(prog, stNum)
+                        ? ' · пройден'
+                        : ' · награда за первое прохождение'
+                    }`}
+                    className={`min-h-[36px] min-w-[36px] px-2 rounded-lg text-[10px] font-extrabold inline-flex items-center justify-center gap-1 border transition-colors whitespace-nowrap ${
+                      isStageEliteCleared(prog, stNum)
+                        ? 'bg-fuchsia-500/15 border-fuchsia-400/45 text-fuchsia-200'
+                        : 'bg-fuchsia-950/75 border-fuchsia-400/55 text-[#ffe6a0] hover:bg-fuchsia-900/70'
+                    }`}
+                  >
+                    <Skull className="w-3 h-3 shrink-0" />
+                    Элита{isStageEliteCleared(prog, stNum) ? ' ✓' : ''}
+                  </button>
+                )}
+                </div>
               );
             })}
           </div>

@@ -169,6 +169,7 @@ interface CommanderProfileModalProps {
 
 const MODE_LABELS: Record<BattleHistoryEntry['mode'], string> = {
   campaign: 'Кампания',
+  elite: 'Элита',
   league: 'Лига ИИ',
   trial: 'Испытание',
   training: 'Полигон',

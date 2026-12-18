@@ -41,12 +41,14 @@ import {
   getDailyBlessing,
   getEffectiveHeroLevel,
   getEffectiveSpeed,
+  getEliteRewards,
   getFactionTowerFloorDef,
   getHeroEmblemBonuses,
   getItemTier,
   getLabyrinthRoomDef,
   getResonanceLevel,
   getSquadLayout,
+  getStageEliteLevel,
   getStageEnemyIds,
   getStageEnemyLevel,
   getStageLabel,
@@ -141,6 +143,8 @@ export interface BattleStartConfig {
     squadIds: PlayableHeroId[];
   };
   worldBoss?: boolean;
+  /** Номер этапа кампании, чей элитный вариант играем (враги +5 уровней, особые награды). */
+  eliteStage?: number;
   labyrinthRoom?: number;
   labyrinthBranch?: 'standard' | 'elite';
   labyrinthRelics?: LabyrinthRelicId[];
@@ -204,6 +208,7 @@ export class CombatEngine {
   private factionTower: { faction: StandardFactionId; floor: number; squadIds: PlayableHeroId[] } | null = null;
   private dailyBlessingLabel = '';
   private worldBoss = false;
+  private eliteStageNum: number | null = null;
   private labyrinthRoom: number | null = null;
   private labyrinthBranch: 'standard' | 'elite' = 'standard';
   private labyrinthRelics: LabyrinthRelicId[] = [];
@@ -304,6 +309,10 @@ export class CombatEngine {
     this.towerFloor = config.towerFloor ?? null;
     this.factionTower = config.factionTower ?? null;
     this.worldBoss = Boolean(config.worldBoss);
+    this.eliteStageNum =
+      config.eliteStage && config.eliteStage >= 1
+        ? Math.min(MAX_CAMPAIGN_STAGE, Math.floor(config.eliteStage))
+        : null;
     this.labyrinthRoom = config.labyrinthRoom ?? null;
     this.labyrinthBranch = config.labyrinthBranch ?? 'standard';
     this.labyrinthRelics = config.labyrinthRelics ?? [];
@@ -332,7 +341,12 @@ export class CombatEngine {
     this.resetCombatState();
     this.spawnTeams();
     this.hasGuardian = this.units.some((u) => u.isBoss);
-    this.runStage = this.training ? this.practice : Math.min(MAX_CAMPAIGN_STAGE, this.prog.stage);
+    this.runStage =
+      this.training
+        ? this.practice
+        : this.eliteStageNum !== null
+          ? this.eliteStageNum
+          : Math.min(MAX_CAMPAIGN_STAGE, this.prog.stage);
     this.volley =
       !this.leagueMatch &&
       !this.towerFloor &&
@@ -371,6 +385,9 @@ export class CombatEngine {
       this.notice(`ИИ · ${this.leagueMatch.style}`);
     } else if (this.trial >= 0) {
       this.stageTitle = TRIALS[this.trial].name;
+    } else if (this.eliteStageNum !== null) {
+      this.stageTitle = `Элита · ${getStageLabel(this.eliteStageNum)}`;
+      this.notice(`Элитный этап: враги на ${getStageEliteLevel(this.eliteStageNum) - getStageEnemyLevel(this.eliteStageNum)} уровней сильнее!`);
     } else if (this.training) {
       this.stageTitle = `Тренировка · ${getStageLabel(this.practice)}`;
     } else {
@@ -385,6 +402,7 @@ export class CombatEngine {
       !this.worldBoss &&
       !this.labyrinthRoom &&
       !this.trialHeroId &&
+      this.eliteStageNum === null &&
       this.prog.stage === 4
     ) {
       if (this.prog.forkL === 1) {
@@ -856,7 +874,13 @@ export class CombatEngine {
       this.units.push(u);
     });
 
-    const stageNum = this.training ? this.practice : Math.min(MAX_CAMPAIGN_STAGE, this.prog.stage);
+    // Номер этапа для спавна врагов: на элите берём элитный этап, а не текущий прогресс.
+    const stageNum =
+      this.eliteStageNum !== null
+        ? this.eliteStageNum
+        : this.training
+          ? this.practice
+          : Math.min(MAX_CAMPAIGN_STAGE, this.prog.stage);
     for (const u of this.units) {
       if (!u.alive) continue;
       if (u.row === 0) u.shield += Math.round(u.maxHp * 0.18);
@@ -868,6 +892,7 @@ export class CombatEngine {
         !this.factionTower &&
         !this.worldBoss &&
         !this.labyrinthRoom &&
+        this.eliteStageNum === null &&
         stageNum === 1 &&
         (u === this.units[0] || u.id === 'layla')
       ) {
@@ -958,7 +983,8 @@ export class CombatEngine {
       return;
     }
 
-    const enLvl = getStageEnemyLevel(stageNum);
+    const enLvl =
+      this.eliteStageNum !== null ? getStageEliteLevel(this.eliteStageNum) : getStageEnemyLevel(stageNum);
     const stageEnemyIds = getStageEnemyIds(stageNum, count as 3 | 5);
 
     if (match) {
@@ -2564,13 +2590,24 @@ export class CombatEngine {
 
     const totalAllyDmg = alliesSnap.reduce((sum, u) => sum + u.dmgDealt, 0);
     const stageRewards = getStageRewards(stage);
+    const isElite = this.eliteStageNum !== null;
     let goldEarned = stageRewards.goldReward;
     let diamondsEarned = stageRewards.diamondReward;
     let scrollsEarned =
-      !this.training && !this.leagueMatch && !this.trialHeroId && win && stage % 4 === 0 ? 2 : 0;
+      !this.training && !this.leagueMatch && !this.trialHeroId && !isElite && win && stage % 4 === 0 ? 2 : 0;
     let shardsEarned: { heroId: PlayableHeroId; count: number } | undefined;
 
-    if (this.trialHeroId) {
+    if (isElite && this.eliteStageNum !== null) {
+      // Элита: первое прохождение даёт осколки/алмазы/двойное золото, повтор — золото этапа.
+      const firstClear = !(this.prog.eliteCleared ?? []).includes(this.eliteStageNum);
+      const rw = getEliteRewards(this.eliteStageNum, firstClear);
+      goldEarned = rw.gold;
+      diamondsEarned = rw.diamonds;
+      scrollsEarned = 0;
+      if (win && rw.shards > 0) {
+        shardsEarned = { heroId: rw.shardHeroId, count: rw.shards };
+      }
+    } else if (this.trialHeroId) {
       goldEarned = 0;
       diamondsEarned = 0;
       scrollsEarned = 0;
@@ -2620,6 +2657,7 @@ export class CombatEngine {
       worldBoss: this.worldBoss || undefined,
       bossDamageDealt: this.worldBoss ? totalAllyDmg : undefined,
       labyrinthRoom: this.labyrinthRoom ?? undefined,
+      eliteStage: this.eliteStageNum ?? undefined,
       survivingHpPct: this.labyrinthRoom ? survivingHpPct : undefined,
       trialHeroId: this.trialHeroId ?? undefined,
       goldEarned,

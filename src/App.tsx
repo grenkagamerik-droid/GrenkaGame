@@ -130,6 +130,7 @@ import {
   hasAnyClaimableChapterChest,
   isChapterChestReady,
   isHeroUnlocked,
+  isStageEliteUnlocked,
   loadProgress,
   loadSaveBackups,
   normalizeProgress,
@@ -408,6 +409,19 @@ export function App() {
     [prog]
   );
 
+  const openElitePrep = useCallback(
+    (stageNum: number) => {
+      if (!isStageEliteUnlocked(prog, stageNum)) {
+        showToast('Элита открывается после прохождения этапа');
+        return;
+      }
+      SFX.play('click');
+      setModal(null);
+      setPreBattle(buildPreBattleContext('elite', prog, stageNum));
+    },
+    [prog, showToast]
+  );
+
   const openWorldBossPrep = useCallback(() => {
     SFX.play('click');
     setModal(null);
@@ -457,6 +471,15 @@ export function App() {
         practice: 4,
         trial: -1,
         leagueMatch: null,
+      });
+    } else if (ctx.mode === 'elite') {
+      setBattleConfig({
+        prog,
+        training: false,
+        practice: 1,
+        trial: -1,
+        leagueMatch: null,
+        eliteStage: ctx.stageNum ?? 1,
       });
     } else if (ctx.mode === 'tower') {
       setBattleConfig({
@@ -690,7 +713,9 @@ export function App() {
                   ? 'trial'
                   : res.training
                     ? 'training'
-                    : 'campaign';
+                    : res.eliteStage
+                      ? 'elite'
+                      : 'campaign';
 
       const title = res.worldBoss
         ? 'Мировой Лорд'
@@ -704,7 +729,9 @@ export function App() {
                 ? res.leagueMatch.name
                 : res.trial >= 0
                   ? TRIALS[res.trial].name
-                  : `${getStageLabel(res.stage)} · ${getStageName(res.stage)}`;
+                  : res.eliteStage
+                    ? `Элита · ${getStageLabel(res.stage)} · ${getStageName(res.stage)}`
+                    : `${getStageLabel(res.stage)} · ${getStageName(res.stage)}`;
 
       const historyEntry: BattleHistoryEntry = {
         ts: Date.now(),
@@ -746,6 +773,36 @@ export function App() {
         if (res.win || res.worldBoss) q.battlesWon += 1;
         if (res.events.combo > 0) q.upgradesOrCombos += res.events.combo;
         next.quests = q;
+
+        // Elite Campaign Stage: награды только за победу; первое прохождение отмечает этап.
+        if (res.eliteStage) {
+          if (res.win) {
+            const eliteStageNum = res.eliteStage;
+            const cleared = prev.eliteCleared ?? [];
+            const firstClear = !cleared.includes(eliteStageNum);
+            next.gold += res.goldEarned;
+            next.diamonds += res.diamondsEarned;
+            if (res.shardsEarned) {
+              const applied = applyHeroShards(
+                next.owned,
+                res.shardsEarned.heroId,
+                res.shardsEarned.count
+              );
+              next.owned = applied.nextOwned;
+              next.gold += applied.bonusGold;
+              if (applied.unlockedNow) {
+                autoBackupLabel = `Открыт герой: ${HERO_DB[res.shardsEarned.heroId].name}`;
+              }
+            }
+            if (firstClear) {
+              next.eliteCleared = [...cleared, eliteStageNum].sort((a, b) => a - b);
+              if (!autoBackupLabel) {
+                autoBackupLabel = `Элитный этап ${getStageLabel(eliteStageNum)} пройден`;
+              }
+            }
+          }
+          return next;
+        }
 
         // World Boss Rewards & Best Record
         if (res.worldBoss) {
@@ -2029,6 +2086,8 @@ export function App() {
               setChallengesTab('league');
               setSuburbMode('league');
               setScreen('arena');
+            } else if (prevCfg?.eliteStage) {
+              setPreBattle(buildPreBattleContext('elite', prog, prevCfg.eliteStage));
             } else {
               setPreBattle(buildPreBattleContext('campaign', prog, prog.stage));
             }
@@ -2058,6 +2117,8 @@ export function App() {
               setChallengesTab('league');
               setSuburbMode('league');
               setScreen('arena');
+            } else if (prevCfg?.eliteStage) {
+              setPreBattle(buildPreBattleContext('elite', prog, prevCfg.eliteStage));
             } else {
               setPreBattle(buildPreBattleContext('campaign', prog, prog.stage));
             }
@@ -2323,6 +2384,7 @@ export function App() {
               onOpenHeroDetail={(id) => openHeroStudio(id)}
               onOpenSquadBoard={() => goScreen('team')}
               onLaunchCampaign={() => openCampaignPrep()}
+              onOpenElitePrep={openElitePrep}
               onOpenChallenges={() => goScreen('arena')}
               onQuickClaimAfk={handleQuickClaimAfk}
               onClaimInstantReward={handleClaimInstantReward}
