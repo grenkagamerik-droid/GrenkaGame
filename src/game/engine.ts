@@ -440,6 +440,11 @@ export class CombatEngine {
 
   /** Снимок состояния для внешнего 3D-слоя. Симуляцию не трогает. */
   public getRenderState() {
+    // Цели под меткой Вейла: его uid лежит в veilTargetId у юнита Вейла.
+    const veilMarkedUids = new Set<string>();
+    for (const a of this.units) {
+      if (a.id === 'veil' && a.veilTargetId !== '') veilMarkedUids.add(a.veilTargetId);
+    }
     return {
       w: this.w,
       h: this.h,
@@ -469,6 +474,9 @@ export class CombatEngine {
         polyTimer: u.polyTimer,
         bossCasting: u.bossCasting,
         levitate: Boolean(u.cfg.levitate),
+        bleedStacks: u.bleedStacks,
+        markStacks: u.markStacks,
+        veilMarked: veilMarkedUids.has(u.uid),
       })),
       // Числа урона, прицел ульты и зона залпа — только для 3D-слоя:
       // 2D-полотно при активном 3D-слое движок не рисует (см. render()).

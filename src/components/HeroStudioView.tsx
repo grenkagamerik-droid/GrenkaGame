@@ -41,6 +41,7 @@ import {
   MAX_EMBLEM_LEVEL,
   MAX_SOUL_VESSEL,
   MLBB_ITEMS,
+  NEW_HERO_IDS,
   PLAYABLE_IDS,
   RECOMMENDED_ITEMS,
   getEffectiveHeroLevel,
@@ -92,6 +93,20 @@ type RosterSortKey = 'power' | 'level' | 'stars';
 type RosterQuickFilter = 'all' | 'squad' | 'upgradable';
 
 const HERO_STAR_SHARD_COST = 20;
+
+/** Герои свежей волны: на карточке и в деталях показываем чип «Новинка». */
+const NEW_HERO_SET = new Set<PlayableHeroId>(NEW_HERO_IDS);
+
+/** Неброский чип-метка «Новинка» (не кнопка, в потоке карточки/заголовка). */
+function NewHeroBadge({ className = '' }: { className?: string }) {
+  return (
+    <span
+      className={`inline-flex items-center px-1.5 py-0.5 rounded-md bg-gradient-to-r from-[#f3ca72] to-[#fde68a] text-[#2b1602] text-[10px] font-black leading-none whitespace-nowrap shadow-sm shrink-0 ${className}`}
+    >
+      Новинка
+    </span>
+  );
+}
 
 const ROLE_FILTERS: { key: string; label: string }[] = [
   { key: 'all', label: 'Все' },
@@ -800,6 +815,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                         {h.role}
                       </span>
                       <DmgTypeBadge cfg={h} />
+                      {NEW_HERO_SET.has(id) && <NewHeroBadge />}
                     </div>
 
                     {/* Squad Indicator */}
@@ -1042,6 +1058,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                     <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#fff6e0] leading-tight truncate">
                       {hero.name}
                     </h2>
+                    {NEW_HERO_SET.has(activeId) && <NewHeroBadge />}
                   </div>
 
                   {/* Stars Row */}
@@ -1426,8 +1443,11 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                     className="w-11 h-11 rounded-xl object-cover object-top border border-[#f3ca72]/80 shrink-0"
                   />
                   <div className="min-w-0">
-                    <div className="font-display text-lg sm:text-xl font-bold text-[#fff6e0] truncate">
-                      {hero.name}
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <div className="font-display text-lg sm:text-xl font-bold text-[#fff6e0] truncate">
+                        {hero.name}
+                      </div>
+                      {NEW_HERO_SET.has(activeId) && <NewHeroBadge />}
                     </div>
                     <div className="text-xs text-[#95b8cc] tabular-nums">
                       {unlocked ? `Ур. ${effLevel} · БМ ${power.toLocaleString('ru-RU')}` : `Осколки ${currentShards}/${needShards}`}

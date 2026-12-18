@@ -600,6 +600,9 @@ export const LEGEND_HERO_IDS: PlayableHeroId[] = [
   'veil',
 ];
 
+/** Пятеро новых легенд волны: на карточке и в деталях им показывается бейдж «Новинка». */
+export const NEW_HERO_IDS: PlayableHeroId[] = ['kaede', 'morveyn', 'selesta', 'torn', 'veil'];
+
 export const PLAYABLE_IDS: PlayableHeroId[] = [...STARTER_HERO_IDS, ...LEGEND_HERO_IDS];
 
 /** Все фракции героя: основная + вторая у гибрида (Каэдэ: chaos + dark). */
@@ -1461,28 +1464,28 @@ export const FACTION_TOWER_META: Record<
 > = {
   light: {
     title: 'Шпиль Света',
-    subtitle: 'Только герои Света (+ Люнокс)',
+    subtitle: 'Только герои Света (+ Люнокс, гибриды)',
     featuredLegend: 'guinevere',
     accent: '#f5b841',
     sceneIdx: 0,
   },
   tech: {
     title: 'Бастион Технологий',
-    subtitle: 'Только герои Технологий (+ Люнокс)',
+    subtitle: 'Только герои Технологий (+ Люнокс, гибриды)',
     featuredLegend: 'angela',
     accent: '#38bdf8',
     sceneIdx: 1,
   },
   nature: {
     title: 'Древо Стихий',
-    subtitle: 'Только герои Стихий (+ Люнокс)',
+    subtitle: 'Только герои Стихий (+ Люнокс, гибриды)',
     featuredLegend: 'miya',
     accent: '#2ec492',
     sceneIdx: 2,
   },
   dark: {
     title: 'Цитадель Тьмы',
-    subtitle: 'Только герои Тьмы (+ Люнокс)',
+    subtitle: 'Только герои Тьмы (+ Люнокс, гибриды)',
     featuredLegend: 'gusion',
     accent: '#f45d78',
     sceneIdx: 3,
@@ -2157,7 +2160,7 @@ export function buildPreBattleContext(
       tip: def.shardReward
         ? `Награда за этаж: +${def.shardReward.count} осколков ${HERO_DB[def.shardReward.heroId].name} и ${def.diamondReward} алмазов!`
         : `Допускаются только герои фракции «${FACTIONS[f].name}» и Люнокс (Порядок).`,
-      modLabel: `${FACTIONS[f].name} + Люнокс`,
+      modLabel: `${FACTIONS[f].name} + Люнокс/гибриды`,
     };
   }
   if (mode === 'tower') {

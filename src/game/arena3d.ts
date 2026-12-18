@@ -21,7 +21,7 @@
 import * as THREE from 'three';
 import { HERO_DB } from './data';
 import type { HeroConfig } from './types';
-import { buildFighter } from './fighters';
+import { buildFighter, fightersStatus, preloadFighters } from './fighters';
 import type { FighterRig } from './fighters';
 
 export interface Arena3DUnit {
@@ -47,6 +47,12 @@ export interface Arena3DUnit {
   polyTimer: number;
   bossCasting: number;
   levitate: boolean;
+  /** Кровотечение Каэдэ: число стаков (0/undefined — эффекта нет). */
+  bleedStacks?: number;
+  /** Метка Селесты: число стаков (0/undefined — эффекта нет). */
+  markStacks?: number;
+  /** Цель под меткой Вейла: по ней повышенный урон и возврат энергии. */
+  veilMarked?: boolean;
 }
 
 export interface Arena3DFloat {
@@ -132,6 +138,10 @@ interface UnitNode {
   aura: THREE.Mesh;
   barBg: THREE.Sprite;
   barFill: THREE.Sprite;
+  /** Статус-индикаторы над полосой здоровья (общие материалы из statusMats). */
+  statusBleed: THREE.Sprite;
+  statusMark: THREE.Sprite;
+  statusVeil: THREE.Sprite;
   texKey: string;
   kind: 'sprite' | 'token';
   aspect: number;
@@ -194,6 +204,8 @@ export class Arena3D {
   private floatPool: FloatNode[] = [];
   private barBgTex: THREE.CanvasTexture;
   private barFillTex: THREE.CanvasTexture;
+  /** Общие спрайт-материалы статус-индикаторов: «вид:стаки» -> материал. */
+  private statusMats = new Map<string, THREE.SpriteMaterial>();
   private elapsed = 0;
   private canvasW = 420;
   private canvasH = 760;
@@ -202,6 +214,9 @@ export class Arena3D {
 
   private constructor(canvas: HTMLCanvasElement, opts: Arena3DOptions) {
     this.opts = opts;
+    // Модели бойцов (KayKit, CC0) грузим один раз на модуль; пока не готовы,
+    // render() не создаёт юнитов, чтобы не мелькали заглушки-медальоны.
+    void preloadFighters(import.meta.env.BASE_URL);
     this.renderer = new THREE.WebGLRenderer({
       canvas,
       antialias: true,
@@ -396,6 +411,110 @@ export class Arena3D {
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
+  }
+
+  /**
+   * Текстура статус-индикатора: тёмный медальон с иконкой эффекта и цифрой
+   * стаков. key = «bleed:1..N» | «mark:1..N» | «veil:1».
+   */
+  private makeStatusTexture(key: string): THREE.CanvasTexture {
+    const [kind, numStr] = key.split(':');
+    const stacks = Math.max(1, parseInt(numStr, 10) || 1);
+    const S = 96;
+    const c = document.createElement('canvas');
+    c.width = c.height = S;
+    const g = c.getContext('2d')!;
+    const cx = S / 2;
+    const cy = S / 2;
+    const R = S * 0.42;
+    const ring =
+      kind === 'bleed' ? 'rgba(248,113,113,0.92)' : kind === 'mark' ? 'rgba(250,204,21,0.92)' : 'rgba(196,181,253,0.92)';
+
+    // Подложка-медальон и цветной обод: иконка читается на любом фоне полотна.
+    g.beginPath();
+    g.arc(cx, cy, R, 0, Math.PI * 2);
+    g.fillStyle = 'rgba(5,14,26,0.86)';
+    g.fill();
+    g.lineWidth = 4;
+    g.strokeStyle = ring;
+    g.stroke();
+
+    if (kind === 'bleed') {
+      // Красная капля крови.
+      g.fillStyle = '#f87171';
+      g.beginPath();
+      g.moveTo(cx, cy - R * 0.62);
+      g.bezierCurveTo(cx + R * 0.5, cy - R * 0.04, cx + R * 0.42, cy + R * 0.52, cx, cy + R * 0.52);
+      g.bezierCurveTo(cx - R * 0.42, cy + R * 0.52, cx - R * 0.5, cy - R * 0.04, cx, cy - R * 0.62);
+      g.fill();
+    } else if (kind === 'mark') {
+      // Жёлтая четырёхлучевая звезда-метка.
+      g.fillStyle = '#facc15';
+      g.beginPath();
+      g.moveTo(cx, cy - R * 0.64);
+      g.lineTo(cx + R * 0.2, cy - R * 0.18);
+      g.lineTo(cx + R * 0.64, cy);
+      g.lineTo(cx + R * 0.2, cy + R * 0.18);
+      g.lineTo(cx, cy + R * 0.64);
+      g.lineTo(cx - R * 0.2, cy + R * 0.18);
+      g.lineTo(cx - R * 0.64, cy);
+      g.lineTo(cx - R * 0.2, cy - R * 0.18);
+      g.closePath();
+      g.fill();
+    } else {
+      // Фиолетовый ромб-глаз метки Вейла.
+      g.fillStyle = '#c4b5fd';
+      g.beginPath();
+      g.moveTo(cx, cy - R * 0.56);
+      g.lineTo(cx + R * 0.46, cy);
+      g.lineTo(cx, cy + R * 0.56);
+      g.lineTo(cx - R * 0.46, cy);
+      g.closePath();
+      g.fill();
+      g.fillStyle = '#2e1065';
+      g.beginPath();
+      g.arc(cx, cy, R * 0.16, 0, Math.PI * 2);
+      g.fill();
+    }
+
+    // Цифра стаков в нижнем правом углу (у метки Вейла стаков нет).
+    if (kind !== 'veil') {
+      const bx = cx + R * 0.62;
+      const by = cy + R * 0.6;
+      g.beginPath();
+      g.arc(bx, by, R * 0.46, 0, Math.PI * 2);
+      g.fillStyle = 'rgba(5,14,26,0.96)';
+      g.fill();
+      g.lineWidth = 3;
+      g.strokeStyle = ring;
+      g.stroke();
+      g.font = "900 40px 'Plus Jakarta Sans', system-ui, sans-serif";
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillStyle = '#ffffff';
+      g.fillText(String(Math.min(9, stacks)), bx, by + 2);
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  /** Общий материал статус-индикатора; создаётся лениво и живёт до dispose(). */
+  private statusMaterial(key: string): THREE.SpriteMaterial {
+    let mat = this.statusMats.get(key);
+    if (!mat) {
+      mat = new THREE.SpriteMaterial({
+        map: this.makeStatusTexture(key),
+        transparent: true,
+        depthWrite: false,
+        depthTest: false,
+        fog: false,
+        toneMapped: false,
+      });
+      this.statusMats.set(key, mat);
+    }
+    return mat;
   }
 
   /**
@@ -863,7 +982,35 @@ export class Arena3D {
     barFill.renderOrder = 21;
     this.scene.add(barFill);
 
-    return { sprite, rig, shadow, aura, barBg, barFill, texKey: art.key, kind: art.kind, aspect: art.aspect };
+    // Статус-индикаторы (кровотечение / метка Селесты / метка Вейла).
+    // Материал подменяется в render() из общего кэша statusMats, поэтому
+    // здесь — стартовый и видимость выключена до появления эффекта.
+    const makeStatus = () => {
+      const s = new THREE.Sprite(this.statusMaterial('bleed:1'));
+      s.center.set(0.5, 0.5);
+      s.renderOrder = 22;
+      s.visible = false;
+      this.scene.add(s);
+      return s;
+    };
+    const statusBleed = makeStatus();
+    const statusMark = makeStatus();
+    const statusVeil = makeStatus();
+
+    return {
+      sprite,
+      rig,
+      shadow,
+      aura,
+      barBg,
+      barFill,
+      statusBleed,
+      statusMark,
+      statusVeil,
+      texKey: art.key,
+      kind: art.kind,
+      aspect: art.aspect,
+    };
   }
 
   private disposeNode(node: UnitNode) {
@@ -875,13 +1022,22 @@ export class Arena3D {
       this.scene.remove(node.rig.root);
       node.rig.dispose();
     }
-    this.scene.remove(node.shadow, node.aura, node.barBg, node.barFill);
+    this.scene.remove(
+      node.shadow,
+      node.aura,
+      node.barBg,
+      node.barFill,
+      node.statusBleed,
+      node.statusMark,
+      node.statusVeil
+    );
     node.shadow.geometry.dispose();
     (node.shadow.material as THREE.Material).dispose();
     node.aura.geometry.dispose();
     (node.aura.material as THREE.Material).dispose();
     (node.barBg.material as THREE.Material).dispose();
     (node.barFill.material as THREE.Material).dispose();
+    // Материалы статус-индикаторов общие (statusMats) — их гасит dispose().
   }
 
   /** Нормализованные экранные координаты 2D-слоя -> мировые координаты пола. */
@@ -992,6 +1148,10 @@ export class Arena3D {
     for (const u of state.units) {
       seen.add(u.uid);
       const art = this.unitArt(u.id, u.team);
+      // Модели бойцов ещё грузятся — подождём следующий кадр (юнит появится сразу,
+      // как только GLB-киты будут готовы). При ошибке загрузки status = 'failed',
+      // тогда makeNode() откатится на медальон-спрайт.
+      if (art.kind === 'token' && fightersStatus() === 'loading') continue;
       let node = this.nodes.get(u.uid);
       if (!node || node.texKey !== art.key || node.aspect !== art.aspect) {
         if (node) this.disposeNode(node);
@@ -1016,8 +1176,9 @@ export class Arena3D {
         const rig = node.rig;
         rig.root.position.set(px, floorY, pz);
         rig.root.scale.setScalar(rigH);
-        rig.root.visible = u.alive;
-        if (u.alive) rig.update(t, dt, u);
+        rig.root.visible = true;
+        // update() сам проиграет Death_A для мёртвых и спрячет модель через ~2 с.
+        rig.update(t, dt, u);
         visW = rigH * (isBoss ? 0.66 : 0.6);
         barTopY = floorY + rigH;
       } else if (node.sprite) {
@@ -1059,11 +1220,14 @@ export class Arena3D {
 
       if (!u.alive) {
         if (node.sprite) node.sprite.visible = false;
-        if (node.rig) node.rig.root.visible = false;
+        // rig остаётся видимым: внутри него идёт анимация смерти (Death_A)
         node.shadow.visible = false;
         node.aura.visible = false;
         node.barBg.visible = false;
         node.barFill.visible = false;
+        node.statusBleed.visible = false;
+        node.statusMark.visible = false;
+        node.statusVeil.visible = false;
         continue;
       }
       if (node.sprite) node.sprite.visible = true;
@@ -1096,6 +1260,30 @@ export class Arena3D {
       node.barFill.scale.set(Math.max(0.0001, (barW - 0.12) * ratio), barH * 0.62, 1);
       node.barFill.position.set(px - barW / 2 + 0.06, barY, pz);
       node.barFill.visible = ratio > 0.004;
+
+      // Статус-индикаторы над полосой здоровья: ряд по центру юнита,
+      // слева направо — кровотечение Каэдэ, метка Селесты (с цифрой стаков)
+      // и метка Вейла. Без эффекта спрайт скрыт.
+      const statuses: { sprite: THREE.Sprite; key: string }[] = [];
+      const bleedStacks = u.bleedStacks ?? 0;
+      if (bleedStacks > 0) statuses.push({ sprite: node.statusBleed, key: `bleed:${Math.min(9, Math.floor(bleedStacks))}` });
+      const markStacks = u.markStacks ?? 0;
+      if (markStacks > 0) statuses.push({ sprite: node.statusMark, key: `mark:${Math.min(9, Math.floor(markStacks))}` });
+      if (u.veilMarked) statuses.push({ sprite: node.statusVeil, key: 'veil:1' });
+      node.statusBleed.visible = false;
+      node.statusMark.visible = false;
+      node.statusVeil.visible = false;
+      if (statuses.length > 0) {
+        const icoH = Math.max(0.24, barH * 2.1);
+        const icoStep = icoH * 1.02;
+        const icoY = barY + barH / 2 + icoH / 2 + 0.05;
+        statuses.forEach((s, i) => {
+          s.sprite.material = this.statusMaterial(s.key);
+          s.sprite.visible = true;
+          s.sprite.scale.set(icoH, icoH, 1);
+          s.sprite.position.set(px + (i - (statuses.length - 1) / 2) * icoStep, icoY, pz);
+        });
+      }
 
       // Вспышка при попадании (у 3D-рига хит-флеш/стан красятся в rig.update)
       if (node.sprite) {
@@ -1229,6 +1417,11 @@ export class Arena3D {
     this.backdropTex?.dispose();
     this.barBgTex.dispose();
     this.barFillTex.dispose();
+    for (const mat of this.statusMats.values()) {
+      mat.map?.dispose();
+      mat.dispose();
+    }
+    this.statusMats.clear();
     this.scene.traverse((obj) => {
       const mesh = obj as THREE.Mesh;
       if (mesh.geometry) mesh.geometry.dispose();
