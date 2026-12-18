@@ -123,31 +123,8 @@ export const CombatView: React.FC<CombatViewProps> = ({
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('keydown', onKeyDown);
 
-    // --- 3D-слой: читает состояние движка каждый кадр, ничего не меняет в симуляции ---
-    let arena: Arena3D | null = null;
-    const c3d = canvas3dRef.current;
-    if (c3d && !engine.isLite() && prog.renderMode !== '2d') {
-      arena = Arena3D.create(c3d, {
-        arenaTexture: ArtStore.getArenaImage(0),
-        getSprite: (id) => ArtStore.getUnitSprite(id as never),
-      });
-      if (arena) {
-        arenaRef.current = arena;
-        arena.resize(c3d.clientWidth, c3d.clientHeight);
-        engine.setFrameSink((state, dt) => {
-          arena?.render(state, dt, {
-            arenaTexture: ArtStore.getArenaImage(0),
-            getSprite: (id) => ArtStore.getUnitSprite(id as never),
-          });
-        });
-      }
-    }
-    if (!arena) canvas3dRef.current?.classList.add('hidden');
-
     return () => {
       engine.setFrameSink(null);
-      arena?.dispose();
-      arenaRef.current = null;
       ro.disconnect();
       window.removeEventListener('resize', onResize);
       window.removeEventListener('pointermove', onPointerMove);
@@ -160,6 +137,35 @@ export const CombatView: React.FC<CombatViewProps> = ({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [config]);
+
+  // --- 3D-слой: читает состояние движка каждый кадр, ничего не меняет в симуляции ---
+  // Отдельный эффект с зависимостью от use3d: переключатель 2D/3D размонтирует и
+  // монтирует <canvas>, а движок при этом остаётся тем же (его эффект висит только
+  // на [config]). Раньше арена создавалась в эффекте движка, поэтому после возврата
+  // 2D→3D новый canvas оставался с дефолтными 300×150 и без привязанной сцены —
+  // 3D-слой пропадал до конца боя.
+  useEffect(() => {
+    const engine = engineRef.current;
+    const c3d = canvas3dRef.current;
+    if (!use3d || !engine || !c3d || engine.isLite()) return;
+    const art = () => ({
+      arenaTexture: ArtStore.getArenaImage(0),
+      getSprite: (id: string) => ArtStore.getUnitSprite(id as never),
+    });
+    const arena = Arena3D.create(c3d, art());
+    if (!arena) {
+      c3d.classList.add('hidden');
+      return;
+    }
+    arenaRef.current = arena;
+    arena.resize(c3d.clientWidth, c3d.clientHeight);
+    engine.setFrameSink((state, dt) => arena.render(state, dt, art()));
+    return () => {
+      engine.setFrameSink(null);
+      arena.dispose();
+      arenaRef.current = null;
+    };
+  }, [use3d, config]);
 
   useEffect(() => {
     engineRef.current?.setAutoUlt(Boolean(prog.auto));
