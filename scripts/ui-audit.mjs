@@ -599,6 +599,8 @@ try {
   results.push(await audit('codex'));
   for (const [key, title, hasClose] of [
     ['combos', 'Связки ультимейтов', true],
+    ['rules', 'Правила боя', true],
+    ['trophies', 'Зал трофеев', true],
     ['spell', 'Боевые заклинания', true],
     ['story', 'Хроники глав', false],
     ['modes', 'Полигон и испытания', true],
