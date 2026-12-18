@@ -20,6 +20,13 @@ import type {
   StandardFactionId,
   UnitId,
 } from './types';
+import {
+  MAX_SAVE_BACKUPS,
+  readBackupsSync,
+  readProgressSync,
+  writeBackupsSync,
+  writeProgressSync,
+} from './storage.ts';
 
 export const MAX_CAMPAIGN_STAGE = 20;
 export const MAX_CAMPAIGN_CHAPTERS = 5;
@@ -2766,35 +2773,22 @@ export function normalizeProgress(raw: Partial<GameProgress>): GameProgress {
 }
 
 export function loadProgress(): GameProgress {
+  const result = readProgressSync();
+  if (!result.value) return createDefaultProgress();
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return createDefaultProgress();
-    const parsed = JSON.parse(raw);
-    return normalizeProgress(parsed);
+    return normalizeProgress(result.value as Partial<GameProgress>);
   } catch {
     return createDefaultProgress();
   }
 }
 
 export function saveProgress(prog: GameProgress): boolean {
-  try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(prog));
-    return true;
-  } catch {
-    return false;
-  }
+  return writeProgressSync(prog);
 }
 
 // === SAVE VAULT (AUTO-ROTATED LOCAL BACKUPS) ===
 export function loadSaveBackups(): SaveBackupEntry[] {
-  try {
-    const raw = localStorage.getItem(SAVE_BACKUPS_KEY);
-    if (!raw) return [];
-    const arr = JSON.parse(raw);
-    return Array.isArray(arr) ? arr : [];
-  } catch {
-    return [];
-  }
+  return readBackupsSync();
 }
 
 export function createSaveBackup(prog: GameProgress, reason: string): SaveBackupEntry[] {
@@ -2808,13 +2802,8 @@ export function createSaveBackup(prog: GameProgress, reason: string): SaveBackup
     power: getSquadPower(prog),
     progress: JSON.parse(JSON.stringify(prog)),
   };
-  const next = [entry, ...existing].slice(0, 4);
-  try {
-    localStorage.setItem(SAVE_BACKUPS_KEY, JSON.stringify(next));
-  } catch {
-    // ignore storage quota errors on backup
-  }
-  return next;
+  const next = [entry, ...existing].slice(0, MAX_SAVE_BACKUPS);
+  return writeBackupsSync(next);
 }
 
 export function validateImportedProgress(raw: unknown): GameProgress {
