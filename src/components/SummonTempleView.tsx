@@ -289,7 +289,7 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
                   Открыто {unlockedCount}/{PLAYABLE_IDS.length}
                 </span>
               </div>
-              <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                 {LEGEND_HERO_IDS.map((id) => {
                   const unlocked = isHeroUnlocked(prog, id);
                   const h = HERO_DB[id];
@@ -398,7 +398,7 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
                   )}
                 </div>
               </div>
-              <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
+              <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
                 {PLAYABLE_IDS.map((id) => {
                   const active = id === wishHeroId;
                   const unlocked = isHeroUnlocked(prog, id);

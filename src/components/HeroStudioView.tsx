@@ -660,7 +660,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                         e.stopPropagation();
                         onClaimGalleryReward(id);
                       }}
-                      className="absolute bottom-11 left-1/2 -translate-x-1/2 z-20 px-2.5 py-1 rounded-full btn-gold text-[10px] font-black flex items-center gap-1 whitespace-nowrap shadow-xl tabular-nums"
+                      className="absolute bottom-11 left-1/2 -translate-x-1/2 z-20 min-h-[32px] px-2.5 py-1 rounded-full btn-gold text-[10px] font-black flex items-center gap-1 whitespace-nowrap shadow-xl tabular-nums"
                     >
                       <Gem className="w-3 h-3" /> +{GALLERY_REWARD_DIAMONDS}
                     </button>
@@ -1246,7 +1246,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                         SFX.play('click');
                         onOpenForge();
                       }}
-                      className="font-bold text-[#7dd3fc] hover:text-white inline-flex items-center gap-1"
+                      className="min-h-[32px] px-2.5 rounded-lg font-bold text-[#7dd3fc] hover:text-white inline-flex items-center gap-1"
                     >
                       <Hammer className="w-3.5 h-3.5" /> В Кузницу
                     </button>
@@ -1388,7 +1388,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                                   {lvl}/{MAX_EMBLEM_LEVEL}
                                 </span>
                               </div>
-                              <div className="text-[11px] text-[#90b2c6] truncate">{emb.desc}</div>
+                              <div className="text-[11px] text-[#90b2c6] leading-snug">{emb.desc}</div>
                             </div>
                             <button
                               type="button"
