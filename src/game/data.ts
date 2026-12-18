@@ -22,6 +22,7 @@ import type {
 } from './types';
 import {
   MAX_SAVE_BACKUPS,
+  configureStorageKeys,
   readBackupsSync,
   readProgressSync,
   writeBackupsSync,
@@ -35,6 +36,11 @@ export const STANDARD_FACTIONS: StandardFactionId[] = ['light', 'tech', 'nature'
 
 export const SAVE_KEY = 'mlbb_mla_25d_save_v2';
 export const SAVE_BACKUPS_KEY = 'mlbb_mla_25d_backups_v1';
+
+// Слой хранения живёт в отдельном модуле и не знает про реальные ключи.
+// Без этого вызова он писал бы в дефолтные 'grenka_progress'/'grenka_backups',
+// и localStorage оставался бы пустым — прогресс читался бы только из IndexedDB.
+configureStorageKeys(SAVE_KEY, SAVE_BACKUPS_KEY);
 
 export const FACTIONS: Record<FactionId, { name: string; color: string; bonus: string }> = {
   light: { name: 'Свет', color: '#f5b841', bonus: '+20% ОЗ' },

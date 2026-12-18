@@ -39,3 +39,31 @@ test('storage: бэкапы пишутся и читаются, лимит MAX_S
   assert.equal(saved.length, storage.MAX_SAVE_BACKUPS);
   assert.deepEqual(storage.readBackupsSync().length, storage.MAX_SAVE_BACKUPS);
 });
+
+test('storage: пишет в реальный ключ SAVE_KEY и читает обратно', async () => {
+  const data = await import('../src/game/data.ts');
+  const mem: Record<string, string> = {};
+  (globalThis as any).localStorage = {
+    getItem: (k: string) => (k in mem ? mem[k] : null),
+    setItem: (k: string, v: string) => { mem[k] = v; },
+    removeItem: (k: string) => { delete mem[k]; },
+    clear: () => { for (const k of Object.keys(mem)) delete mem[k]; },
+    key: (i: number) => Object.keys(mem)[i] ?? null,
+    get length() { return Object.keys(mem).length; },
+  };
+
+  storage.resetStorageCache();
+  const prog = data.createDefaultProgress();
+  prog.gold = 7777;
+  assert.equal(data.saveProgress(prog), true);
+  assert.ok(mem[data.SAVE_KEY], 'progress must land in SAVE_KEY');
+  const parsed = JSON.parse(mem[data.SAVE_KEY]);
+  assert.equal(parsed.gold, 7777);
+
+  storage.resetStorageCache();
+  const loaded = data.loadProgress();
+  assert.equal(loaded.gold, 7777, 'round-trip through SAVE_KEY');
+
+  delete (globalThis as any).localStorage;
+  storage.resetStorageCache();
+});
