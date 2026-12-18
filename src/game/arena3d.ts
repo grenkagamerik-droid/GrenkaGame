@@ -86,16 +86,25 @@ export interface Arena3DOptions {
 
 // --- Кадрирование ------------------------------------------------------------
 // Мир строится от видимой ширины кадра: nx 0..1 (как в 2D) -> X мира, ny 0..1
-// -> Z мира. Поэтому весь строй 3×4 и враги всегда в кадре на любом экране.
-const CAM_POS = new THREE.Vector3(0, 8.4, 13.0);
-const CAM_LOOK = new THREE.Vector3(0, 0.6, -0.8);
-const CAM_FOV = 46;
-const BATTLE_DEPTH = 6.4;
+// -> Z мира. Реальная боевая сетка — 3×3 (col/row 0..2): nx 0.27..0.73,
+// ny 0.196..0.736 (см. gridToNorm в engine.ts и DEFAULT_SLOTS в data.ts).
+// Камера выше и смотрит круче: ряды 3×3 читаются раздельно, а палуба с
+// бортами, перилами, жаровнями и водой остаётся в кадре на любом экране.
+const CAM_POS = new THREE.Vector3(0, 13.0, 10.0);
+const CAM_LOOK = new THREE.Vector3(0, 0.5, 0.0);
+const CAM_FOV = 42;
+const BATTLE_DEPTH = 17.5;
 const WIDTH_K_NARROW = 0.74;
 const WIDTH_K_WIDE = 0.7;
 const FOG_COLOR = '#0a1b24';
-const FOG_NEAR = 11;
-const FOG_FAR = 24;
+const FOG_NEAR = 16;
+const FOG_FAR = 38;
+// Палуба уже боевой сетки: край на 0.36*worldW (внешние колонки 0.23*worldW),
+// полотно пола шире палубы — вода видна по бокам даже на узком 390×844.
+const DECK_HALF_K = 0.36;
+const GROUND_WIDTH_K = 2.5;
+const GROUND_FAR_Z = -8.2;
+const GROUND_NEAR_Z = 6.6;
 
 const ALLY_RING = '#67e8f9';
 const ENEMY_RING = '#fb7185';
@@ -159,7 +168,15 @@ export class Arena3D {
   private floorTex: THREE.CanvasTexture | null = null;
   private backdropTex: THREE.CanvasTexture | null = null;
   private props = new THREE.Group();
-  private brazierX = [-0.92, -0.45, 0.45, 0.92];
+  // Жаровни у бортов палубы: два дальних и два ближних (x — доля worldW, z — мир).
+  private brazierSlots = [
+    { x: -0.37, z: -4.4 },
+    { x: 0.37, z: -4.4 },
+    { x: -0.37, z: 3.2 },
+    { x: 0.37, z: 3.2 },
+  ];
+  private brazierGroups: THREE.Group[] = [];
+  private fireLights: THREE.PointLight[] = [];
   private aimGroup = new THREE.Group();
   private aimDisc: THREE.Mesh;
   private aimRing: THREE.Mesh;
@@ -187,7 +204,7 @@ export class Arena3D {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.04;
+    this.renderer.toneMappingExposure = 1.0;
 
     this.scene = new THREE.Scene();
     this.scene.fog = new THREE.Fog(FOG_COLOR, FOG_NEAR, FOG_FAR);
@@ -197,22 +214,24 @@ export class Arena3D {
     this.camera.lookAt(CAM_LOOK);
 
     // --- Свет ---
-    this.scene.add(new THREE.HemisphereLight('#cfe9ff', '#2a333b', 0.95));
+    // Мягкий заполняющий свет + тёплый ключевой + холодный контровой.
+    // Суммарная интенсивность снижена, чтобы камень не выбеливался ACES.
+    this.scene.add(new THREE.HemisphereLight('#cfe9ff', '#26323a', 0.78));
 
-    const key = new THREE.DirectionalLight('#ffe7c2', 2.0);
-    key.position.set(-6, 14, 9);
+    const key = new THREE.DirectionalLight('#ffe7c2', 1.8);
+    key.position.set(-6, 16, 10);
     key.castShadow = true;
     key.shadow.mapSize.set(1024, 1024);
-    key.shadow.camera.left = -9;
-    key.shadow.camera.right = 9;
-    key.shadow.camera.top = 9;
-    key.shadow.camera.bottom = -9;
+    key.shadow.camera.left = -12;
+    key.shadow.camera.right = 12;
+    key.shadow.camera.top = 12;
+    key.shadow.camera.bottom = -12;
     key.shadow.camera.near = 1;
-    key.shadow.camera.far = 40;
+    key.shadow.camera.far = 48;
     key.shadow.bias = -0.0009;
     this.scene.add(key);
 
-    const rim = new THREE.DirectionalLight('#6fc8ff', 0.85);
+    const rim = new THREE.DirectionalLight('#6fc8ff', 0.55);
     rim.position.set(8, 6, -9);
     this.scene.add(rim);
 
@@ -221,8 +240,8 @@ export class Arena3D {
     floorGeo.rotateX(-Math.PI / 2);
     this.floorMat = new THREE.MeshStandardMaterial({
       color: '#ffffff',
-      roughness: 0.84,
-      metalness: 0.08,
+      roughness: 0.9,
+      metalness: 0.04,
     });
     this.ground = new THREE.Mesh(floorGeo, this.floorMat);
     this.ground.receiveShadow = true;
@@ -230,32 +249,39 @@ export class Arena3D {
     this.scene.add(this.ground);
 
     // --- Жаровни по краям арены ---
-    const pillarGeo = new THREE.CylinderGeometry(0.1, 0.16, 1.15, 8);
+    const pillarGeo = new THREE.CylinderGeometry(0.11, 0.19, 1.25, 8);
     const pillarMat = new THREE.MeshStandardMaterial({
-      color: '#a98d5c',
-      emissive: '#3a2a12',
-      emissiveIntensity: 0.6,
-      roughness: 0.55,
-      metalness: 0.45,
+      color: '#8f7748',
+      emissive: '#2a1c0a',
+      emissiveIntensity: 0.45,
+      roughness: 0.6,
+      metalness: 0.5,
     });
-    const bowlGeo = new THREE.SphereGeometry(0.17, 12, 10);
+    const bowlGeo = new THREE.SphereGeometry(0.19, 12, 10);
     const bowlMat = new THREE.MeshStandardMaterial({
-      color: '#ffd58a',
-      emissive: '#ff9f43',
-      emissiveIntensity: 2.2,
-      roughness: 0.4,
+      color: '#e8b45c',
+      emissive: '#ff9a3d',
+      emissiveIntensity: 1.7,
+      roughness: 0.45,
     });
-    for (const kx of this.brazierX) {
+    for (let i = 0; i < this.brazierSlots.length; i++) {
       const g = new THREE.Group();
       const pillar = new THREE.Mesh(pillarGeo, pillarMat);
-      pillar.position.y = 0.58;
+      pillar.position.y = 0.63;
       pillar.castShadow = true;
       const bowl = new THREE.Mesh(bowlGeo, bowlMat);
-      bowl.position.y = 1.24;
-      const glow = new THREE.PointLight('#ffb35c', 7, 7, 2);
-      glow.position.y = 1.35;
-      g.add(pillar, bowl, glow);
+      bowl.position.y = 1.34;
+      g.add(pillar, bowl);
+      this.brazierGroups.push(g);
       this.props.add(g);
+    }
+    // Два общих тёплых источника по бортам вместо четырёх дорогих PointLight:
+    // один свет на пару жаровен достаточно для блика на перилах и воде.
+    for (const sx of [-0.37, 0.37]) {
+      const glow = new THREE.PointLight('#ffb35c', 3.4, 9, 2);
+      glow.position.set(sx, 1.5, -0.6);
+      this.fireLights.push(glow);
+      this.props.add(glow);
     }
     this.scene.add(this.props);
 
@@ -369,140 +395,231 @@ export class Arena3D {
    * с золотыми перилами и солнечной эмблемой в центре — в палитре арта главы,
    * чтобы 3D-пол не спорил с живописным задником.
    */
-  private makeFloorTexture(): THREE.CanvasTexture {
-    const S = 512;
+  private makeFloorTexture(deckFrac: number, tileRows: number): THREE.CanvasTexture {
+    const S = 1024;
     const c = document.createElement('canvas');
     c.width = c.height = S;
     const g = c.getContext('2d')!;
-
-    // 1. Вода по краям (бирюза, как в арте)
-    const water = g.createLinearGradient(0, 0, 0, S);
-    water.addColorStop(0, '#1f7d8a');
-    water.addColorStop(0.5, '#17606e');
-    water.addColorStop(1, '#0d3a47');
-    g.fillStyle = water;
-    g.fillRect(0, 0, S, S);
-    g.strokeStyle = 'rgba(255,255,255,0.07)';
-    g.lineWidth = 3;
-    for (let k = 0; k < 26; k++) {
-      const y = (k * 37.7) % S;
-      g.beginPath();
-      g.moveTo(0, y);
-      g.bezierCurveTo(S * 0.08, y - 8, S * 0.14, y + 8, S * 0.2, y);
-      g.stroke();
-      g.beginPath();
-      g.moveTo(S * 0.8, y);
-      g.bezierCurveTo(S * 0.86, y + 8, S * 0.92, y - 8, S, y);
-      g.stroke();
-    }
-
-    // 2. Настил моста: светлый камень u 0.2..0.8 (края юнитов 0.27..0.73)
-    const dx0 = S * 0.2;
-    const dw = S * 0.6;
-    const deck = g.createLinearGradient(dx0, 0, dx0 + dw, 0);
-    deck.addColorStop(0, '#a7a08c');
-    deck.addColorStop(0.18, '#c2bba6');
-    deck.addColorStop(0.5, '#cfc8b3');
-    deck.addColorStop(0.82, '#c2bba6');
-    deck.addColorStop(1, '#a7a08c');
-    g.fillStyle = deck;
-    g.fillRect(dx0, 0, dw, S);
-
-    // Плиты: ряды со смещением, вариация тона (детерминированный хеш)
     const hsh = (i: number, j: number) => {
       const x = Math.sin(i * 127.1 + j * 311.7) * 43758.5453;
       return x - Math.floor(x);
     };
-    const rows = 10;
-    const rh = S / rows;
-    for (let r = 0; r < rows; r++) {
-      const colsN = 5;
-      const cw = dw / colsN;
-      const off = (r % 2) * cw * 0.5;
-      for (let k = -1; k <= colsN; k++) {
-        const x = dx0 + k * cw + off;
-        const v = hsh(k + 7, r + 3);
-        g.fillStyle = v > 0.5 ? `rgba(255,252,240,${(0.05 + v * 0.12).toFixed(3)})` : `rgba(70,62,44,${(0.04 + v * 0.1).toFixed(3)})`;
-        g.fillRect(Math.max(dx0, x + 2) , r * rh + 2, Math.min(dx0 + dw, x + cw) - Math.max(dx0, x + 2) - 3, rh - 4);
-      }
-    }
-    g.strokeStyle = 'rgba(84,76,58,0.5)';
-    g.lineWidth = 2;
-    for (let r = 0; r <= rows; r++) {
+
+    // 1. Вода: к горизонту (верх полотна) глубже, у камеры (низ) — насыщеннее.
+    const water = g.createLinearGradient(0, 0, 0, S);
+    water.addColorStop(0, '#0e4b59');
+    water.addColorStop(0.35, '#167282');
+    water.addColorStop(0.72, '#2097a6');
+    water.addColorStop(1, '#2bb4c0');
+    g.fillStyle = water;
+    g.fillRect(0, 0, S, S);
+
+    // Волны и блики на всей воде (палуба потом перекроет центр).
+    for (let k = 0; k < 46; k++) {
+      const y = (k * 137.9) % S;
+      const light = k % 3 === 0;
+      g.strokeStyle = light ? 'rgba(175,236,242,0.16)' : 'rgba(3,28,38,0.26)';
+      g.lineWidth = light ? 2.5 : 3.5;
       g.beginPath();
-      g.moveTo(dx0, r * rh);
-      g.lineTo(dx0 + dw, r * rh);
+      for (let x = 0; x <= S; x += 24) {
+        const yy = y + Math.sin(x * 0.021 + k * 1.9) * (7 + (k % 4) * 3);
+        if (x === 0) g.moveTo(x, yy);
+        else g.lineTo(x, yy);
+      }
       g.stroke();
     }
-    // Тень под перилами и сами перила
-    g.fillStyle = 'rgba(30,26,16,0.35)';
-    g.fillRect(dx0, 0, 10, S);
-    g.fillRect(dx0 + dw - 10, 0, 10, S);
-    g.fillStyle = '#d7b264';
-    g.fillRect(dx0 - 4, 0, 9, S);
-    g.fillRect(dx0 + dw - 5, 0, 9, S);
-    g.fillStyle = '#8c6b2e';
-    for (let y = 16; y < S; y += 46) {
+    for (let k = 0; k < 120; k++) {
+      const px = hsh(k, 11) * S;
+      const py = hsh(k, 12) * S;
+      g.fillStyle = `rgba(190,244,248,${(0.05 + hsh(k, 13) * 0.12).toFixed(3)})`;
       g.beginPath();
-      g.arc(dx0, y, 6, 0, Math.PI * 2);
-      g.fill();
-      g.beginPath();
-      g.arc(dx0 + dw, y, 6, 0, Math.PI * 2);
-      g.fill();
-    }
-    // Опавшие лепестки сакуры
-    for (let k = 0; k < 44; k++) {
-      const px = dx0 + 14 + hsh(k, 1) * (dw - 28);
-      const py = hsh(k, 2) * S;
-      g.fillStyle = `rgba(255,${150 + Math.floor(hsh(k, 3) * 60)},${180 + Math.floor(hsh(k, 4) * 50)},${0.35 + hsh(k, 5) * 0.35})`;
-      g.beginPath();
-      g.ellipse(px, py, 4.2, 2.4, hsh(k, 6) * 3, 0, Math.PI * 2);
+      g.ellipse(px, py, 5 + hsh(k, 14) * 12, 1.2 + hsh(k, 15) * 1.8, 0, 0, Math.PI * 2);
       g.fill();
     }
 
-    // 3. Солнечная эмблема в центре настила
+    // 2. Палуба-мост по центру полотна (deckFrac — доля ширины пола).
+    const dx0 = (S * (1 - deckFrac)) / 2;
+    const dw = S * deckFrac;
+    const dx1 = dx0 + dw;
+
+    // Тёмная вода/тень вдоль бортов.
+    const sideShadow = Math.max(10, dw * 0.055);
+    g.fillStyle = 'rgba(3,20,27,0.45)';
+    g.fillRect(dx0 - sideShadow, 0, sideShadow, S);
+    g.fillRect(dx1, 0, sideShadow, S);
+
+    // Каменный настил: тёмные края, светлее к центру.
+    const deck = g.createLinearGradient(dx0, 0, dx1, 0);
+    deck.addColorStop(0, '#5f5b4e');
+    deck.addColorStop(0.12, '#898371');
+    deck.addColorStop(0.5, '#a49c86');
+    deck.addColorStop(0.88, '#898371');
+    deck.addColorStop(1, '#5f5b4e');
+    g.fillStyle = deck;
+    g.fillRect(dx0, 0, dw, S);
+
+    // Плиты: ряды со смещением, выраженная вариация тона.
+    const rows = Math.max(8, Math.round(tileRows));
+    const rh = S / rows;
+    const colsN = 5;
+    const cw = dw / colsN;
+    const tileGap = Math.max(2.5, S * 0.0035);
+    for (let r = 0; r < rows; r++) {
+      const off = (r % 2) * cw * 0.5;
+      for (let k = -1; k <= colsN; k++) {
+        const x = dx0 + k * cw + off;
+        const x0 = Math.max(dx0, x + tileGap);
+        const x1 = Math.min(dx1, x + cw - tileGap);
+        const wTile = x1 - x0;
+        if (wTile < 6) continue;
+        const v = hsh(k + 17, r + 5);
+        const v2 = hsh(k * 5 + 3, r * 7 + 1);
+        if (v > 0.5) {
+          g.fillStyle = `rgba(244,226,190,${(0.05 + (v - 0.5) * 0.34).toFixed(3)})`;
+        } else {
+          g.fillStyle = `rgba(24,22,16,${(0.07 + (0.5 - v) * 0.36).toFixed(3)})`;
+        }
+        g.fillRect(x0, r * rh + tileGap, wTile, rh - tileGap * 2);
+        if (v2 > 0.62) {
+          g.fillStyle = `rgba(255,240,210,${(0.04 + (v2 - 0.62) * 0.22).toFixed(3)})`;
+          g.fillRect(x0 + wTile * 0.12, r * rh + rh * 0.18, wTile * 0.5, rh * 0.34);
+        } else if (v2 < 0.22) {
+          g.fillStyle = `rgba(16,14,10,${(0.08 + (0.22 - v2) * 0.3).toFixed(3)})`;
+          g.fillRect(x0 + wTile * 0.25, r * rh + rh * 0.46, wTile * 0.55, rh * 0.28);
+        }
+      }
+    }
+    // Швы между плитами.
+    g.strokeStyle = 'rgba(14,12,8,0.86)';
+    g.lineWidth = Math.max(3, S * 0.004);
+    for (let r = 0; r <= rows; r++) {
+      const y = Math.min(S - 1, Math.max(1, r * rh));
+      g.beginPath();
+      g.moveTo(dx0, y);
+      g.lineTo(dx1, y);
+      g.stroke();
+    }
+    g.lineWidth = Math.max(2, S * 0.0028);
+    g.strokeStyle = 'rgba(18,15,10,0.60)';
+    for (let r = 0; r < rows; r++) {
+      const off = (r % 2) * cw * 0.5;
+      for (let k = 0; k <= colsN; k++) {
+        const x = dx0 + k * cw + off;
+        if (x <= dx0 + 1 || x >= dx1 - 1) continue;
+        g.beginPath();
+        g.moveTo(x, r * rh + 1);
+        g.lineTo(x, (r + 1) * rh - 1);
+        g.stroke();
+      }
+    }
+    // Трещины на камне.
+    for (let k = 0; k < 5; k++) {
+      const cxp = dx0 + dw * (0.15 + 0.7 * hsh(k + 31, 2));
+      const cyp = S * (0.08 + 0.84 * hsh(k + 32, 3));
+      g.strokeStyle = 'rgba(18,15,10,0.45)';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(cxp, cyp);
+      g.lineTo(cxp + (hsh(k, 4) - 0.5) * cw * 0.5, cyp + rh * 0.35);
+      g.lineTo(cxp + (hsh(k, 5) - 0.5) * cw * 0.7, cyp + rh * 0.75);
+      g.stroke();
+    }
+
+    // Внутренняя тень под перилами.
+    const railIn = Math.max(9, dw * 0.06);
+    g.fillStyle = 'rgba(8,10,8,0.42)';
+    g.fillRect(dx0, 0, railIn, S);
+    g.fillRect(dx1 - railIn, 0, railIn, S);
+
+    // Каменный борт снаружи перил.
+    const lip = Math.max(8, dw * 0.035);
+    g.fillStyle = '#2f2c22';
+    g.fillRect(dx0 - lip, 0, lip, S);
+    g.fillRect(dx1, 0, lip, S);
+    g.fillStyle = 'rgba(190,176,140,0.30)';
+    g.fillRect(dx0 - lip, 0, 2, S);
+    g.fillRect(dx1 + lip - 2, 0, 2, S);
+
+    // Золотые перила.
+    const railW = Math.max(10, dw * 0.032);
+    g.fillStyle = '#b9852b';
+    g.fillRect(dx0, 0, railW, S);
+    g.fillRect(dx1 - railW, 0, railW, S);
+    g.fillStyle = '#e8bd63';
+    g.fillRect(dx0 + railW * 0.18, 0, railW * 0.34, S);
+    g.fillRect(dx1 - railW + railW * 0.48, 0, railW * 0.34, S);
+    // Стойки перил.
+    for (let y = 14; y < S; y += Math.max(34, rh * 0.85)) {
+      g.fillStyle = '#4d3612';
+      g.beginPath();
+      g.arc(dx0 + railW * 0.5, y, Math.max(5, railW * 0.42), 0, Math.PI * 2);
+      g.fill();
+      g.beginPath();
+      g.arc(dx1 - railW * 0.5, y, Math.max(5, railW * 0.42), 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#d8ab4f';
+      g.beginPath();
+      g.arc(dx0 + railW * 0.5, y - 2, Math.max(2, railW * 0.16), 0, Math.PI * 2);
+      g.fill();
+      g.beginPath();
+      g.arc(dx1 - railW * 0.5, y - 2, Math.max(2, railW * 0.16), 0, Math.PI * 2);
+      g.fill();
+    }
+
+    // Опавшие лепестки сакуры.
+    for (let k = 0; k < 34; k++) {
+      const px = dx0 + railIn + 6 + hsh(k, 21) * (dw - railIn * 2 - 12);
+      const py = hsh(k, 22) * S;
+      g.fillStyle = `rgba(238,${142 + Math.floor(hsh(k, 23) * 54)},${170 + Math.floor(hsh(k, 24) * 44)},${0.26 + hsh(k, 25) * 0.28})`;
+      g.beginPath();
+      g.ellipse(px, py, 4.0, 2.2, hsh(k, 26) * 3, 0, Math.PI * 2);
+      g.fill();
+    }
+
+    // 3. Солнечная эмблема в центре боевой зоны (чуть ниже центра полотна).
     const cx = S / 2;
-    const cy = S / 2;
+    const cy = S * 0.514;
+    const R = dw * 0.22;
     g.save();
-    g.strokeStyle = 'rgba(196,146,54,0.85)';
-    g.lineWidth = 7;
+    g.strokeStyle = 'rgba(160,112,36,0.85)';
+    g.lineWidth = Math.max(5, dw * 0.018);
     g.beginPath();
-    g.arc(cx, cy, S * 0.125, 0, Math.PI * 2);
+    g.arc(cx, cy, R, 0, Math.PI * 2);
     g.stroke();
-    g.strokeStyle = 'rgba(196,146,54,0.55)';
-    g.lineWidth = 2.5;
+    g.strokeStyle = 'rgba(214,166,72,0.55)';
+    g.lineWidth = Math.max(2, dw * 0.008);
     g.beginPath();
-    g.arc(cx, cy, S * 0.098, 0, Math.PI * 2);
+    g.arc(cx, cy, R * 0.78, 0, Math.PI * 2);
     g.stroke();
-    g.fillStyle = 'rgba(196,146,54,0.62)';
+    g.fillStyle = 'rgba(176,124,42,0.62)';
     for (let k = 0; k < 12; k++) {
       const a = (k / 12) * Math.PI * 2;
       g.save();
-      g.translate(cx + Math.cos(a) * S * 0.145, cy + Math.sin(a) * S * 0.145);
+      g.translate(cx + Math.cos(a) * R * 1.16, cy + Math.sin(a) * R * 1.16);
       g.rotate(a);
       g.beginPath();
-      g.moveTo(-11, 0);
-      g.lineTo(0, -5);
-      g.lineTo(11, 0);
-      g.lineTo(0, 5);
+      g.moveTo(-R * 0.09, 0);
+      g.lineTo(0, -R * 0.042);
+      g.lineTo(R * 0.09, 0);
+      g.lineTo(0, R * 0.042);
       g.closePath();
       g.fill();
       g.restore();
     }
-    const sun = g.createRadialGradient(cx, cy, 4, cx, cy, S * 0.09);
-    sun.addColorStop(0, 'rgba(255,226,150,0.9)');
-    sun.addColorStop(0.55, 'rgba(230,178,80,0.5)');
-    sun.addColorStop(1, 'rgba(230,178,80,0)');
+    const sun = g.createRadialGradient(cx, cy, 3, cx, cy, R * 0.78);
+    sun.addColorStop(0, 'rgba(244,196,102,0.72)');
+    sun.addColorStop(0.6, 'rgba(196,140,52,0.34)');
+    sun.addColorStop(1, 'rgba(196,140,52,0)');
     g.fillStyle = sun;
     g.beginPath();
-    g.arc(cx, cy, S * 0.09, 0, Math.PI * 2);
+    g.arc(cx, cy, R * 0.78, 0, Math.PI * 2);
     g.fill();
     g.restore();
 
-    // 4. Виньетка
-    const vig = g.createRadialGradient(cx, cy, S * 0.26, cx, cy, S * 0.74);
-    vig.addColorStop(0, 'rgba(6,14,18,0)');
-    vig.addColorStop(1, 'rgba(6,14,18,0.6)');
+    // 4. Мягкая виньетка (не гасит воду у краёв).
+    const vig = g.createRadialGradient(cx, cy, S * 0.36, cx, cy, S * 0.86);
+    vig.addColorStop(0, 'rgba(4,12,16,0)');
+    vig.addColorStop(1, 'rgba(4,12,16,0.32)');
     g.fillStyle = vig;
     g.fillRect(0, 0, S, S);
 
@@ -750,11 +867,19 @@ export class Arena3D {
     this.worldW = 2 * hw0 * (aspect > 0.75 ? WIDTH_K_WIDE : WIDTH_K_NARROW);
     this.worldD = BATTLE_DEPTH;
 
-    // Пол
-    const S = Math.max(this.worldW * 2.15, this.worldD * 1.95);
-    this.ground.scale.set(S, 1, S);
+    // Пол: ширина и глубина независимы. Палуба уже мира (края на 0.36*worldW,
+    // внешние колонки — на 0.23*worldW), полотно пола в 2.5*worldW шире палубы,
+    // поэтому борта, перила и бирюзовая вода видны по бокам на любом экране.
+    const deckWidth = DECK_HALF_K * this.worldW * 2;
+    const groundW = GROUND_WIDTH_K * this.worldW;
+    const groundD = GROUND_NEAR_Z - GROUND_FAR_Z;
+    const groundCenterZ = (GROUND_NEAR_Z + GROUND_FAR_Z) / 2;
+    this.ground.scale.set(groundW, 1, groundD);
+    this.ground.position.set(0, 0, groundCenterZ);
+    const deckFrac = deckWidth / groundW;
+    const tileRows = Math.max(8, Math.round(groundD / (deckWidth / 5)));
     this.floorTex?.dispose();
-    this.floorTex = this.makeFloorTexture();
+    this.floorTex = this.makeFloorTexture(deckFrac, tileRows);
     this.floorMat.map = this.floorTex;
     this.floorMat.needsUpdate = true;
 
@@ -763,9 +888,14 @@ export class Arena3D {
     this.backdropTex = this.makeBackdrop(aspect);
     this.scene.background = this.backdropTex;
 
-    // Жаровни
-    this.props.children.forEach((child, i) => {
-      child.position.set((this.brazierX[i] ?? 0) * this.worldW, 0, -this.worldD * 0.98);
+    // Жаровни у бортов палубы
+    this.brazierGroups.forEach((g, i) => {
+      const slot = this.brazierSlots[i];
+      if (!slot) return;
+      g.position.set(slot.x * this.worldW, 0, slot.z);
+    });
+    this.fireLights.forEach((light, i) => {
+      light.position.x = (i === 0 ? -0.37 : 0.37) * this.worldW;
     });
 
   }
