@@ -1,0 +1,17 @@
+{
+  "name": "Земли Рассвета — Тактический автобаттлер 2.5D",
+  "short_name": "Земли Рассвета",
+  "description": "Тактический 2.5D автобаттлер: кампания, башни, лабиринт, Лига соперников и связки ультимейтов.",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#07111a",
+  "theme_color": "#0d1f26",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
