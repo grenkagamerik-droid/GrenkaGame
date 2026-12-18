@@ -2574,6 +2574,23 @@ export function getStageTargetPower(stageNum: number): number {
   return Math.round(base * (clamped % 4 === 0 ? STAGE_BOSS_MULT : 1));
 }
 
+// Награды этапа — фиксированная доля от силы этапа, симметрично башне
+// (TOWER_GOLD_PER_POWER / TOWER_DIAMOND_PER_POWER). Раньше формула была зашита
+// в engine.ts (босс 1500/280, обычный этап 600+90*(s-1) / 85), из-за чего
+// золото на единицу силы падало с 0.1406 на боссе 4 до 0.0480 на боссе 20,
+// а алмазы — с 0.0262 до 0.0090. Боссовый бонус остался только через силу
+// этапа (+5% в STAGE_BOSS_MULT), без отдельной надбавки к награде.
+const STAGE_GOLD_PER_POWER = 0.065;
+const STAGE_DIAMOND_PER_POWER = 0.01;
+
+export function getStageRewards(stageNum: number): { goldReward: number; diamondReward: number } {
+  const power = getStageTargetPower(stageNum);
+  return {
+    goldReward: Math.round(power * STAGE_GOLD_PER_POWER),
+    diamondReward: Math.round(power * STAGE_DIAMOND_PER_POWER),
+  };
+}
+
 export function getStageEnemyPower(stageNum: number, format: 3 | 5): number {
   const clamped = Math.min(MAX_CAMPAIGN_STAGE, Math.max(1, stageNum));
   const enemies = getStageEnemyIds(clamped, format);

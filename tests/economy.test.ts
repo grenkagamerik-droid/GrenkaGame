@@ -22,6 +22,8 @@ const {
   getTowerFloorPower,
   getStageEnemyIds,
   getStageEnemyPower,
+  getStageTargetPower,
+  getStageRewards,
   getHeroResetRefund,
   getAfkRewards,
   getInstantRewardState,
@@ -126,6 +128,25 @@ test('getStageEnemyIds: клампится, полный ростер на бо�
     assert.ok(ids3.length >= 1 && ids3.length <= 3, `stage ${s} format 3 => ${ids3.length}`);
     if (s % 4 !== 0) assert.equal(ids3.length, 3);
     for (const id of ids3) assert.ok(HERO_DB[id], `unknown enemy ${id} stage ${s}`);
+  }
+});
+
+test('getStageRewards: доля силы этапа, клампится в [1, MAX_CAMPAIGN_STAGE], растёт', () => {
+  assert.deepEqual(getStageRewards(0), getStageRewards(1));
+  assert.deepEqual(getStageRewards(999), getStageRewards(MAX_CAMPAIGN_STAGE));
+  let prevGold = 0;
+  let prevDiamonds = 0;
+  for (let s = 1; s <= MAX_CAMPAIGN_STAGE; s++) {
+    const rewards = getStageRewards(s);
+    const power = getStageTargetPower(s);
+    assert.ok(rewards.goldReward > 0 && rewards.diamondReward > 0, `stage ${s}`);
+    // 0.065 и 0.010 от силы этапа с точностью до округления
+    assert.ok(Math.abs(rewards.goldReward - power * 0.065) <= 0.5, `stage ${s} gold`);
+    assert.ok(Math.abs(rewards.diamondReward - power * 0.01) <= 0.5, `stage ${s} diamonds`);
+    assert.ok(rewards.goldReward >= prevGold, `stage ${s} gold not monotonic`);
+    assert.ok(rewards.diamondReward >= prevDiamonds, `stage ${s} diamonds not monotonic`);
+    prevGold = rewards.goldReward;
+    prevDiamonds = rewards.diamondReward;
   }
 });
 

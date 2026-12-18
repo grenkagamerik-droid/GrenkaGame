@@ -24,6 +24,7 @@ import {
   getResonanceLevel,
   getSquadLayout,
   getStageLabel,
+  getStageRewards,
   getTowerFloorDef,
   hasEclipseResonance,
   isHeroBlessedToday,
@@ -2215,8 +2216,9 @@ export class CombatEngine {
       .sort((a, b) => b.dmgDealt - a.dmgDealt);
 
     const totalAllyDmg = alliesSnap.reduce((sum, u) => sum + u.dmgDealt, 0);
-    let goldEarned = stage % 4 === 0 ? 1500 : 600 + 90 * (stage - 1);
-    let diamondsEarned = stage % 4 === 0 ? 280 : 85;
+    const stageRewards = getStageRewards(stage);
+    let goldEarned = stageRewards.goldReward;
+    let diamondsEarned = stageRewards.diamondReward;
     let scrollsEarned =
       !this.training && !this.leagueMatch && !this.trialHeroId && win && stage % 4 === 0 ? 2 : 0;
     let shardsEarned: { heroId: PlayableHeroId; count: number } | undefined;
