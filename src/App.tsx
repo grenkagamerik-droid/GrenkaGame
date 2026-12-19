@@ -98,6 +98,7 @@ import {
   getAccountStats,
   getActiveSquadIds,
   getAfkRewards,
+  getAwakenCheck,
   getChapterIndex,
   getClaimableAchievementCount,
   getClaimableQuestCount,
@@ -1171,6 +1172,33 @@ export function App() {
       };
     });
     showToast(`Сосуд Души ${HERO_DB[id].name} · Ур. ${cur + 1}`);
+  };
+
+  const handleAwakenHero = (id: PlayableHeroId) => {
+    const check = getAwakenCheck(prog, id);
+    if (!check.ok) {
+      if (!check.maxed && check.reason) showToast(check.reason);
+      return;
+    }
+    SFX.play('levelup');
+    updateProg((prev) => {
+      const q = { ...getDailyQuests(prev) };
+      q.upgradesOrCombos += 1;
+      return {
+        ...prev,
+        gold: prev.gold - check.gold,
+        quests: q,
+        owned: {
+          ...prev.owned,
+          [id]: {
+            ...prev.owned[id],
+            awakened: check.tier,
+            shards: Math.max(0, (prev.owned[id].shards ?? 0) - check.shards),
+          },
+        },
+      };
+    });
+    showToast(`Пробуждение: ${HERO_DB[id].name} · ступень ${check.tier}`);
   };
 
   const handleToggleResonance = () => {
@@ -2470,6 +2498,7 @@ export function App() {
                   onUnlockHeroFromShards={handleUnlockHeroFromShards}
                   onUnlockAllCraftable={handleUnlockAllCraftable}
                   onUpgradeSoulVessel={handleUpgradeSoulVessel}
+                  onAwakenHero={handleAwakenHero}
                   onUpgradeEmblem={handleUpgradeEmblem}
                   onClaimGalleryReward={handleClaimGalleryReward}
                   onClaimAllGalleryRewards={handleClaimAllGalleryRewards}

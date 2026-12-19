@@ -23,12 +23,15 @@ import { HERO_DB } from './data';
 import type { HeroConfig } from './types';
 import { buildFighter, fightersStatus, preloadFighters } from './fighters';
 import type { FighterRig } from './fighters';
+import { Arena3DVfx } from './arena3dVfx';
+import type { Arena3DVfxItem, Arena3DProjItem } from './arena3dVfx';
 
 export interface Arena3DUnit {
   uid: string;
   id: string;
   team: 'ally' | 'enemy';
   isBoss: boolean;
+  awakened?: number;
   nx: number;
   ny: number;
   z: number;
@@ -84,6 +87,9 @@ export interface Arena3DRenderState {
   floats?: Arena3DFloat[];
   aim?: Arena3DAim | null;
   volley?: boolean;
+  /** Боевые эффекты и снаряды из движка (нормализованные координаты). */
+  vfx?: Arena3DVfxItem[];
+  projs?: Arena3DProjItem[];
 }
 
 export interface Arena3DOptions {
@@ -202,6 +208,7 @@ export class Arena3D {
   private volleyMesh: THREE.Mesh;
   private volleyMat: THREE.MeshBasicMaterial;
   private floatPool: FloatNode[] = [];
+  private vfxLayer: Arena3DVfx;
   private barBgTex: THREE.CanvasTexture;
   private barFillTex: THREE.CanvasTexture;
   /** Общие спрайт-материалы статус-индикаторов: «вид:стаки» -> материал. */
@@ -372,6 +379,9 @@ export class Arena3D {
     // --- Общие текстуры полос здоровья ---
     this.barBgTex = this.makeRoundRectTexture(128, 24, 'rgba(5,14,26,0.88)', 'rgba(255,255,255,0.26)');
     this.barFillTex = this.makeRoundRectTexture(128, 24, '#ffffff', null);
+
+    // --- Боевые эффекты (удары, лучи, кольца, искры) ---
+    this.vfxLayer = new Arena3DVfx(this.scene);
   }
 
   /** Создаёт сцену; null, если WebGL недоступен. */
@@ -1243,12 +1253,15 @@ export class Arena3D {
       node.shadow.position.set(px, 0.012, pz);
       (node.shadow.material as THREE.MeshBasicMaterial).opacity = 0.44 * sc;
 
-      const auraK = (visW * 0.64) / 0.78;
+      const auraK = ((visW * 0.64) / 0.78) * ((u.awakened ?? 0) > 0 ? 1.12 : 1);
       node.aura.position.set(px, 0.03, pz);
       node.aura.scale.set(auraK * (1 + Math.sin(t * 4 + u.nx * 5) * 0.05), 1, auraK);
       const auraMat = node.aura.material as THREE.MeshBasicMaterial;
-      auraMat.opacity = u.bossCasting > 0 ? 0.85 : u.stunTimer > 0 ? 0.75 : u.shield > 0 ? 0.6 : 0.32;
-      auraMat.color.set(u.bossCasting > 0 ? '#f97316' : u.team === 'ally' ? '#38bdf8' : '#f43f5e');
+      const isAwakened = (u.awakened ?? 0) > 0;
+      auraMat.opacity = u.bossCasting > 0 ? 0.85 : u.stunTimer > 0 ? 0.75 : u.shield > 0 ? 0.6 : isAwakened ? 0.55 : 0.32;
+      auraMat.color.set(
+        u.bossCasting > 0 ? '#f97316' : isAwakened ? '#fbbf24' : u.team === 'ally' ? '#38bdf8' : '#f43f5e'
+      );
 
       // Полоса здоровья
       const barW = Math.max(0.68, visW * (isBoss ? 0.92 : 0.8));
@@ -1313,8 +1326,10 @@ export class Arena3D {
       this.drawFloatText(node, f.text, f.color);
       const w = this.toWorld(f.nx, f.ny);
       const rise = (1 - f.life) * 1.1;
+      // «Поп» при появлении: число выскакивает крупнее и оседает.
+      const pop = 1 + 0.55 * Math.pow(Math.max(0, (f.life - 0.72) / 0.28), 2);
       node.sprite.visible = true;
-      node.sprite.scale.set(1.7, 0.52, 1);
+      node.sprite.scale.set(1.7 * pop, 0.52 * pop, 1);
       node.sprite.position.set(w.x, 2.35 + rise, w.z);
       (node.sprite.material as THREE.SpriteMaterial).opacity = Math.min(1, f.life * 1.6);
     }
@@ -1397,10 +1412,20 @@ export class Arena3D {
       this.camera.position.y += (Math.random() - 0.5) * s;
     }
 
+    // Боевые эффекты: дуги удара, лучи, кольца, искры и снаряды — те же, что рисует 2D-слой.
+    this.vfxLayer.render(
+      state.vfx ?? [],
+      state.projs ?? [],
+      (nx, ny) => this.toWorld(nx, ny),
+      this.worldW,
+      Boolean(state.lite)
+    );
+
     this.renderer.render(this.scene, this.camera);
   }
 
   dispose() {
+    this.vfxLayer.dispose();
     for (const node of this.nodes.values()) this.disposeNode(node);
     this.nodes.clear();
     for (const e of this.texCache.values()) e.tex.dispose();

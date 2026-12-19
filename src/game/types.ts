@@ -144,6 +144,8 @@ export interface OwnedHeroState {
   unlocked?: boolean;
   shards?: number;
   soulVessel?: number;
+  /** Пробуждение (0..AWAKEN_MAX): +stats и золотая аура. */
+  awakened?: number;
 }
 
 export interface SavedTeamPreset {
@@ -323,6 +325,8 @@ export interface CombatUnit {
   itemId: ItemId | null;
   itemTier: number;
   soulVessel: number;
+  /** Ступень пробуждения героя (0..3) — для ауры и бонусов. */
+  awakened?: number;
   hasImmortality: boolean;
   revivingTimer: number;
   immortalTimer: number;

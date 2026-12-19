@@ -1,5 +1,6 @@
 import { ArtStore } from './art';
 import { SFX } from './audio';
+import { getHeroTile } from './heroSprites';
 import {
   KAEDE_BLEED_DUR,
   KAEDE_BLEED_HEAL_PCT,
@@ -37,6 +38,9 @@ import {
   TRIALS,
   getActiveSquadIds,
   getActiveSynergies,
+  getAwakenStatMult,
+  getAwakenUltMult,
+  getAwakenedTier,
   getChapterIndex,
   getDailyBlessing,
   getEffectiveHeroLevel,
@@ -481,6 +485,7 @@ export class CombatEngine {
         id: u.id,
         team: u.team,
         isBoss: u.isBoss,
+        awakened: u.awakened ?? 0,
         nx: u.nx,
         ny: u.ny,
         z: u.z,
@@ -524,6 +529,46 @@ export class CombatEngine {
             }
           : null,
       volley: Boolean(this.volley),
+      // 3D-слой: те же VFX и снаряды, что рисует 2D-канвас, в нормализованных координатах.
+      // Раньше 3D-арена их не получала вовсе (удары/лучи/кольца были только в 2D).
+      vfx: this.vfx.map((v) => {
+        const W = this.w || 1;
+        const H = this.h || 1;
+        const p = v.maxLife > 0 ? Math.max(0, Math.min(1, 1 - v.life / v.maxLife)) : 0;
+        const out: {
+          type: VfxItem['type'];
+          p: number;
+          color: string;
+          nx?: number;
+          ny?: number;
+          x1?: number;
+          y1?: number;
+          x2?: number;
+          y2?: number;
+          r?: number;
+          maxR?: number;
+          width?: number;
+          ang?: number;
+        } = { type: v.type, p, color: v.color };
+        if (v.type === 'ring') {
+          out.nx = v.nx ?? 0.5;
+          out.ny = v.ny ?? 0.5;
+          out.r = (v.r ?? 10) / W;
+          out.maxR = (v.maxR ?? 60) / W;
+        } else if (v.type === 'beam' || v.type === 'hook') {
+          out.x1 = (v.x1 ?? 0) / W;
+          out.y1 = (v.y1 ?? 0) / H;
+          out.x2 = (v.x2 ?? 0) / W;
+          out.y2 = (v.y2 ?? 0) / H;
+          out.width = (v.width ?? 10) / W;
+        } else {
+          out.nx = (v.x ?? 0) / W;
+          out.ny = (v.y ?? 0) / H;
+          out.ang = v.ang ?? 0;
+        }
+        return out;
+      }),
+      projs: this.projs.map((p) => ({ nx: p.x / (this.w || 1), ny: p.y / (this.h || 1), color: p.color })),
     };
   }
 
@@ -633,7 +678,8 @@ export class CombatEngine {
       stars: number,
       itemId: ItemId | null,
       isBoss = false,
-      soulVessel = 0
+      soulVessel = 0,
+      awakened = 0
     ): CombatUnit => {
       const cfg = HERO_DB[id];
       const effLvl = match ? 3 : lvl;
@@ -641,7 +687,8 @@ export class CombatEngine {
       const effItem = match ? null : itemId;
       const itemTier = !match && team === 'ally' ? getItemTier(this.prog, effItem) : 0;
       const svMult = !match && team === 'ally' ? 1 + soulVessel * 0.025 : 1;
-      const mult = (1 + (effLvl - 1) * 0.14) * (1 + (effStars - 1) * 0.2) * svMult;
+      const awMult = !match && team === 'ally' ? getAwakenStatMult(awakened) : 1;
+      const mult = (1 + (effLvl - 1) * 0.14) * (1 + (effStars - 1) * 0.2) * svMult * awMult;
 
       let hp = Math.round(cfg.hp * mult);
       let atk = Math.round(cfg.atk * mult);
@@ -688,6 +735,7 @@ export class CombatEngine {
         if (synSet.has('order')) energyRate *= 1.12;
         if (effItem === 'golden_staff') energyRate *= 1.25;
         if (labSet.has('mana_spring')) energyRate *= 1.2;
+        if (awakened > 0) energyRate *= 1 + Math.min(3, awakened) * 0.05;
         if (dailyBlessing && isHeroBlessedToday(id)) {
           energyRate *= dailyBlessing.energyMult;
         }
@@ -751,6 +799,7 @@ export class CombatEngine {
         itemId: effItem,
         itemTier,
         soulVessel: !match && team === 'ally' ? soulVessel : 0,
+        awakened: !match && team === 'ally' ? awakened : 0,
         hasImmortality: effItem === 'immortality',
         revivingTimer: 0,
         immortalTimer: 0,
@@ -856,7 +905,8 @@ export class CombatEngine {
         effStars,
         effItem,
         false,
-        isMerc ? 3 : own.soulVessel ?? 0
+        isMerc ? 3 : own.soulVessel ?? 0,
+        isMerc ? 0 : getAwakenedTier(own)
       );
       if (this.labyrinthRoom) {
         const savedPct = this.labyrinthHpPct[id];
@@ -1110,6 +1160,7 @@ export class CombatEngine {
       let mult = 1.0;
       if (att.atkBuffTimer > 0) mult *= att.atkBuffMult;
       if (isUlt && att.soulVessel > 0) mult *= 1 + att.soulVessel * 0.02;
+      if (isUlt && (att.awakened ?? 0) > 0) mult *= getAwakenUltMult(att.awakened ?? 0);
       if (isUlt && att.team === 'ally' && this.eclipseActive) mult *= 1.15;
       if (tgt.id === 'owl' && this.isOwlLinked()) {
         mult *= 0.18;
@@ -3445,17 +3496,21 @@ export class CombatEngine {
     });
     ctx.restore();
 
-    // 6. Floating Damage Numbers
+    // 6. Floating Damage Numbers (с «попом» при появлении)
     this.floats.forEach((f) => {
       ctx.save();
-      ctx.globalAlpha = Math.min(1, (f.life / f.maxLife) * 1.5);
+      const lifeK = Math.max(0, Math.min(1, f.life / f.maxLife));
+      ctx.globalAlpha = Math.min(1, lifeK * 1.5);
+      const pop = 1 + 0.55 * Math.pow(Math.max(0, (lifeK - 0.72) / 0.28), 2);
+      ctx.translate(f.x, f.y);
+      ctx.scale(pop, pop);
       ctx.font = `800 ${f.size}px 'Plus Jakarta Sans', sans-serif`;
       ctx.textAlign = 'center';
       ctx.lineWidth = 3.2;
       ctx.strokeStyle = '#06101c';
-      ctx.strokeText(f.text, f.x, f.y);
+      ctx.strokeText(f.text, 0, 0);
       ctx.fillStyle = f.color;
-      ctx.fillText(f.text, f.x, f.y);
+      ctx.fillText(f.text, 0, 0);
       ctx.restore();
     });
 
@@ -3577,15 +3632,29 @@ export class CombatEngine {
       ctx.drawImage(spr, -targetW / 2, -targetH + 6, targetW, targetH);
       ctx.filter = 'none';
     } else if (face) {
-      const color = u.team === 'ally' ? '#63eaff' : '#ff6178';
+      // Чиби-фигурка: портрет-голова + процедурное тело/оружие по роли.
       ctx.scale(flipX * sc, sc);
-      ctx.translate(0, -33);
-      ctx.drawImage(this.getToken(u, face, color), -36, -36, 72, 72);
+      ctx.translate(0, 4);
+      const awTier = u.awakened ?? 0;
+      const tile = getHeroTile({
+        key: `${u.id}_${u.team}_${u.isBoss ? 'b' : 'n'}_${awTier}`,
+        face,
+        color: u.cfg.color,
+        accent: u.cfg.accent,
+        role: u.cfg.role,
+        team: u.team,
+        isBoss: u.isBoss,
+        emblem: u.cfg.emblem,
+        lite: Boolean(this.prog.lite),
+        awakened: awTier,
+      });
+      const tileH = 98;
+      const tileW = tileH * (tile.width / tile.height);
+      ctx.drawImage(tile, -tileW / 2, -tileH, tileW, tileH);
       if (u.hitFlash > 0) {
-        ctx.fillStyle = 'rgba(255,255,255,0.52)';
-        ctx.beginPath();
-        ctx.arc(0, 0, 29, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.filter = 'brightness(1.9) saturate(0.7)';
+        ctx.drawImage(tile, -tileW / 2, -tileH, tileW, tileH);
+        ctx.filter = 'none';
       }
     } else {
       const hSz = 68 * sc;
@@ -3620,7 +3689,7 @@ export class CombatEngine {
       ctx.shadowBlur = 4;
       ctx.lineDashOffset = -elapsed * 26;
       ctx.beginPath();
-      ctx.arc(0, -33 * sc, 36 * sc, 0, Math.PI * 2);
+      ctx.arc(0, (face && !spr ? -44 : -33) * sc, (face && !spr ? 42 : 36) * sc, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }
@@ -3765,7 +3834,9 @@ export class CombatEngine {
     if (u.alive && !u.isBoss) {
       const bw = this.prog.format === 5 ? 36 : 42;
       const bx = -bw / 2;
-      const by = -(this.prog.format === 5 ? 78 : 84) * sc - u.z;
+      // У чиби-фигурки (без загруженного спрайта) голова выше — полоса над ней.
+      const barLift = face && !spr ? 102 : this.prog.format === 5 ? 78 : 84;
+      const by = -barLift * sc - u.z;
       ctx.fillStyle = 'rgba(5, 12, 22, 0.9)';
       ctx.fillRect(bx - 1, by - 1, bw + 2, 9);
       ctx.fillStyle = u.team === 'ally' ? '#22c55e' : '#ef4444';

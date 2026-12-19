@@ -922,19 +922,19 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
           <div>
             <div className="text-xs text-[#8db1c4]">Здоровье</div>
             <div className="text-base font-bold text-[#f1f8fc] tabular-nums mt-0.5">
-              {getHeroStat(selectedHeroId, 'hp', selectedEffLevel, selectedOwned.stars, selectedSv).toLocaleString('ru-RU')}
+              {getHeroStat(selectedHeroId, 'hp', selectedEffLevel, selectedOwned.stars, selectedSv, selectedOwned.awakened ?? 0).toLocaleString('ru-RU')}
             </div>
           </div>
           <div>
             <div className="text-xs text-[#8db1c4]">Атака</div>
             <div className="text-base font-bold text-[#f1f8fc] tabular-nums mt-0.5">
-              {getHeroStat(selectedHeroId, 'atk', selectedEffLevel, selectedOwned.stars, selectedSv).toLocaleString('ru-RU')}
+              {getHeroStat(selectedHeroId, 'atk', selectedEffLevel, selectedOwned.stars, selectedSv, selectedOwned.awakened ?? 0).toLocaleString('ru-RU')}
             </div>
           </div>
           <div>
             <div className="text-xs text-[#8db1c4]">Защита</div>
             <div className="text-base font-bold text-[#f1f8fc] tabular-nums mt-0.5">
-              {getHeroStat(selectedHeroId, 'def', selectedEffLevel, selectedOwned.stars, selectedSv).toLocaleString('ru-RU')}
+              {getHeroStat(selectedHeroId, 'def', selectedEffLevel, selectedOwned.stars, selectedSv, selectedOwned.awakened ?? 0).toLocaleString('ru-RU')}
             </div>
           </div>
         </div>

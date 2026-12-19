@@ -708,6 +708,77 @@ export function getSoulVesselCost(currentLvl: number): number {
   return 260 + currentLvl * 210;
 }
 
+// === ПРОБУЖДЕНИЕ ГЕРОЯ (AWAKENING) ===
+// Три ступени после 3★: +8% ко всем статам и +6% урона ультимейта за ступень,
+// золотая аура в бою. Требования растут по уровню и цене (см. docs/BALANCE.md).
+export const AWAKEN_MAX = 3;
+export const AWAKEN_STAT_PER_TIER = 0.08;
+export const AWAKEN_ULT_PER_TIER = 0.06;
+export const AWAKEN_MIN_STARS = 3;
+/** Минимальный уровень героя для ступени 1/2/3 (индекс = ступень). */
+export const AWAKEN_TIER_LEVEL_REQ = [0, 20, 40, 60] as const;
+/** Цена в золоте для ступени 1/2/3. */
+export const AWAKEN_TIER_GOLD_COST = [0, 12000, 24000, 40000] as const;
+/** Цена в осколках героя для ступени 1/2/3. */
+export const AWAKEN_TIER_SHARD_COST = [0, 15, 30, 50] as const;
+
+export function clampAwakenTier(tier: unknown): number {
+  const n = Math.floor(Number(tier ?? 0));
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return Math.min(AWAKEN_MAX, n);
+}
+
+export function getAwakenedTier(own: Pick<OwnedHeroState, 'awakened'> | undefined): number {
+  return clampAwakenTier(own?.awakened);
+}
+
+export function getAwakenStatMult(tier: number): number {
+  return 1 + clampAwakenTier(tier) * AWAKEN_STAT_PER_TIER;
+}
+
+export function getAwakenUltMult(tier: number): number {
+  return 1 + clampAwakenTier(tier) * AWAKEN_ULT_PER_TIER;
+}
+
+export interface AwakenCheck {
+  /** Можно ли пробудить сейчас (ступень tier). */
+  ok: boolean;
+  /** Следующая ступень (1..AWAKEN_MAX); при максимуме — AWAKEN_MAX. */
+  tier: number;
+  /** Текущая ступень героя. */
+  current: number;
+  maxed: boolean;
+  /** Причина отказа ('' если ok). */
+  reason: string;
+  needLevel: number;
+  needStars: number;
+  gold: number;
+  shards: number;
+  haveShards: number;
+}
+
+export function getAwakenCheck(prog: GameProgress, id: PlayableHeroId): AwakenCheck {
+  const own = prog.owned[id];
+  const current = getAwakenedTier(own);
+  const maxed = current >= AWAKEN_MAX;
+  const tier = maxed ? AWAKEN_MAX : current + 1;
+  const needLevel = AWAKEN_TIER_LEVEL_REQ[tier];
+  const needStars = AWAKEN_MIN_STARS;
+  const gold = AWAKEN_TIER_GOLD_COST[tier];
+  const shards = AWAKEN_TIER_SHARD_COST[tier];
+  const haveShards = own?.shards ?? 0;
+
+  let reason = '';
+  if (!own || !isHeroUnlocked(prog, id)) reason = 'Герой не открыт';
+  else if (maxed) reason = 'Максимальное пробуждение';
+  else if (own.stars < needStars) reason = `Нужно ${needStars}★`;
+  else if (own.level < needLevel) reason = `Нужен уровень ${needLevel}`;
+  else if (prog.gold < gold) reason = 'Недостаточно золота';
+  else if (haveShards < shards) reason = `Не хватает осколков (${haveShards}/${shards})`;
+
+  return { ok: reason === '', tier, current, maxed, reason, needLevel, needStars, gold, shards, haveShards };
+}
+
 export const BATTLE_SPELLS: { id: BattleSpellId; name: string; cd: number; desc: string }[] = [
   { id: 'aegis', name: 'Эгида', cd: 16, desc: 'Щит (26% макс. ОЗ) всем союзникам и защита от кары босса.' },
   { id: 'inspire', name: 'Вдохновение', cd: 15, desc: '+50% скорости атаки и +25% вампиризма на 5 с.' },
@@ -2481,11 +2552,12 @@ export function getHeroStat(
   key: 'hp' | 'atk' | 'def',
   level: number,
   stars: number,
-  soulVessel = 0
+  soulVessel = 0,
+  awakened = 0
 ): number {
   const h = HERO_DB[id];
   const svMult = 1 + soulVessel * 0.025;
-  return Math.round(h[key] * (1 + (level - 1) * 0.14) * (1 + (stars - 1) * 0.2) * svMult);
+  return Math.round(h[key] * (1 + (level - 1) * 0.14) * (1 + (stars - 1) * 0.2) * svMult * getAwakenStatMult(awakened));
 }
 
 export function getHeroEffectiveStatsAtLevel(
@@ -2496,12 +2568,13 @@ export function getHeroEffectiveStatsAtLevel(
   const own = prog.owned[id];
   const stars = own?.stars ?? 1;
   const sv = own?.soulVessel ?? 0;
+  const aw = getAwakenedTier(own);
   const emb = getHeroEmblemBonuses(prog, id);
   const tier = getItemTier(prog, own?.item ?? null);
 
-  let hp = Math.round(getHeroStat(id, 'hp', level, stars, sv) * emb.hpMult);
-  let atk = Math.round(getHeroStat(id, 'atk', level, stars, sv) * emb.atkMult);
-  let def = Math.round(getHeroStat(id, 'def', level, stars, sv) * emb.defMult);
+  let hp = Math.round(getHeroStat(id, 'hp', level, stars, sv, aw) * emb.hpMult);
+  let atk = Math.round(getHeroStat(id, 'atk', level, stars, sv, aw) * emb.atkMult);
+  let def = Math.round(getHeroStat(id, 'def', level, stars, sv, aw) * emb.defMult);
 
   if (own?.item === 'bod') atk = Math.round(atk * (1.3 + tier * 0.05));
   if (own?.item === 'brute_force') hp = Math.round(hp * (1.25 + tier * 0.05));
@@ -2773,10 +2846,11 @@ export function getHeroPower(prog: GameProgress, id: PlayableHeroId): number {
   if (!own) return 0;
   const effLevel = getEffectiveHeroLevel(prog, id);
   const sv = own.soulVessel ?? 0;
+  const aw = getAwakenedTier(own);
   const emb = getHeroEmblemBonuses(prog, id);
-  let hp = Math.round(getHeroStat(id, 'hp', effLevel, own.stars, sv) * emb.hpMult);
-  let atk = Math.round(getHeroStat(id, 'atk', effLevel, own.stars, sv) * emb.atkMult);
-  const def = Math.round(getHeroStat(id, 'def', effLevel, own.stars, sv) * emb.defMult);
+  let hp = Math.round(getHeroStat(id, 'hp', effLevel, own.stars, sv, aw) * emb.hpMult);
+  let atk = Math.round(getHeroStat(id, 'atk', effLevel, own.stars, sv, aw) * emb.atkMult);
+  const def = Math.round(getHeroStat(id, 'def', effLevel, own.stars, sv, aw) * emb.defMult);
   const tier = getItemTier(prog, own.item);
   const tierMult = 1 + tier * 0.14;
   if (own.item === 'bod') atk = Math.round(atk * (1.3 + tier * 0.05));
@@ -3186,6 +3260,7 @@ export function normalizeProgress(raw: Partial<GameProgress>): GameProgress {
         mergedOwned[id] = {
           ...def.owned[id],
           ...raw.owned[id],
+          awakened: clampAwakenTier(raw.owned[id].awakened),
           unlocked:
             raw.owned[id].unlocked !== undefined
               ? raw.owned[id].unlocked
@@ -3195,6 +3270,11 @@ export function normalizeProgress(raw: Partial<GameProgress>): GameProgress {
         };
       }
     }
+  }
+  // Пробуждение нормализуем у всех героев (в т.ч. у дефолтных из старого сейва).
+  for (const id of PLAYABLE_IDS) {
+    const cur = mergedOwned[id];
+    if (cur) mergedOwned[id] = { ...cur, awakened: clampAwakenTier(cur.awakened) };
   }
   return {
     ...def,

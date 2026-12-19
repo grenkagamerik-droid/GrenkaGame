@@ -29,6 +29,9 @@ import {
 import { ArtStore } from '../game/art';
 import { SFX } from '../game/audio';
 import {
+  AWAKEN_MAX,
+  AWAKEN_STAT_PER_TIER,
+  AWAKEN_ULT_PER_TIER,
   COMBO_PAIRS,
   EMBLEM_DEFS,
   EMBLEM_MAP,
@@ -44,6 +47,8 @@ import {
   NEW_HERO_IDS,
   PLAYABLE_IDS,
   RECOMMENDED_ITEMS,
+  getAwakenCheck,
+  getAwakenedTier,
   getEffectiveHeroLevel,
   getEmblemLevel,
   getEmblemUpgradeCost,
@@ -74,6 +79,7 @@ export interface HeroStudioViewProps {
   onUnlockHeroFromShards: (id: PlayableHeroId) => void;
   onUnlockAllCraftable: () => void;
   onUpgradeSoulVessel: (id: PlayableHeroId) => void;
+  onAwakenHero: (id: PlayableHeroId) => void;
   onClaimGalleryReward: (id: PlayableHeroId) => void;
   onClaimAllGalleryRewards: () => void;
   onUpgradeEmblem: (roleId: HeroRoleId) => void;
@@ -212,6 +218,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
   onUnlockHeroFromShards,
   onUnlockAllCraftable,
   onUpgradeSoulVessel,
+  onAwakenHero,
   onClaimGalleryReward,
   onClaimAllGalleryRewards,
   onUpgradeEmblem,
@@ -325,6 +332,8 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
   const svUnlocked = own.stars >= 3;
   const svCost = getSoulVesselCost(soulVessel);
   const canUpgradeSv = svUnlocked && soulVessel < MAX_SOUL_VESSEL && prog.gold >= svCost;
+  const awCheck = getAwakenCheck(prog, activeId);
+  const awakenedTier = getAwakenedTier(own);
   const canClaimGallery = unlocked && !galleryClaimedSet.has(activeId);
 
   const needShards = hero.unlockShards ?? 30;
@@ -1129,7 +1138,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                     <span className="font-bold text-white">
                       {(unlocked
                         ? curStats.hp
-                        : getHeroStat(activeId, 'hp', resonanceLevel, own.stars)
+                        : getHeroStat(activeId, 'hp', resonanceLevel, own.stars, own.soulVessel ?? 0, awakenedTier)
                       ).toLocaleString('ru-RU')}
                       {unlocked && growsOnNext && (
                         <span className="text-emerald-400 text-xs font-semibold ml-1.5">
@@ -1146,7 +1155,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                     <span className="font-bold text-white">
                       {(unlocked
                         ? curStats.atk
-                        : getHeroStat(activeId, 'atk', resonanceLevel, own.stars)
+                        : getHeroStat(activeId, 'atk', resonanceLevel, own.stars, own.soulVessel ?? 0, awakenedTier)
                       ).toLocaleString('ru-RU')}
                       {unlocked && growsOnNext && (
                         <span className="text-emerald-400 text-xs font-semibold ml-1.5">
@@ -1163,7 +1172,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                     <span className="font-bold text-white">
                       {(unlocked
                         ? curStats.def
-                        : getHeroStat(activeId, 'def', resonanceLevel, own.stars)
+                        : getHeroStat(activeId, 'def', resonanceLevel, own.stars, own.soulVessel ?? 0, awakenedTier)
                       ).toLocaleString('ru-RU')}
                       {unlocked && growsOnNext && (
                         <span className="text-emerald-400 text-xs font-semibold ml-1.5">
@@ -1614,6 +1623,53 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
 
               {detailTab === 'power' && (
                 <div className="space-y-4">
+                  {/* Пробуждение */}
+                  <div className="pb-4 border-b border-white/10 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="text-sm font-bold text-[#f5d07a] flex items-center gap-1.5">
+                          <Sparkles className="w-4 h-4 text-amber-300" />
+                          Пробуждение · {awakenedTier} / {AWAKEN_MAX}
+                        </div>
+                        <div className="text-xs text-[#9ec0d4] mt-0.5 tabular-nums">
+                          {awakenedTier > 0
+                            ? `Все параметры +${Math.round(awakenedTier * AWAKEN_STAT_PER_TIER * 100)}% · Урон ульты +${Math.round(awakenedTier * AWAKEN_ULT_PER_TIER * 100)}% · золотая аура в бою`
+                            : 'Открывается на 3★: за ступень +8% ко всем параметрам и +6% урона ультимейта'}
+                        </div>
+                        {!awCheck.maxed && !awCheck.ok && (
+                          <div className="text-[11px] text-amber-300/90 mt-0.5">{awCheck.reason}</div>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        disabled={!awCheck.ok}
+                        onClick={() => onAwakenHero(activeId)}
+                        className="min-h-[38px] px-4 rounded-xl btn-gold disabled:opacity-40 text-xs font-bold flex items-center gap-1.5 tabular-nums shrink-0 whitespace-nowrap"
+                      >
+                        {awCheck.maxed ? (
+                          'Максимум'
+                        ) : (
+                          <>
+                            Пробудить · <Coins className="w-3.5 h-3.5" /> {awCheck.gold.toLocaleString('ru-RU')} · ✦{' '}
+                            {awCheck.shards}
+                          </>
+                        )}
+                      </button>
+                    </div>
+                    <div className="flex gap-1.5">
+                      {Array.from({ length: AWAKEN_MAX }).map((_, i) => (
+                        <div
+                          key={i}
+                          className={`h-2 flex-1 rounded-full overflow-hidden ${
+                            i < awakenedTier
+                              ? 'bg-gradient-to-r from-[#f59e0b] to-[#fde047]'
+                              : 'bg-white/10'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
                   {/* Soul Vessel */}
                   <div className="pb-4 border-b border-white/10 space-y-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-3">

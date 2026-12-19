@@ -759,9 +759,9 @@ export const GameModals: React.FC<GameModalsProps> = ({
                   <div key={k} className="py-2.5 flex items-center justify-between">
                     <span className="text-[#91b3c6]">{label}</span>
                     <span className="font-bold text-[#eef6fb] tabular-nums">
-                      {getHeroStat(modal.heroId, k, own.level, own.stars, own.soulVessel ?? 0)} →{' '}
+                      {getHeroStat(modal.heroId, k, own.level, own.stars, own.soulVessel ?? 0, own.awakened ?? 0)} →{' '}
                       <span className="text-emerald-300">
-                        {getHeroStat(modal.heroId, k, own.level + 1, own.stars, own.soulVessel ?? 0)}
+                        {getHeroStat(modal.heroId, k, own.level + 1, own.stars, own.soulVessel ?? 0, own.awakened ?? 0)}
                       </span>
                     </span>
                   </div>
