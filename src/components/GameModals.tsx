@@ -272,8 +272,8 @@ export const GameModals: React.FC<GameModalsProps> = ({
     setConfirmRestoreId(null);
     setPendingImport(null);
     setResultStatMode('dmg');
-    if (modal?.type === 'result' && modal.result.allies.length > 0) {
-      const firstPlayable = modal.result.allies.find((a) =>
+    if (modal?.type === 'result') {
+      const firstPlayable = (modal.result.allies ?? []).find((a) =>
         PLAYABLE_IDS.includes(a.id as PlayableHeroId)
       );
       if (firstPlayable) setResultUpgradeHero(firstPlayable.id as PlayableHeroId);
@@ -2226,6 +2226,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
         {modal.type === 'result' && (() => {
           const r = modal.result;
           const m = r.leagueMatch;
+          const allies = r.allies ?? [];
 
           if (m) {
             const keyEvent = [...m.events].reverse().find((x) => x.key) || m.events[m.events.length - 1];
@@ -2315,14 +2316,14 @@ export const GameModals: React.FC<GameModalsProps> = ({
             ['Попадания залпа', r.events.volley],
           ].filter(([, v]) => Number(v) > 0);
 
-          const scoreOf = (u: (typeof r.allies)[number]) =>
-            u.dmgDealt + u.healDone * 1.15 + (u.dmgTaken ?? 0) * 0.45;
-          const mvpHero =
-            r.allies.length > 0 ? [...r.allies].sort((a, b) => scoreOf(b) - scoreOf(a))[0] : null;
-          const mvpScore = mvpHero ? Math.max(1, scoreOf(mvpHero)) : 1;
+          const maxDmg = Math.max(1, ...allies.map((u) => u.dmgDealt));
+          const dmgMvp =
+            allies.length > 0
+              ? allies.reduce((best, u) => (u.dmgDealt > best.dmgDealt ? u : best), allies[0])
+              : null;
           const maxMetricVal = Math.max(
             1,
-            ...r.allies.map((u) =>
+            ...allies.map((u) =>
               resultStatMode === 'dmg'
                 ? u.dmgDealt
                 : resultStatMode === 'tank'
@@ -2461,23 +2462,23 @@ export const GameModals: React.FC<GameModalsProps> = ({
               )}
 
               {/* MLBB-Style Post-Match Report */}
-              {r.allies.length > 0 && (
-                <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3.5 space-y-3">
+              {allies.length > 0 && (
+                <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3.5 space-y-3 min-w-0">
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/10">
-                    {mvpHero && (
+                    {dmgMvp && (
                       <div className="flex items-center gap-2.5 min-w-0">
                         <img
-                          src={ArtStore.getPortraitSrc(mvpHero.id)}
-                          alt={mvpHero.name}
+                          src={ArtStore.getPortraitSrc(dmgMvp.id)}
+                          alt={dmgMvp.name}
                           referrerPolicy="no-referrer"
-                          className="w-10 h-10 rounded-full object-cover object-top border-2 border-[#f3ca72] shrink-0"
+                          className="w-10 h-10 rounded-full object-cover object-top border-2 border-[#f4c95d] shrink-0"
                         />
                         <div className="min-w-0">
-                          <div className="text-[11px] font-bold text-[#f3ca72] flex items-center gap-1">
-                            <Crown className="w-3.5 h-3.5" /> MVP боя
+                          <div className="text-[11px] font-bold text-[#f4c95d] flex items-center gap-1">
+                            <Crown className="w-3.5 h-3.5" /> Итоги боя · MVP
                           </div>
                           <div className="font-display text-base font-bold text-[#f4f9fc] truncate">
-                            {mvpHero.name}
+                            {dmgMvp.name}
                           </div>
                         </div>
                       </div>
@@ -2509,7 +2510,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                   </div>
 
                   <div className="space-y-2.5">
-                    {r.allies.map((u) => {
+                    {allies.map((u) => {
                       const val =
                         resultStatMode === 'dmg'
                           ? u.dmgDealt
@@ -2517,8 +2518,8 @@ export const GameModals: React.FC<GameModalsProps> = ({
                             ? u.dmgTaken ?? 0
                             : u.healDone;
                       const pct = Math.round((val / maxMetricVal) * 100);
-                      const isMvp = mvpHero?.id === u.id;
-                      const isGold = !isMvp && scoreOf(u) >= mvpScore * 0.7;
+                      const isMvp = dmgMvp?.id === u.id;
+                      const isGold = !isMvp && u.dmgDealt >= maxDmg * 0.7;
                       const barClass =
                         resultStatMode === 'dmg'
                           ? 'bg-gradient-to-r from-[#d97724] to-[#f3ca72]'
@@ -2526,8 +2527,8 @@ export const GameModals: React.FC<GameModalsProps> = ({
                             ? 'bg-gradient-to-r from-[#0284c7] to-[#38bdf8]'
                             : 'bg-gradient-to-r from-[#059669] to-[#34d399]';
                       return (
-                        <div key={u.id} className="space-y-1 text-xs">
-                          <div className="flex items-center justify-between gap-2">
+                        <div key={u.id} className="space-y-1 text-xs min-w-0">
+                          <div className="flex items-center justify-between gap-2 min-w-0">
                             <div className="flex items-center gap-2 min-w-0">
                               <img
                                 src={ArtStore.getPortraitSrc(u.id)}
@@ -2536,22 +2537,24 @@ export const GameModals: React.FC<GameModalsProps> = ({
                                 className="w-6 h-6 rounded-full object-cover object-top border border-[#f3ca72]/60 shrink-0"
                               />
                               <span className="font-bold text-[#eef6fb] truncate">{u.name}</span>
-                              <span
-                                className={`text-[10px] font-bold shrink-0 ${
-                                  isMvp
-                                    ? 'text-[#f3ca72]'
-                                    : isGold
-                                      ? 'text-amber-200/80'
-                                      : 'text-[#8db1c4]'
-                                }`}
-                              >
-                                {isMvp ? '★ MVP' : isGold ? 'Золото' : 'Серебро'}
-                              </span>
+                              {isMvp ? (
+                                <span className="inline-flex items-center gap-0.5 px-1.5 py-px rounded-md bg-[#f4c95d]/15 border border-[#f4c95d]/50 text-[10px] font-extrabold text-[#f4c95d] shrink-0">
+                                  <Crown className="w-2.5 h-2.5" /> MVP
+                                </span>
+                              ) : (
+                                <span
+                                  className={`text-[10px] font-bold shrink-0 ${
+                                    isGold ? 'text-amber-200/80' : 'text-[#8db1c4]'
+                                  }`}
+                                >
+                                  {isGold ? 'Золото' : 'Серебро'}
+                                </span>
+                              )}
                             </div>
                             <span className="text-xs font-bold tabular-nums text-[#cbe3ef] shrink-0">
                               {val.toLocaleString('ru-RU')}
                               {u.kills > 0 ? (
-                                <span className="text-[#f3ca72]"> · {u.kills} K</span>
+                                <span className="text-[#f4c95d]"> ×{u.kills}</span>
                               ) : null}
                             </span>
                           </div>
@@ -2561,6 +2564,11 @@ export const GameModals: React.FC<GameModalsProps> = ({
                               style={{ width: `${Math.max(pct, val > 0 ? 4 : 0)}%` }}
                             />
                           </div>
+                          {u.healDone > 0 && (
+                            <div className="text-[10px] font-semibold text-emerald-300/90 tabular-nums pl-8 truncate">
+                              лечение {u.healDone.toLocaleString('ru-RU')}
+                            </div>
+                          )}
                         </div>
                       );
                     })}
@@ -2623,14 +2631,14 @@ export const GameModals: React.FC<GameModalsProps> = ({
                 </div>
               )}
 
-              {r.win && !r.training && !r.improvedHero && !isHeroDemo && r.allies.length > 0 && (
+              {r.win && !r.training && !r.improvedHero && !isHeroDemo && allies.length > 0 && (
                 <div className="flex gap-2">
                   <select
                     value={resultUpgradeHero}
                     onChange={(e) => setResultUpgradeHero(e.target.value as PlayableHeroId)}
                     className="flex-1 min-h-[42px] px-3 rounded-xl bg-[#13293c] border border-white/15 text-[#eef6fb] text-xs font-semibold outline-none"
                   >
-                    {r.allies
+                    {allies
                       .filter((a) => PLAYABLE_IDS.includes(a.id as PlayableHeroId))
                       .map((u) => (
                         <option key={u.id} value={u.id} className="bg-[#0d1b28] text-white">

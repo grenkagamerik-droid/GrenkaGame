@@ -518,12 +518,13 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-40 bg-[#050d15]/88 backdrop-blur-md overflow-y-auto p-2.5 sm:p-5 flex items-start sm:items-center justify-center"
-      onPointerMove={handleBoardPointerMove}
-      onPointerUp={handleBoardPointerUp}
-      onPointerCancel={cancelDrag}
-    >
+    <>
+      <div
+        className="fixed inset-0 z-40 bg-[#050d15]/88 backdrop-blur-md overflow-y-auto p-2.5 sm:p-5 flex items-start sm:items-center justify-center"
+        onPointerMove={handleBoardPointerMove}
+        onPointerUp={handleBoardPointerUp}
+        onPointerCancel={cancelDrag}
+      >
       <div className="w-full max-w-[1120px] rounded-2xl bg-[#0c1a27] border border-[#f3ca72]/35 shadow-2xl overflow-hidden text-[#ebf4f8] my-auto animate-screen-in">
         {/* Top Dark Sapphire Header */}
         <div className="bg-[#091521] px-4 sm:px-6 py-3.5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
@@ -618,7 +619,7 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
         )}
 
         {/* Main Body */}
-        <div className="p-4 sm:p-5 space-y-4">
+        <div className="px-4 pt-4 pb-28 sm:px-5 sm:pt-5 sm:pb-28 space-y-4">
           {/* 3x3 Player Board vs 3x3 Enemy Board */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
             {/* Left: Player 3x3 Draggable Formation */}
@@ -1159,10 +1160,9 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
             )}
           </div>
 
-          {/* Bottom Quick-Swap Hero Bar + Start Battle CTA */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 custom-scroll flex-1">
-              {selectableIds.map((id) => {
+          {/* Bottom Quick-Swap Hero Bar */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 custom-scroll">
+            {selectableIds.map((id) => {
                 const inMain = squadIds.includes(id);
                 const hpPct = isLab ? labHp[id] ?? 1 : 1;
                 const blessed = blessingApplies && isHeroBlessedToday(id);
@@ -1260,18 +1260,6 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                   </button>
                 );
               })}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                SFX.play('ult');
-                onStartBattle();
-              }}
-              className="sm:w-[225px] min-h-[54px] px-6 rounded-xl btn-gold font-display text-xl font-bold flex items-center justify-center gap-2 shrink-0 shadow-lg"
-            >
-              <Flame className="w-5 h-5" /> НАЧАТЬ БОЙ
-            </button>
           </div>
         </div>
       </div>
@@ -1298,6 +1286,25 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
           )}
         </div>
       )}
-    </div>
+      </div>
+
+      {/* Sticky CTA Footer — всегда видна кнопка старта боя */}
+      <div className="fixed inset-x-0 bottom-0 z-50 pointer-events-none">
+        <div className="bg-gradient-to-t from-[#050d15] via-[#050d15]/90 to-transparent pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div className="mx-auto w-full max-w-[1120px] px-2.5 sm:px-5 flex justify-end">
+            <button
+              type="button"
+              onClick={() => {
+                SFX.play('ult');
+                onStartBattle();
+              }}
+              className="w-full sm:w-[225px] min-h-[54px] px-6 rounded-xl btn-gold font-display text-xl font-bold flex items-center justify-center gap-2 shrink-0 shadow-lg pointer-events-auto"
+            >
+              <Flame className="w-5 h-5" /> НАЧАТЬ БОЙ
+            </button>
+          </div>
+        </div>
+      </div>
+    </>
   );
 };
