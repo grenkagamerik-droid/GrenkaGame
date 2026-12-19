@@ -693,7 +693,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
         {/* MLA Split Body: Left Vertical Faction Rail + Tall Portrait Grid */}
         <div className="mt-3 flex gap-2.5 sm:gap-4 items-start flex-1">
           {/* Left Vertical Faction Sidebar */}
-          <aside className="w-[58px] sm:w-[76px] shrink-0 rounded-2xl bg-[#1c1837]/95 border border-[#b08aff]/22 p-1.5 flex flex-col gap-1 sticky top-2">
+          <aside className="w-[58px] sm:w-[76px] shrink-0 rounded-2xl bg-[#1c1837]/95 border border-[#b08aff]/22 p-1.5 flex flex-col gap-1 sticky top-[62px] sm:top-[66px]">
             {FACTION_RAIL.map((f) => {
               const active = factionFilter === f.key;
               return (

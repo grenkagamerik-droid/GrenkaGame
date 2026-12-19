@@ -322,6 +322,7 @@ export function App() {
 
   const goScreen = useCallback((next: HubScreen, mapChapterOverride?: number) => {
     SFX.play('click');
+    document.querySelector('main')?.scrollTo({ top: 0 });
     setBattleConfig(null);
     setModal(null);
     if (next === 'map' && mapChapterOverride !== undefined) {
@@ -338,6 +339,7 @@ export function App() {
 
   const openChallenges = useCallback((tab: ChallengesTab) => {
     SFX.play('click');
+    document.querySelector('main')?.scrollTo({ top: 0 });
     setChallengesTab(tab);
     setSuburbMode(tab);
     setBattleConfig(null);
@@ -347,6 +349,7 @@ export function App() {
 
   const openHeroStudio = useCallback((heroId?: PlayableHeroId) => {
     SFX.play('click');
+    document.querySelector('main')?.scrollTo({ top: 0 });
     setBattleConfig(null);
     setModal(null);
     if (heroId) {

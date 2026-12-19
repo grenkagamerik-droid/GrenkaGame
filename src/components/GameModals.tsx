@@ -2663,7 +2663,8 @@ export const GameModals: React.FC<GameModalsProps> = ({
                 </div>
               )}
 
-              <div className="space-y-2">
+              {/* Sticky CTA-футер: главные действия результата всегда в кадре на телефоне */}
+              <div className="sticky bottom-0 z-10 -mx-5 -mb-5 mt-1 px-5 pb-4 pt-3 bg-[#0c1428]/95 backdrop-blur-md border-t border-[#b08aff]/22 space-y-2">
                 {!r.win && !isBossTrial && !isHeroDemo && !r.training && (
                   <button
                     type="button"
