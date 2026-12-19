@@ -205,7 +205,6 @@ export class Arena3DVfx {
   private sprites: PooledSprite[] = [];
   private rings: { mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial }[] = [];
   private beams: { mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial }[] = [];
-  private tmpColor = new THREE.Color();
 
   constructor(scene: THREE.Scene) {
     this.scene = scene;
@@ -369,8 +368,6 @@ export class Arena3DVfx {
     for (; si.n < this.sprites.length; si.n++) this.sprites[si.n].sprite.visible = false;
     for (let i = ri; i < this.rings.length; i++) this.rings[i].mesh.visible = false;
     for (let i = bi; i < this.beams.length; i++) this.beams[i].mesh.visible = false;
-    // Прокрутить счётчики на будущее (не используется снаружи)
-    void this.tmpColor;
   }
 
   dispose(): void {
