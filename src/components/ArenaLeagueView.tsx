@@ -167,7 +167,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
               }}
               className={`min-h-[44px] px-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
                 active
-                  ? 'bg-[#173a52] text-[#fff2cf] shadow-sm'
+                  ? 'bg-[#1b2a4e] text-[#fff2cf] shadow-sm'
                   : 'text-[#8fb1c5] hover:text-white'
               }`}
             >
@@ -198,7 +198,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
             <span className="font-bold text-[#f3ca72]">Благословение дня:</span>
             <span className="text-white font-semibold">{dailyBlessing.name} (+ Люнокс, гибриды)</span>
           </div>
-          <span className="text-[#9ec0d4]">{dailyBlessing.bonusText}</span>
+          <span className="text-[#9db0d6]">{dailyBlessing.bonusText}</span>
         </div>
       )}
 
@@ -319,7 +319,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
                             ? 'bg-[#144a3a] text-emerald-100 border-emerald-400/40'
                             : isBossR
                               ? 'bg-[#2c1946] text-[#f4d4ff] border-purple-400/40'
-                              : 'bg-white/[0.04] text-[#95b8cc] border-white/8'
+                              : 'bg-white/[0.04] text-[#98aad2] border-white/8'
                       }`}
                     >
                       <div className="text-sm font-bold tabular-nums">
@@ -336,7 +336,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
 
             {/* PENDING 1-OF-3 RELIC CHOICE OR ACTIVE RELICS */}
             {hasPendingRelics ? (
-              <div className="rounded-2xl bg-[#091826] border border-[#f2c864]/75 p-4 space-y-3">
+              <div className="rounded-2xl bg-[#0a1021] border border-[#f2c864]/75 p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2 text-xs sm:text-sm">
                   <span className="font-bold text-[#f4cb6e] flex items-center gap-1.5">
                     <Sparkles className="w-4 h-4" /> Выбери 1 из 3 реликвий
@@ -404,7 +404,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
 
             {/* Clean Squad Vitality Strip */}
             <div className="pt-4 border-t border-white/8 space-y-2.5">
-              <div className="text-xs font-medium text-[#95b8cc]">
+              <div className="text-xs font-medium text-[#98aad2]">
                 Здоровье отряда переносится между залами
               </div>
               <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
@@ -464,7 +464,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
                 <h3 className="font-display text-2xl sm:text-3xl font-bold text-[#fff6e0] mt-1">
                   {lab.completed ? 'Сокровищница пройдена' : labRoomDef.title}
                 </h3>
-                <p className="text-xs sm:text-sm text-[#9ec0d4] mt-1.5 leading-relaxed">
+                <p className="text-xs sm:text-sm text-[#9db0d6] mt-1.5 leading-relaxed">
                   {lab.completed
                     ? 'Все 7 залов позади. Сбрось забег, чтобы снова собрать реликвии, алмазы и свитки.'
                     : 'После победы выбери 1 из 3 реликвий. В 7-м зале ждёт Страж и +2 свитка призыва.'}
@@ -476,19 +476,19 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
                   {/* Route Selector for Non-Boss Rooms */}
                   {!labRoomDef.isBoss && (
                     <div className="space-y-2">
-                      <div className="text-xs font-semibold text-[#95b8cc]">Маршрут зала</div>
+                      <div className="text-xs font-semibold text-[#98aad2]">Маршрут зала</div>
                       <div className="grid grid-cols-2 gap-2.5">
                         <button
                           type="button"
                           onClick={() => onSelectLabyrinthBranch('standard')}
                           className={`p-3 rounded-xl border text-left transition-colors ${
                             labBranch === 'standard'
-                              ? 'bg-[#173a52] text-white border-[#f0c05a]/75'
+                              ? 'bg-[#1b2a4e] text-white border-[#f0c05a]/75'
                               : 'bg-white/[0.03] text-[#a5c5d8] border-white/8 hover:bg-white/[0.07]'
                           }`}
                         >
                           <div className="text-xs sm:text-sm font-bold">Обычный путь</div>
-                          <div className="text-xs text-[#90b2c6] mt-0.5">Бережёт здоровье отряда</div>
+                          <div className="text-xs text-[#93a5cc] mt-0.5">Бережёт здоровье отряда</div>
                         </button>
                         <button
                           type="button"
@@ -510,7 +510,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
 
                   {/* Enemies Row */}
                   <div className="space-y-2 pt-3 border-t border-white/8">
-                    <div className="text-xs font-semibold text-[#95b8cc] tabular-nums">
+                    <div className="text-xs font-semibold text-[#98aad2] tabular-nums">
                       Противники · Ур. ~{labRoomDef.enemyLevel}
                     </div>
                     <div className="flex flex-wrap items-center gap-2.5">
@@ -534,7 +534,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
 
                   {/* Clean Unboxed Reward Summary */}
                   <div className="pt-3 border-t border-white/8 flex items-center justify-between text-sm font-bold tabular-nums">
-                    <span className="text-xs font-medium text-[#95b8cc]">Награда</span>
+                    <span className="text-xs font-medium text-[#98aad2]">Награда</span>
                     <div className="flex items-center gap-4">
                       <span className="text-[#f3ca72] inline-flex items-center gap-1">
                         <Coins className="w-4 h-4" /> +{labRoomDef.goldReward}
@@ -574,7 +574,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
                   <button
                     type="button"
                     onClick={onResetLabyrinth}
-                    className="w-full min-h-[40px] rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-[#9ec0d4] hover:text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                    className="w-full min-h-[40px] rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-[#9db0d6] hover:text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
                   >
                     <RotateCcw className="w-3.5 h-3.5" /> Начать забег заново
                   </button>
@@ -588,7 +588,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
       {/* TAB 1: TOWER OF DAWN (40 FLOORS) */}
       {tab === 'tower' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-          <div className="lg:col-span-7 relative min-h-[280px] lg:min-h-[440px] rounded-2xl bg-[#0b1b29] overflow-hidden border border-white/12 shadow-xl flex flex-col justify-between">
+          <div className="lg:col-span-7 relative min-h-[280px] lg:min-h-[440px] rounded-2xl bg-[#0e162c] overflow-hidden border border-white/12 shadow-xl flex flex-col justify-between">
             {towerScene ? (
               <img
                 src={towerScene}
@@ -599,7 +599,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
             ) : (
               <div className="absolute inset-0 bg-gradient-to-br from-[#163649] to-[#08131d]" />
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-[#061019]/95 via-[#071622]/45 to-[#061019]/70" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#070e1c]/95 via-[#071622]/45 to-[#070e1c]/70" />
 
             <div className="relative z-10 p-5 flex items-start justify-between gap-3">
               <div>
@@ -624,7 +624,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
                             ? 'bg-[#144a3a]/90 text-emerald-100 border-emerald-400/40'
                             : isBossF
                               ? 'bg-[#2e184b]/90 text-[#f4d4ff] border-purple-400/50'
-                              : 'bg-[#091a27]/85 text-[#9ec0d4] border-white/15'
+                              : 'bg-[#091a27]/85 text-[#9db0d6] border-white/15'
                       }`}
                     >
                       {done ? '✓' : isBossF ? '👑' : f}
@@ -670,7 +670,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
                 <h2 className="font-display text-3xl font-bold text-[#fff6e0] mt-1">
                   {floorDef.title}
                 </h2>
-                <p className="text-xs sm:text-sm text-[#9ec0d4] mt-1.5 leading-relaxed">
+                <p className="text-xs sm:text-sm text-[#9db0d6] mt-1.5 leading-relaxed">
                   Каждый пройденный ярус навсегда ускоряет доход AFK-сундука и приносит свитки призыва.
                 </p>
               </div>
@@ -691,7 +691,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
               </div>
 
               <div className="flex items-center justify-between text-sm font-bold tabular-nums">
-                <span className="text-xs font-medium text-[#95b8cc]">Награда</span>
+                <span className="text-xs font-medium text-[#98aad2]">Награда</span>
                 <div className="flex items-center gap-4">
                   <span className="text-[#f3ca72] inline-flex items-center gap-1">
                     <Coins className="w-4 h-4" /> +{floorDef.goldReward}
@@ -758,11 +758,11 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
                       <h3 className="font-display text-2xl font-bold text-[#fff6e0] mt-0.5">
                         {meta.title}
                       </h3>
-                      <div className="text-xs text-[#91b3c6] mt-0.5">{meta.subtitle}</div>
+                      <div className="text-xs text-[#93a5cc] mt-0.5">{meta.subtitle}</div>
                     </div>
 
                     <div className="text-right tabular-nums shrink-0">
-                      <div className="text-xs text-[#8db1c4]">Этаж</div>
+                      <div className="text-xs text-[#93a5cc]">Этаж</div>
                       <div className="font-display text-xl font-bold text-[#f3ca72]">
                         {completed ? `${FACTION_TOWER_MAX_FLOOR}/${FACTION_TOWER_MAX_FLOOR}` : `${curFloor}/${FACTION_TOWER_MAX_FLOOR}`}
                       </div>
@@ -782,7 +782,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
 
                   {/* Eligible Heroes Strip */}
                   <div className="space-y-1.5">
-                    <div className="text-xs text-[#91b3c6]">
+                    <div className="text-xs text-[#93a5cc]">
                       Доступные бойцы ({eligible.length}):
                     </div>
                     <div className="flex items-center gap-2 flex-wrap">
@@ -861,7 +861,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
                 </div>
               </div>
               <div className="text-right">
-                <div className="text-xs text-[#9ec0d4]">Твой рекорд</div>
+                <div className="text-xs text-[#9db0d6]">Твой рекорд</div>
                 <div className="font-display text-2xl font-bold text-[#f4cb6e] tabular-nums">
                   {bossBest.toLocaleString('ru-RU')}
                 </div>
@@ -972,7 +972,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
       {/* TAB 3: AI ARENA LEAGUE */}
       {tab === 'league' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-          <div className="lg:col-span-7 relative min-h-[260px] lg:min-h-[440px] rounded-2xl bg-[#0b1b29] overflow-hidden border border-white/12 shadow-xl">
+          <div className="lg:col-span-7 relative min-h-[260px] lg:min-h-[440px] rounded-2xl bg-[#0e162c] overflow-hidden border border-white/12 shadow-xl">
             {sceneUrl ? (
               <img
                 src={sceneUrl}
@@ -983,7 +983,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
             ) : (
               <div className="w-full h-full bg-gradient-to-br from-[#163649] to-[#08131d]" />
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-[#061019]/92 via-transparent to-[#061019]/35" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#070e1c]/92 via-transparent to-[#070e1c]/35" />
 
             <div className="absolute right-6 bottom-12 w-28 h-28 sm:w-36 sm:h-36">
               <img
@@ -1025,7 +1025,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
                 </div>
                 <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#fff6e0] mt-1">
                   {rival.name}{' '}
-                  <span className="font-display italic text-base font-normal text-[#9ec0d4]">
+                  <span className="font-display italic text-base font-normal text-[#9db0d6]">
                     «{pastMatch ? rival.again : rival.line}»
                   </span>
                 </h2>

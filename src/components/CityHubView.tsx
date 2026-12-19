@@ -284,7 +284,7 @@ export const CityHubView: React.FC<CityHubViewProps> = ({
   const RecIcon = recommendation.icon;
 
   return (
-    <section className="relative w-full h-full flex-1 flex flex-col justify-between overflow-hidden bg-[#07111a] animate-screen-in">
+    <section className="relative w-full h-full flex-1 flex flex-col justify-between overflow-hidden bg-[#070c16] animate-screen-in">
       {/* FULL-BLEED CITADEL CITY PANORAMA */}
       {cityBg ? (
         <img
@@ -296,7 +296,7 @@ export const CityHubView: React.FC<CityHubViewProps> = ({
       ) : (
         <div className="absolute inset-0 bg-gradient-to-br from-[#193b52] via-[#0c2030] to-[#061018]" />
       )}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#06111c]/75 via-[#071724]/25 to-[#061019]/88" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#06111c]/75 via-[#071724]/25 to-[#070e1c]/88" />
 
       {/* TOP TITLE STRIP */}
       <div className="relative z-10 w-full max-w-[920px] mx-auto pl-4 pr-[58px] sm:pl-6 sm:pr-[82px] lg:px-6 pt-16 sm:pt-[70px] flex items-center justify-between">
@@ -335,7 +335,7 @@ export const CityHubView: React.FC<CityHubViewProps> = ({
               <span className="block text-xs sm:text-sm font-bold text-[#f6fbfe] leading-snug">
                 {recommendation.title}
               </span>
-              <span className="block text-[10px] sm:text-[11px] text-[#9ec0d4] leading-snug">
+              <span className="block text-[10px] sm:text-[11px] text-[#9db0d6] leading-snug">
                 {recommendation.sub}
               </span>
             </span>
@@ -364,7 +364,7 @@ export const CityHubView: React.FC<CityHubViewProps> = ({
                   <span className="block text-[11px] sm:text-xs font-bold text-[#f6fbfe] leading-tight">
                     AFK-добыча
                   </span>
-                  <span className="block text-[10px] sm:text-[11px] text-[#9ec0d4] leading-tight tabular-nums">
+                  <span className="block text-[10px] sm:text-[11px] text-[#9db0d6] leading-tight tabular-nums">
                     +{formatCash(afkPerHour.gold)} зол./ч
                     {afkPerHour.dia > 0 ? ` · +${formatCash(afkPerHour.dia)} алм./ч` : ''}
                   </span>
@@ -386,7 +386,7 @@ export const CityHubView: React.FC<CityHubViewProps> = ({
                   style={{ width: `${afkPct}%` }}
                 />
               </div>
-              <span className="text-[10px] text-[#9ec0d4] tabular-nums whitespace-nowrap">
+              <span className="text-[10px] text-[#9db0d6] tabular-nums whitespace-nowrap">
                 {afkAtCap ? 'Кап 12 ч ✓' : `${formatAfkDuration(afk.sec)} / 12 ч`}
               </span>
             </div>
@@ -417,7 +417,7 @@ export const CityHubView: React.FC<CityHubViewProps> = ({
                     <div className="text-[11px] sm:text-xs font-bold text-[#f6fbfe] leading-tight break-words">
                       {lm.name}
                     </div>
-                    <div className="text-[10px] sm:text-[11px] text-[#9ec0d4] leading-tight mt-0.5 break-words">
+                    <div className="text-[10px] sm:text-[11px] text-[#9db0d6] leading-tight mt-0.5 break-words">
                       {lm.sub}
                     </div>
                     {lm.pill && (
@@ -426,7 +426,7 @@ export const CityHubView: React.FC<CityHubViewProps> = ({
                           lm.pillTone === 'ready'
                             ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
                             : lm.pillTone === 'timer'
-                              ? 'bg-[#071522]/80 border-white/15 text-[#cde3f0]'
+                              ? 'bg-[#0a1020]/80 border-white/15 text-[#cde3f0]'
                               : 'bg-[#f3ca72]/12 border-[#f3ca72]/35 text-[#ffe6a0]'
                         }`}
                       >
@@ -481,7 +481,7 @@ export const CityHubView: React.FC<CityHubViewProps> = ({
                 <span>{flagshipHero.name}</span>
                 <span className="text-[#88acc0] font-normal">· Советник</span>
               </div>
-              <p className="text-xs text-[#dcecf5] leading-snug line-clamp-2">«{currentQuote}»</p>
+              <p className="text-xs text-[#dce6fa] leading-snug line-clamp-2">«{currentQuote}»</p>
             </button>
           </div>
 

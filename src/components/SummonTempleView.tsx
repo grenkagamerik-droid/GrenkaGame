@@ -213,7 +213,7 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
                       active
                         ? m === 'sacred'
                           ? 'bg-gradient-to-r from-[#341952] to-[#173059] text-[#fff3d6] border-[#f2c864]/80'
-                          : 'bg-[#173a52] text-[#fff3d6] border-[#f2c864]/70'
+                          : 'bg-[#1b2a4e] text-[#fff3d6] border-[#f2c864]/70'
                         : 'bg-white/[0.03] text-[#c7dfe9] border-white/8 hover:bg-white/[0.07]'
                     }`}
                   >
@@ -345,7 +345,7 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
                             SFX.play('click');
                             onTestHero(id);
                           }}
-                          className="mt-1.5 min-h-[32px] w-full py-1 rounded-lg bg-white/10 hover:bg-[#f0be54] hover:text-[#2b1502] text-[11px] font-bold text-[#dcecf5] transition-colors"
+                          className="mt-1.5 min-h-[32px] w-full py-1 rounded-lg bg-white/10 hover:bg-[#f0be54] hover:text-[#2b1502] text-[11px] font-bold text-[#dce6fa] transition-colors"
                           title={`Испытать ${h.name} в пробном бою`}
                         >
                           Тест
@@ -378,7 +378,7 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
                     }`}
                   >
                     <div className="text-xs font-bold">{FACTIONS[f].name}</div>
-                    <div className={`text-[11px] mt-0.5 ${active ? 'text-[#4d2906]' : 'text-[#90b2c6]'}`}>
+                    <div className={`text-[11px] mt-0.5 ${active ? 'text-[#4d2906]' : 'text-[#93a5cc]'}`}>
                       {FACTIONS[f].bonus}
                     </div>
                   </button>
@@ -457,7 +457,7 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
           <div className="mt-5 min-h-[180px] flex flex-col items-center justify-center">
             {phase === 'idle' && (
               <div className="text-center space-y-3 py-3">
-                <div className="relative mx-auto w-24 h-24 rounded-full border-2 border-[#e8bc5c]/80 bg-[#091826] flex items-center justify-center shadow-[0_0_32px_rgba(232,188,92,0.28)]">
+                <div className="relative mx-auto w-24 h-24 rounded-full border-2 border-[#e8bc5c]/80 bg-[#0a1021] flex items-center justify-center shadow-[0_0_32px_rgba(232,188,92,0.28)]">
                   {banner === 'wish' ? (
                     <img
                       src={ArtStore.getPortraitSrc(wishHeroId)}

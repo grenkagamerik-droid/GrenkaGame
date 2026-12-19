@@ -246,10 +246,10 @@ export const CombatView: React.FC<CombatViewProps> = ({
     // z-40: шапка и нижняя навигация оболочки тоже z-30 и идут позже в DOM,
     // поэтому при равном z они перекрывали бой (кнопки 3D/пауза были за
     // ресурсной плашкой). Модалки — z-50, тост — z-70, порядок сохранён.
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#091b22] select-none overflow-hidden">
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#090f1e] select-none overflow-hidden">
       <div className="relative flex w-full h-full max-w-[1060px] lg:py-4 lg:px-6 lg:gap-6 items-stretch justify-center">
         {/* Main 2.5D Arena Viewport */}
-        <div className="relative flex flex-col w-full max-w-[540px] h-full lg:rounded-xl overflow-hidden bg-[#0c242e] lg:border lg:border-[#c9a86b]/35 shadow-2xl">
+        <div className="relative flex flex-col w-full max-w-[540px] h-full lg:rounded-xl overflow-hidden bg-[#0c1425] lg:border lg:border-[#c9a86b]/35 shadow-2xl">
           {/* Canvas Layer: 2D всегда под низом, 3D — прозрачный слой сверху.
               Оба лежат в одном flex-1 контейнере (min-h-0 обязателен: canvas —
               replaced-элемент, и без него min-height:auto не даёт сжать его,
@@ -330,7 +330,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
               <div className="w-10 shrink-0" />
 
               {/* Center Stage / Crystals / Timer Bar */}
-              <div className="rounded-xl bg-[#0b1b29]/92 border border-[#f3ca72]/55 px-4 py-1.5 flex flex-col items-center shadow-lg min-w-[200px] backdrop-blur-sm">
+              <div className="rounded-xl bg-[#0e162c]/92 border border-[#f3ca72]/55 px-4 py-1.5 flex flex-col items-center shadow-lg min-w-[200px] backdrop-blur-sm">
                 <span className="text-[11px] font-bold text-[#f7d894] tracking-wide">
                   {hud?.stageTitle || 'Бой'}
                 </span>
@@ -480,7 +480,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
                 className={`mx-auto max-w-[95%] rounded-lg px-3 py-1 text-xs font-semibold text-center transition-colors shadow ${
                   hud.signalWarn
                     ? 'bg-[#a63426] text-white border border-[#ffbe85]'
-                    : 'bg-[#0c2130]/92 text-[#e8f5fa] border border-white/15'
+                    : 'bg-[#0c2130]/92 text-[#eef5fe] border border-white/15'
                 }`}
               >
                 {hud.signalText}
@@ -558,7 +558,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
           )}
 
           {/* Bottom Combat Control Deck */}
-          <div className="relative z-20 bg-[#0c2231] border-t border-[#f3ca72]/45 px-2.5 pt-2 pb-[max(10px,env(safe-area-inset-bottom))]">
+          <div className="relative z-20 bg-[#0f1830] border-t border-[#f3ca72]/45 px-2.5 pt-2 pb-[max(10px,env(safe-area-inset-bottom))]">
             {/* Row 1: Auto / Speed / Ult-All / Battle Spell */}
             <div className="flex items-center justify-between gap-1.5 mb-2">
               <div className="flex items-center gap-1.5">
@@ -590,7 +590,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
                       ? 'btn-gold shadow-[0_0_12px_rgba(243,202,114,0.45)]'
                       : readyUltCount === 1
                         ? 'btn-emerald'
-                        : 'bg-white/[0.06] border border-white/10 text-[#91b3c6]'
+                        : 'bg-white/[0.06] border border-white/10 text-[#93a5cc]'
                   }`}
                   title="Активировать все готовые ультимейты в порядке связок (клавиша R)"
                 >
@@ -678,7 +678,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
                           : 'bg-[#3d5f70]'
                     }`}
                   >
-                    <div className="relative w-full h-full rounded-[10px] overflow-hidden bg-[#0a1d2a]">
+                    <div className="relative w-full h-full rounded-[10px] overflow-hidden bg-[#0c1324]">
                       <img
                         src={ArtStore.getPortraitSrc(card.id)}
                         alt={card.name}
@@ -782,16 +782,16 @@ export const CombatView: React.FC<CombatViewProps> = ({
 
           {/* Dark Sapphire & Brushed Gold Pause Overlay */}
           {paused && (
-            <div role="dialog" aria-modal="true" aria-label="Пауза" className="absolute inset-0 z-40 bg-[#050d15]/84 backdrop-blur-sm flex items-center justify-center p-4">
-              <div className="w-full max-w-[340px] rounded-2xl bg-[#0d1b28] text-[#ebf4f8] border border-[#f3ca72]/45 p-5 flex flex-col gap-3.5 shadow-2xl animate-screen-in">
+            <div role="dialog" aria-modal="true" aria-label="Пауза" className="absolute inset-0 z-40 bg-[#060a14]/84 backdrop-blur-sm flex items-center justify-center p-4">
+              <div className="w-full max-w-[340px] rounded-2xl bg-[#10172b] text-[#eef2fc] border border-[#f3ca72]/45 p-5 flex flex-col gap-3.5 shadow-2xl animate-screen-in">
                 <div className="text-center">
                   <div className="text-xs font-semibold text-[#f3ca72]">
                     {hud?.stageTitle || 'Бой'}
                   </div>
-                  <h2 className="font-display text-2xl font-bold text-[#f4f9fc] mt-0.5">Пауза</h2>
+                  <h2 className="font-display text-2xl font-bold text-[#f6f9fe] mt-0.5">Пауза</h2>
                 </div>
 
-                <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3.5 text-xs text-[#c4dce9] leading-relaxed">
+                <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3.5 text-xs text-[#c3d4ef] leading-relaxed">
                   <div className="font-bold text-[#f3ca72] mb-1">Тактика этапа</div>
                   <p>{pauseTip}</p>
                 </div>
@@ -847,7 +847,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
                       engineRef.current?.stop();
                       onRetreatToSquad();
                     }}
-                    className="min-h-[36px] rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-[#9ec0d4] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                    className="min-h-[36px] rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-[#9db0d6] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
                   >
                     <RotateCcw className="w-3.5 h-3.5" /> Выйти в штаб
                   </button>
@@ -858,7 +858,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
         </div>
 
         {/* Desktop Tactical Reference Sidebar */}
-        <aside className="hidden lg:flex flex-col w-[310px] bg-[#0b1b29] border border-[#f3ca72]/25 rounded-xl p-5 text-[#e6f1f4] gap-4 shrink-0 overflow-hidden">
+        <aside className="hidden lg:flex flex-col w-[310px] bg-[#0e162c] border border-[#f3ca72]/25 rounded-xl p-5 text-[#e6f1f4] gap-4 shrink-0 overflow-hidden">
           <div>
             <div className="text-xs font-semibold text-[#f3ca72]">Управление боем</div>
             <h3 className="font-display text-xl font-bold text-[#fff3d6] mt-0.5">Памятка командира</h3>
@@ -918,7 +918,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
                       className={`rounded-xl p-2.5 border text-xs leading-relaxed ${
                         activeInSquad
                           ? 'bg-[#16384f] border-[#f3ca72]/65 text-white'
-                          : 'bg-white/[0.03] border-white/8 text-[#91b3c6]'
+                          : 'bg-white/[0.03] border-white/8 text-[#93a5cc]'
                       }`}
                     >
                       <div className="font-bold text-[#ffdf94] mb-0.5 flex items-center justify-between gap-1">

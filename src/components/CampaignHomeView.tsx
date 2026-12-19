@@ -289,7 +289,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
   };
 
   return (
-    <section className="relative w-full h-full flex-1 flex flex-col justify-between overflow-hidden bg-[#07111a] animate-screen-in">
+    <section className="relative w-full h-full flex-1 flex flex-col justify-between overflow-hidden bg-[#070c16] animate-screen-in">
       {/* FULL-BLEED CAMPAIGN SCENIC PANORAMA */}
       {sceneSrc ? (
         <img
@@ -303,7 +303,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
       )}
 
       {/* ATMOSPHERIC VIGNETTE SCRIMS (LEAVE SCENERY VISIBLE IN CENTER) */}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#06111c]/82 via-[#071521]/28 to-[#061019]/92" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#06111c]/82 via-[#071521]/28 to-[#070e1c]/92" />
 
       {/* TOP STAGE TRAIL & CHAPTER SWITCHER (MLA UPPER PATH WITH FLAGS) */}
       <div className="relative z-10 w-full max-w-[1160px] mx-auto pl-3.5 pr-[58px] sm:pl-6 sm:pr-[82px] lg:px-10 pt-16 sm:pt-[70px] space-y-2.5 sm:space-y-3">
@@ -329,7 +329,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                     active
                       ? 'bg-[#f3ca72]/20 border-[#f3ca72]/70 text-[#ffefc8] shadow-sm'
                       : unlocked
-                        ? 'bg-[#091826]/75 border-white/12 text-[#b4d1e2] hover:bg-[#112a3e]'
+                        ? 'bg-[#0a1021]/75 border-white/12 text-[#b4d1e2] hover:bg-[#112a3e]'
                         : 'bg-[#07131e]/55 border-white/5 text-[#587487] cursor-not-allowed'
                   }`}
                 >
@@ -362,7 +362,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
               SFX.play('click');
               onOpenModal({ type: 'story', chapterIdx: activeChapter });
             }}
-            className="h-10 sm:h-9 px-2.5 rounded-lg bg-[#091826]/75 hover:bg-[#122b40] border border-white/12 text-[11px] sm:text-xs font-semibold text-[#cde3f0] flex items-center gap-1.5 backdrop-blur-sm transition-colors shrink-0"
+            className="h-10 sm:h-9 px-2.5 rounded-lg bg-[#0a1021]/75 hover:bg-[#122b40] border border-white/12 text-[11px] sm:text-xs font-semibold text-[#cde3f0] flex items-center gap-1.5 backdrop-blur-sm transition-colors shrink-0"
             aria-label="История главы"
           >
             <BookOpen className="w-3.5 h-3.5 text-[#f3ca72]" />
@@ -538,7 +538,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
               onOpenModal({ type: 'scout', stageNum: currentStageNum });
             }}
             title={completedAll ? undefined : 'Нажми, чтобы разведать состав врагов этапа'}
-            className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#071522]/86 hover:bg-[#0e263b]/95 disabled:hover:bg-[#071522]/86 border border-white/15 hover:border-[#f3ca72]/55 backdrop-blur-md shadow-lg transition-colors"
+            className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#0a1020]/86 hover:bg-[#0e263b]/95 disabled:hover:bg-[#0a1020]/86 border border-white/15 hover:border-[#f3ca72]/55 backdrop-blur-md shadow-lg transition-colors"
           >
             <span className="font-display text-base sm:text-xl font-bold text-[#fff6df]">
               {completedAll
@@ -768,7 +768,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
       <div className="relative z-10 w-full max-w-[1160px] mx-auto px-3.5 sm:px-6 lg:px-8 pb-3 sm:pb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-2.5">
         {/* Left: Compact Tactical Ribbon */}
         <div className="flex flex-wrap items-center justify-between sm:justify-start gap-2">
-          <div className="px-3 py-1.5 rounded-xl bg-[#071522]/82 border border-white/10 backdrop-blur-md text-[11px] sm:text-xs text-[#b7d4e4] flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+          <div className="px-3 py-1.5 rounded-xl bg-[#0a1020]/82 border border-white/10 backdrop-blur-md text-[11px] sm:text-xs text-[#b7d4e4] flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
             <span className="text-[#f3cb73] font-semibold">
               {activeSynergies.length > 0
                 ? activeSynergies.map((f) => FACTIONS[f].name).join(' · ')

@@ -2075,7 +2075,7 @@ export function App() {
       : prog.squad[0] || 'tigreal';
 
   return (
-    <div className="h-dvh w-full bg-[#07111a] text-[#ebf4f8] flex flex-col overflow-hidden">
+    <div className="h-dvh w-full u-aurora text-[#eef2fc] flex flex-col overflow-hidden">
       {/* Live 2.5D Combat View */}
       {battleConfig && (
         <Suspense fallback={<BattleFallback />}>
@@ -2200,13 +2200,13 @@ export function App() {
       )}
 
       {/* Full-Viewport MLA Client Shell */}
-      <div className="relative flex-1 w-full flex flex-col overflow-hidden bg-[#07111a]">
+      <div className="relative flex-1 w-full flex flex-col overflow-hidden bg-transparent">
         {/* FLOATING MLA TOP HUD (Transparent sky gradient on Scenic Hubs, Solid Sapphire on Interior Views) */}
         <header
           className={`absolute top-0 left-0 right-0 z-30 flex items-center justify-between gap-2 px-3 sm:px-5 lg:px-7 h-[56px] sm:h-[60px] transition-colors ${
             isScenicHub
-              ? 'bg-gradient-to-b from-[#05101b]/90 via-[#05101b]/55 to-transparent pointer-events-none'
-              : 'bg-[#091623]/96 border-b border-white/10 backdrop-blur-md'
+              ? 'bg-gradient-to-b from-[#040915]/92 via-[#040915]/50 to-transparent pointer-events-none'
+              : 'bg-gradient-to-b from-[#0d1630]/96 via-[#0b1226]/93 to-[#0a1020]/88 border-b border-[#8fa8ff]/15 backdrop-blur-xl shadow-[0_8px_24px_rgba(0,0,0,0.35)]'
           }`}
         >
           {/* Left: Commander Mini-Profile + Golden БМ */}
@@ -2261,21 +2261,25 @@ export function App() {
             <button
               type="button"
               onClick={() => goScreen('summon')}
-              className="min-h-[34px] flex items-center gap-2 sm:gap-3 px-2.5 sm:px-3.5 py-1.5 rounded-full bg-[#06131f]/78 hover:bg-[#0c2235]/90 border border-white/15 backdrop-blur-md text-[11px] sm:text-xs font-bold tabular-nums transition-colors whitespace-nowrap shadow-lg"
+              className="min-h-[34px] flex items-center gap-1.5 sm:gap-2 pl-1.5 pr-2 sm:pr-3 py-1 rounded-full bg-gradient-to-b from-[#16203e]/85 to-[#0a1022]/85 hover:from-[#1c294c]/90 hover:to-[#0d152a]/90 border border-[#8fa8ff]/20 backdrop-blur-xl text-[11px] sm:text-xs font-bold tabular-nums transition-colors whitespace-nowrap shadow-[0_8px_22px_rgba(0,0,0,0.45)]"
               title="Открыть Храм Призыва"
             >
-              <span className="flex items-center gap-1 text-[#d8b4fe]">
-                <ScrollText className="w-3.5 h-3.5 text-[#c084fc]" />
+              <span className="flex items-center gap-1 rounded-full bg-[#2b1f52]/70 border border-[#c084fc]/35 pl-1 pr-1.5 py-0.5 text-[#e9dbff]">
+                <span className="w-4 h-4 rounded-full bg-gradient-to-br from-[#e2c8ff] to-[#8b3dff] flex items-center justify-center shadow-inner">
+                  <ScrollText className="w-2.5 h-2.5 text-[#2a1350]" />
+                </span>
                 {scrollsCount}
               </span>
-              <span className="w-px h-3.5 bg-white/15 hidden sm:inline-block" />
-              <span className="flex items-center gap-1 text-[#f6d07a]">
-                <Coins className="w-3.5 h-3.5 text-[#f0be54]" />
+              <span className="flex items-center gap-1 rounded-full bg-[#33260d]/70 border border-[#f4c95d]/40 pl-1 pr-1.5 py-0.5 text-[#ffe9b0]">
+                <span className="w-4 h-4 rounded-full bg-gradient-to-br from-[#ffefb8] to-[#d99a2b] flex items-center justify-center shadow-inner">
+                  <Coins className="w-2.5 h-2.5 text-[#3a2402]" />
+                </span>
                 {formatCash(animatedGold)}
               </span>
-              <span className="w-px h-3.5 bg-white/15 hidden sm:inline-block" />
-              <span className="flex items-center gap-1 text-[#7dd3fc]">
-                <Gem className="w-3.5 h-3.5 text-[#38bdf8]" />
+              <span className="flex items-center gap-1 rounded-full bg-[#0c2745]/70 border border-[#38bdf8]/35 pl-1 pr-1.5 py-0.5 text-[#bae6fd]">
+                <span className="w-4 h-4 rounded-full bg-gradient-to-br from-[#a5e3ff] to-[#0b86c9] flex items-center justify-center shadow-inner">
+                  <Gem className="w-2.5 h-2.5 text-[#052436]" />
+                </span>
                 {formatCash(animatedDiamonds)}
               </span>
             </button>
@@ -2288,7 +2292,7 @@ export function App() {
               }}
               aria-label="Настройки и сохранения"
               title="Настройки и Сейв-Хранилище"
-              className="w-9 h-9 rounded-full flex items-center justify-center bg-[#06131f]/78 hover:bg-[#0d2438]/90 border border-white/15 backdrop-blur-md text-[#b8d4e6] hover:text-white transition-colors shrink-0 shadow-lg"
+              className="w-9 h-9 rounded-full flex items-center justify-center bg-gradient-to-b from-[#16203e]/85 to-[#0a1022]/85 hover:from-[#1c294c]/90 hover:to-[#0d152a]/90 border border-[#8fa8ff]/20 backdrop-blur-xl text-[#b7c5e6] hover:text-[#ffe6a8] transition-colors shrink-0 shadow-[0_8px_22px_rgba(0,0,0,0.45)]"
             >
               <Settings className="w-4 h-4" />
             </button>
@@ -2307,7 +2311,7 @@ export function App() {
                       SFX.play('click');
                       setModal({ type: 'quests' });
                     }}
-                    className="relative w-12 sm:w-14 py-1.5 rounded-xl hover:bg-white/10 text-[#dceef8] flex flex-col items-center justify-center gap-0.5 transition-colors"
+                    className="relative w-12 sm:w-14 py-1.5 rounded-xl hover:bg-white/10 text-[#dce6fa] flex flex-col items-center justify-center gap-0.5 transition-colors"
                     title="Ежедневные поручения"
                   >
                     <ClipboardList className="w-4 h-4 sm:w-5 sm:h-5 text-[#7dd3fc]" />
@@ -2325,7 +2329,7 @@ export function App() {
                       SFX.play('click');
                       setModal({ type: 'road' });
                     }}
-                    className="relative w-12 sm:w-14 py-1.5 rounded-xl hover:bg-white/10 text-[#dceef8] flex flex-col items-center justify-center gap-0.5 transition-colors"
+                    className="relative w-12 sm:w-14 py-1.5 rounded-xl hover:bg-white/10 text-[#dce6fa] flex flex-col items-center justify-center gap-0.5 transition-colors"
                     title="Путь Рассвета — вехи прогресса"
                   >
                     <Flag className="w-4 h-4 sm:w-5 sm:h-5 text-[#f3ca72]" />
@@ -2343,7 +2347,7 @@ export function App() {
                       SFX.play('click');
                       setModal({ type: 'supplies', tab: 'shop' });
                     }}
-                    className="w-12 sm:w-14 py-1.5 rounded-xl hover:bg-white/10 text-[#dceef8] flex flex-col items-center justify-center gap-0.5 transition-colors"
+                    className="w-12 sm:w-14 py-1.5 rounded-xl hover:bg-white/10 text-[#dce6fa] flex flex-col items-center justify-center gap-0.5 transition-colors"
                     title="Походная Лавка дня"
                   >
                     <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-300" />
@@ -2359,7 +2363,7 @@ export function App() {
                       setMusicEnabled((v) => !v);
                     }}
                     className={`w-12 sm:w-14 py-1.5 rounded-xl hover:bg-white/10 flex flex-col items-center justify-center gap-0.5 transition-colors ${
-                      musicEnabled ? 'text-[#f3ca72]' : 'text-[#89aec4]'
+                      musicEnabled ? 'text-[#f3ca72]' : 'text-[#8fa3ca]'
                     }`}
                     title={musicEnabled ? 'Выключить музыку' : 'Включить музыку'}
                   >
@@ -2371,7 +2375,7 @@ export function App() {
                     type="button"
                     onClick={() => updateProg((p) => ({ ...p, muted: !p.muted }))}
                     className={`w-12 sm:w-14 py-1.5 rounded-xl hover:bg-white/10 flex flex-col items-center justify-center gap-0.5 transition-colors ${
-                      prog.muted ? 'text-[#6c8a9e]' : 'text-[#dceef8]'
+                      prog.muted ? 'text-[#6c8a9e]' : 'text-[#dce6fa]'
                     }`}
                     title={prog.muted ? 'Включить звук' : 'Выключить звук'}
                   >
@@ -2473,7 +2477,7 @@ export function App() {
                         : 'Город'}
                   </button>
 
-                  <span className="text-xs font-semibold text-[#8fb2c6]">
+                  <span className="text-xs font-semibold text-[#8fa3ca]">
                     {screen === 'summon'
                       ? 'Храм Призыва и Клятва UR'
                       : screen === 'forge'
@@ -2615,7 +2619,7 @@ export function App() {
                     ) : (
                       <div className="w-full h-full bg-gradient-to-br from-[#16384a] to-[#081520]" />
                     )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#07111a]/92 via-transparent to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#070c16]/92 via-transparent to-transparent" />
                     <div className="absolute left-4 right-4 bottom-4 space-y-1">
                       <div className="font-display text-2xl font-bold text-[#fff5dc]">
                         Кодекс Рассвета
@@ -2710,11 +2714,11 @@ export function App() {
                             <Icon className="w-5 h-5" />
                           </span>
                           <div className="min-w-0 flex-1">
-                            <div className="font-bold text-sm text-[#eef6fb] flex items-center justify-between gap-1">
+                            <div className="font-bold text-sm text-[#f0f4fd] flex items-center justify-between gap-1">
                               <span className="truncate">{item.title}</span>
                               <ArrowUpRight className="w-4 h-4 text-[#f3ca72] opacity-60 group-hover:opacity-100 shrink-0" />
                             </div>
-                            <p className="text-xs text-[#91b3c6] mt-0.5 leading-snug">{item.sub}</p>
+                            <p className="text-xs text-[#93a5cc] mt-0.5 leading-snug">{item.sub}</p>
                           </div>
                           {item.alert && (
                             <span className="absolute top-2.5 right-2.5 w-2.5 h-2.5 rounded-full bg-rose-500 shadow" />
@@ -2730,8 +2734,8 @@ export function App() {
         </main>
 
         {/* UNIFIED PERSISTENT MLA 5-TAB BOTTOM NAVIGATION BAR (Desktop & Mobile) */}
-        <nav className="relative bg-gradient-to-t from-[#06101b] via-[#0a192a] to-[#0d2238]/95 text-[#86abc2] border-t border-sky-300/18 pb-[env(safe-area-inset-bottom)] shrink-0 z-30 shadow-[0_-8px_28px_rgba(0,0,0,0.55)]">
-          <div className="max-w-[920px] mx-auto grid grid-cols-5 items-stretch">
+        <nav className="relative shrink-0 z-30 bg-gradient-to-t from-[#050912] via-[#060b17]/92 to-transparent pt-1.5 px-2 pb-[max(6px,env(safe-area-inset-bottom))] text-[#8ea2cb]">
+          <div className="max-w-[920px] mx-auto grid grid-cols-5 items-stretch rounded-2xl bg-[#0b1226]/92 border border-[#8fa8ff]/16 backdrop-blur-xl shadow-[0_-6px_26px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.06)] overflow-hidden">
             {(
               [
                 {
@@ -2785,16 +2789,16 @@ export function App() {
                 }}
                 className={`relative min-h-[58px] sm:min-h-[62px] flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 px-1 transition-all ${
                   active
-                    ? 'bg-gradient-to-t from-[#19466e]/75 via-[#1c5280]/45 to-transparent text-white shadow-[inset_0_2px_0_#7dd3fc]'
-                    : 'hover:bg-white/[0.04] hover:text-[#d9effb]'
+                    ? 'bg-gradient-to-t from-[#f6c667]/22 via-[#f6c667]/10 to-transparent text-white shadow-[inset_0_2px_0_#f6c667]'
+                    : 'hover:bg-white/[0.05] hover:text-[#e3ecfc]'
                 }`}
               >
                 <span
                   className={`relative inline-flex items-center justify-center transition-transform ${
                     center
                       ? active
-                        ? 'w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-b from-[#6fd3ff] via-[#2b89c4] to-[#124973] text-white shadow-[0_0_22px_rgba(111,211,255,0.65)] ring-2 ring-[#cceeff]/70 -mt-1 sm:mt-0'
-                        : 'w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#132d45] border border-sky-300/35 text-[#9fd8ff]'
+                        ? 'w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-b from-[#ffe9a8] via-[#f4c95d] to-[#c98a1f] text-[#2b1502] shadow-[0_0_24px_rgba(246,198,103,0.65)] ring-2 ring-[#fff2c9]/70 -mt-1 sm:mt-0'
+                        : 'w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#111a33] border border-[#8fa8ff]/25 text-[#ffe6a8]'
                       : ''
                   }`}
                 >
@@ -2803,7 +2807,7 @@ export function App() {
                       center
                         ? 'w-4 h-4 sm:w-5 sm:h-5'
                         : active
-                          ? 'w-5 h-5 text-[#7dd3fc] drop-shadow-[0_0_8px_rgba(125,211,252,0.5)]'
+                          ? 'w-5 h-5 text-[#f6c667] drop-shadow-[0_0_8px_rgba(246,198,103,0.55)]'
                           : 'w-5 h-5'
                     }
                   />
@@ -2815,7 +2819,7 @@ export function App() {
                 </span>
                 <span
                   className={`text-[10px] sm:text-xs font-bold tracking-tight truncate max-w-full ${
-                    active ? 'text-[#f4fbff]' : ''
+                    active ? 'text-[#fff3d6]' : ''
                   }`}
                 >
                   {label}
@@ -3007,7 +3011,7 @@ export function App() {
 
       {/* Floating Toast Notification */}
       {toast && (
-        <div className="fixed top-20 sm:top-16 left-1/2 -translate-x-1/2 z-[70] max-w-[92vw] px-4 py-2 rounded-xl bg-[#143d4d] border border-[#e6be72] text-[#fff2cf] text-xs font-bold shadow-xl text-center pointer-events-none">
+        <div className="fixed top-20 sm:top-16 left-1/2 -translate-x-1/2 z-[70] max-w-[92vw] px-4 py-2 rounded-2xl bg-[#0d1630]/95 border border-[#f6c667]/55 backdrop-blur-xl text-[#fff2cf] text-xs font-bold shadow-[0_12px_30px_rgba(0,0,0,0.55)] text-center pointer-events-none">
           {toast}
         </div>
       )}
@@ -3017,10 +3021,10 @@ export function App() {
 
 function BattleFallback() {
   return (
-    <div className="h-dvh w-full bg-[#07111a] text-[#ebf4f8] flex items-center justify-center">
+    <div className="h-dvh w-full bg-[#070c16] text-[#eef2fc] flex items-center justify-center">
       <div className="flex flex-col items-center gap-3">
         <div className="w-8 h-8 rounded-full border-2 border-[#e6be72]/30 border-t-[#e6be72] animate-spin" />
-        <span className="text-xs font-bold text-[#8fb2c6]">Загрузка арены…</span>
+        <span className="text-xs font-bold text-[#8fa3ca]">Загрузка арены…</span>
       </div>
     </div>
   );

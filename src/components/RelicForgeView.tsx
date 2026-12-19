@@ -103,7 +103,7 @@ export const RelicForgeView: React.FC<RelicForgeViewProps> = ({
                       +{tier} / {MAX_ITEM_TIER}
                     </span>
                   </div>
-                  <p className="text-xs sm:text-sm text-[#9ec0d4] leading-relaxed">
+                  <p className="text-xs sm:text-sm text-[#9db0d6] leading-relaxed">
                     {ITEM_FORGE_DETAIL[item.id](tier)}
                   </p>
                 </div>
@@ -155,7 +155,7 @@ export const RelicForgeView: React.FC<RelicForgeViewProps> = ({
                   onClick={() => onForgeItem(item.id)}
                   className={`min-h-[42px] px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 shrink-0 tabular-nums whitespace-nowrap ${
                     isMax
-                      ? 'bg-white/8 text-[#9ec0d4] cursor-default'
+                      ? 'bg-white/8 text-[#9db0d6] cursor-default'
                       : canAfford
                         ? 'btn-gold'
                         : 'bg-white/6 text-[#728fa1] cursor-not-allowed'

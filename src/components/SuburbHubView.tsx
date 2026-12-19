@@ -114,7 +114,7 @@ export const SuburbHubView: React.FC<SuburbHubViewProps> = ({
   );
 
   return (
-    <section className="relative w-full h-full flex-1 flex flex-col justify-between overflow-hidden bg-[#07111a] animate-screen-in">
+    <section className="relative w-full h-full flex-1 flex flex-col justify-between overflow-hidden bg-[#070c16] animate-screen-in">
       {/* FULL-BLEED FLOATING PEAKS PANORAMA */}
       {suburbBg ? (
         <img
@@ -126,7 +126,7 @@ export const SuburbHubView: React.FC<SuburbHubViewProps> = ({
       ) : (
         <div className="absolute inset-0 bg-gradient-to-br from-[#1b2949] via-[#0c1a2e] to-[#061018]" />
       )}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#06111c]/75 via-[#081529]/30 to-[#061019]/90" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#06111c]/75 via-[#081529]/30 to-[#070e1c]/90" />
 
       {/* TOP TITLE STRIP */}
       <div className="relative z-10 w-full max-w-[1200px] mx-auto pl-4 pr-[58px] sm:pl-6 sm:pr-[82px] lg:px-8 pt-16 sm:pt-[70px] flex flex-wrap items-center justify-between gap-2">
@@ -204,7 +204,7 @@ export const SuburbHubView: React.FC<SuburbHubViewProps> = ({
                   )}
                 </span>
 
-                <div className="px-4 py-1 rounded-lg bg-gradient-to-r from-[#071522]/40 via-[#081a2b]/92 to-[#071522]/40 border-y border-white/15 backdrop-blur-sm text-center shadow-lg">
+                <div className="px-4 py-1 rounded-lg bg-gradient-to-r from-[#0a1020]/40 via-[#081a2b]/92 to-[#0a1020]/40 border-y border-white/15 backdrop-blur-sm text-center shadow-lg">
                   <div className="font-display text-sm font-bold text-[#fff8ea] whitespace-nowrap drop-shadow">
                     {lm.name}
                   </div>
