@@ -1623,11 +1623,26 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
 
               {detailTab === 'power' && (
                 <div className="space-y-4">
+                  {/* Заголовок лестницы прокачки */}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#ffc93c]">
+                      Лестница прокачки
+                    </div>
+                    <div className="flex items-center gap-1 text-[10px] font-bold tabular-nums text-[#cbbef2]">
+                      <span className="px-1.5 py-0.5 rounded-full bg-white/[0.06] border border-[#b08aff]/25">3★</span>
+                      <span className="px-1.5 py-0.5 rounded-full bg-white/[0.06] border border-[#b08aff]/25">Ур. {effLevel}</span>
+                      <span className="px-1.5 py-0.5 rounded-full bg-[#ffc93c]/15 border border-[#ffc93c]/40 text-[#ffe6a8]">
+                        Пробуждение {awakenedTier}/{AWAKEN_MAX}
+                      </span>
+                    </div>
+                  </div>
+
                   {/* Пробуждение */}
                   <div className="pb-4 border-b border-[#b08aff]/22 space-y-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="min-w-0">
                         <div className="text-sm font-bold text-[#f5d07a] flex items-center gap-1.5">
+                          <span className="w-4 h-4 rounded-full bg-[#ffc93c] text-[#241000] text-[10px] font-black flex items-center justify-center shrink-0">1</span>
                           <Sparkles className="w-4 h-4 text-amber-300" />
                           Пробуждение · {awakenedTier} / {AWAKEN_MAX}
                         </div>
@@ -1675,6 +1690,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
                         <div className="text-sm font-bold text-[#f5d07a] flex items-center gap-1.5">
+                          <span className="w-4 h-4 rounded-full bg-[#ffc93c] text-[#241000] text-[10px] font-black flex items-center justify-center shrink-0">2</span>
                           <Flame className="w-4 h-4 text-amber-400" />
                           Сосуд Души · Ур. {soulVessel} / {MAX_SOUL_VESSEL}
                         </div>
@@ -1709,27 +1725,11 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                     </div>
                   </div>
 
-                  {/* Gallery Reward */}
-                  {canClaimGallery && (
-                    <div className="p-3 rounded-2xl bg-[#28345a] border border-[#f3ca72]/50 flex flex-wrap items-center justify-between gap-2">
-                      <div className="text-xs sm:text-sm text-[#fff1cf] flex items-center gap-2">
-                        <BookOpen className="w-4 h-4 text-[#f3ca72]" />
-                        Награда Галереи за открытие {hero.name}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => onClaimGalleryReward(activeId)}
-                        className="min-h-[34px] px-3.5 rounded-xl btn-gold text-xs font-extrabold flex items-center gap-1.5 tabular-nums"
-                      >
-                        <Gem className="w-3.5 h-3.5" /> +{GALLERY_REWARD_DIAMONDS}
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Role Emblems */}
+                  {/* Role Emblems — шаг 3 */}
                   <div className="space-y-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <span className="text-[#f5d07a] font-bold">
+                      <span className="text-[#f5d07a] font-bold flex items-center gap-1.5">
+                        <span className="w-4 h-4 rounded-full bg-[#ffc93c] text-[#241000] text-[10px] font-black flex items-center justify-center shrink-0">3</span>
                         Эмблема роли: {hero.role} (Ур. {activeEmbBonus.level}/{MAX_EMBLEM_LEVEL})
                       </span>
                       <span className="text-[#cfbaf4] tabular-nums">
@@ -1782,6 +1782,24 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                       })}
                     </div>
                   </div>
+                  {/* Gallery Reward — шаг 4 */}
+                  {canClaimGallery && (
+                    <div className="p-3 rounded-2xl bg-[#28345a] border border-[#f3ca72]/50 flex flex-wrap items-center justify-between gap-2">
+                      <div className="text-xs sm:text-sm text-[#fff1cf] flex items-center gap-2">
+                        <BookOpen className="w-4 h-4 text-[#f3ca72]" />
+                        <span className="w-4 h-4 rounded-full bg-[#ffc93c] text-[#241000] text-[10px] font-black flex items-center justify-center shrink-0">4</span>
+                        Награда Галереи за открытие {hero.name}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onClaimGalleryReward(activeId)}
+                        className="min-h-[34px] px-3.5 rounded-xl btn-gold text-xs font-extrabold flex items-center gap-1.5 tabular-nums"
+                      >
+                        <Gem className="w-3.5 h-3.5" /> +{GALLERY_REWARD_DIAMONDS}
+                      </button>
+                    </div>
+                  )}
+
                 </div>
               )}
             </div>
@@ -1892,10 +1910,10 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
         <aside className="lg:w-[88px] shrink-0 rounded-2xl bg-[#1c1939]/95 border border-[#b08aff]/22 p-1.5 grid grid-cols-4 lg:flex lg:flex-col gap-1.5">
           {(
             [
-              ['hero', 'Герой', User, false],
-              ['skills', 'Навыки', Sparkles, false],
+              ['hero', 'Обзор', User, false],
+              ['power', 'Прокачка', Flame, canUpgradeSv || canClaimGallery],
               ['artifacts', 'Артефакт', Shield, false],
-              ['power', 'Сила', Flame, canUpgradeSv || canClaimGallery],
+              ['skills', 'Навыки', Sparkles, false],
             ] as const
           ).map(([tabKey, label, Icon, alert]) => {
             const active = detailTab === tabKey;
@@ -1909,7 +1927,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                 }}
                 className={`relative min-h-[48px] lg:min-h-[68px] px-2 rounded-2xl flex flex-col items-center justify-center gap-1 transition-all ${
                   active
-                    ? 'bg-gradient-to-b from-[#2f6f9e] to-[#2c4579] text-white border border-sky-300/50 shadow-[0_0_18px_rgba(56,189,248,0.28)]'
+                    ? 'bg-gradient-to-b from-[#fff1b8] via-[#ffc93c] to-[#f08a24] text-[#241000] border border-[#fff3c4]/70 shadow-[0_6px_16px_rgba(255,171,45,0.4)]'
                     : 'text-[#bfade8] hover:bg-white/[0.06] hover:text-white border border-transparent'
                 }`}
               >

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { ArtStore } from '../game/art';
 import { SFX } from '../game/audio';
+import { HubObjectMap } from './HubObjectMap';
 import {
   HERO_DB,
   HERO_GREETINGS,
@@ -201,6 +202,16 @@ export const CityHubView: React.FC<CityHubViewProps> = ({
       onClick: () => onGoScreen('arena'),
     };
   })();
+
+/** Позиции зданий-объектов в % сцены: [мобиле, sm+]. */
+const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, number] }> = {
+  summon: { mobile: [26, 13], desktop: [18, 22] },
+  forge: { mobile: [74, 13], desktop: [48, 14] },
+  market: { mobile: [80, 42], desktop: [78, 22] },
+  training: { mobile: [48, 38], desktop: [50, 48] },
+  hall: { mobile: [17, 44], desktop: [14, 62] },
+  sanctuary: { mobile: [50, 68], desktop: [78, 62] },
+};
 
   const landmarks = useMemo<CityLandmark[]>(
     () => [
@@ -392,59 +403,27 @@ export const CityHubView: React.FC<CityHubViewProps> = ({
             </div>
           </button>
 
-          {/* LANDMARK GRID: 2 COLS NARROW, 3 COLS WIDE */}
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 w-full">
-            {landmarks.map((lm) => {
-              const Icon = lm.icon;
-              return (
-                <button
-                  key={lm.id}
-                  type="button"
-                  title={lm.title || lm.name}
-                  onClick={() => {
-                    SFX.play('click');
-                    lm.onClick();
-                  }}
-                  className="relative rounded-2xl bg-[#2c1354]/88 hover:bg-[#412482] border border-[#b08aff]/28 backdrop-blur-md p-3 text-left flex items-center gap-2.5 shadow-xl active:scale-[0.98] transition-all min-h-[64px]"
-                >
-                  <span
-                    className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border border-[#b08aff]/28"
-                    style={{ backgroundColor: `${lm.accent}22`, color: lm.accent }}
-                  >
-                    <Icon className="w-5 h-5" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-[11px] sm:text-xs font-bold text-[#f6fbfe] leading-tight break-words">
-                      {lm.name}
-                    </div>
-                    <div className="text-[10px] sm:text-[11px] text-[#cfbaf4] leading-tight mt-0.5 break-words">
-                      {lm.sub}
-                    </div>
-                    {lm.pill && (
-                      <span
-                        className={`mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[10px] font-bold leading-none tabular-nums whitespace-nowrap ${
-                          lm.pillTone === 'ready'
-                            ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
-                            : lm.pillTone === 'timer'
-                              ? 'bg-[#240d3e]/80 border-[#b08aff]/28 text-[#e3e7fa]'
-                              : 'bg-[#f3ca72]/12 border-[#f3ca72]/35 text-[#ffe6a0]'
-                        }`}
-                      >
-                        {lm.pillTone === 'timer' && <Clock className="w-2.5 h-2.5 shrink-0" />}
-                        {lm.pillTone === 'ready' && <Check className="w-2.5 h-2.5 shrink-0" />}
-                        {lm.pill}
-                      </span>
-                    )}
-                  </div>
-                  {(lm.dot || (lm.badge ?? 0) > 0) && (
-                    <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 border border-[#ffe6e6] text-white text-[10px] font-extrabold flex items-center justify-center shadow">
-                      {lm.badge && lm.badge > 0 ? lm.badge : '!'}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
+          {/* ЗДАНИЯ-ОБЪЕКТЫ НА СЦЕНЕ: клик по объекту открывает его */}
+          <HubObjectMap
+            objects={landmarks.map((lm) => ({
+              key: lm.id,
+              name: lm.name,
+              sub: lm.sub,
+              icon: lm.icon,
+              accent: lm.accent,
+              pos: CITY_POS[lm.id] || { mobile: [50, 50], desktop: [50, 50] },
+              alert: Boolean(lm.dot),
+              badgeCount: lm.badge,
+              pill: lm.pill,
+              pillTone: lm.pillTone,
+              glow: Boolean(lm.dot) || lm.pillTone === 'ready',
+              onClick: () => {
+                SFX.play('click');
+                lm.onClick();
+              },
+            }))}
+            trailColor="#f3ca72"
+          />
         </div>
       </div>
 

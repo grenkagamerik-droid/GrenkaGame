@@ -21,6 +21,7 @@ import {
 } from '../game/data';
 import type { GameProgress } from '../game/types';
 import type { ChallengesTab } from './ArenaLeagueView';
+import { HubObjectMap, type HubObjectDef } from './HubObjectMap';
 
 interface SuburbHubViewProps {
   prog: GameProgress;
@@ -37,6 +38,15 @@ interface SuburbLandmark {
   dot?: boolean;
   posClass: string;
 }
+
+/** Позиции объектов-достопримечательностей в % сцены: [мобиле, sm+]. */
+const SUBURB_POS: Record<ChallengesTab, { mobile: [number, number]; desktop: [number, number] }> = {
+  tower: { mobile: [26, 15], desktop: [22, 24] },
+  league: { mobile: [74, 15], desktop: [74, 24] },
+  faction: { mobile: [18, 45], desktop: [12, 60] },
+  labyrinth: { mobile: [52, 45], desktop: [46, 50] },
+  boss: { mobile: [78, 72], desktop: [80, 64] },
+};
 
 export const SuburbHubView: React.FC<SuburbHubViewProps> = ({
   prog,
@@ -113,6 +123,21 @@ export const SuburbHubView: React.FC<SuburbHubViewProps> = ({
     [towerFloor, factionTotalFloors, lab, hasLabRelic, bossBest, hasBossChest]
   );
 
+  const objects: HubObjectDef[] = landmarks.map((lm) => ({
+    key: lm.tab,
+    name: lm.name,
+    sub: lm.sub,
+    icon: lm.icon,
+    accent: lm.accent,
+    pos: SUBURB_POS[lm.tab] || { mobile: [50, 50], desktop: [50, 50] },
+    alert: Boolean(lm.dot),
+    glow: Boolean(lm.dot),
+    onClick: () => {
+      SFX.play('click');
+      onEnterMode(lm.tab);
+    },
+  }));
+
   return (
     <section className="relative w-full h-full flex-1 flex flex-col justify-between overflow-hidden bg-[#1e0832] animate-screen-in">
       {/* FULL-BLEED FLOATING PEAKS PANORAMA */}
@@ -140,82 +165,9 @@ export const SuburbHubView: React.FC<SuburbHubViewProps> = ({
         </div>
       </div>
 
-      {/* INTERACTIVE SUBURB LANDMARKS */}
-      <div className="relative z-10 flex-1 w-full max-w-[1160px] mx-auto px-3.5 sm:pl-6 sm:pr-[82px] md:px-6 flex items-center justify-center">
-        {/* Mobile Portrait Layout (< md) */}
-        <div className="md:hidden grid grid-cols-1 gap-2.5 w-full max-w-[420px] my-auto py-3">
-          {landmarks.map((lm) => {
-            const Icon = lm.icon;
-            return (
-              <button
-                key={lm.tab}
-                type="button"
-                onClick={() => {
-                  SFX.play('click');
-                  onEnterMode(lm.tab);
-                }}
-                className="relative rounded-2xl bg-[#1b1637]/88 hover:bg-[#232850] border border-[#b08aff]/28 backdrop-blur-md px-4 py-3 text-left flex items-center gap-3.5 shadow-xl active:scale-[0.98] transition-all"
-              >
-                <span
-                  className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border border-[#b08aff]/28"
-                  style={{ backgroundColor: `${lm.accent}24`, color: lm.accent }}
-                >
-                  <Icon className="w-5 h-5" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="font-display text-base font-bold text-[#f6fbfe] leading-tight">
-                    {lm.name}
-                  </div>
-                  <div className="text-xs text-[#cfbaf4] truncate mt-0.5">{lm.sub}</div>
-                </div>
-                {lm.dot && (
-                  <span className="w-5 h-5 rounded-full bg-rose-600 border border-[#fff2d6] text-white text-[10px] font-black flex items-center justify-center shadow shrink-0">
-                    !
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Desktop / Landscape Floating Island Plaques (md+) */}
-        <div className="hidden md:block relative w-full h-full min-h-[360px]">
-          {landmarks.map((lm) => {
-            const Icon = lm.icon;
-            return (
-              <button
-                key={lm.tab}
-                type="button"
-                onClick={() => {
-                  SFX.play('click');
-                  onEnterMode(lm.tab);
-                }}
-                className={`group absolute -translate-x-1/2 -translate-y-1/2 ${lm.posClass} flex flex-col items-center gap-1.5 transition-transform hover:scale-105 active:scale-95`}
-              >
-                <span
-                  className="relative w-12 h-12 rounded-2xl bg-[#1b183c]/90 border-2 flex items-center justify-center shadow-[0_8px_24px_rgba(0,0,0,0.55)] backdrop-blur-md"
-                  style={{ borderColor: `${lm.accent}aa`, color: lm.accent }}
-                >
-                  <Icon className="w-6 h-6" />
-                  {lm.dot && (
-                    <span className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-rose-600 border-2 border-[#fff2d6] text-white text-[10px] font-black flex items-center justify-center shadow">
-                      !
-                    </span>
-                  )}
-                </span>
-
-                <div className="px-4 py-1 rounded-xl bg-gradient-to-r from-[#240d3e]/40 via-[#1a1839]/92 to-[#240d3e]/40 border-y border-[#b08aff]/28 backdrop-blur-sm text-center shadow-lg">
-                  <div className="font-display text-sm font-bold text-[#fff8ea] whitespace-nowrap drop-shadow">
-                    {lm.name}
-                  </div>
-                  <div className="text-[11px] font-medium text-[#bfd0ea] whitespace-nowrap">
-                    {lm.sub}
-                  </div>
-                </div>
-              </button>
-            );
-          })}
-        </div>
+      {/* INTERACTIVE SUBURB LANDMARKS: объекты-острова на сцене */}
+      <div className="relative z-10 flex-1 min-h-0 w-full max-w-[1060px] mx-auto px-3.5 sm:px-6 lg:px-8 overflow-y-auto custom-scroll flex">
+        <HubObjectMap objects={objects} trailColor="#7dd3fc" className="my-auto py-2" />
       </div>
 
       {/* BOTTOM DAILY BLESSING BANNER */}
