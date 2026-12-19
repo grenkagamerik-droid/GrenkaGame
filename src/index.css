@@ -2,7 +2,7 @@
 
 @layer base {
   :root {
-    --font-display: 'Philosopher', Georgia, serif;
+    --font-display: 'Russo One', 'Philosopher', Georgia, serif;
     --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     color-scheme: dark;
   }
@@ -19,10 +19,31 @@
     margin: 0;
     padding: 0;
     font-family: var(--font-sans);
-    background-color: #060a14;
-    color: #f2f5fd;
+    background-color: #0a0820;
+    color: #f5f2ff;
     touch-action: manipulation;
     -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    background-color: #0a0820;
+    background-image:
+      radial-gradient(1100px 780px at 8% -10%, rgba(124, 92, 255, 0.34), transparent 60%),
+      radial-gradient(900px 700px at 110% 4%, rgba(236, 72, 153, 0.22), transparent 58%),
+      radial-gradient(900px 640px at 50% 116%, rgba(34, 211, 238, 0.16), transparent 62%),
+      repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.022) 0 2px, transparent 2px 22px);
+    background-attachment: fixed;
+  }
+
+  ::selection {
+    background: rgba(255, 201, 60, 0.4);
+    color: #fff;
+  }
+
+  button:focus-visible,
+  a:focus-visible {
+    outline: 2px solid rgba(255, 201, 60, 0.85);
+    outline-offset: 2px;
   }
 }
 
@@ -37,15 +58,15 @@
 
 /* Unified Midnight-Aurora Surfaces (Theme v3) */
 .surface-panel {
-  background: linear-gradient(180deg, rgba(20, 28, 56, 0.92), rgba(10, 15, 32, 0.94));
-  border: 1px solid rgba(148, 168, 255, 0.15);
-  box-shadow: 0 12px 32px rgba(2, 6, 16, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  background: linear-gradient(180deg, rgba(42, 34, 92, 0.9), rgba(22, 17, 56, 0.94));
+  border: 1px solid rgba(154, 134, 255, 0.3);
+  box-shadow: 0 14px 36px rgba(4, 2, 16, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.09);
 }
 
 .surface-elevated {
-  background: linear-gradient(180deg, rgba(30, 40, 76, 0.9), rgba(16, 24, 48, 0.9));
-  border: 1px solid rgba(148, 168, 255, 0.2);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  background: linear-gradient(180deg, rgba(56, 44, 122, 0.88), rgba(30, 23, 74, 0.92));
+  border: 1px solid rgba(154, 134, 255, 0.36);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
 /* Subtle organic world art drift */
@@ -217,10 +238,10 @@
 
 /* Tactile MLA / MLBB Action Buttons (10% Accent Discipline) */
 .btn-gold {
-  background: linear-gradient(180deg, #ffeeb0 0%, #f6c667 44%, #dfa033 100%);
+  background: linear-gradient(180deg, #fff1b8 0%, #ffc93c 46%, #f08a24 100%);
   color: #2b1502;
-  border: 1px solid rgba(255, 247, 214, 0.85);
-  box-shadow: 0 3px 0 #9c5b10, 0 10px 24px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(255, 250, 225, 0.9);
+  box-shadow: 0 4px 0 #9c4f0c, 0 12px 26px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.6);
   transition: transform 100ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 100ms ease, filter 120ms ease;
 }
 
@@ -230,14 +251,14 @@
 
 .btn-gold:active:not(:disabled) {
   transform: translateY(2px);
-  box-shadow: 0 1px 0 #9c5b10, 0 3px 10px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 1px 0 #9c4f0c, 0 3px 10px rgba(0, 0, 0, 0.3);
 }
 
 .btn-teal {
-  background: linear-gradient(180deg, #26325c 0%, #182142 100%);
-  color: #ecf1ff;
-  border: 1px solid rgba(148, 168, 255, 0.28);
-  box-shadow: 0 2px 0 #0a1024, 0 6px 14px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  background: linear-gradient(180deg, #4a3aa8 0%, #2b2170 100%);
+  color: #f0edff;
+  border: 1px solid rgba(180, 160, 255, 0.4);
+  box-shadow: 0 3px 0 #170f3d, 0 8px 16px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12);
   transition: transform 100ms cubic-bezier(0.16, 1, 0.3, 1), background-color 120ms ease, border-color 120ms ease;
 }
 
@@ -339,16 +360,17 @@
 /* ===== Theme v3 «Midnight Aurora»: общие примитивы ===== */
 .u-aurora {
   background:
-    radial-gradient(1200px 820px at 10% -12%, rgba(88, 120, 255, 0.2), transparent 62%),
-    radial-gradient(960px 720px at 110% 4%, rgba(160, 92, 255, 0.16), transparent 60%),
-    radial-gradient(980px 640px at 50% 118%, rgba(56, 189, 248, 0.12), transparent 64%),
-    linear-gradient(180deg, #070c18 0%, #060a14 100%);
+    radial-gradient(1200px 820px at 8% -12%, rgba(124, 92, 255, 0.34), transparent 60%),
+    radial-gradient(960px 720px at 110% 2%, rgba(236, 72, 153, 0.2), transparent 58%),
+    radial-gradient(980px 640px at 50% 118%, rgba(34, 211, 238, 0.16), transparent 64%),
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.022) 0 2px, transparent 2px 22px),
+    linear-gradient(180deg, #0d0a28 0%, #090718 100%);
 }
 
 .u-glass {
-  background: linear-gradient(180deg, rgba(22, 30, 60, 0.78), rgba(10, 15, 32, 0.82));
-  border: 1px solid rgba(148, 168, 255, 0.18);
-  box-shadow: 0 10px 28px rgba(2, 6, 16, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  background: linear-gradient(180deg, rgba(44, 35, 98, 0.82), rgba(20, 15, 52, 0.86));
+  border: 1px solid rgba(154, 134, 255, 0.32);
+  box-shadow: 0 12px 30px rgba(4, 2, 16, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.09);
   backdrop-filter: blur(12px);
 }
 
@@ -367,7 +389,7 @@
 }
 
 .u-title {
-  background: linear-gradient(180deg, #fff4cf 0%, #f6c667 55%, #d99a2b 100%);
+  background: linear-gradient(180deg, #fff7d6 0%, #ffc93c 50%, #f08a24 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -379,16 +401,16 @@
 }
 
 .u-card {
-  border-radius: 1rem;
-  background: linear-gradient(180deg, rgba(24, 32, 64, 0.72), rgba(12, 18, 38, 0.78));
-  border: 1px solid rgba(148, 168, 255, 0.16);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 8px 22px rgba(2, 6, 16, 0.35);
+  border-radius: 1.25rem;
+  background: linear-gradient(180deg, rgba(48, 38, 108, 0.78), rgba(24, 18, 62, 0.84));
+  border: 1px solid rgba(154, 134, 255, 0.3);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 26px rgba(4, 2, 16, 0.45);
   transition: border-color 140ms ease, transform 140ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 140ms ease;
 }
 
 .u-card:hover {
-  border-color: rgba(246, 198, 103, 0.4);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 10px 26px rgba(2, 6, 16, 0.45);
+  border-color: rgba(255, 201, 60, 0.6);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 12px 30px rgba(4, 2, 16, 0.55);
 }
 
 .u-press:active {

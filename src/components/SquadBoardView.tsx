@@ -128,7 +128,7 @@ const formatDelta = (delta: number): string => {
 };
 
 const deltaTextClass = (delta: number): string =>
-  delta > 0 ? 'text-emerald-300' : delta < 0 ? 'text-rose-300' : 'text-[#9aaed4]';
+  delta > 0 ? 'text-emerald-300' : delta < 0 ? 'text-rose-300' : 'text-[#ceb9f4]';
 
 type PowerVerdict = 'strong' | 'edge' | 'even' | 'weak' | 'none';
 
@@ -167,7 +167,7 @@ const VERDICT_META: Record<PowerVerdict, { label: string; chip: string; number: 
   },
   none: {
     label: '',
-    chip: 'bg-white/5 border-white/10 text-[#9aaed4]',
+    chip: 'bg-white/5 border-[#b08aff]/22 text-[#ceb9f4]',
     number: 'text-emerald-300',
     enemy: 'text-rose-200',
   },
@@ -413,21 +413,21 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
           <button
             type="button"
             onClick={onOpenMap}
-            className="min-h-[42px] px-3 rounded-xl btn-teal text-xs sm:text-sm font-bold whitespace-nowrap"
+            className="min-h-[42px] px-3 rounded-2xl btn-teal text-xs sm:text-sm font-bold whitespace-nowrap"
           >
             Кампания
           </button>
           <button
             type="button"
             onClick={onToggleFormat}
-            className="min-h-[42px] px-3 rounded-xl btn-teal text-xs sm:text-sm font-bold tabular-nums whitespace-nowrap"
+            className="min-h-[42px] px-3 rounded-2xl btn-teal text-xs sm:text-sm font-bold tabular-nums whitespace-nowrap"
           >
             Формат {prog.format} гер. ⇄
           </button>
           <button
             type="button"
             onClick={onOpenSpell}
-            className="min-h-[42px] px-3 rounded-xl btn-teal text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 whitespace-nowrap"
+            className="min-h-[42px] px-3 rounded-2xl btn-teal text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 whitespace-nowrap"
           >
             <Shield className="w-3.5 h-3.5 text-[#f3ca72] shrink-0" />
             <span className="truncate">{activeSpell.name}</span>
@@ -436,7 +436,7 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
 
         {/* Power Preview: Твой БМ vs Враг БМ + оценка шансов */}
         {!completedAll && (
-          <div className="surface-panel rounded-xl px-4 py-3 space-y-2.5">
+          <div className="surface-panel rounded-2xl px-4 py-3 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
                 <span className="text-xs font-bold text-[#f3ca72] shrink-0">
@@ -450,14 +450,14 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
                       alt={HERO_DB[id].name}
                       title={HERO_DB[id].name}
                       referrerPolicy="no-referrer"
-                      className="w-8 h-8 rounded-full object-cover object-top border border-rose-400/75 bg-[#081520]"
+                      className="w-8 h-8 rounded-full object-cover object-top border border-rose-400/75 bg-[#240d3e]"
                     />
                   ))}
                 </div>
               </div>
               {enemyPower > 0 && (
                 <span
-                  className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold leading-tight ${verdictMeta.chip}`}
+                  className={`px-2.5 py-1 rounded-xl border text-[11px] font-bold leading-tight ${verdictMeta.chip}`}
                 >
                   {verdictMeta.label}
                 </span>
@@ -466,7 +466,7 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
 
             <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 tabular-nums">
               <div className="min-w-0">
-                <div className="text-[11px] text-[#93a5cc] font-semibold">Твой БМ</div>
+                <div className="text-[11px] text-[#c4b2ea] font-semibold">Твой БМ</div>
                 <div className={`text-2xl font-extrabold leading-tight ${verdictMeta.number}`}>
                   {squadPower.toLocaleString('ru-RU')}
                 </div>
@@ -486,7 +486,7 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
                   <div className="h-full bg-emerald-400/85" style={{ width: `${myBarPct}%` }} />
                   <div className="h-full bg-rose-400/80" style={{ width: `${100 - myBarPct}%` }} />
                 </div>
-                <div className="text-[11px] text-[#9aaed4] leading-snug">
+                <div className="text-[11px] text-[#ceb9f4] leading-snug">
                   {advantageLine} · оценка по соотношению БМ
                 </div>
               </>
@@ -497,7 +497,7 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
         {/* Perspective 3x3 Tactical Grid Board — Dark Sapphire Arena Floor */}
         <div
           ref={boardRef}
-          className="relative min-h-[270px] sm:min-h-[310px] lg:min-h-[350px] grid grid-cols-3 grid-rows-3 rounded-2xl bg-gradient-to-br from-[#0e2636] via-[#133245] to-[#0a1d2b] border border-[#f3ca72]/35 overflow-hidden shadow-xl select-none touch-none"
+          className="relative min-h-[270px] sm:min-h-[310px] lg:min-h-[350px] grid grid-cols-3 grid-rows-3 rounded-2xl bg-gradient-to-br from-[#202444] via-[#253053] to-[#1c1b39] border border-[#f3ca72]/35 overflow-hidden shadow-xl select-none touch-none"
           style={{ clipPath: 'polygon(3% 0, 97% 0, 100% 100%, 0 100%)' }}
         >
           <svg
@@ -593,14 +593,14 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
                         alt={HERO_DB[heroId].name}
                         referrerPolicy="no-referrer"
                         draggable={false}
-                        className="w-12 h-12 sm:w-16 sm:h-16 lg:w-[72px] lg:h-[72px] rounded-full object-cover object-top border-2 border-white/85 shadow-lg"
+                        className="w-12 h-12 sm:w-16 sm:h-16 lg:w-[72px] lg:h-[72px] rounded-full object-cover object-top border-2 border-[#b08aff]/205 shadow-lg"
                       />
                     </div>
                     <span
                       className={`-mt-2 px-2.5 py-0.5 rounded-md text-[11px] sm:text-xs font-bold leading-tight shadow ${
                         isSelected
                           ? 'bg-[#f3ca72] text-[#281604]'
-                          : 'bg-[#0a1a28]/92 border border-white/15 text-[#f0f4fd]'
+                          : 'bg-[#1c1836]/92 border border-[#b08aff]/28 text-[#f3f1ff]'
                       }`}
                     >
                       {HERO_DB[heroId].name}
@@ -613,7 +613,7 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
                         ? 'border-2 border-[#f3ca72] bg-[#f3ca72]/20 text-[#f5d58b]'
                         : dragActive
                           ? 'border-2 border-emerald-400/70 bg-emerald-400/10 text-emerald-200'
-                          : 'border-white/20 bg-white/[0.04] text-[#8db2c6]'
+                          : 'border-[#b08aff]/32 bg-white/[0.04] text-[#a3b6d0]'
                     }`}
                   >
                     <span className="-rotate-45 text-lg font-display leading-none">+</span>
@@ -640,7 +640,7 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
                 />
               </div>
               {dragState.overCell !== null && (
-                <span className="px-2 py-0.5 rounded-md bg-[#07131d]/95 border border-[#f3ca72]/45 text-[10px] font-bold text-[#ffe6a6] whitespace-nowrap shadow-lg">
+                <span className="px-2 py-0.5 rounded-md bg-[#19112b]/95 border border-[#f3ca72]/45 text-[10px] font-bold text-[#ffe6a6] whitespace-nowrap shadow-lg">
                   {ROW_BONUS_LABELS[Math.floor(dragState.overCell / 3)]}
                 </span>
               )}
@@ -649,13 +649,13 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
         )}
 
         {/* Row / Role Hint + Active Synergies */}
-        <div className="surface-panel rounded-xl px-3.5 py-2.5 space-y-1.5 text-xs">
+        <div className="surface-panel rounded-2xl px-3.5 py-2.5 space-y-1.5 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <span className="font-bold text-[#f3ca72] flex items-center gap-1.5">
               <Shield className="w-3.5 h-3.5 shrink-0" />
               {ROW_BONUS_LABELS[activeRow]}
             </span>
-            <span className="text-[#93a5cc] font-medium">
+            <span className="text-[#c4b2ea] font-medium">
               {dragActive
                 ? 'Отпусти на подсвеченной клетке'
                 : placing
@@ -664,7 +664,7 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
             </span>
           </div>
           <div
-            className={`leading-snug ${activeRowMatch ? 'text-[#c3d4ef]' : 'text-amber-200'}`}
+            className={`leading-snug ${activeRowMatch ? 'text-[#dfcaf9]' : 'text-amber-200'}`}
           >
             <span className="font-bold">{HERO_DB[activeHeroId].name}</span>
             {activeRowMatch
@@ -709,14 +709,14 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
               <button
                 type="button"
                 onClick={onAutoPickBestSquad}
-                className="min-h-[32px] px-2.5 rounded-lg btn-emerald text-xs font-bold flex items-center gap-1"
+                className="min-h-[32px] px-2.5 rounded-xl btn-emerald text-xs font-bold flex items-center gap-1"
               >
                 <Sparkles className="w-3.5 h-3.5" /> Лучшие
               </button>
               <button
                 type="button"
                 onClick={onAutoEquipSquad}
-                className="min-h-[32px] px-2.5 rounded-lg btn-teal text-xs font-bold flex items-center gap-1"
+                className="min-h-[32px] px-2.5 rounded-xl btn-teal text-xs font-bold flex items-center gap-1"
               >
                 <Wand2 className="w-3.5 h-3.5 text-sky-300" /> Артефакты
               </button>
@@ -724,28 +724,28 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
           </div>
 
           {/* Candidate Hover Hint: дельта БМ и новые синергии при замене выбранного слота */}
-          <div className="rounded-xl bg-white/[0.03] border border-white/[0.08] px-2.5 py-1.5 text-[11px] leading-snug min-h-[46px]">
+          <div className="rounded-2xl bg-white/[0.03] border border-white/[0.08] px-2.5 py-1.5 text-[11px] leading-snug min-h-[46px]">
             {hoverId && hoveredInfo ? (
               <div className="space-y-0.5">
                 <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                   <span className="font-bold text-[#f5f9fc]">{HERO_DB[hoverId].name}</span>
                   {hoveredInfo.inSquad ? (
                     <>
-                      <span className="text-[#9aaed4]">уже в отряде · убрать:</span>
+                      <span className="text-[#ceb9f4]">уже в отряде · убрать:</span>
                       <span className={`font-bold tabular-nums ${deltaTextClass(hoveredInfo.swapDelta)}`}>
                         {formatDelta(hoveredInfo.swapDelta)}
                       </span>
                     </>
                   ) : (
                     <>
-                      <span className="text-[#9aaed4]">вместо {selectedHero.name}:</span>
+                      <span className="text-[#ceb9f4]">вместо {selectedHero.name}:</span>
                       <span className={`font-bold tabular-nums ${deltaTextClass(hoveredInfo.swapDelta)}`}>
                         {formatDelta(hoveredInfo.swapDelta)}
                       </span>
                     </>
                   )}
                 </div>
-                <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[#93a5cc]">
+                <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[#c4b2ea]">
                   {hoveredInfo.addedSyn.map((f) => (
                     <span
                       key={f}
@@ -788,7 +788,7 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
                 </div>
               </div>
             ) : (
-              <div className="text-[#93a5cc]">
+              <div className="text-[#c4b2ea]">
                 Наведи или выбери героя — покажу{' '}
                 <span className="text-emerald-300 font-bold">+N БМ</span> /{' '}
                 <span className="text-rose-300 font-bold">−N БМ</span> при замене выбранного слота.
@@ -835,12 +835,12 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
                   })${info ? ` · ${formatDelta(info.swapDelta)}` : ''}${
                     newSynergy ? ` · новая синергия: ${synergyNames.join(', ')}` : ''
                   }`}
-                  className={`relative p-1.5 rounded-xl border transition-all active:scale-95 flex flex-col items-center ${
+                  className={`relative p-1.5 rounded-2xl border transition-all active:scale-95 flex flex-col items-center ${
                     inActive
-                      ? 'bg-[#182245] border-[#f3ca72] text-white'
+                      ? 'bg-[#381e70] border-[#f3ca72] text-white'
                       : newSynergy
-                        ? 'bg-[#123142] border-emerald-400/70 text-white opacity-95 hover:opacity-100 ring-1 ring-emerald-400/40'
-                        : 'bg-white/[0.03] border-white/10 text-[#93a5cc] opacity-85 hover:opacity-100 hover:bg-white/[0.06]'
+                        ? 'bg-[#242f50] border-emerald-400/70 text-white opacity-95 hover:opacity-100 ring-1 ring-emerald-400/40'
+                        : 'bg-white/[0.03] border-[#b08aff]/22 text-[#c4b2ea] opacity-85 hover:opacity-100 hover:bg-white/[0.06]'
                   } ${hovered ? 'ring-2 ring-[#f3ca72]/70' : ''}`}
                 >
                   <img
@@ -904,10 +904,10 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
             <div className="text-xs font-semibold text-[#f3ca72]">
               {selectedHero.role} · {FACTIONS[selectedHero.faction].name}
             </div>
-            <h2 className="font-display text-2xl font-bold text-[#f6f9fe] leading-tight">
+            <h2 className="font-display text-2xl font-bold text-[#fbfaff] leading-tight">
               {selectedHero.name}
             </h2>
-            <div className="text-xs font-medium text-[#98aad2] tabular-nums mt-0.5">
+            <div className="text-xs font-medium text-[#ccb7f2] tabular-nums mt-0.5">
               Ур. {selectedEffLevel} · ★ {selectedOwned.stars}/10
               {selectedSv > 0 ? ` · Сосуд +${selectedSv}` : ''}
               {selectedOwned.item
@@ -918,35 +918,35 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
         </div>
 
         {/* Unboxed Hairline-Divided Stats */}
-        <div className="grid grid-cols-3 divide-x divide-white/10 py-3 border-y border-white/10 text-center">
+        <div className="grid grid-cols-3 divide-x divide-white/10 py-3 border-y border-[#b08aff]/22 text-center">
           <div>
-            <div className="text-xs text-[#93a5cc]">Здоровье</div>
-            <div className="text-base font-bold text-[#f5f8fe] tabular-nums mt-0.5">
+            <div className="text-xs text-[#c4b2ea]">Здоровье</div>
+            <div className="text-base font-bold text-[#f8f6ff] tabular-nums mt-0.5">
               {getHeroStat(selectedHeroId, 'hp', selectedEffLevel, selectedOwned.stars, selectedSv, selectedOwned.awakened ?? 0).toLocaleString('ru-RU')}
             </div>
           </div>
           <div>
-            <div className="text-xs text-[#93a5cc]">Атака</div>
-            <div className="text-base font-bold text-[#f5f8fe] tabular-nums mt-0.5">
+            <div className="text-xs text-[#c4b2ea]">Атака</div>
+            <div className="text-base font-bold text-[#f8f6ff] tabular-nums mt-0.5">
               {getHeroStat(selectedHeroId, 'atk', selectedEffLevel, selectedOwned.stars, selectedSv, selectedOwned.awakened ?? 0).toLocaleString('ru-RU')}
             </div>
           </div>
           <div>
-            <div className="text-xs text-[#93a5cc]">Защита</div>
-            <div className="text-base font-bold text-[#f5f8fe] tabular-nums mt-0.5">
+            <div className="text-xs text-[#c4b2ea]">Защита</div>
+            <div className="text-base font-bold text-[#f8f6ff] tabular-nums mt-0.5">
               {getHeroStat(selectedHeroId, 'def', selectedEffLevel, selectedOwned.stars, selectedSv, selectedOwned.awakened ?? 0).toLocaleString('ru-RU')}
             </div>
           </div>
         </div>
 
         {/* Ultimate & Tactics */}
-        <div className="space-y-2 text-sm text-[#c3d4ef]">
+        <div className="space-y-2 text-sm text-[#dfcaf9]">
           <div className="flex items-center gap-1.5 text-xs font-bold text-[#f3ca72]">
             <Sparkles className="w-3.5 h-3.5" />
             <span>Ультимейт: {selectedHero.ultName}</span>
           </div>
           <p className="leading-relaxed text-xs sm:text-sm">{HERO_TACTICS[selectedHeroId][0]}</p>
-          <p className="text-xs text-[#93a5cc] leading-relaxed">
+          <p className="text-xs text-[#c4b2ea] leading-relaxed">
             Совет: {HERO_TACTICS[selectedHeroId][1]}
           </p>
         </div>
@@ -956,21 +956,21 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
           <button
             type="button"
             onClick={onOpenPresets}
-            className="min-h-[42px] px-2 rounded-xl btn-teal text-xs font-bold flex items-center justify-center gap-1"
+            className="min-h-[42px] px-2 rounded-2xl btn-teal text-xs font-bold flex items-center justify-center gap-1"
           >
             <Layers className="w-3.5 h-3.5 shrink-0" /> Составы
           </button>
           <button
             type="button"
             onClick={onOpenHeroes}
-            className="min-h-[42px] px-2 rounded-xl btn-teal text-xs font-bold flex items-center justify-center gap-1"
+            className="min-h-[42px] px-2 rounded-2xl btn-teal text-xs font-bold flex items-center justify-center gap-1"
           >
             <Users className="w-3.5 h-3.5 shrink-0" /> Все герои
           </button>
           <button
             type="button"
             onClick={() => onOpenUpgrade(selectedHeroId)}
-            className="min-h-[42px] px-2 rounded-xl btn-emerald text-xs font-bold flex items-center justify-center gap-1"
+            className="min-h-[42px] px-2 rounded-2xl btn-emerald text-xs font-bold flex items-center justify-center gap-1"
           >
             <ArrowUpRight className="w-3.5 h-3.5 shrink-0" /> Настроить
           </button>
@@ -981,7 +981,7 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
           <button
             type="button"
             onClick={onOpenModes}
-            className="w-full min-h-[50px] rounded-xl btn-gold font-display text-lg font-bold tracking-wide flex items-center justify-center gap-2"
+            className="w-full min-h-[50px] rounded-2xl btn-gold font-display text-lg font-bold tracking-wide flex items-center justify-center gap-2"
           >
             <Swords className="w-5 h-5" /> Режимы и испытания
           </button>
@@ -989,7 +989,7 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
           <button
             type="button"
             onClick={onLaunchBattle}
-            className="w-full min-h-[50px] rounded-xl btn-gold font-display text-xl font-bold tracking-wide flex items-center justify-center gap-2"
+            className="w-full min-h-[50px] rounded-2xl btn-gold font-display text-xl font-bold tracking-wide flex items-center justify-center gap-2"
           >
             <Swords className="w-5 h-5" /> В бой · {getStageLabel(prog.stage)}
           </button>

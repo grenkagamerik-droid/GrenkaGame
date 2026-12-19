@@ -45,7 +45,7 @@ export const RelicForgeView: React.FC<RelicForgeViewProps> = ({
   return (
     <div className="space-y-6 animate-screen-in">
       {/* CLEAN FORGE HEADER STRIP */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-white/10">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-[#b08aff]/22">
         <div className="space-y-1.5">
           <div className="text-xs font-semibold text-[#f2c864]">
             Закалка действует сразу на всех героев отряда
@@ -53,7 +53,7 @@ export const RelicForgeView: React.FC<RelicForgeViewProps> = ({
           <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#fff7e6] leading-tight">
             Кузница Артефактов
           </h1>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-[#99bbd0] tabular-nums">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-[#afbfda] tabular-nums">
             <span>
               Закалка: <strong className="text-[#f4cb6e]">+{totalTiers} / {maxTotalTiers}</strong>
             </span>
@@ -67,7 +67,7 @@ export const RelicForgeView: React.FC<RelicForgeViewProps> = ({
         <button
           type="button"
           onClick={onAutoEquipSquad}
-          className="min-h-[44px] px-5 rounded-xl btn-gold text-sm font-bold flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
+          className="min-h-[44px] px-5 rounded-2xl btn-gold text-sm font-bold flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
         >
           <Wand2 className="w-4 h-4" /> Авто-экип отряда
         </button>
@@ -87,7 +87,7 @@ export const RelicForgeView: React.FC<RelicForgeViewProps> = ({
           return (
             <div
               key={item.id}
-              className="surface-panel rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-white/20 transition-colors"
+              className="surface-panel rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-[#b08aff]/32 transition-colors"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 space-y-1">
@@ -97,13 +97,13 @@ export const RelicForgeView: React.FC<RelicForgeViewProps> = ({
                     </h2>
                     <span
                       className={`text-xs font-bold tabular-nums ${
-                        isMax ? 'text-[#f4c95d]' : tier > 0 ? 'text-[#7dd3fc]' : 'text-[#7a9bb0]'
+                        isMax ? 'text-[#f4c95d]' : tier > 0 ? 'text-[#7dd3fc]' : 'text-[#909fba]'
                       }`}
                     >
                       +{tier} / {MAX_ITEM_TIER}
                     </span>
                   </div>
-                  <p className="text-xs sm:text-sm text-[#9db0d6] leading-relaxed">
+                  <p className="text-xs sm:text-sm text-[#cfbaf4] leading-relaxed">
                     {ITEM_FORGE_DETAIL[item.id](tier)}
                   </p>
                 </div>
@@ -121,11 +121,11 @@ export const RelicForgeView: React.FC<RelicForgeViewProps> = ({
                 </div>
               </div>
 
-              <div className="pt-3.5 border-t border-white/8 flex items-center justify-between gap-3">
+              <div className="pt-3.5 border-t border-[#b08aff]/20 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2 min-w-0 flex-wrap">
-                  <span className="text-xs text-[#7c9eb3] shrink-0">Носят:</span>
+                  <span className="text-xs text-[#92a2bd] shrink-0">Носят:</span>
                   {wearers.length === 0 ? (
-                    <span className="text-xs text-[#648294]">никто</span>
+                    <span className="text-xs text-[#7a869e]">никто</span>
                   ) : (
                     wearers.map((hid) => (
                       <button
@@ -153,12 +153,12 @@ export const RelicForgeView: React.FC<RelicForgeViewProps> = ({
                   type="button"
                   disabled={!canAfford}
                   onClick={() => onForgeItem(item.id)}
-                  className={`min-h-[42px] px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 shrink-0 tabular-nums whitespace-nowrap ${
+                  className={`min-h-[42px] px-4 rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-1.5 shrink-0 tabular-nums whitespace-nowrap ${
                     isMax
-                      ? 'bg-white/8 text-[#9db0d6] cursor-default'
+                      ? 'bg-white/8 text-[#cfbaf4] cursor-default'
                       : canAfford
                         ? 'btn-gold'
-                        : 'bg-white/6 text-[#728fa1] cursor-not-allowed'
+                        : 'bg-white/6 text-[#8893ab] cursor-not-allowed'
                   }`}
                 >
                   {isMax ? (

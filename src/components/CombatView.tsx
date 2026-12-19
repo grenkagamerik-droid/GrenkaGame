@@ -246,10 +246,10 @@ export const CombatView: React.FC<CombatViewProps> = ({
     // z-40: шапка и нижняя навигация оболочки тоже z-30 и идут позже в DOM,
     // поэтому при равном z они перекрывали бой (кнопки 3D/пауза были за
     // ресурсной плашкой). Модалки — z-50, тост — z-70, порядок сохранён.
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#090f1e] select-none overflow-hidden">
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#210b36] select-none overflow-hidden">
       <div className="relative flex w-full h-full max-w-[1060px] lg:py-4 lg:px-6 lg:gap-6 items-stretch justify-center">
         {/* Main 2.5D Arena Viewport */}
-        <div className="relative flex flex-col w-full max-w-[540px] h-full lg:rounded-xl overflow-hidden bg-[#0c1425] lg:border lg:border-[#c9a86b]/35 shadow-2xl">
+        <div className="relative flex flex-col w-full max-w-[540px] h-full lg:rounded-2xl overflow-hidden bg-[#281047] lg:border lg:border-[#c9a86b]/35 shadow-2xl">
           {/* Canvas Layer: 2D всегда под низом, 3D — прозрачный слой сверху.
               Оба лежат в одном flex-1 контейнере (min-h-0 обязателен: canvas —
               replaced-элемент, и без него min-height:auto не даёт сжать его,
@@ -276,7 +276,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
               pointer-events-none — не перехватывает клики по HUD под собой. */}
           {intro && !prog.lite && (
             <div className="pointer-events-none absolute inset-0 z-30 overflow-hidden flex items-center justify-center">
-              <div className="absolute inset-0 bg-[#04101a]/55" />
+              <div className="absolute inset-0 bg-[#160e28]/55" />
               <div className="relative flex items-center justify-between w-full px-2.5 gap-2">
                 <div className="flex flex-col gap-1.5 items-start animate-vs-left">
                   {(hud?.cards || []).slice(0, 5).map((c) => (
@@ -285,7 +285,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
                         src={ArtStore.getPortraitSrc(c.id)}
                         alt={c.name}
                         referrerPolicy="no-referrer"
-                        className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl object-cover object-top border-2 border-sky-300/90 shadow-[0_0_14px_rgba(56,189,248,0.6)]"
+                        className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl object-cover object-top border-2 border-sky-300/90 shadow-[0_0_14px_rgba(56,189,248,0.6)]"
                       />
                       <span className="text-[11px] font-bold text-[#e4f6ff] drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] max-w-[74px] leading-tight">
                         {c.name}
@@ -311,7 +311,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
                         src={ArtStore.getPortraitSrc(e.id)}
                         alt={e.name}
                         referrerPolicy="no-referrer"
-                        className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl object-cover object-top border-2 object-[50%_20%] ${
+                        className={`w-10 h-10 sm:w-11 sm:h-11 rounded-2xl object-cover object-top border-2 object-[50%_20%] ${
                           e.isBoss
                             ? 'border-[#f4c95d] shadow-[0_0_16px_rgba(244,201,93,0.75)]'
                             : 'border-rose-400/90 shadow-[0_0_14px_rgba(251,113,133,0.55)]'
@@ -330,7 +330,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
               <div className="w-10 shrink-0" />
 
               {/* Center Stage / Crystals / Timer Bar */}
-              <div className="rounded-xl bg-[#0e162c]/92 border border-[#f3ca72]/55 px-4 py-1.5 flex flex-col items-center shadow-lg min-w-[200px] backdrop-blur-sm">
+              <div className="rounded-2xl bg-[#2b134e]/92 border border-[#f3ca72]/55 px-4 py-1.5 flex flex-col items-center shadow-lg min-w-[200px] backdrop-blur-sm">
                 <span className="text-[11px] font-bold text-[#f7d894] tracking-wide">
                   {hud?.stageTitle || 'Бой'}
                 </span>
@@ -367,7 +367,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
                 onClick={onToggleRenderMode}
                 aria-label="Режим боя"
                 title={use3d ? 'Переключить на классический 2D' : 'Переключить на 3D-арену'}
-                className="pointer-events-auto h-10 px-2 rounded-xl flex items-center justify-center bg-[#0d2233]/92 border border-[#f3ca72]/65 text-[#fff3cf] hover:bg-[#173952] active:scale-95 transition-all shrink-0 text-[10px] font-bold tabular-nums"
+                className="pointer-events-auto h-10 px-2 rounded-2xl flex items-center justify-center bg-[#1f2041]/92 border border-[#f3ca72]/65 text-[#fff3cf] hover:bg-[#293760] active:scale-95 transition-all shrink-0 text-[10px] font-bold tabular-nums"
               >
                 {use3d ? '3D' : '2D'}
               </button>
@@ -377,7 +377,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
                 type="button"
                 onClick={togglePause}
                 aria-label="Пауза"
-                className="pointer-events-auto w-10 h-10 rounded-xl flex items-center justify-center bg-[#0d2233]/92 border border-[#f3ca72]/65 text-[#fff3cf] hover:bg-[#173952] active:scale-95 transition-all shrink-0"
+                className="pointer-events-auto w-10 h-10 rounded-2xl flex items-center justify-center bg-[#1f2041]/92 border border-[#f3ca72]/65 text-[#fff3cf] hover:bg-[#293760] active:scale-95 transition-all shrink-0"
               >
                 <Pause className="w-4 h-4" />
               </button>
@@ -395,7 +395,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
                     ? 100
                     : Math.min(100, Math.round(((dmg - prevDmg) / Math.max(1, nextTier.threshold - prevDmg)) * 100));
                 return (
-                  <div className="mx-auto w-full max-w-[340px] rounded-xl bg-[#161026]/95 border border-[#f5c851]/75 px-3 py-1.5 shadow-lg">
+                  <div className="mx-auto w-full max-w-[340px] rounded-2xl bg-[#280e34]/95 border border-[#f5c851]/75 px-3 py-1.5 shadow-lg">
                     <div className="flex items-center justify-between text-[11px] font-bold">
                       <span className="text-[#ffe28a] tabular-nums">
                         Урон: {dmg.toLocaleString('ru-RU')}
@@ -410,7 +410,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
                         style={{ width: `${pct}%` }}
                       />
                     </div>
-                    <div className="flex justify-between text-[10px] text-[#cbbde2] mt-0.5 tabular-nums">
+                    <div className="flex justify-between text-[10px] text-[#e1c1ec] mt-0.5 tabular-nums">
                       <span>
                         {clearedChests >= WORLD_BOSS_TIERS.length
                           ? 'Все сундуки открыты!'
@@ -425,7 +425,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
 
             {/* Boss HP & Rage Bar */}
             {hud?.boss && !config.worldBoss && (
-              <div className="mx-auto w-full max-w-[340px] rounded-xl bg-[#0c1e2e]/95 border border-[#f3ca72]/65 px-3 py-1.5 shadow-lg">
+              <div className="mx-auto w-full max-w-[340px] rounded-2xl bg-[#1e1c3c]/95 border border-[#f3ca72]/65 px-3 py-1.5 shadow-lg">
                 <div className="flex items-center justify-between text-xs font-bold">
                   <span className="font-display text-[#ffe49e] tracking-wide">{hud.boss.name}</span>
                   <span
@@ -436,13 +436,13 @@ export const CombatView: React.FC<CombatViewProps> = ({
                     {hud.boss.castLabel}
                   </span>
                 </div>
-                <div className="w-full h-2 rounded-full bg-[#08161d] mt-1 overflow-hidden">
+                <div className="w-full h-2 rounded-full bg-[#1a142b] mt-1 overflow-hidden">
                   <div
                     className="h-full bg-gradient-to-r from-rose-700 to-rose-400 transition-[width] duration-100"
                     style={{ width: `${hud.boss.hpPct}%` }}
                   />
                 </div>
-                <div className="w-full h-1 rounded-full bg-[#08161d] mt-1 overflow-hidden">
+                <div className="w-full h-1 rounded-full bg-[#1a142b] mt-1 overflow-hidden">
                   <div
                     className="h-full bg-gradient-to-r from-amber-600 to-amber-300 transition-[width] duration-100"
                     style={{ width: `${hud.boss.ragePct}%` }}
@@ -455,12 +455,12 @@ export const CombatView: React.FC<CombatViewProps> = ({
             {(hud?.dailyBlessingLabel || (hud?.labyrinthRelics && hud.labyrinthRelics.length > 0)) && (
               <div className="mx-auto flex flex-wrap items-center justify-center gap-1.5">
                 {hud?.dailyBlessingLabel && (
-                  <div className="rounded-lg bg-[#0d2233]/92 border border-[#f3ca72]/45 px-2.5 py-0.5 text-[11px] font-semibold text-[#f7da92] shadow">
+                  <div className="rounded-xl bg-[#1f2041]/92 border border-[#f3ca72]/45 px-2.5 py-0.5 text-[11px] font-semibold text-[#f7da92] shadow">
                     {hud.dailyBlessingLabel}
                   </div>
                 )}
                 {hud?.labyrinthRelics && hud.labyrinthRelics.length > 0 && (
-                  <div className="rounded-lg flex items-center gap-1.5 bg-[#0d2233]/92 border border-[#7dd3fc]/45 px-2.5 py-0.5 text-[11px] font-bold text-sky-100 shadow">
+                  <div className="rounded-xl flex items-center gap-1.5 bg-[#1f2041]/92 border border-[#7dd3fc]/45 px-2.5 py-0.5 text-[11px] font-bold text-sky-100 shadow">
                     <span className="text-[#ffe28a]">Реликвии:</span>
                     <div className="flex items-center gap-1">
                       {hud.labyrinthRelics.map((rid) => (
@@ -477,10 +477,10 @@ export const CombatView: React.FC<CombatViewProps> = ({
             {/* Tactical Signal Banner */}
             {hud?.signalText && (
               <div
-                className={`mx-auto max-w-[95%] rounded-lg px-3 py-1 text-xs font-semibold text-center transition-colors shadow ${
+                className={`mx-auto max-w-[95%] rounded-xl px-3 py-1 text-xs font-semibold text-center transition-colors shadow ${
                   hud.signalWarn
                     ? 'bg-[#a63426] text-white border border-[#ffbe85]'
-                    : 'bg-[#0c2130]/92 text-[#eef5fe] border border-white/15'
+                    : 'bg-[#1e1f3e]/92 text-[#f1efff] border border-[#b08aff]/28'
                 }`}
               >
                 {hud.signalText}
@@ -491,7 +491,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
             {hud?.comboBanner && (
               <div
                 key={hud.comboBanner.seq}
-                className={`mx-auto mt-1 rounded-xl flex items-center gap-2.5 px-3.5 py-1.5 bg-gradient-to-r from-[#2c1905]/95 via-[#5c350a]/95 to-[#2c1905]/95 border border-[#ffdb78] shadow-[0_6px_22px_rgba(255,205,72,0.45)] ${
+                className={`mx-auto mt-1 rounded-2xl flex items-center gap-2.5 px-3.5 py-1.5 bg-gradient-to-r from-[#2c1905]/95 via-[#5c350a]/95 to-[#2c1905]/95 border border-[#ffdb78] shadow-[0_6px_22px_rgba(255,205,72,0.45)] ${
                   !prog.lite ? 'animate-combo-cutin' : ''
                 }`}
               >
@@ -522,14 +522,14 @@ export const CombatView: React.FC<CombatViewProps> = ({
             {!prog.lite && hud?.ultCutIn && !hud.comboBanner && (
               <div
                 key={hud.ultCutIn.seq}
-                className="mx-auto mt-1 rounded-xl flex items-center gap-2.5 pr-4 pl-1.5 py-1 bg-gradient-to-r from-[#0d2230]/95 via-[#183f52]/95 to-[#0d2230]/90 border-l-4 border border-[#ffe08a]/80 shadow-[0_8px_24px_rgba(0,0,0,0.55)] animate-combo-cutin"
+                className="mx-auto mt-1 rounded-2xl flex items-center gap-2.5 pr-4 pl-1.5 py-1 bg-gradient-to-r from-[#1f203e]/95 via-[#2a3d60]/95 to-[#1f203e]/90 border-l-4 border border-[#ffe08a]/80 shadow-[0_8px_24px_rgba(0,0,0,0.55)] animate-combo-cutin"
                 style={{ borderLeftColor: hud.ultCutIn.accent }}
               >
                 <img
                   src={ArtStore.getPortraitSrc(hud.ultCutIn.id)}
                   alt={hud.ultCutIn.name}
                   referrerPolicy="no-referrer"
-                  className="w-10 h-10 rounded-lg object-cover object-top border border-[#ffe28a] shrink-0"
+                  className="w-10 h-10 rounded-xl object-cover object-top border border-[#ffe28a] shrink-0"
                 />
                 <div className="leading-tight">
                   <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#ffe28a]">
@@ -547,7 +547,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
           {hud?.aimActive && (
             <div
               ref={cancelZoneRef}
-              className={`absolute bottom-[176px] left-1/2 -translate-x-1/2 z-30 rounded-xl px-5 py-2 text-xs font-bold border-2 transition-transform ${
+              className={`absolute bottom-[176px] left-1/2 -translate-x-1/2 z-30 rounded-2xl px-5 py-2 text-xs font-bold border-2 transition-transform ${
                 hud.cancelHot
                   ? 'bg-rose-600 border-rose-200 text-white scale-110 shadow-[0_0_24px_rgba(225,29,72,0.85)]'
                   : 'bg-rose-800/95 border-rose-300 text-rose-50 shadow-lg'
@@ -558,14 +558,14 @@ export const CombatView: React.FC<CombatViewProps> = ({
           )}
 
           {/* Bottom Combat Control Deck */}
-          <div className="relative z-20 bg-[#0f1830] border-t border-[#f3ca72]/45 px-2.5 pt-2 pb-[max(10px,env(safe-area-inset-bottom))]">
+          <div className="relative z-20 bg-[#2e1554] border-t border-[#f3ca72]/45 px-2.5 pt-2 pb-[max(10px,env(safe-area-inset-bottom))]">
             {/* Row 1: Auto / Speed / Ult-All / Battle Spell */}
             <div className="flex items-center justify-between gap-1.5 mb-2">
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={onToggleAuto}
-                  className={`px-2.5 sm:px-3 min-h-[38px] rounded-xl text-xs font-bold whitespace-nowrap ${
+                  className={`px-2.5 sm:px-3 min-h-[38px] rounded-2xl text-xs font-bold whitespace-nowrap ${
                     prog.auto ? 'btn-gold' : 'btn-teal'
                   }`}
                 >
@@ -574,7 +574,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
                 <button
                   type="button"
                   onClick={onToggleSpeed}
-                  className={`px-2.5 sm:px-3 min-h-[38px] rounded-xl text-xs font-bold tabular-nums whitespace-nowrap ${
+                  className={`px-2.5 sm:px-3 min-h-[38px] rounded-2xl text-xs font-bold tabular-nums whitespace-nowrap ${
                     effectiveSpeed > 1 ? 'btn-gold' : 'btn-teal'
                   }`}
                   title="Переключить скорость: 1x / 2x / 3x (клавиша S)"
@@ -585,12 +585,12 @@ export const CombatView: React.FC<CombatViewProps> = ({
                   type="button"
                   disabled={readyUltCount === 0}
                   onClick={() => engineRef.current?.castAllReadyUlts()}
-                  className={`px-2.5 sm:px-3 min-h-[38px] rounded-xl text-xs font-bold tabular-nums whitespace-nowrap flex items-center gap-1 transition-all disabled:opacity-35 ${
+                  className={`px-2.5 sm:px-3 min-h-[38px] rounded-2xl text-xs font-bold tabular-nums whitespace-nowrap flex items-center gap-1 transition-all disabled:opacity-35 ${
                     readyUltCount >= 2
                       ? 'btn-gold shadow-[0_0_12px_rgba(243,202,114,0.45)]'
                       : readyUltCount === 1
                         ? 'btn-emerald'
-                        : 'bg-white/[0.06] border border-white/10 text-[#93a5cc]'
+                        : 'bg-white/[0.06] border border-[#b08aff]/22 text-[#c4b2ea]'
                   }`}
                   title="Активировать все готовые ультимейты в порядке связок (клавиша R)"
                 >
@@ -604,10 +604,10 @@ export const CombatView: React.FC<CombatViewProps> = ({
                 type="button"
                 onClick={() => engineRef.current?.castBattleSpell()}
                 disabled={(hud?.spellCd ?? 0) > 0}
-                className="rounded-xl flex items-center gap-2 pr-2.5 pl-1 py-0.5 bg-[#15364a] border border-[#f3ca72]/55 hover:bg-[#1b465e] disabled:opacity-65 transition-colors shrink-0"
+                className="rounded-2xl flex items-center gap-2 pr-2.5 pl-1 py-0.5 bg-[#273458] border border-[#f3ca72]/55 hover:bg-[#2d446c] disabled:opacity-65 transition-colors shrink-0"
                 title={activeSpell.desc}
               >
-                <span className="relative w-9 h-9 rounded-full bg-[#0b1f2d] flex items-center justify-center">
+                <span className="relative w-9 h-9 rounded-full bg-[#1d1d3b] flex items-center justify-center">
                   <svg className="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 40 40">
                     <circle
                       cx="20"
@@ -668,17 +668,17 @@ export const CombatView: React.FC<CombatViewProps> = ({
                       e.preventDefault();
                       engineRef.current?.beginCardAim(card.uid);
                     }}
-                    className={`relative flex-1 min-w-0 max-w-[104px] h-[98px] sm:h-[112px] rounded-xl p-[2px] text-left transition-transform touch-none ${
+                    className={`relative flex-1 min-w-0 max-w-[104px] h-[98px] sm:h-[112px] rounded-2xl p-[2px] text-left transition-transform touch-none ${
                       !card.alive ? 'opacity-45 grayscale' : ''
                     } ${
                       card.linked
                         ? 'bg-[#ffd048] -translate-y-1 shadow-[0_0_16px_rgba(255,208,72,0.75)]'
                         : card.ready
                           ? 'bg-[#ffdb78] -translate-y-1 animate-ult-glow'
-                          : 'bg-[#3d5f70]'
+                          : 'bg-[#53637a]'
                     }`}
                   >
-                    <div className="relative w-full h-full rounded-[10px] overflow-hidden bg-[#0c1324]">
+                    <div className="relative w-full h-full rounded-[10px] overflow-hidden bg-[#281046]">
                       <img
                         src={ArtStore.getPortraitSrc(card.id)}
                         alt={card.name}
@@ -690,7 +690,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
                       />
 
                       {/* Hotkey index hint on desktop */}
-                      <span className="hidden lg:inline-block absolute top-1 left-1 rounded bg-[#081924]/85 text-[#ffe8ad] text-[10px] font-bold px-1 tabular-nums">
+                      <span className="hidden lg:inline-block absolute top-1 left-1 rounded bg-[#1a1732]/85 text-[#ffe8ad] text-[10px] font-bold px-1 tabular-nums">
                         {idx + 1}
                       </span>
 
@@ -700,7 +700,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
                           {itemGlyph && card.itemId && (
                             <span
                               title={`${ITEM_MAP[card.itemId]?.name ?? ''} · ${itemGlyph.short}`}
-                              className="px-1 py-0.5 rounded bg-[#081924]/85 border border-white/15 text-[9px] leading-none"
+                              className="px-1 py-0.5 rounded bg-[#1a1732]/85 border border-[#b08aff]/28 text-[9px] leading-none"
                             >
                               {itemGlyph.icon}
                             </span>
@@ -741,7 +741,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
                         </div>
                       )}
 
-                      <div className="absolute inset-x-0 bottom-0 px-1 pb-1 pt-3 bg-gradient-to-t from-[#081926] via-[#081926]/92 to-transparent">
+                      <div className="absolute inset-x-0 bottom-0 px-1 pb-1 pt-3 bg-gradient-to-t from-[#1a1734] via-[#1a1734]/92 to-transparent">
                         <div className="text-[11px] font-bold text-white text-center truncate">
                           {card.name}
                         </div>
@@ -754,7 +754,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
                             ? 'Выбыл'
                             : `${hpPct}% ${card.ready ? '◆' : card.stunned || card.poly ? '✕' : card.hasImmortality ? '✦' : ''}`}
                         </div>
-                        <div className="relative w-full h-1 rounded-full bg-[#06131c] mt-0.5 overflow-hidden">
+                        <div className="relative w-full h-1 rounded-full bg-[#18112a] mt-0.5 overflow-hidden">
                           <div
                             className="h-full bg-[#5bd9a5]"
                             style={{ width: `${(card.hp / card.maxHp) * 100}%` }}
@@ -766,7 +766,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
                             />
                           )}
                         </div>
-                        <div className="w-full h-1 rounded-full bg-[#06131c] mt-0.5 overflow-hidden">
+                        <div className="w-full h-1 rounded-full bg-[#18112a] mt-0.5 overflow-hidden">
                           <div
                             className="h-full bg-[#f5c851]"
                             style={{ width: `${Math.min(100, card.energy)}%` }}
@@ -782,16 +782,16 @@ export const CombatView: React.FC<CombatViewProps> = ({
 
           {/* Dark Sapphire & Brushed Gold Pause Overlay */}
           {paused && (
-            <div role="dialog" aria-modal="true" aria-label="Пауза" className="absolute inset-0 z-40 bg-[#060a14]/84 backdrop-blur-sm flex items-center justify-center p-4">
-              <div className="w-full max-w-[340px] rounded-2xl bg-[#10172b] text-[#eef2fc] border border-[#f3ca72]/45 p-5 flex flex-col gap-3.5 shadow-2xl animate-screen-in">
+            <div role="dialog" aria-modal="true" aria-label="Пауза" className="absolute inset-0 z-40 bg-[#1b0526]/84 backdrop-blur-sm flex items-center justify-center p-4">
+              <div className="w-full max-w-[340px] rounded-2xl bg-[#30175e] text-[#f0eeff] border border-[#f3ca72]/45 p-5 flex flex-col gap-3.5 shadow-2xl animate-screen-in">
                 <div className="text-center">
                   <div className="text-xs font-semibold text-[#f3ca72]">
                     {hud?.stageTitle || 'Бой'}
                   </div>
-                  <h2 className="font-display text-2xl font-bold text-[#f6f9fe] mt-0.5">Пауза</h2>
+                  <h2 className="font-display text-2xl font-bold text-[#fbfaff] mt-0.5">Пауза</h2>
                 </div>
 
-                <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3.5 text-xs text-[#c3d4ef] leading-relaxed">
+                <div className="rounded-2xl bg-white/[0.04] border border-[#b08aff]/22 p-3.5 text-xs text-[#dfcaf9] leading-relaxed">
                   <div className="font-bold text-[#f3ca72] mb-1">Тактика этапа</div>
                   <p>{pauseTip}</p>
                 </div>
@@ -799,7 +799,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
                 <button
                   type="button"
                   onClick={togglePause}
-                  className="min-h-[46px] rounded-xl btn-gold font-bold flex items-center justify-center gap-2 text-sm"
+                  className="min-h-[46px] rounded-2xl btn-gold font-bold flex items-center justify-center gap-2 text-sm"
                 >
                   <Play className="w-4 h-4" /> Продолжить
                 </button>
@@ -811,7 +811,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
                       setPaused(false);
                       onRestartBattle();
                     }}
-                    className="min-h-[42px] rounded-xl btn-emerald text-xs font-bold flex items-center justify-center gap-1.5"
+                    className="min-h-[42px] rounded-2xl btn-emerald text-xs font-bold flex items-center justify-center gap-1.5"
                   >
                     <RefreshCw className="w-3.5 h-3.5" /> Переиграть
                   </button>
@@ -823,7 +823,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
                         setPaused(false);
                         onEditFormation();
                       }}
-                      className="min-h-[42px] rounded-xl btn-teal text-xs font-bold flex items-center justify-center gap-1.5"
+                      className="min-h-[42px] rounded-2xl btn-teal text-xs font-bold flex items-center justify-center gap-1.5"
                     >
                       <LayoutGrid className="w-3.5 h-3.5" /> К строю
                     </button>
@@ -834,7 +834,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
                         engineRef.current?.stop();
                         onRetreatToSquad();
                       }}
-                      className="min-h-[42px] rounded-xl btn-teal text-xs font-bold flex items-center justify-center gap-1.5"
+                      className="min-h-[42px] rounded-2xl btn-teal text-xs font-bold flex items-center justify-center gap-1.5"
                     >
                       <RotateCcw className="w-3.5 h-3.5" /> Выйти
                     </button>
@@ -847,7 +847,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
                       engineRef.current?.stop();
                       onRetreatToSquad();
                     }}
-                    className="min-h-[36px] rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-[#9db0d6] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                    className="min-h-[36px] rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-[#b08aff]/22 text-[#cfbaf4] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
                   >
                     <RotateCcw className="w-3.5 h-3.5" /> Выйти в штаб
                   </button>
@@ -858,13 +858,13 @@ export const CombatView: React.FC<CombatViewProps> = ({
         </div>
 
         {/* Desktop Tactical Reference Sidebar */}
-        <aside className="hidden lg:flex flex-col w-[310px] bg-[#0e162c] border border-[#f3ca72]/25 rounded-xl p-5 text-[#e6f1f4] gap-4 shrink-0 overflow-hidden">
+        <aside className="hidden lg:flex flex-col w-[310px] bg-[#2b134e] border border-[#f3ca72]/25 rounded-2xl p-5 text-[#e6f1f4] gap-4 shrink-0 overflow-hidden">
           <div>
             <div className="text-xs font-semibold text-[#f3ca72]">Управление боем</div>
             <h3 className="font-display text-xl font-bold text-[#fff3d6] mt-0.5">Памятка командира</h3>
           </div>
 
-          <div className="space-y-2 text-xs sm:text-sm text-[#c7dce3] border-y border-white/10 py-3.5 shrink-0">
+          <div className="space-y-2 text-xs sm:text-sm text-[#dde0ed] border-y border-[#b08aff]/22 py-3.5 shrink-0">
             <div className="flex justify-between gap-3">
               <span>Ультимейты героев</span>
               <span className="font-mono text-xs text-[#ffe39c]">1 — 5 / Тап</span>
@@ -915,10 +915,10 @@ export const CombatView: React.FC<CombatViewProps> = ({
                   return (
                     <div
                       key={pair.name}
-                      className={`rounded-xl p-2.5 border text-xs leading-relaxed ${
+                      className={`rounded-2xl p-2.5 border text-xs leading-relaxed ${
                         activeInSquad
-                          ? 'bg-[#16384f] border-[#f3ca72]/65 text-white'
-                          : 'bg-white/[0.03] border-white/8 text-[#93a5cc]'
+                          ? 'bg-[#28365d] border-[#f3ca72]/65 text-white'
+                          : 'bg-white/[0.03] border-[#b08aff]/20 text-[#c4b2ea]'
                       }`}
                     >
                       <div className="font-bold text-[#ffdf94] mb-0.5 flex items-center justify-between gap-1">
@@ -938,7 +938,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
           </div>
 
           {hud?.labyrinthRelics && hud.labyrinthRelics.length > 0 && (
-            <div className="space-y-2 border-t border-white/10 pt-3 shrink-0">
+            <div className="space-y-2 border-t border-[#b08aff]/22 pt-3 shrink-0">
               <div className="text-xs font-semibold text-sky-300">
                 Реликвии Лабиринта ({hud.labyrinthRelics.length})
               </div>
@@ -949,7 +949,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
                   return (
                     <div
                       key={rid}
-                      className="rounded-lg px-2.5 py-1.5 bg-[#0a1926] border border-sky-400/25 text-[11px] flex items-center gap-2"
+                      className="rounded-xl px-2.5 py-1.5 bg-[#1c1734] border border-sky-400/25 text-[11px] flex items-center gap-2"
                     >
                       <span className="text-sm">{r.icon}</span>
                       <div className="min-w-0">

@@ -114,7 +114,7 @@ export const SuburbHubView: React.FC<SuburbHubViewProps> = ({
   );
 
   return (
-    <section className="relative w-full h-full flex-1 flex flex-col justify-between overflow-hidden bg-[#070c16] animate-screen-in">
+    <section className="relative w-full h-full flex-1 flex flex-col justify-between overflow-hidden bg-[#1e0832] animate-screen-in">
       {/* FULL-BLEED FLOATING PEAKS PANORAMA */}
       {suburbBg ? (
         <img
@@ -124,9 +124,9 @@ export const SuburbHubView: React.FC<SuburbHubViewProps> = ({
           className={`absolute inset-0 w-full h-full object-cover ${!prog.lite ? 'animate-drift' : ''}`}
         />
       ) : (
-        <div className="absolute inset-0 bg-gradient-to-br from-[#1b2949] via-[#0c1a2e] to-[#061018]" />
+        <div className="absolute inset-0 bg-gradient-to-br from-[#2d2757] via-[#1e183c] to-[#1f0934]" />
       )}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#06111c]/75 via-[#081529]/30 to-[#070e1c]/90" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#1f0934]/75 via-[#1a1337]/30 to-[#1f0934]/90" />
 
       {/* TOP TITLE STRIP */}
       <div className="relative z-10 w-full max-w-[1200px] mx-auto pl-4 pr-[58px] sm:pl-6 sm:pr-[82px] lg:px-8 pt-16 sm:pt-[70px] flex flex-wrap items-center justify-between gap-2">
@@ -134,7 +134,7 @@ export const SuburbHubView: React.FC<SuburbHubViewProps> = ({
           <div className="text-[11px] font-bold text-[#7dd3fc] uppercase tracking-wider">
             Пригород · Земли Испытаний
           </div>
-          <p className="text-xs text-[#cde3f0] mt-0.5">
+          <p className="text-xs text-[#e3e7fa] mt-0.5">
             Штурмуй шпили, Лабиринт, Мирового Лорда и Арену ради свитков и осколков
           </p>
         </div>
@@ -154,10 +154,10 @@ export const SuburbHubView: React.FC<SuburbHubViewProps> = ({
                   SFX.play('click');
                   onEnterMode(lm.tab);
                 }}
-                className="relative rounded-2xl bg-[#091829]/88 hover:bg-[#112a42] border border-white/15 backdrop-blur-md px-4 py-3 text-left flex items-center gap-3.5 shadow-xl active:scale-[0.98] transition-all"
+                className="relative rounded-2xl bg-[#1b1637]/88 hover:bg-[#232850] border border-[#b08aff]/28 backdrop-blur-md px-4 py-3 text-left flex items-center gap-3.5 shadow-xl active:scale-[0.98] transition-all"
               >
                 <span
-                  className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 border border-white/15"
+                  className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border border-[#b08aff]/28"
                   style={{ backgroundColor: `${lm.accent}24`, color: lm.accent }}
                 >
                   <Icon className="w-5 h-5" />
@@ -166,7 +166,7 @@ export const SuburbHubView: React.FC<SuburbHubViewProps> = ({
                   <div className="font-display text-base font-bold text-[#f6fbfe] leading-tight">
                     {lm.name}
                   </div>
-                  <div className="text-xs text-[#9fc2d6] truncate mt-0.5">{lm.sub}</div>
+                  <div className="text-xs text-[#cfbaf4] truncate mt-0.5">{lm.sub}</div>
                 </div>
                 {lm.dot && (
                   <span className="w-5 h-5 rounded-full bg-rose-600 border border-[#fff2d6] text-white text-[10px] font-black flex items-center justify-center shadow shrink-0">
@@ -193,7 +193,7 @@ export const SuburbHubView: React.FC<SuburbHubViewProps> = ({
                 className={`group absolute -translate-x-1/2 -translate-y-1/2 ${lm.posClass} flex flex-col items-center gap-1.5 transition-transform hover:scale-105 active:scale-95`}
               >
                 <span
-                  className="relative w-12 h-12 rounded-2xl bg-[#091a2e]/90 border-2 flex items-center justify-center shadow-[0_8px_24px_rgba(0,0,0,0.55)] backdrop-blur-md"
+                  className="relative w-12 h-12 rounded-2xl bg-[#1b183c]/90 border-2 flex items-center justify-center shadow-[0_8px_24px_rgba(0,0,0,0.55)] backdrop-blur-md"
                   style={{ borderColor: `${lm.accent}aa`, color: lm.accent }}
                 >
                   <Icon className="w-6 h-6" />
@@ -204,11 +204,11 @@ export const SuburbHubView: React.FC<SuburbHubViewProps> = ({
                   )}
                 </span>
 
-                <div className="px-4 py-1 rounded-lg bg-gradient-to-r from-[#0a1020]/40 via-[#081a2b]/92 to-[#0a1020]/40 border-y border-white/15 backdrop-blur-sm text-center shadow-lg">
+                <div className="px-4 py-1 rounded-xl bg-gradient-to-r from-[#240d3e]/40 via-[#1a1839]/92 to-[#240d3e]/40 border-y border-[#b08aff]/28 backdrop-blur-sm text-center shadow-lg">
                   <div className="font-display text-sm font-bold text-[#fff8ea] whitespace-nowrap drop-shadow">
                     {lm.name}
                   </div>
-                  <div className="text-[11px] font-medium text-[#a9cce0] whitespace-nowrap">
+                  <div className="text-[11px] font-medium text-[#bfd0ea] whitespace-nowrap">
                     {lm.sub}
                   </div>
                 </div>
@@ -220,11 +220,11 @@ export const SuburbHubView: React.FC<SuburbHubViewProps> = ({
 
       {/* BOTTOM DAILY BLESSING BANNER */}
       <div className="relative z-10 w-full max-w-[1200px] mx-auto px-3.5 sm:px-6 lg:px-8 pb-3 sm:pb-4 flex justify-center sm:justify-start">
-        <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#071524]/86 border border-[#f3ca72]/35 backdrop-blur-md text-xs text-[#ffe8b0] shadow-lg">
+        <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-[#191332]/86 border border-[#f3ca72]/35 backdrop-blur-md text-xs text-[#ffe8b0] shadow-lg">
           <Sparkles className="w-4 h-4 text-[#f3ca72] shrink-0" />
           <span>
             <strong>Благословение дня · {dailyBlessing.name} (+ Люнокс, гибриды):</strong>{' '}
-            <span className="text-[#cde3f0]">{dailyBlessing.bonusText}</span>
+            <span className="text-[#e3e7fa]">{dailyBlessing.bonusText}</span>
           </span>
         </div>
       </div>

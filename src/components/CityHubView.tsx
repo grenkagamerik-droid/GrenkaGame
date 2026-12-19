@@ -284,7 +284,7 @@ export const CityHubView: React.FC<CityHubViewProps> = ({
   const RecIcon = recommendation.icon;
 
   return (
-    <section className="relative w-full h-full flex-1 flex flex-col justify-between overflow-hidden bg-[#070c16] animate-screen-in">
+    <section className="relative w-full h-full flex-1 flex flex-col justify-between overflow-hidden bg-[#1e0832] animate-screen-in">
       {/* FULL-BLEED CITADEL CITY PANORAMA */}
       {cityBg ? (
         <img
@@ -294,9 +294,9 @@ export const CityHubView: React.FC<CityHubViewProps> = ({
           className={`absolute inset-0 w-full h-full object-cover ${!prog.lite ? 'animate-drift' : ''}`}
         />
       ) : (
-        <div className="absolute inset-0 bg-gradient-to-br from-[#193b52] via-[#0c2030] to-[#061018]" />
+        <div className="absolute inset-0 bg-gradient-to-br from-[#2b3960] via-[#1e1e3e] to-[#1f0934]" />
       )}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#06111c]/75 via-[#071724]/25 to-[#070e1c]/88" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#1f0934]/75 via-[#191532]/25 to-[#1f0934]/88" />
 
       {/* TOP TITLE STRIP */}
       <div className="relative z-10 w-full max-w-[920px] mx-auto pl-4 pr-[58px] sm:pl-6 sm:pr-[82px] lg:px-6 pt-16 sm:pt-[70px] flex items-center justify-between">
@@ -304,7 +304,7 @@ export const CityHubView: React.FC<CityHubViewProps> = ({
           <div className="text-[11px] font-bold text-[#f3ca72] uppercase tracking-wider">
             Город · Цитадель Рассвета
           </div>
-          <p className="text-xs text-[#cde3f0] mt-0.5">
+          <p className="text-xs text-[#e3e7fa] mt-0.5">
             Выбери здание, чтобы призвать героев, заточить артефакты или открыть лавку
           </p>
         </div>
@@ -320,10 +320,10 @@ export const CityHubView: React.FC<CityHubViewProps> = ({
               SFX.play('click');
               recommendation.onClick();
             }}
-            className="w-full text-left rounded-2xl bg-[#081928]/90 hover:bg-[#102b42] border border-[#f3ca72]/45 backdrop-blur-md px-3 py-2.5 sm:px-4 sm:py-3 flex items-center gap-3 shadow-xl active:scale-[0.99] transition-all min-h-[58px]"
+            className="w-full text-left rounded-2xl bg-[#2c1354]/90 hover:bg-[#412482] border border-[#f3ca72]/45 backdrop-blur-md px-3 py-2.5 sm:px-4 sm:py-3 flex items-center gap-3 shadow-xl active:scale-[0.99] transition-all min-h-[58px]"
           >
             <span
-              className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0 border border-white/15"
+              className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl flex items-center justify-center shrink-0 border border-[#b08aff]/28"
               style={{ backgroundColor: `${recommendation.accent}22`, color: recommendation.accent }}
             >
               <RecIcon className="w-5 h-5" />
@@ -335,11 +335,11 @@ export const CityHubView: React.FC<CityHubViewProps> = ({
               <span className="block text-xs sm:text-sm font-bold text-[#f6fbfe] leading-snug">
                 {recommendation.title}
               </span>
-              <span className="block text-[10px] sm:text-[11px] text-[#9db0d6] leading-snug">
+              <span className="block text-[10px] sm:text-[11px] text-[#cfbaf4] leading-snug">
                 {recommendation.sub}
               </span>
             </span>
-            <span className="shrink-0 inline-flex items-center gap-1 px-2.5 h-8 rounded-xl bg-[#f3ca72]/15 border border-[#f3ca72]/40 text-[11px] font-bold text-[#ffe6a0] whitespace-nowrap">
+            <span className="shrink-0 inline-flex items-center gap-1 px-2.5 h-8 rounded-2xl bg-[#f3ca72]/15 border border-[#f3ca72]/40 text-[11px] font-bold text-[#ffe6a0] whitespace-nowrap">
               {recommendation.cta}
               <ChevronRight className="w-3.5 h-3.5" />
             </span>
@@ -353,18 +353,18 @@ export const CityHubView: React.FC<CityHubViewProps> = ({
               onOpenModal({ type: 'supplies', tab: 'afk' });
             }}
             title="Открыть AFK-сундук"
-            className="w-full text-left rounded-2xl bg-[#081928]/88 hover:bg-[#102b42] border border-white/12 backdrop-blur-md px-3 py-2.5 sm:px-4 flex flex-col gap-1.5 shadow-lg active:scale-[0.99] transition-all min-h-[64px]"
+            className="w-full text-left rounded-2xl bg-[#2c1354]/88 hover:bg-[#412482] border border-[#b08aff]/24 backdrop-blur-md px-3 py-2.5 sm:px-4 flex flex-col gap-1.5 shadow-lg active:scale-[0.99] transition-all min-h-[64px]"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="flex items-center gap-2 min-w-0">
-                <span className="w-8 h-8 rounded-lg bg-[#f3ca72]/15 border border-[#f3ca72]/35 text-[#f3ca72] flex items-center justify-center shrink-0">
+                <span className="w-8 h-8 rounded-xl bg-[#f3ca72]/15 border border-[#f3ca72]/35 text-[#f3ca72] flex items-center justify-center shrink-0">
                   <Gift className="w-4 h-4" />
                 </span>
                 <span className="min-w-0">
                   <span className="block text-[11px] sm:text-xs font-bold text-[#f6fbfe] leading-tight">
                     AFK-добыча
                   </span>
-                  <span className="block text-[10px] sm:text-[11px] text-[#9db0d6] leading-tight tabular-nums">
+                  <span className="block text-[10px] sm:text-[11px] text-[#cfbaf4] leading-tight tabular-nums">
                     +{formatCash(afkPerHour.gold)} зол./ч
                     {afkPerHour.dia > 0 ? ` · +${formatCash(afkPerHour.dia)} алм./ч` : ''}
                   </span>
@@ -386,7 +386,7 @@ export const CityHubView: React.FC<CityHubViewProps> = ({
                   style={{ width: `${afkPct}%` }}
                 />
               </div>
-              <span className="text-[10px] text-[#9db0d6] tabular-nums whitespace-nowrap">
+              <span className="text-[10px] text-[#cfbaf4] tabular-nums whitespace-nowrap">
                 {afkAtCap ? 'Кап 12 ч ✓' : `${formatAfkDuration(afk.sec)} / 12 ч`}
               </span>
             </div>
@@ -405,10 +405,10 @@ export const CityHubView: React.FC<CityHubViewProps> = ({
                     SFX.play('click');
                     lm.onClick();
                   }}
-                  className="relative rounded-2xl bg-[#081928]/88 hover:bg-[#102b42] border border-white/15 backdrop-blur-md p-3 text-left flex items-center gap-2.5 shadow-xl active:scale-[0.98] transition-all min-h-[64px]"
+                  className="relative rounded-2xl bg-[#2c1354]/88 hover:bg-[#412482] border border-[#b08aff]/28 backdrop-blur-md p-3 text-left flex items-center gap-2.5 shadow-xl active:scale-[0.98] transition-all min-h-[64px]"
                 >
                   <span
-                    className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border border-white/15"
+                    className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border border-[#b08aff]/28"
                     style={{ backgroundColor: `${lm.accent}22`, color: lm.accent }}
                   >
                     <Icon className="w-5 h-5" />
@@ -417,7 +417,7 @@ export const CityHubView: React.FC<CityHubViewProps> = ({
                     <div className="text-[11px] sm:text-xs font-bold text-[#f6fbfe] leading-tight break-words">
                       {lm.name}
                     </div>
-                    <div className="text-[10px] sm:text-[11px] text-[#9db0d6] leading-tight mt-0.5 break-words">
+                    <div className="text-[10px] sm:text-[11px] text-[#cfbaf4] leading-tight mt-0.5 break-words">
                       {lm.sub}
                     </div>
                     {lm.pill && (
@@ -426,7 +426,7 @@ export const CityHubView: React.FC<CityHubViewProps> = ({
                           lm.pillTone === 'ready'
                             ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
                             : lm.pillTone === 'timer'
-                              ? 'bg-[#0a1020]/80 border-white/15 text-[#cde3f0]'
+                              ? 'bg-[#240d3e]/80 border-[#b08aff]/28 text-[#e3e7fa]'
                               : 'bg-[#f3ca72]/12 border-[#f3ca72]/35 text-[#ffe6a0]'
                         }`}
                       >
@@ -450,7 +450,7 @@ export const CityHubView: React.FC<CityHubViewProps> = ({
 
       {/* BOTTOM-LEFT QUIET ADVISOR WHISPER BOX (MLA CHAT BOX POSITION) */}
       <div className="relative z-10 w-full max-w-[920px] mx-auto px-3.5 sm:px-6 lg:px-6 pb-3 sm:pb-4 flex items-end justify-between gap-3">
-        <div className="w-full sm:max-w-[380px] rounded-xl bg-[#071421]/84 border border-white/12 px-3 py-2 backdrop-blur-md shadow-lg">
+        <div className="w-full sm:max-w-[380px] rounded-2xl bg-[#19122f]/84 border border-[#b08aff]/24 px-3 py-2 backdrop-blur-md shadow-lg">
           <div className="flex items-center gap-2.5">
             <button
               type="button"
@@ -479,14 +479,14 @@ export const CityHubView: React.FC<CityHubViewProps> = ({
               <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#f3ca72]">
                 <MessageCircle className="w-3 h-3" />
                 <span>{flagshipHero.name}</span>
-                <span className="text-[#88acc0] font-normal">· Советник</span>
+                <span className="text-[#9eb0ca] font-normal">· Советник</span>
               </div>
-              <p className="text-xs text-[#dce6fa] leading-snug line-clamp-2">«{currentQuote}»</p>
+              <p className="text-xs text-[#e5e3fb] leading-snug line-clamp-2">«{currentQuote}»</p>
             </button>
           </div>
 
           {pickerOpen && (
-            <div className="mt-2 pt-2 border-t border-white/10 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <div className="mt-2 pt-2 border-t border-[#b08aff]/22 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
               {unlockedHeroes.map((id) => (
                 <button
                   key={id}
