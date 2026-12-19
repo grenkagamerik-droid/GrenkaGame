@@ -60,6 +60,8 @@ export const CombatView: React.FC<CombatViewProps> = ({
   const engineRef = useRef<CombatEngine | null>(null);
   const [hud, setHud] = useState<CombatHudSnapshot | null>(null);
   const [paused, setPaused] = useState(false);
+  // Заставка «VS» в начале боя (скрывается через ~1.2 с; в lite-режиме не показывается).
+  const [intro, setIntro] = useState(true);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -169,6 +171,18 @@ export const CombatView: React.FC<CombatViewProps> = ({
     };
   }, [use3d, config]);
 
+  // Заставка «VS»: один раз на бой (при рестарте config новый — эффект повторяется).
+  useEffect(() => {
+    if (prog.lite) {
+      setIntro(false);
+      return;
+    }
+    setIntro(true);
+    const t = setTimeout(() => setIntro(false), 1200);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [config]);
+
   useEffect(() => {
     engineRef.current?.setAutoUlt(Boolean(prog.auto));
   }, [prog.auto]);
@@ -208,6 +222,12 @@ export const CombatView: React.FC<CombatViewProps> = ({
   const activeSpell = SPELL_MAP[prog.activeSpell] || BATTLE_SPELLS[0];
   const cdRatio = hud ? hud.spellCd / (hud.spellMaxCd || activeSpell.cd) : 0;
   const readyUltCount = (hud?.cards || []).filter((c) => c.ready).length;
+  // Ступень пробуждения героя (0..3) для бейджа на карточке в бою.
+  const awakenedOf = (id: string): number => {
+    const own = (prog.owned as Record<string, { awakened?: number } | undefined>)[id];
+    const n = Math.floor(Number(own?.awakened ?? 0));
+    return Number.isFinite(n) && n > 0 ? Math.min(3, n) : 0;
+  };
 
   // Compute gold combo link connector bar coordinates between cards
   let linkBarStyle: React.CSSProperties | null = null;
@@ -251,6 +271,58 @@ export const CombatView: React.FC<CombatViewProps> = ({
               />
             )}
           </div>
+
+          {/* Заставка «VS»: составы обеих сторон выезжают навстречу друг другу.
+              pointer-events-none — не перехватывает клики по HUD под собой. */}
+          {intro && !prog.lite && (
+            <div className="pointer-events-none absolute inset-0 z-30 overflow-hidden flex items-center justify-center">
+              <div className="absolute inset-0 bg-[#04101a]/55" />
+              <div className="relative flex items-center justify-between w-full px-2.5 gap-2">
+                <div className="flex flex-col gap-1.5 items-start animate-vs-left">
+                  {(hud?.cards || []).slice(0, 5).map((c) => (
+                    <div key={c.uid} className="flex items-center gap-2">
+                      <img
+                        src={ArtStore.getPortraitSrc(c.id)}
+                        alt={c.name}
+                        referrerPolicy="no-referrer"
+                        className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl object-cover object-top border-2 border-sky-300/90 shadow-[0_0_14px_rgba(56,189,248,0.6)]"
+                      />
+                      <span className="text-[11px] font-bold text-[#e4f6ff] drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] max-w-[74px] leading-tight">
+                        {c.name}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <div className="flex flex-col items-center leading-none shrink-0 animate-vs-pop">
+                  <span className="font-display text-5xl font-black text-white drop-shadow-[0_0_20px_rgba(253,224,71,0.95)] [text-shadow:0_3px_0_#7c2d12,0_0_26px_rgba(253,224,71,0.85)]">
+                    VS
+                  </span>
+                  <span className="mt-1.5 text-[10px] font-bold text-[#ffe6a6] tracking-[0.18em] uppercase max-w-[132px] text-center drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+                    {hud?.stageTitle || 'Бой'}
+                  </span>
+                </div>
+                <div className="flex flex-col gap-1.5 items-end animate-vs-right">
+                  {(hud?.enemyLineup || []).slice(0, 5).map((e, i) => (
+                    <div key={`${e.id}_${i}`} className="flex items-center gap-2">
+                      <span className="text-[11px] font-bold text-[#ffe1e6] drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] max-w-[74px] leading-tight text-right">
+                        {e.name}
+                      </span>
+                      <img
+                        src={ArtStore.getPortraitSrc(e.id)}
+                        alt={e.name}
+                        referrerPolicy="no-referrer"
+                        className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl object-cover object-top border-2 object-[50%_20%] ${
+                          e.isBoss
+                            ? 'border-[#f4c95d] shadow-[0_0_16px_rgba(244,201,93,0.75)]'
+                            : 'border-rose-400/90 shadow-[0_0_14px_rgba(251,113,133,0.55)]'
+                        }`}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Top Compact HUD */}
           <div className="pointer-events-none absolute top-0 left-0 right-0 z-20 px-3 pt-2.5 flex flex-col gap-1.5">
@@ -639,6 +711,14 @@ export const CombatView: React.FC<CombatViewProps> = ({
                               className="px-1 rounded bg-[#f3ca72]/90 text-[#281604] text-[9px] font-extrabold leading-tight"
                             >
                               ✦
+                            </span>
+                          )}
+                          {awakenedOf(card.id) > 0 && (
+                            <span
+                              title={`Пробуждение ${awakenedOf(card.id)}/3: +${awakenedOf(card.id) * 8}% параметров, урон ульты +${awakenedOf(card.id) * 6}%`}
+                              className="px-1 rounded bg-gradient-to-r from-[#f59e0b] to-[#fde047] text-[#2b1602] text-[9px] font-extrabold leading-tight"
+                            >
+                              ✦{awakenedOf(card.id)}
                             </span>
                           )}
                           {(card.immortalTimer ?? 0) > 0 && (

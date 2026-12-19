@@ -316,3 +316,21 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* --- Заставка «VS» в начале боя --- */
+@keyframes vsSlideLeft {
+  from { transform: translateX(-85%); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+.animate-vs-left { animation: vsSlideLeft 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.15) both; }
+@keyframes vsSlideRight {
+  from { transform: translateX(85%); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+.animate-vs-right { animation: vsSlideRight 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.15) both; }
+@keyframes vsPop {
+  0% { transform: scale(0.35); opacity: 0; }
+  60% { transform: scale(1.22); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.animate-vs-pop { animation: vsPop 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.3) both; }

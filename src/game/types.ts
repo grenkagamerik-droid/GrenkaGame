@@ -455,6 +455,8 @@ export interface CombatHudSnapshot {
     seq: number;
   } | null;
   worldBossDmg?: number;
+  /** Состав врагов (для заставки «VS» в начале боя). */
+  enemyLineup?: { id: UnitId; name: string; isBoss: boolean }[];
   labyrinthRelics?: LabyrinthRelicId[];
   dailyBlessingLabel?: string;
 }

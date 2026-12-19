@@ -3210,6 +3210,9 @@ export class CombatEngine {
               seq: this.ultCutIn.seq,
             }
           : null,
+      enemyLineup: this.getEnemies()
+        .slice(0, 9)
+        .map((u) => ({ id: u.id, name: u.cfg.name, isBoss: u.isBoss })),
       worldBossDmg: this.worldBoss
         ? this.getAllies().reduce((sum, u) => sum + u.dmgDealt, 0)
         : undefined,
