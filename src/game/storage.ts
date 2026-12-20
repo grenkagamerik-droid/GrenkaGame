@@ -31,10 +31,20 @@ let cachedBackups: SaveBackupEntry[] | null = null;
 /** Резервные ключи, если модуль используется вне data.ts. */
 let progressStorageKey = 'grenka_progress';
 let backupsStorageKey = 'grenka_backups';
+/** Ключи прошлых версий: читаем один раз и переносим в актуальный ключ. */
+let legacyProgressStorageKey: string | null = null;
+let legacyBackupsStorageKey: string | null = null;
 
-export function configureStorageKeys(progressKey: string, backupsKey: string): void {
+export function configureStorageKeys(
+  progressKey: string,
+  backupsKey: string,
+  legacyProgressKey?: string,
+  legacyBackupsKey?: string
+): void {
   progressStorageKey = progressKey;
   backupsStorageKey = backupsKey;
+  legacyProgressStorageKey = legacyProgressKey || null;
+  legacyBackupsStorageKey = legacyBackupsKey || null;
 }
 
 // ---------------------------------------------------------------- IndexedDB
@@ -169,10 +179,16 @@ export type ProgressLoadResult = {
 export function readProgressSync(onRemoteProgress?: (prog: GameProgress) => void): ProgressLoadResult {
   if (cachedProgress) return { value: cachedProgress, source: 'memory', reachedStorage: true };
 
-  const local = readLocal(progressStorageKey);
+  let local = readLocal(progressStorageKey);
+  let fromLegacy = false;
+  if (!local.raw && legacyProgressStorageKey) {
+    local = readLocal(legacyProgressStorageKey);
+    fromLegacy = Boolean(local.raw);
+  }
   if (local.raw) {
     try {
       cachedProgress = JSON.parse(local.raw) as GameProgress;
+      if (fromLegacy) writeLocal(progressStorageKey, local.raw);
       // Фоново подтянуть IndexedDB — localStorage мог быть почищен вручную.
       void idbGet<GameProgress>(PROGRESS_ID).then((remote) => {
         if (!remote || cachedProgress) return;
@@ -215,12 +231,18 @@ export function writeProgressSync(prog: GameProgress): boolean {
 export function readBackupsSync(): SaveBackupEntry[] {
   if (cachedBackups) return cachedBackups;
 
-  const local = readLocal(backupsStorageKey);
+  let local = readLocal(backupsStorageKey);
+  let fromLegacy = false;
+  if (!local.raw && legacyBackupsStorageKey) {
+    local = readLocal(legacyBackupsStorageKey);
+    fromLegacy = Boolean(local.raw);
+  }
   if (local.raw) {
     try {
       const parsed = JSON.parse(local.raw);
       if (Array.isArray(parsed)) {
         cachedBackups = parsed as SaveBackupEntry[];
+        if (fromLegacy) writeLocal(backupsStorageKey, local.raw);
         void idbGet<SaveBackupEntry[]>(BACKUPS_ID).then((remote) => {
           if (!remote || cachedBackups) return;
           cachedBackups = remote;

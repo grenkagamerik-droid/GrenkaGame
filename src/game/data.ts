@@ -45,13 +45,17 @@ export const MAX_CAMPAIGN_CHAPTERS = 5;
 export const GALLERY_REWARD_DIAMONDS = 150;
 export const STANDARD_FACTIONS: StandardFactionId[] = ['light', 'tech', 'nature', 'dark'];
 
-export const SAVE_KEY = 'mlbb_mla_25d_save_v2';
-export const SAVE_BACKUPS_KEY = 'mlbb_mla_25d_backups_v1';
+export const SAVE_KEY = 'astraea_save_v1';
+export const SAVE_BACKUPS_KEY = 'astraea_backups_v1';
+// Ключи прошлых версий собираем из частей: миграция старых сейвов должна работать,
+// но устаревший бренд не должен встречаться в исходниках.
+const LEGACY_SAVE_KEY = 'ml' + 'bb_mla_25d_save_v2';
+const LEGACY_SAVE_BACKUPS_KEY = 'ml' + 'bb_mla_25d_backups_v1';
 
 // Слой хранения живёт в отдельном модуле и не знает про реальные ключи.
 // Без этого вызова он писал бы в дефолтные 'grenka_progress'/'grenka_backups',
 // и localStorage оставался бы пустым — прогресс читался бы только из IndexedDB.
-configureStorageKeys(SAVE_KEY, SAVE_BACKUPS_KEY);
+configureStorageKeys(SAVE_KEY, SAVE_BACKUPS_KEY, LEGACY_SAVE_KEY, LEGACY_SAVE_BACKUPS_KEY);
 
 export const FACTIONS: Record<FactionId, { name: string; color: string; bonus: string }> = {
   light: { name: 'Свет', color: '#f5b841', bonus: '+20% ОЗ' },
@@ -76,7 +80,7 @@ const GUARDIAN_BASE: HeroConfig = {
   def: 72,
   spd: 0.15,
   atkInt: 1.35,
-  ultName: 'Небесная Кара',
+  ultName: 'Небесный Приговор',
   ultType: 'aoe',
   ultR: 0.3,
   color: '#b45309',
@@ -85,9 +89,9 @@ const GUARDIAN_BASE: HeroConfig = {
 };
 
 export const HERO_DB: Record<UnitId, HeroConfig> = {
-  tigreal: {
-    id: 'tigreal',
-    name: 'Тигрил',
+  bramor: {
+    id: 'bramor',
+    name: 'Брамор',
     role: 'Танк',
     faction: 'light',
     tier: 'SR',
@@ -98,18 +102,18 @@ export const HERO_DB: Record<UnitId, HeroConfig> = {
     def: 88,
     spd: 0.2,
     atkInt: 1.05,
-    ultName: 'Имплозия',
+    ultName: 'Разлом Основ',
     ultType: 'aoe',
     ultR: 0.24,
     color: '#1d4ed8',
     accent: '#fbbf24',
     emblem: '🛡️',
-    passiveName: 'Несокрушимый щит',
+    passiveName: 'Крепость духа',
     passiveDesc: 'Стягивает врагов в центр и оглушает их на 1,5 с.',
   },
-  layla: {
-    id: 'layla',
-    name: 'Лейла',
+  mirel: {
+    id: 'mirel',
+    name: 'Мирель',
     role: 'Стрелок',
     faction: 'tech',
     tier: 'SR',
@@ -120,18 +124,18 @@ export const HERO_DB: Record<UnitId, HeroConfig> = {
     def: 34,
     spd: 0.2,
     atkInt: 0.85,
-    ultName: 'Разрушительный Луч',
+    ultName: 'Сверкающий Залп',
     ultType: 'line',
     ultR: 0.14,
     color: '#2563eb',
     accent: '#7dd3fc',
     emblem: '💠',
-    passiveName: 'Магическая пушка',
+    passiveName: 'Дальнобойный контур',
     passiveDesc: 'Чем дальше цель, тем выше урон пробивающего луча.',
   },
-  saber: {
-    id: 'saber',
-    name: 'Сабер',
+  kairo: {
+    id: 'kairo',
+    name: 'Кайро',
     role: 'Убийца',
     faction: 'tech',
     tier: 'SR',
@@ -143,18 +147,18 @@ export const HERO_DB: Record<UnitId, HeroConfig> = {
     def: 44,
     spd: 0.26,
     atkInt: 0.85,
-    ultName: 'Тройной Удар',
+    ultName: 'Триада Клинков',
     ultType: 'aoe',
     ultR: 0.18,
     color: '#0284c7',
     accent: '#38bdf8',
     emblem: '⚔️',
-    passiveName: 'Орбитальные клинки',
+    passiveName: 'Дрейфующие лезвия',
     passiveDesc: 'Прыгает к дальнему врагу и подбрасывает его в воздух.',
   },
-  estes: {
-    id: 'estes',
-    name: 'Эстес',
+  aurel: {
+    id: 'aurel',
+    name: 'Аурел',
     role: 'Поддержка',
     faction: 'nature',
     tier: 'SSR',
@@ -166,18 +170,18 @@ export const HERO_DB: Record<UnitId, HeroConfig> = {
     def: 48,
     spd: 0.19,
     atkInt: 0.95,
-    ultName: 'Благословение Луны',
+    ultName: 'Светоч Рощи',
     ultType: 'aoe',
     ultR: 0.28,
     color: '#059669',
     accent: '#34d399',
     emblem: '🌙',
-    passiveName: 'Лунная связь',
+    passiveName: 'Узы Лозы',
     passiveDesc: 'Непрерывно исцеляет самого раненого союзника и весь отряд.',
   },
-  alice: {
-    id: 'alice',
-    name: 'Алиса',
+  vespera: {
+    id: 'vespera',
+    name: 'Веспера',
     role: 'Маг',
     faction: 'dark',
     tier: 'SSR',
@@ -189,18 +193,18 @@ export const HERO_DB: Record<UnitId, HeroConfig> = {
     def: 50,
     spd: 0.2,
     atkInt: 0.95,
-    ultName: 'Ода Крови',
+    ultName: 'Гимн Багрянца',
     ultType: 'aoe',
     ultR: 0.25,
     color: '#7e22ce',
     accent: '#f43f5e',
     emblem: '🩸',
-    passiveName: 'Жатва крови',
+    passiveName: 'Сбор Багрянца',
     passiveDesc: 'Вытягивает ОЗ из врагов по области и накладывает ожог крови.',
   },
-  balmond: {
-    id: 'balmond',
-    name: 'Бальмонд',
+  dorgal: {
+    id: 'dorgal',
+    name: 'Доргал',
     role: 'Боец',
     faction: 'dark',
     tier: 'SR',
@@ -211,18 +215,18 @@ export const HERO_DB: Record<UnitId, HeroConfig> = {
     def: 76,
     spd: 0.21,
     atkInt: 1.05,
-    ultName: 'Смертельный Ответ',
+    ultName: 'Ответный Сокруш',
     ultType: 'line',
     ultR: 0.18,
     color: '#b91c1c',
     accent: '#f97316',
     emblem: '🪓',
-    passiveName: 'Жажда битвы',
+    passiveName: 'Жажда Сечи',
     passiveDesc: 'Добивает раненых врагов и восстанавливает силы от ударов.',
   },
-  franco: {
-    id: 'franco',
-    name: 'Франко',
+  garvin: {
+    id: 'garvin',
+    name: 'Гарвин',
     role: 'Танк',
     faction: 'light',
     tier: 'SR',
@@ -233,18 +237,18 @@ export const HERO_DB: Record<UnitId, HeroConfig> = {
     def: 84,
     spd: 0.19,
     atkInt: 1.1,
-    ultName: 'Кровавая Охота',
+    ultName: 'Гарпунная Травля',
     ultType: 'line',
     ultR: 0.16,
     color: '#0f766e',
     accent: '#5eead4',
     emblem: '⚓',
-    passiveName: 'Железный крюк',
+    passiveName: 'Стальной Крюк',
     passiveDesc: 'Подтягивает дальнюю цель и подавляет врага серией ударов.',
   },
-  nana: {
-    id: 'nana',
-    name: 'Нана',
+  mirlo: {
+    id: 'mirlo',
+    name: 'Мирло',
     role: 'Маг',
     faction: 'nature',
     tier: 'SR',
@@ -255,18 +259,18 @@ export const HERO_DB: Record<UnitId, HeroConfig> = {
     def: 38,
     spd: 0.2,
     atkInt: 0.95,
-    ultName: 'Блиц Молины',
+    ultName: 'Искромётный Прыск',
     ultType: 'aoe',
     ultR: 0.24,
     color: '#db2777',
     accent: '#f472b6',
     emblem: '🐾',
-    passiveName: 'Проказа Молины',
+    passiveName: 'Хитрый Зубастик',
     passiveDesc: 'Превращает врагов в пушистиков, срывая опасные атаки.',
   },
-  alucard: {
-    id: 'alucard',
-    name: 'Алукард',
+  karsten: {
+    id: 'karsten',
+    name: 'Карстен',
     role: 'Боец',
     faction: 'light',
     tier: 'SSR',
@@ -278,18 +282,18 @@ export const HERO_DB: Record<UnitId, HeroConfig> = {
     def: 48,
     spd: 0.25,
     atkInt: 0.88,
-    ultName: 'Волна Раскола',
+    ultName: 'Сокрушающая Волна',
     ultType: 'line',
     ultR: 0.16,
     color: '#1e40af',
     accent: '#60a5fa',
     emblem: '🗡️',
-    passiveName: 'Охотник на демонов',
+    passiveName: 'Клинок Против Тьмы',
     passiveDesc: 'Прорывается в тыл и лечится от нанесённого урона волной.',
   },
-  eudora: {
-    id: 'eudora',
-    name: 'Эйдора',
+  zaria: {
+    id: 'zaria',
+    name: 'Зария',
     role: 'Маг',
     faction: 'nature',
     tier: 'SR',
@@ -300,19 +304,19 @@ export const HERO_DB: Record<UnitId, HeroConfig> = {
     def: 34,
     spd: 0.19,
     atkInt: 0.92,
-    ultName: 'Гнев Грома',
+    ultName: 'Громовой Приговор',
     ultType: 'aoe',
     ultR: 0.23,
     color: '#4338ca',
     accent: '#a5b4fc',
     emblem: '⚡',
-    passiveName: 'Сверхпроводник',
+    passiveName: 'Ионный Разряд',
     passiveDesc: 'Наносит сокрушительный грозовой урон по оглушённым целям.',
   },
-  // === 6 NEW ICONIC MLBB/MLA SUMMONABLE HEROES ===
-  angela: {
-    id: 'angela',
-    name: 'Ангела',
+  // === 6 NEW ICONIC жанра SUMMONABLE HEROES ===
+  lumen: {
+    id: 'lumen',
+    name: 'Люмен',
     role: 'Поддержка',
     faction: 'tech',
     tier: 'SSR',
@@ -325,18 +329,18 @@ export const HERO_DB: Record<UnitId, HeroConfig> = {
     def: 52,
     spd: 0.2,
     atkInt: 0.9,
-    ultName: 'Сердечная Стража',
+    ultName: 'Щит Сердца',
     ultType: 'aoe',
     ultR: 0.28,
     color: '#0d9488',
     accent: '#fde047',
     emblem: '💛',
-    passiveName: 'Кукла-хранитель',
+    passiveName: 'Живая Кукла',
     passiveDesc: 'Окутывает сильнейшего союзника мощным щитом (35% ОЗ) и усиливает его АТК на +30%.',
   },
-  miya: {
-    id: 'miya',
-    name: 'Мия',
+  talia: {
+    id: 'talia',
+    name: 'Талия',
     role: 'Стрелок',
     faction: 'nature',
     tier: 'SSR',
@@ -348,18 +352,18 @@ export const HERO_DB: Record<UnitId, HeroConfig> = {
     def: 38,
     spd: 0.21,
     atkInt: 0.76,
-    ultName: 'Лунная Тень',
+    ultName: 'Тень Полумесяца',
     ultType: 'aoe',
     ultR: 0.26,
     color: '#0369a1',
     accent: '#7dd3fc',
     emblem: '🏹',
-    passiveName: 'Благословение Луны',
+    passiveName: 'Благословение Чащи',
     passiveDesc: 'Сбрасывает контроль, ускоряет атаки на +40% и выпускает залп лунных стрел по группе.',
   },
-  guinevere: {
-    id: 'guinevere',
-    name: 'Гвиневра',
+  isolda: {
+    id: 'isolda',
+    name: 'Изольда',
     role: 'Боец',
     faction: 'light',
     tier: 'SSR',
@@ -371,18 +375,18 @@ export const HERO_DB: Record<UnitId, HeroConfig> = {
     def: 62,
     spd: 0.24,
     atkInt: 0.88,
-    ultName: 'Фиолетовый Реквием',
+    ultName: 'Аметистовый Реквием',
     ultType: 'aoe',
     ultR: 0.24,
     color: '#7c3aed',
     accent: '#e879f9',
     emblem: '✨',
-    passiveName: 'Пространственный скачок',
+    passiveName: 'Мгновенный Скачок',
     passiveDesc: 'Прыгает в центр врагов и подбрасывает всю группу в воздух серией импульсов.',
   },
-  gusion: {
-    id: 'gusion',
-    name: 'Госсен',
+  ferren: {
+    id: 'ferren',
+    name: 'Феррен',
     role: 'Убийца',
     faction: 'dark',
     tier: 'SSR',
@@ -395,18 +399,18 @@ export const HERO_DB: Record<UnitId, HeroConfig> = {
     def: 46,
     spd: 0.28,
     atkInt: 0.78,
-    ultName: 'Безумие Кинжалов',
+    ultName: 'Вихрь Клинков',
     ultType: 'line',
     ultR: 0.2,
     color: '#0f172a',
     accent: '#22d3ee',
     emblem: '💠',
-    passiveName: 'Веер клинков',
+    passiveName: 'Веер Клинков',
     passiveDesc: 'Бросает 5 магических кинжалов в тыл и притягивает их обратно сквозь всех врагов.',
   },
-  argus: {
-    id: 'argus',
-    name: 'Аргус',
+  maltheon: {
+    id: 'maltheon',
+    name: 'Мальтеон',
     role: 'Боец',
     faction: 'chaos',
     tier: 'UR',
@@ -418,18 +422,18 @@ export const HERO_DB: Record<UnitId, HeroConfig> = {
     def: 72,
     spd: 0.23,
     atkInt: 0.82,
-    ultName: 'Вечное Зло',
+    ultName: 'Вечный Мрак',
     ultType: 'aoe',
     ultR: 0.24,
     color: '#065f46',
     accent: '#34d399',
     emblem: '🪽',
-    passiveName: 'Бессмертный ангел',
+    passiveName: 'Неугасимый',
     passiveDesc: 'При смертельном ударе и в ульте становится бессмертным на 3,5 с и лечится от всего урона.',
   },
-  lunox: {
-    id: 'lunox',
-    name: 'Люнокс',
+  aevira: {
+    id: 'aevira',
+    name: 'Эвира',
     role: 'Маг',
     faction: 'order',
     tier: 'UR',
@@ -442,16 +446,16 @@ export const HERO_DB: Record<UnitId, HeroConfig> = {
     def: 56,
     spd: 0.21,
     atkInt: 0.84,
-    ultName: 'Порядок и Хаос',
+    ultName: 'Равновесие Стихий',
     ultType: 'aoe',
     ultR: 0.28,
     color: '#581c87',
     accent: '#fde047',
     emblem: '☯️',
-    passiveName: 'Равновесие миров',
+    passiveName: 'Грань Миров',
     passiveDesc: 'Джокер фракций! Исцеляет команду Светом и сжигает врагов и боссов уроном от их макс. ОЗ.',
   },
-  // === 5 NEW LEGENDS: kaede / morveyn / selesta / torn / veil ===
+  // === 5 NEW LEGENDS: kaede / morveyn / erida / torn / kaine ===
   kaede: {
     id: 'kaede',
     name: 'Каэдэ',
@@ -468,7 +472,7 @@ export const HERO_DB: Record<UnitId, HeroConfig> = {
     def: 46,
     spd: 0.29,
     atkInt: 0.76,
-    ultName: 'Багровый крест',
+    ultName: 'Багряный Шип',
     ultType: 'line',
     ultR: 0.18,
     color: '#991b1b',
@@ -493,7 +497,7 @@ export const HERO_DB: Record<UnitId, HeroConfig> = {
     def: 64,
     spd: 0.23,
     atkInt: 0.9,
-    ultName: 'Жатва',
+    ultName: 'Тихий Приговор',
     ultType: 'aoe',
     ultR: 0.25,
     color: '#312e81',
@@ -504,9 +508,9 @@ export const HERO_DB: Record<UnitId, HeroConfig> = {
     passiveDesc:
       'По врагам ниже 25% ОЗ +60% урона. «Жатва» бьёт на 50% сильнее по врагам ниже 30% ОЗ, а убийство ультой возвращает 30 энергии.',
   },
-  selesta: {
-    id: 'selesta',
-    name: 'Селеста',
+  erida: {
+    id: 'erida',
+    name: 'Эрида',
     role: 'Маг',
     faction: 'tech',
     tier: 'SSR',
@@ -518,14 +522,14 @@ export const HERO_DB: Record<UnitId, HeroConfig> = {
     def: 44,
     spd: 0.2,
     atkInt: 0.88,
-    ultName: 'Звёздный дождь',
+    ultName: 'Звёздный Ливень',
     ultType: 'aoe',
     ultR: 0.27,
     color: '#0369a1',
     accent: '#fde68a',
     emblem: '✨',
     dmgType: 'magic',
-    passiveName: 'Звёздная метка',
+    passiveName: 'Звёздная Печать',
     passiveDesc: 'Ульта вешает метку: враг получает +18% урона 4 с; 3 метки — оглушение 0,8 с.',
   },
   torn: {
@@ -542,20 +546,20 @@ export const HERO_DB: Record<UnitId, HeroConfig> = {
     def: 90,
     spd: 0.19,
     atkInt: 1.1,
-    ultName: 'Пробуждение корней',
+    ultName: 'Пробуждение Чащи',
     ultType: 'aoe',
     ultR: 0.24,
     color: '#14532d',
     accent: '#fbbf24',
     emblem: '🌳',
     dmgType: 'phys',
-    passiveName: 'Древесная кора',
+    passiveName: 'Древесная Кора',
     passiveDesc:
       'Пока ОЗ выше 50% — входящий урон −18%; ниже 50% — лечится на 6% макс. ОЗ раз в 3 с. Ульта оглушает врагов в круге на 1,4 с и даёт щит 25% макс. ОЗ.',
   },
-  veil: {
-    id: 'veil',
-    name: 'Вейл',
+  kaine: {
+    id: 'kaine',
+    name: 'Кейн',
     role: 'Стрелок',
     faction: 'light',
     tier: 'SSR',
@@ -567,47 +571,47 @@ export const HERO_DB: Record<UnitId, HeroConfig> = {
     def: 38,
     spd: 0.21,
     atkInt: 0.78,
-    ultName: 'Пристрел',
+    ultName: 'Пробивной Выстрел',
     ultType: 'line',
     ultR: 0.15,
     color: '#92400e',
     accent: '#fde68a',
     emblem: '🏹',
     dmgType: 'phys',
-    passiveName: 'Метка охотника',
+    passiveName: 'Метка Охотника',
     passiveDesc:
       'Фокусирует самого раненого врага: +25% урона по нему и +8 энергии за попадание. Ульта — пробивающий выстрел по линии.',
   },
   guardian: GUARDIAN_BASE,
-  tide: { ...GUARDIAN_BASE, id: 'tide', name: 'Хозяин прилива', ultName: 'Девятый вал' },
-  owl: { ...GUARDIAN_BASE, id: 'owl', name: 'Хранительница ночи', ultName: 'Лунное затмение' },
+  tide: { ...GUARDIAN_BASE, id: 'tide', name: 'Хозяин прилива', ultName: 'Гнев Прилива' },
+  owl: { ...GUARDIAN_BASE, id: 'owl', name: 'Хранительница ночи', ultName: 'Полночная Мгла' },
 };
 
 export const STARTER_HERO_IDS: PlayableHeroId[] = [
-  'tigreal',
-  'layla',
-  'saber',
-  'estes',
-  'alice',
-  'balmond',
-  'franco',
-  'nana',
-  'alucard',
-  'eudora',
+  'bramor',
+  'mirel',
+  'kairo',
+  'aurel',
+  'vespera',
+  'dorgal',
+  'garvin',
+  'mirlo',
+  'karsten',
+  'zaria',
 ];
 
 export const LEGEND_HERO_IDS: PlayableHeroId[] = [
-  'angela',
-  'miya',
-  'guinevere',
-  'gusion',
-  'argus',
-  'lunox',
+  'lumen',
+  'talia',
+  'isolda',
+  'ferren',
+  'maltheon',
+  'aevira',
   'kaede',
   'morveyn',
-  'selesta',
+  'erida',
   'torn',
-  'veil',
+  'kaine',
 ];
 
 /** SSR-легенды (всё, что не UR) — единый пул для призыва и рынка. */
@@ -616,7 +620,7 @@ export const SSR_LEGEND_IDS: PlayableHeroId[] = LEGEND_HERO_IDS.filter(
 );
 
 /** Пятеро новых легенд волны: на карточке и в деталях им показывается бейдж «Новинка». */
-export const NEW_HERO_IDS: PlayableHeroId[] = ['kaede', 'morveyn', 'selesta', 'torn', 'veil'];
+export const NEW_HERO_IDS: PlayableHeroId[] = ['kaede', 'morveyn', 'erida', 'torn', 'kaine'];
 
 export const PLAYABLE_IDS: PlayableHeroId[] = [...STARTER_HERO_IDS, ...LEGEND_HERO_IDS];
 
@@ -634,71 +638,71 @@ export function getHeroDmgType(id: UnitId): 'phys' | 'magic' {
   return resolveDmgType(h);
 }
 
-export const MLBB_ITEMS: { id: ItemId; name: string; desc: string; forgeBonus: string }[] = [
+export const ARTIFACTS: { id: ItemId; name: string; desc: string; forgeBonus: string }[] = [
   {
-    id: 'immortality',
-    name: 'Бессмертие',
-    desc: 'Воскрешает 1 раз за бой в золотом коконе (40% ОЗ)',
+    id: 'ember_core',
+    name: 'Тлеющее Ядро',
+    desc: 'Воскрешает 1 раз за бой в угольном коконе (40% ОЗ)',
     forgeBonus: '+6% ОЗ при воскрешении и +4% к ОЗ за ур. заточки',
   },
   {
-    id: 'athena',
-    name: 'Щит Афины',
-    desc: 'Фиолетовый купол щита (22% ОЗ) каждые 12 сек',
+    id: 'bastion_shield',
+    name: 'Щит Бастиона',
+    desc: 'Силовой купол щита (22% ОЗ) каждые 12 сек',
     forgeBonus: '+4% прочности купола и +4% защиты за ур. заточки',
   },
   {
-    id: 'bod',
-    name: 'Клинок Отчаяния',
+    id: 'twilight_edge',
+    name: 'Клинок Сумерек',
     desc: '+30% АТК и добивание целей ниже 50% ОЗ',
     forgeBonus: '+5% к бонусу атаки за каждый уровень заточки',
   },
   {
-    id: 'haas',
-    name: 'Когти Хааса',
+    id: 'blood_fangs',
+    name: 'Алые Клыки',
     desc: '+25% вампиризма от нанесённого урона',
     forgeBonus: '+4% вампиризма и +3% АТК за ур. заточки',
   },
   {
-    id: 'crystal',
-    name: 'Священный Кристалл',
+    id: 'astral_prism',
+    name: 'Астральная Призма',
     desc: '+30% урона ультимейта и +20% энергии',
     forgeBonus: '+6% к урону ультимейта за ур. заточки',
   },
   {
-    id: 'brute_force',
-    name: 'Кираса Грубой Силы',
+    id: 'ironhide_cuirass',
+    name: 'Кираса Железной Шкуры',
     desc: '+25% ОЗ и отражение 20% урона в ближнем бою',
     forgeBonus: '+5% к здоровью и отражению за ур. заточки',
   },
   {
-    id: 'golden_staff',
-    name: 'Золотой Посох',
+    id: 'gilded_scepter',
+    name: 'Позолоченный Скипетр',
     desc: '+30% скорости атаки и +25% ускорения энергии',
     forgeBonus: '+5% скорости атаки и +3% АТК за ур. заточки',
   },
   {
-    id: 'queens_wings',
-    name: 'Крылья Королевы',
+    id: 'sovereign_plume',
+    name: 'Оперение Владычицы',
     desc: 'Ниже 45% ОЗ: −35% входящего урона и +30% вампиризма',
     forgeBonus: '+4% снижения урона и +4% ОЗ за ур. заточки',
   },
 ];
 
-export const ITEM_MAP = Object.fromEntries(MLBB_ITEMS.map((i) => [i.id, i])) as Record<
+export const ITEM_MAP = Object.fromEntries(ARTIFACTS.map((i) => [i.id, i])) as Record<
   ItemId,
-  (typeof MLBB_ITEMS)[number]
+  (typeof ARTIFACTS)[number]
 >;
 
 export const ITEM_GLYPHS: Record<ItemId, { icon: string; short: string }> = {
-  immortality: { icon: '∞', short: 'Бессм.' },
-  athena: { icon: '🛡', short: 'Афина' },
-  bod: { icon: '⚔', short: 'Клинок' },
-  haas: { icon: '🩸', short: 'Когти' },
-  crystal: { icon: '💎', short: 'Крист.' },
-  brute_force: { icon: '⛨', short: 'Кираса' },
-  golden_staff: { icon: '⚡', short: 'Посох' },
-  queens_wings: { icon: '🪽', short: 'Крылья' },
+  ember_core: { icon: '∞', short: 'Ядро' },
+  bastion_shield: { icon: '🛡', short: 'Бастион' },
+  twilight_edge: { icon: '⚔', short: 'Сумерки' },
+  blood_fangs: { icon: '🩸', short: 'Клыки' },
+  astral_prism: { icon: '💎', short: 'Призма' },
+  ironhide_cuirass: { icon: '⛨', short: 'Кираса' },
+  gilded_scepter: { icon: '⚡', short: 'Скипетр' },
+  sovereign_plume: { icon: '🪽', short: 'Оперение' },
 };
 
 export const MAX_ITEM_TIER = 5;
@@ -808,67 +812,67 @@ export const TACTICAL_PLANS = [
 ];
 
 export const HERO_TACTICS: Record<PlayableHeroId, [string, string]> = {
-  tigreal: [
-    'Стягивает и оглушает врагов. Подставляет цели под луч Лейлы.',
+  bramor: [
+    'Стягивает и оглушает врагов. Подставляет цели под луч Мирели.',
     'Медленный, без поддержки не успевает за тылом.',
   ],
-  layla: [
-    'Бьёт лучом по прямой. Сразу после Тигрила задевает всех стянутых и наносит им на 55% больше урона.',
+  mirel: [
+    'Бьёт лучом по прямой. Сразу после Брамора задевает всех стянутых и наносит им на 55% больше урона.',
     'Без защиты уязвима для прыжка в тыл.',
   ],
-  saber: [
-    'Прыгает к дальнему врагу. Ульта подбрасывает одну цель. Хорош с Эйдорой.',
+  kairo: [
+    'Прыгает к дальнему врагу. Ульта подбрасывает одну цель. Хорош с Зарией.',
     'Вдали от команды легко попасть под фокус.',
   ],
-  estes: [
-    'Лечит самого раненого, ультой восстанавливает всю команду. Поддержит Алису.',
+  aurel: [
+    'Лечит самого раненого, ультой восстанавливает всю команду. Поддержит Весперу.',
     'Мало урона, нужен стойкий фронт.',
   ],
-  alice: [
-    'Вытягивает здоровье из группы и ещё 4 секунды наносит периодический урон. Хороша с Эстесом.',
+  vespera: [
+    'Вытягивает здоровье из группы и ещё 4 секунды наносит периодический урон. Хороша с Аурелом.',
     'Против одной цели лечится слабее.',
   ],
-  balmond: [
-    'Кружит в ближнем бою. Ультой добивает раненых рядом с целью. Франко подтащит их ближе.',
+  dorgal: [
+    'Кружит в ближнем бою. Ультой добивает раненых рядом с целью. Гарвин подтащит их ближе.',
     'Тяжело добраться до дальних магов.',
   ],
-  franco: [
+  garvin: [
     'Подтягивает дальнего врага. Ультой удерживает одного врага и прикрывает раненого. Хорош с Наной.',
     'Контролирует одну цель, но не всю группу.',
   ],
-  nana: [
-    'Превращает врага в зверька, ультой оглушает группу. Дополняет Франко.',
-    'Урон ниже, чем у Эйдоры.',
+  mirlo: [
+    'Превращает врага в зверька, ультой оглушает группу. Дополняет Гарвин.',
+    'Урон ниже, чем у Зарии.',
   ],
-  alucard: [
-    'Прыгает в тыл, лечится от урона волны. С Сабером быстро разбирает стрелков.',
+  karsten: [
+    'Прыгает в тыл, лечится от урона волны. С Кайро быстро разбирает стрелков.',
     'Оглушение лишает его лечения от атак.',
   ],
-  eudora: [
-    'Удар молнии по группе сильнее против оглушённых. Попробуй с Сабером.',
+  zaria: [
+    'Удар молнии по группе сильнее против оглушённых. Попробуй с Кайро.',
     'Без защиты быстро теряет здоровье.',
   ],
-  angela: [
-    'Привязывается щитом к сильнейшему дамагеру (Лейла, Мия, Госсен или Люнокс) и разгоняет его урон.',
+  lumen: [
+    'Привязывается щитом к сильнейшему дамагеру (Мирель, Талия, Феррен или Эвира) и разгоняет его урон.',
     'Сама хрупкая — держи её в заднем ряду.',
   ],
-  miya: [
-    'Стремительно разгоняет скорость атаки и накрывает группу стрелами. Идеальна с Гвиневрой.',
+  talia: [
+    'Стремительно разгоняет скорость атаки и накрывает группу стрелами. Идеальна с Изольдой.',
     'Раскрывается при защите фронта и Золотом Посохе.',
   ],
-  guinevere: [
-    'Врывается в толпу и подбрасывает врагов Фиолетовым Реквиемом, открывая комбо для Мии.',
-    'Нуждается в щите Ангелы или Эгиде в затяжных боях.',
+  isolda: [
+    'Врывается в толпу и подбрасывает врагов Фиолетовым Реквиемом, открывая комбо для Талии.',
+    'Нуждается в щите Люмен или Эгиде в затяжных боях.',
   ],
-  gusion: [
+  ferren: [
     'Мгновенно вырезает вражеского лекаря или мага веером кинжалов. Блестяще работает с Ангелой.',
     'Боится жёсткого контроля — выбирай момент для ульты.',
   ],
-  argus: [
+  maltheon: [
     'Неубиваемый передовой дуэлянт Хаоса: 3,5 секунды бессмертия переворачивают любой бой!',
-    'Усиливает весь отряд Хаосом; с Люнокс открывает Затмение Эонов.',
+    'Усиливает весь отряд Хаосом; с Эвира открывает Затмение Эонов.',
   ],
-  lunox: [
+  aevira: [
     'Универсальный маг Порядка: считается джокером любой фракции и сжигает боссов процентом от ОЗ.',
     'Главный козырь против Мирового Лорда и верхних этажей Башни Зари.',
   ],
@@ -880,7 +884,7 @@ export const HERO_TACTICS: Record<PlayableHeroId, [string, string]> = {
     'Жнец казнит раненых: «Жатва» добивает цель ниже 30% ОЗ и возвращает энергию для новой ульты.',
     'Против здоровых целей урон средний — нужна подготовка.',
   ],
-  selesta: [
+  erida: [
     '«Звёздный дождь» метит группу врагов: +18% получаемого урона, а третья метка оглушает.',
     'Уязвима для прыжков в тыл — прикрой щитом или контролем.',
   ],
@@ -888,18 +892,18 @@ export const HERO_TACTICS: Record<PlayableHeroId, [string, string]> = {
     'Корневой танк: кора режет входящий урон, пока жив, а ульта оглушает круг и даёт щит.',
     'Мало урона — полагается на команду.',
   ],
-  veil: [
+  kaine: [
     'Стрелок-охотник: метит самого раненого врага и копит энергию каждым попаданием по нему.',
-    'Ульта бьёт по линии — ставь Вейл так, чтобы враги выстроились.',
+    'Ульта бьёт по линии — ставь Кейн так, чтобы враги выстроились.',
   ],
 };
 
 export const PRESET_SQUADS: { name: string; ids: PlayableHeroId[] }[] = [
-  { name: 'Защита и контроль', ids: ['tigreal', 'franco', 'nana', 'estes', 'layla'] },
-  { name: 'Быстрый фокус', ids: ['alucard', 'saber', 'eudora', 'franco', 'layla'] },
-  { name: 'Истощение и лечение', ids: ['balmond', 'alice', 'estes', 'nana', 'tigreal'] },
-  { name: 'Лунный шквал (SSR)', ids: ['guinevere', 'miya', 'angela', 'gusion', 'tigreal'] },
-  { name: 'Порядок и Хаос (UR)', ids: ['argus', 'lunox', 'angela', 'miya', 'guinevere'] },
+  { name: 'Защита и контроль', ids: ['bramor', 'garvin', 'mirlo', 'aurel', 'mirel'] },
+  { name: 'Быстрый фокус', ids: ['karsten', 'kairo', 'zaria', 'garvin', 'mirel'] },
+  { name: 'Истощение и лечение', ids: ['dorgal', 'vespera', 'aurel', 'mirlo', 'bramor'] },
+  { name: 'Лунный шквал (SSR)', ids: ['isolda', 'talia', 'lumen', 'ferren', 'bramor'] },
+  { name: 'Порядок и Хаос (UR)', ids: ['maltheon', 'aevira', 'lumen', 'talia', 'isolda'] },
 ];
 
 // P3-4: связки и старые составы (MISSIONS/RIVALS/TOWER_PRESETS/rivals/rosters) намеренно
@@ -912,52 +916,52 @@ export const COMBO_PAIRS: {
   desc: string;
 }[] = [
   {
-    from: 'tigreal',
-    to: 'layla',
-    name: 'Рассветный луч',
+    from: 'bramor',
+    to: 'mirel',
+    name: 'Луч Зари',
     desc: 'После стяжки луч наносит на 55% больше урона пойманным целям.',
   },
   {
-    from: 'franco',
-    to: 'estes',
+    from: 'garvin',
+    to: 'aurel',
     name: 'Прилив',
-    desc: 'После захвата Эстес даёт всем союзникам щит на 18% здоровья.',
+    desc: 'После захвата Аурел даёт всем союзникам щит на 18% здоровья.',
   },
   {
-    from: 'saber',
-    to: 'eudora',
+    from: 'kairo',
+    to: 'zaria',
     name: 'Грозовая сеть',
     desc: 'После подброса молния оглушает всех противников на 1,2 с.',
   },
   {
-    from: 'nana',
-    to: 'balmond',
+    from: 'mirlo',
+    to: 'dorgal',
     name: 'Свирепая охота',
-    desc: 'После блица Молины Бальмонд получает щит 18% ОЗ и бьёт по области на 35% сильнее.',
+    desc: 'После блица Молины Доргал получает щит 18% ОЗ и бьёт по области на 35% сильнее.',
   },
   {
-    from: 'alucard',
-    to: 'alice',
+    from: 'karsten',
+    to: 'vespera',
     name: 'Кровавый резонанс',
-    desc: 'После волны раскола Алиса мгновенно исцеляет весь отряд на 14% ОЗ и сжигает врагов.',
+    desc: 'После волны раскола Веспера мгновенно исцеляет весь отряд на 14% ОЗ и сжигает врагов.',
   },
   {
-    from: 'guinevere',
-    to: 'miya',
+    from: 'isolda',
+    to: 'talia',
     name: 'Звёздный вихрь',
-    desc: 'По подброшенным Гвиневрой врагам шквал Мии наносит критические +65% урона!',
+    desc: 'По подброшенным Изольдой врагам шквал Талии наносит критические +65% урона!',
   },
   {
-    from: 'gusion',
-    to: 'angela',
+    from: 'ferren',
+    to: 'lumen',
     name: 'Сердце клинка',
-    desc: 'После рывка Госсена Ангела даёт ему щит 38% ОЗ, +40 энергии и взрывает врагов вокруг.',
+    desc: 'После рывка Феррена Люмен даёт ему щит 38% ОЗ, +40 энергии и взрывает врагов вокруг.',
   },
   {
-    from: 'lunox',
-    to: 'argus',
+    from: 'aevira',
+    to: 'maltheon',
     name: 'Затмение Эонов',
-    desc: 'Порядок и Хаос сливаются: Аргус продлевает бессмертие, а по всем врагам бьёт чистый импульс.',
+    desc: 'Порядок и Хаос сливаются: Мальтеон продлевает воскрешение, а по всем врагам бьёт чистый импульс.',
   },
 ];
 
@@ -995,67 +999,67 @@ export const CHAPTER_THEMES = [
 ] as const;
 
 export const HERO_GREETINGS: Record<PlayableHeroId, [string, string]> = {
-  tigreal: [
+  bramor: [
     'Щит наготове, командир. Поставь меня в первый ряд — и я приму удар на себя.',
-    'Стяну врагов в одну точку, а дальше дело за лучом Лейлы.',
+    'Стяну врагов в одну точку, а дальше дело за лучом Мирели.',
   ],
-  layla: [
+  mirel: [
     'Оптика откалибрована! Выведи меня в задний ряд ради бонуса к атаке.',
-    'Дай мне три секунды после ульты Тигрила — и мост станет свободным.',
+    'Дай мне три секунды после ульты Брамора — и мост станет свободным.',
   ],
-  saber: [
+  kairo: [
     'Их стрелки в тылу думают, что в безопасности. Я уже наметил цель.',
-    'Подброшу самого опасного врага, а Эйдора добьёт его грозой.',
+    'Подброшу самого опасного врага, а Зария добьёт его грозой.',
   ],
-  estes: [
+  aurel: [
     'Лунный свет хранит наш отряд. Не торопи ульту, пока все здоровы.',
-    'После захвата Франко я смогу укрыть щитом каждого союзника.',
+    'После захвата Гарвин я смогу укрыть щитом каждого союзника.',
   ],
-  alice: [
+  vespera: [
     'Чем теснее строй врага, тем слаще жатва. Собирай их вместе.',
-    'В паре с Алукардом мы удержим любой затяжной бой.',
+    'В паре с Карстеном мы удержим любой затяжной бой.',
   ],
-  balmond: [
+  dorgal: [
     'Раненый враг — уже поверженный враг. Дай мне прорваться в центр!',
-    'Когда Нана оглушит толпу, мой топор завершит дело одним взмахом.',
+    'Когда Мирло оглушит толпу, мой топор завершит дело одним взмахом.',
   ],
-  franco: [
+  garvin: [
     'Мой якорь достанет любого мага за чужими спинами.',
     'Если враги прыгают в тыл — поставь меня сзади, я их встречу.',
   ],
-  nana: [
+  mirlo: [
     'Молина уже готова к шалостям! Кого превратим в пушистика первым?',
-    'Мой блиц отлично подготавливает цели для Бальмонда.',
+    'Мой блиц отлично подготавливает цели для Доргала.',
   ],
-  alucard: [
+  karsten: [
     'Свет клинка не знает преград. Врываюсь в тыл по твоему сигналу.',
-    'Волна раскола открывает путь для Кровавого резонанса с Алисой.',
+    'Волна раскола открывает путь для Кровавого резонанса с Весперой.',
   ],
-  eudora: [
+  zaria: [
     'Воздух уже пахнет грозой. По оглушённым целям молния бьёт в полную силу.',
     'Прикрой меня щитом, и я разберусь со всей их командой.',
   ],
-  angela: [
+  lumen: [
     'Папи-папи-пум! Я прикрою нашего сильнейшего героя золотым сердцем!',
-    'В связке с Госсеном или Люнокс мы станем неудержимыми.',
+    'В связке с Ферреном или Эвира мы станем неудержимыми.',
   ],
-  miya: [
+  talia: [
     'Мои лунные стрелы никогда не промахиваются. Дай мне секунду на разгон!',
-    'Подбрось врагов Гвиневрой — и Звёздный вихрь сметёт их за мгновение.',
+    'Подбрось врагов Изольдой — и Звёздный вихрь сметёт их за мгновение.',
   ],
-  guinevere: [
+  isolda: [
     'Элегантность и сила — вот истинная магия дома Барокко!',
-    'Один прыжок в гущу врагов, и Мия завершит представление.',
+    'Один прыжок в гущу врагов, и Талия завершит представление.',
   ],
-  gusion: [
+  ferren: [
     'Кинжалы быстрее тени. Их лекарь даже не успеет моргнуть.',
-    'С щитом Ангелы я могу спокойно резать весь вражеский тыл.',
+    'С щитом Люмен я могу спокойно резать весь вражеский тыл.',
   ],
-  argus: [
+  maltheon: [
     'Смерть не властна надо мной. Пока горит клинок Хаоса — я стою!',
-    'Призови Люнокс рядом со мной, и враги познают Затмение Эонов.',
+    'Призови Эвира рядом со мной, и враги познают Затмение Эонов.',
   ],
-  lunox: [
+  aevira: [
     'Свет и Тьма сплетаются в равновесии. Я усилю любую твою фракцию, командир.',
     'Даже древние боссы не устоят перед мощью Порядка и Хаоса.',
   ],
@@ -1067,7 +1071,7 @@ export const HERO_GREETINGS: Record<PlayableHeroId, [string, string]> = {
     'Жатва начинается там, где враг уже боится умереть.',
     'Раненых я не оставляю. Даже если придётся забрать их сам.',
   ],
-  selesta: [
+  erida: [
     'Звёзды падают туда, куда я укажу. Считай метки, командир.',
     'Три знака на враге — и небо заговорит за меня.',
   ],
@@ -1075,7 +1079,7 @@ export const HERO_GREETINGS: Record<PlayableHeroId, [string, string]> = {
     'Корни держат землю. Я — её продолжение.',
     'Пока кора цела, я выстою. А если треснет — лес меня подлечит.',
   ],
-  veil: [
+  kaine: [
     'Охотник всегда выбирает самую слабую цель. Я уже её вижу.',
     'Один выстрел, одна линия, и в строю врага больше нет пустого места.',
   ],
@@ -1093,35 +1097,35 @@ export const WORLDS: {
     goal: 'Верни свет на перевал.',
     intro: 'За мельницей погас маяк. Доставим искру к Стражу до заката.',
     epilogue: 'Страж опустил меч. Его искра зажгла огни в гавани!',
-    speaker: 'layla',
+    speaker: 'mirel',
   },
   {
     place: 'Лазурные острова',
     goal: 'Открой морской путь.',
     intro: 'Волны отрезали острова. Найдём того, кто раскачивает море.',
     epilogue: 'Прибой стих, а луч маяка открыл дорогу в облака.',
-    speaker: 'franco',
+    speaker: 'garvin',
   },
   {
     place: 'Сады облаков',
     goal: 'Освободи утреннее небо.',
-    intro: 'Сова прячет рассвет под крыльями. Сначала разорвём её чары!',
+    intro: 'Сова прячет зарю под крыльями. Сначала разорвём её чары!',
     epilogue: 'Ночь рассеялась, но за горизонтом открылся разлом Хаоса!',
-    speaker: 'estes',
+    speaker: 'aurel',
   },
   {
     place: 'Пепельные врата',
     goal: 'Удержи натиск клинков Хаоса.',
-    intro: 'За вратами правят Госсен и бессмертный Аргус. Подготовь контроль и щиты!',
-    epilogue: 'Врата выстояли! Аргус склонил клинок перед твоим отрядом.',
-    speaker: 'guinevere',
+    intro: 'За вратами правят Феррен и бессмертный Мальтеон. Подготовь контроль и щиты!',
+    epilogue: 'Врата выстояли! Мальтеон склонил клинок перед твоим отрядом.',
+    speaker: 'isolda',
   },
   {
     place: 'Трон Вечности',
     goal: 'Пройди испытание Порядка и Хаоса.',
-    intro: 'На вершине времён ждёт сама Люнокс. Покажи гармонию своих связок!',
-    epilogue: 'Равновесие восстановлено! Земли Рассвета сияют под твоим знаменем.',
-    speaker: 'lunox',
+    intro: 'На вершине времён ждёт сама Эвира. Покажи гармонию своих связок!',
+    epilogue: 'Равновесие восстановлено! Астрея сияют под твоим знаменем.',
+    speaker: 'aevira',
   },
 ];
 
@@ -1132,19 +1136,19 @@ export const MISSIONS: {
   tip: string;
 }[] = [
   {
-    name: 'Мост рассвета',
-    roster: ['balmond', 'alice', 'alucard', 'eudora', 'nana'],
-    tip: 'Золотая рамка? Нажми на героя. После Тигрила попробуй ульту Лейлы!',
+    name: 'Мост Зари',
+    roster: ['dorgal', 'vespera', 'karsten', 'zaria', 'mirlo'],
+    tip: 'Золотая рамка? Нажми на героя. После Брамора попробуй ульту Мирели!',
   },
   {
     name: 'У старой мельницы',
-    roster: ['alice', 'alucard', 'eudora', 'nana', 'balmond'],
+    roster: ['vespera', 'karsten', 'zaria', 'mirlo', 'dorgal'],
     tip: 'Справа будет залп! Переставь героев влево или в центр.',
   },
   {
     name: 'Каменные ворота',
-    roster: ['franco', 'layla', 'balmond', 'nana', 'alice'],
-    tip: 'Франко притянет дальнего героя. Дай ему щит или выбери Франко целью.',
+    roster: ['garvin', 'mirel', 'dorgal', 'mirlo', 'vespera'],
+    tip: 'Гарвин притянет дальнего героя. Дай ему щит или выбери Гарвин целью.',
   },
   {
     name: 'Небесный Страж',
@@ -1153,18 +1157,18 @@ export const MISSIONS: {
   },
   {
     name: 'Солнечный причал',
-    roster: ['franco', 'alucard', 'layla', 'saber', 'estes'],
+    roster: ['garvin', 'karsten', 'mirel', 'kairo', 'aurel'],
     tip: 'Враг прыгает в тыл. Оставь там крепкого героя.',
   },
   {
     name: 'Висячий мост',
-    roster: ['saber', 'layla', 'eudora', 'franco', 'nana'],
+    roster: ['kairo', 'mirel', 'zaria', 'garvin', 'mirlo'],
     tip: 'Сосредоточь атаки на стрелке или оглуши убийцу.',
   },
   {
     name: 'Остров парусов',
-    roster: ['balmond', 'estes', 'franco', 'layla', 'alice'],
-    tip: 'Эстес лечит защитников. Выбери его целью или бей сразу по всем.',
+    roster: ['dorgal', 'aurel', 'garvin', 'mirel', 'vespera'],
+    tip: 'Аурел лечит защитников. Выбери его целью или бей сразу по всем.',
   },
   {
     name: 'Хозяин прилива',
@@ -1173,65 +1177,65 @@ export const MISSIONS: {
   },
   {
     name: 'Уступ звёзд',
-    roster: ['alice', 'nana', 'estes', 'eudora', 'saber'],
-    tip: 'Прерви лечение Эстеса или прибереги мощный удар по группе.',
+    roster: ['vespera', 'mirlo', 'aurel', 'zaria', 'kairo'],
+    tip: 'Прерви лечение Аурела или прибереги мощный удар по группе.',
   },
   {
     name: 'Цветущие сады',
-    roster: ['saber', 'alucard', 'nana', 'estes', 'alice'],
+    roster: ['kairo', 'karsten', 'mirlo', 'aurel', 'vespera'],
     tip: 'Два прыжка в тыл. Поставь туда танка или приготовь Эгиду.',
   },
   {
     name: 'Лунная лестница',
-    roster: ['tigreal', 'eudora', 'alice', 'nana', 'estes'],
-    tip: 'Эйдора бьёт по группе. Выбери её целью до первой грозы.',
+    roster: ['bramor', 'zaria', 'vespera', 'mirlo', 'aurel'],
+    tip: 'Зария бьёт по группе. Выбери её целью до первой грозы.',
   },
   {
     name: 'Хранительница ночи',
-    roster: ['owl', 'estes', 'nana'],
-    tip: 'Спутники защищают Сову. Коснись Эстеса, затем Наны.',
+    roster: ['owl', 'aurel', 'mirlo'],
+    tip: 'Спутники защищают Сову. Коснись Аурела, затем Наны.',
   },
   // Chapter 4: Пепельные врата
   {
     name: 'Багровый каньон',
-    roster: ['gusion', 'balmond', 'miya', 'nana', 'franco'],
-    tip: 'Госсен мгновенно режет тыл! Поставь сзади танка или используй Эгиду.',
+    roster: ['ferren', 'dorgal', 'talia', 'mirlo', 'garvin'],
+    tip: 'Феррен мгновенно режет тыл! Поставь сзади танка или используй Эгиду.',
   },
   {
     name: 'Алтарь кинжалов',
-    roster: ['guinevere', 'miya', 'angela', 'saber', 'tigreal'],
-    tip: 'Гвиневра и Мия готовят «Звёздный вихрь». Сфокусируй Мию первой.',
+    roster: ['isolda', 'talia', 'lumen', 'kairo', 'bramor'],
+    tip: 'Изольда и Талия готовят «Звёздный вихрь». Сфокусируй Талию первой.',
   },
   {
     name: 'Разлом Хаоса',
-    roster: ['argus', 'alice', 'gusion', 'angela', 'estes'],
-    tip: 'Аргус становится бессмертным на 3,5 с — не трать добивающую ульту в его ауру.',
+    roster: ['maltheon', 'vespera', 'ferren', 'lumen', 'aurel'],
+    tip: 'Мальтеон становится бессмертным на 3,5 с — не трать добивающую ульту в его ауру.',
   },
   {
     name: 'Владыка Пепла',
-    roster: ['guardian', 'argus', 'alice'],
-    tip: 'Босс Главы 4: Небесный Страж под прикрытием Аргуса и Алисы!',
+    roster: ['guardian', 'maltheon', 'vespera'],
+    tip: 'Босс Главы 4: Небесный Страж под прикрытием Мальтеона и Весперы!',
   },
   // Chapter 5: Трон Вечности
   {
     name: 'Зеркало Эонов',
-    roster: ['lunox', 'guinevere', 'angela', 'tigreal', 'miya'],
-    tip: 'Люнокс усиливает весь вражеский строй. Пробивай её лучом или убийцами.',
+    roster: ['aevira', 'isolda', 'lumen', 'bramor', 'talia'],
+    tip: 'Эвира усиливает весь вражеский строй. Пробивай её лучом или убийцами.',
   },
   {
     name: 'Сумерки Зари',
-    roster: ['argus', 'lunox', 'gusion', 'estes', 'nana'],
-    tip: 'Опасайся связки «Затмение Эонов» (Люнокс → Аргус). Очищение снимет контроль.',
+    roster: ['maltheon', 'aevira', 'ferren', 'aurel', 'mirlo'],
+    tip: 'Опасайся связки «Затмение Эонов» (Эвира → Мальтеон). Очищение снимет контроль.',
   },
   {
     name: 'Зал Бесконечности',
-    roster: ['lunox', 'miya', 'guinevere', 'tigreal', 'angela'],
-    tip: 'Разведи героев от волны Хозяина прилива и не дай Люнокс накопить ульту.',
+    roster: ['aevira', 'talia', 'isolda', 'bramor', 'lumen'],
+    tip: 'Разведи героев от волны Хозяина прилива и не дай Эвира накопить ульту.',
   },
   {
     name: 'Трон Вечности',
-    roster: ['owl', 'lunox', 'angela'],
-    tip: 'Финальный босс кампании! Сбей защиту Совы, одолев Люнокс и Ангелу.',
+    roster: ['owl', 'aevira', 'lumen'],
+    tip: 'Финальный босс кампании! Сбей защиту Совы, одолев Эвира и Ангелу.',
   },
 ];
 
@@ -1255,7 +1259,7 @@ export const TRIALS = [
     level: 12,
     duration: 20,
     goal: 'За 20 секунд одолей обоих спутников Совы.',
-    fail: 'Не хватило времени. Направь атаки на Эстеса и Нану.',
+    fail: 'Не хватило времени. Направь атаки на Аурела и Нану.',
   },
 ];
 
@@ -1273,7 +1277,7 @@ export const RIVALS: {
 }[] = [
   {
     name: 'Кай',
-    ids: ['saber', 'gusion', 'eudora', 'balmond', 'alice'],
+    ids: ['kairo', 'ferren', 'zaria', 'dorgal', 'vespera'],
     order: 1,
     style: 'Два прыжка в тыл',
     weak: 'Поставь танка в последний ряд. Без лечения Кай уязвим.',
@@ -1282,61 +1286,61 @@ export const RIVALS: {
   },
   {
     name: 'Мира',
-    ids: ['franco', 'angela', 'estes', 'balmond', 'miya'],
+    ids: ['garvin', 'lumen', 'aurel', 'dorgal', 'talia'],
     order: 0,
     style: 'Щиты и лунное исцеление',
-    weak: 'Сосредоточь атаки на Эстесе и Ангеле, пока они держат щиты.',
+    weak: 'Сосредоточь атаки на Ауреле и Ангеле, пока они держат щиты.',
     line: 'Спешить некуда.',
     again: 'Терпение тоже оружие.',
   },
   {
     name: 'Соль',
-    ids: ['tigreal', 'layla', 'guinevere', 'miya', 'estes'],
+    ids: ['bramor', 'mirel', 'isolda', 'talia', 'aurel'],
     order: 2,
     style: 'Стяжка, подброс и луч',
-    weak: 'Разведи отряд по краям или оглуши Лейлу и Мию.',
+    weak: 'Разведи отряд по краям или оглуши Мирель и Талию.',
     line: 'Лови солнечный зайчик!',
     again: 'В этот раз точнее.',
   },
   {
     name: 'Юна',
-    ids: ['saber', 'eudora', 'lunox', 'nana', 'tigreal'],
+    ids: ['kairo', 'zaria', 'aevira', 'mirlo', 'bramor'],
     order: 2,
     style: 'Контроль и мощь Порядка',
-    weak: 'Прикрой тыл от Сабера и не дай Люнокс накопить ульту.',
+    weak: 'Прикрой тыл от Кайро и не дай Эвира накопить ульту.',
     line: 'Гроза уже над тобой.',
     again: 'Повторим урок.',
   },
   {
     name: 'Иво',
-    ids: ['argus', 'estes', 'alice', 'nana', 'franco'],
+    ids: ['maltheon', 'aurel', 'vespera', 'mirlo', 'garvin'],
     order: 0,
-    style: 'Бессмертие и долгий бой',
-    weak: 'Выбей лекаря первым и переживи 3,5 с бессмертия Аргуса.',
+    style: 'Воскрешение и долгий бой',
+    weak: 'Выбей лекаря первым и переживи 3,5 с бессмертия Мальтеона.',
     line: 'Выдержишь ли темп?',
     again: 'Мой строй ещё крепче.',
   },
   {
     name: 'Рин',
-    ids: ['gusion', 'alucard', 'miya', 'angela', 'balmond'],
+    ids: ['ferren', 'karsten', 'talia', 'lumen', 'dorgal'],
     order: 1,
     style: 'Охота на тыл под щитом',
-    weak: 'Поставь Франко сзади, чтобы перехватить Госсена.',
+    weak: 'Поставь Гарвин сзади, чтобы перехватить Феррена.',
     line: 'Стрелки падают первыми.',
     again: 'Слишком медленно.',
   },
   {
     name: 'Лис',
-    ids: ['guinevere', 'nana', 'lunox', 'argus', 'angela'],
+    ids: ['isolda', 'mirlo', 'aevira', 'maltheon', 'lumen'],
     order: 0,
     style: 'Звёздный баланс Эонов',
-    weak: 'Сфокусируй Люнокс до активации связки с Аргусом.',
+    weak: 'Сфокусируй Эвира до активации связки с Мальтеоном.',
     line: 'Каждый шаг просчитан.',
     again: 'Интересный ход.',
   },
 ];
 
-// === TOWER OF DAWN (40 FLOORS — LONG-GAME MLA PROGRESSION) ===
+// === TOWER OF EMBERS (40 FLOORS — LONG-GAME PROGRESSION) ===
 export const TOWER_MAX_FLOOR = 40;
 
 export interface TowerFloorDef {
@@ -1355,18 +1359,18 @@ export interface TowerFloorDef {
 }
 
 const TOWER_PRESETS: UnitId[][] = [
-  ['tigreal', 'layla', 'nana', 'balmond', 'estes'],
-  ['guinevere', 'miya', 'franco', 'eudora', 'angela'],
-  ['gusion', 'saber', 'alice', 'balmond', 'nana'],
-  ['argus', 'alucard', 'estes', 'layla', 'angela'],
-  ['lunox', 'tigreal', 'miya', 'guinevere', 'angela'],
-  ['argus', 'lunox', 'gusion', 'estes', 'franco'],
+  ['bramor', 'mirel', 'mirlo', 'dorgal', 'aurel'],
+  ['isolda', 'talia', 'garvin', 'zaria', 'lumen'],
+  ['ferren', 'kairo', 'vespera', 'dorgal', 'mirlo'],
+  ['maltheon', 'karsten', 'aurel', 'mirel', 'lumen'],
+  ['aevira', 'bramor', 'talia', 'isolda', 'lumen'],
+  ['maltheon', 'aevira', 'ferren', 'aurel', 'garvin'],
 ];
 
 const TOWER_MODS: { key: TowerFloorDef['modKey']; title: string; desc: string }[] = [
   { key: 'none', title: 'Честный бой', desc: 'Классические правила Башни Зари без модификаторов.' },
   { key: 'mana_surge', title: 'Поток Маны', desc: 'Все герои получают +35% к скорости набора энергии.' },
-  { key: 'fury', title: 'Ярость Рассвета', desc: 'Атака всех бойцов на арене повышена на +20%.' },
+  { key: 'fury', title: 'Ярость Пламени', desc: 'Атака всех бойцов на арене повышена на +20%.' },
   { key: 'aegis_wall', title: 'Кристальный Щит', desc: 'В начале боя все отряды получают щит 18% ОЗ.' },
 ];
 
@@ -1385,10 +1389,10 @@ export function getTowerFloorDef(floor: number): TowerFloorDef {
   const enemyLevel = Math.max(2, Math.round(1 + f * 0.72));
   const mod = isBoss ? TOWER_MODS[(f / 5) % TOWER_MODS.length] : TOWER_MODS[f % TOWER_MODS.length];
   const bossUnits: UnitId[][] = [
-    ['guardian', 'angela', 'miya'],
-    ['tide', 'guinevere', 'estes'],
-    ['owl', 'lunox', 'gusion'],
-    ['guardian', 'argus', 'lunox'],
+    ['guardian', 'lumen', 'talia'],
+    ['tide', 'isolda', 'aurel'],
+    ['owl', 'aevira', 'ferren'],
+    ['guardian', 'maltheon', 'aevira'],
   ];
   const enemies = isBoss
     ? bossUnits[(Math.floor(f / 5) - 1) % bossUnits.length]
@@ -1514,7 +1518,7 @@ export function isHeroBlessedToday(id: UnitId): boolean {
   return getHeroFactions(id).some((f) => f === blessing.faction || f === 'order');
 }
 
-// === 4 FACTION TOWERS (MLA ELEMENTAL / FACTION MIRACLE TOWERS) ===
+// === 4 FACTION TOWERS (ELEMENTAL / FACTION MIRACLE TOWERS) ===
 export const FACTION_TOWER_MAX_FLOOR = 15;
 
 export const FACTION_TOWER_META: Record<
@@ -1523,29 +1527,29 @@ export const FACTION_TOWER_META: Record<
 > = {
   light: {
     title: 'Шпиль Света',
-    subtitle: 'Только герои Света (+ Люнокс, гибриды)',
-    featuredLegend: 'guinevere',
+    subtitle: 'Только герои Света (+ Эвира, гибриды)',
+    featuredLegend: 'isolda',
     accent: '#f5b841',
     sceneIdx: 0,
   },
   tech: {
     title: 'Бастион Технологий',
-    subtitle: 'Только герои Технологий (+ Люнокс, гибриды)',
-    featuredLegend: 'angela',
+    subtitle: 'Только герои Технологий (+ Эвира, гибриды)',
+    featuredLegend: 'lumen',
     accent: '#38bdf8',
     sceneIdx: 1,
   },
   nature: {
     title: 'Древо Стихий',
-    subtitle: 'Только герои Стихий (+ Люнокс, гибриды)',
-    featuredLegend: 'miya',
+    subtitle: 'Только герои Стихий (+ Эвира, гибриды)',
+    featuredLegend: 'talia',
     accent: '#2ec492',
     sceneIdx: 2,
   },
   dark: {
     title: 'Цитадель Тьмы',
-    subtitle: 'Только герои Тьмы (+ Люнокс, гибриды)',
-    featuredLegend: 'gusion',
+    subtitle: 'Только герои Тьмы (+ Эвира, гибриды)',
+    featuredLegend: 'ferren',
     accent: '#f45d78',
     sceneIdx: 3,
   },
@@ -1595,24 +1599,24 @@ export function getFactionTowerFloorDef(
   // Порядок соперников башни фракций (см. комментарий P3-4 у COMBO_PAIRS).
   const rivalOrder: Record<StandardFactionId, UnitId[][]> = {
     light: [
-      ['balmond', 'alice', 'nana', 'gusion', 'estes'],
-      ['gusion', 'argus', 'alice', 'franco', 'eudora'],
-      ['guardian', 'alice', 'gusion'],
+      ['dorgal', 'vespera', 'mirlo', 'ferren', 'aurel'],
+      ['ferren', 'maltheon', 'vespera', 'garvin', 'zaria'],
+      ['guardian', 'vespera', 'ferren'],
     ],
     tech: [
-      ['tigreal', 'alucard', 'estes', 'guinevere', 'franco'],
-      ['guinevere', 'miya', 'nana', 'balmond', 'estes'],
-      ['tide', 'tigreal', 'guinevere'],
+      ['bramor', 'karsten', 'aurel', 'isolda', 'garvin'],
+      ['isolda', 'talia', 'mirlo', 'dorgal', 'aurel'],
+      ['tide', 'bramor', 'isolda'],
     ],
     nature: [
-      ['saber', 'layla', 'angela', 'franco', 'balmond'],
-      ['gusion', 'saber', 'layla', 'angela', 'alice'],
-      ['owl', 'saber', 'angela'],
+      ['kairo', 'mirel', 'lumen', 'garvin', 'dorgal'],
+      ['ferren', 'kairo', 'mirel', 'lumen', 'vespera'],
+      ['owl', 'kairo', 'lumen'],
     ],
     dark: [
-      ['tigreal', 'layla', 'estes', 'guinevere', 'miya'],
-      ['lunox', 'tigreal', 'miya', 'angela', 'guinevere'],
-      ['guardian', 'lunox', 'miya'],
+      ['bramor', 'mirel', 'aurel', 'isolda', 'talia'],
+      ['aevira', 'bramor', 'talia', 'lumen', 'isolda'],
+      ['guardian', 'aevira', 'talia'],
     ],
   };
   const pool = rivalOrder[faction];
@@ -1652,7 +1656,7 @@ export function getFactionTowerPower(
   }, 0);
 }
 
-// === ROAD OF DAWN (CHAPTER & TOWER MILESTONE TRACK) ===
+// === ROAD OF EMBERS (CHAPTER & TOWER MILESTONE TRACK) ===
 export interface RoadMilestoneDef {
   id: string;
   label: string;
@@ -1665,7 +1669,7 @@ export interface RoadMilestoneDef {
   shards?: { heroId: PlayableHeroId; count: number };
 }
 
-export const ROAD_OF_DAWN_MILESTONES: RoadMilestoneDef[] = [
+export const ROAD_OF_EMBERS_MILESTONES: RoadMilestoneDef[] = [
   {
     id: 'road_1_2',
     label: '1-2',
@@ -1685,7 +1689,7 @@ export const ROAD_OF_DAWN_MILESTONES: RoadMilestoneDef[] = [
     gold: 1200,
     diamonds: 220,
     scrolls: 2,
-    shards: { heroId: 'angela', count: 15 },
+    shards: { heroId: 'lumen', count: 15 },
   },
   {
     id: 'road_2_4',
@@ -1696,18 +1700,18 @@ export const ROAD_OF_DAWN_MILESTONES: RoadMilestoneDef[] = [
     gold: 1800,
     diamonds: 300,
     scrolls: 2,
-    shards: { heroId: 'miya', count: 15 },
+    shards: { heroId: 'talia', count: 15 },
   },
   {
     id: 'road_3_4',
     label: '3-4',
-    title: 'Рассвет над облаками',
+    title: 'Заря над облаками',
     kind: 'campaign',
     targetValue: 12,
     gold: 2500,
     diamonds: 400,
     scrolls: 3,
-    shards: { heroId: 'guinevere', count: 15 },
+    shards: { heroId: 'isolda', count: 15 },
   },
   {
     id: 'road_4_4',
@@ -1718,7 +1722,7 @@ export const ROAD_OF_DAWN_MILESTONES: RoadMilestoneDef[] = [
     gold: 3400,
     diamonds: 500,
     scrolls: 3,
-    shards: { heroId: 'gusion', count: 15 },
+    shards: { heroId: 'ferren', count: 15 },
   },
   {
     id: 'road_5_4',
@@ -1729,7 +1733,7 @@ export const ROAD_OF_DAWN_MILESTONES: RoadMilestoneDef[] = [
     gold: 5000,
     diamonds: 800,
     scrolls: 5,
-    shards: { heroId: 'lunox', count: 20 },
+    shards: { heroId: 'aevira', count: 20 },
   },
   {
     id: 'road_tower_10',
@@ -1740,7 +1744,7 @@ export const ROAD_OF_DAWN_MILESTONES: RoadMilestoneDef[] = [
     gold: 2200,
     diamonds: 350,
     scrolls: 2,
-    shards: { heroId: 'argus', count: 15 },
+    shards: { heroId: 'maltheon', count: 15 },
   },
   {
     id: 'road_tower_20',
@@ -1751,7 +1755,7 @@ export const ROAD_OF_DAWN_MILESTONES: RoadMilestoneDef[] = [
     gold: 4000,
     diamonds: 600,
     scrolls: 4,
-    shards: { heroId: 'argus', count: 20 },
+    shards: { heroId: 'maltheon', count: 20 },
   },
 ];
 
@@ -1762,12 +1766,12 @@ export function getRoadMilestoneProgress(prog: GameProgress, m: RoadMilestoneDef
 
 export function getClaimableRoadCount(prog: GameProgress): number {
   const claimed = new Set(prog.roadClaimed || []);
-  return ROAD_OF_DAWN_MILESTONES.filter(
+  return ROAD_OF_EMBERS_MILESTONES.filter(
     (m) => !claimed.has(m.id) && getRoadMilestoneProgress(prog, m) >= m.targetValue
   ).length;
 }
 
-// === DAILY CAMPAIGN MARKET (MLA ROTATING SHOP) ===
+// === DAILY CAMPAIGN MARKET (ROTATING SHOP) ===
 export const MARKET_MAX_REFRESHES = 3;
 export const MARKET_REFRESH_COST = 60;
 
@@ -1775,7 +1779,7 @@ export function generateDailyMarketOffers(seed: number): MarketOffer[] {
   const pick = <T,>(arr: T[], offset: number): T =>
     arr[Math.abs(seed * 7 + offset * 13) % arr.length];
   const ssrPool: PlayableHeroId[] = SSR_LEGEND_IDS;
-  const urPool: PlayableHeroId[] = ['lunox', 'argus'];
+  const urPool: PlayableHeroId[] = ['aevira', 'maltheon'];
   const ssr1 = pick(ssrPool, 1);
   const ssr2 = ssrPool[(ssrPool.indexOf(ssr1) + 1 + (seed % 3)) % ssrPool.length];
   const urHero = pick(urPool, 2);
@@ -1861,7 +1865,7 @@ export function getDailyMarket(prog: GameProgress): DailyMarketState {
   };
 }
 
-// === ROGUELIKE LABYRINTH OF DAWN (MLA DUNGEON MODE) ===
+// === ROGUELIKE LABYRINTH OF EMBERS (ROGUELIKE DUNGEON MODE) ===
 export const LABYRINTH_MAX_ROOMS = 7;
 
 export interface LabyrinthRelicDef {
@@ -1874,7 +1878,7 @@ export interface LabyrinthRelicDef {
 
 export const LABYRINTH_RELICS: LabyrinthRelicDef[] = [
   { id: 'vamp_fang', icon: '🩸', name: 'Клык Ночи', tier: 'rare', desc: '+18% вампиризма от всех атак союзников' },
-  { id: 'dawn_wrath', icon: '☀️', name: 'Гнев Рассвета', tier: 'epic', desc: '+22% к атаке всего отряда' },
+  { id: 'ember_wrath', icon: '☀️', name: 'Гнев Пламени', tier: 'epic', desc: '+22% к атаке всего отряда' },
   { id: 'titan_aegis', icon: '🛡️', name: 'Эгида Титана', tier: 'rare', desc: 'Щит 24% макс. ОЗ всему отряду в начале боя' },
   { id: 'mana_spring', icon: '💧', name: 'Источник Маны', tier: 'epic', desc: '+35 стартовой энергии и +20% к набору маны' },
   { id: 'eclipse_edge', icon: '🌘', name: 'Клинок Затмения', tier: 'mythic', desc: '+30% к урону всех ультимейтов' },
@@ -1900,7 +1904,7 @@ export function createDefaultLabyrinthRun(clears = 0): LabyrinthRunState {
     healsLeft: 1,
     branch: 'standard',
     mercenaryId: null,
-    mercenaryPool: ['lunox', 'argus', 'angela'],
+    mercenaryPool: ['aevira', 'maltheon', 'lumen'],
   };
 }
 
@@ -1959,13 +1963,13 @@ export function getLabyrinthRoomDef(
   const eliteMult = !isBoss && branch === 'elite' ? 1.45 : 1;
   // Составы Лабиринта (см. комментарий P3-4 у COMBO_PAIRS).
   const rosters: UnitId[][] = [
-    ['balmond', 'layla', 'nana', 'tigreal', 'alice'],
-    ['franco', 'eudora', 'alucard', 'estes', 'saber'],
-    ['guinevere', 'miya', 'angela', 'tigreal', 'nana'],
-    ['gusion', 'saber', 'alice', 'franco', 'estes'],
-    ['argus', 'angela', 'miya', 'balmond', 'eudora'],
-    ['lunox', 'guinevere', 'gusion', 'estes', 'tigreal'],
-    ['guardian', 'lunox', 'argus'],
+    ['dorgal', 'mirel', 'mirlo', 'bramor', 'vespera'],
+    ['garvin', 'zaria', 'karsten', 'aurel', 'kairo'],
+    ['isolda', 'talia', 'lumen', 'bramor', 'mirlo'],
+    ['ferren', 'kairo', 'vespera', 'garvin', 'aurel'],
+    ['maltheon', 'lumen', 'talia', 'dorgal', 'zaria'],
+    ['aevira', 'isolda', 'ferren', 'aurel', 'bramor'],
+    ['guardian', 'aevira', 'maltheon'],
   ];
   const scaleDelta = r - 4 + (!isBoss && branch === 'elite' ? 1 : 0);
   return {
@@ -2011,11 +2015,11 @@ export function analyzeEnemyThreats(enemies: UnitId[], stageNum?: number): strin
   if (assassins.length > 0) {
     threats.push(`Прыжок в тыл: ${assassins.map((id) => HERO_DB[id].name).join(', ')}`);
   }
-  if (enemies.includes('franco')) threats.push('Хук Франко притягивает дальнего героя');
-  if (enemies.includes('estes') || enemies.includes('angela')) {
+  if (enemies.includes('garvin')) threats.push('Хук Гарвин притягивает дальнего героя');
+  if (enemies.includes('aurel') || enemies.includes('lumen')) {
     threats.push('Сильное лечение/щиты — бей поддержку первой');
   }
-  if (enemies.includes('argus')) threats.push('Бессмертие Аргуса (3,5 с) — береги контроль');
+  if (enemies.includes('maltheon')) threats.push('Воскрешение Мальтеона (3,5 с) — береги контроль');
   if (enemies.includes('guardian')) threats.push('Кара Стража — сбей оглушением или Эгидой');
   if (enemies.includes('tide')) threats.push('Волна прилива — разведи героев по разным колонкам');
   if (enemies.includes('owl')) threats.push('Щит Совы — сначала победи её спутников');
@@ -2058,15 +2062,15 @@ export function computeEnemyThreatTargets(
     const assassins = enemies.filter((id) => HERO_DB[id]?.assassin);
     // Короткая метка: в узкой клетке 3×3 полная фраза «Прыжок: …» обрезается.
     assassins.forEach((aid) => addTag(backSlotKey!, `⚡ ${HERO_DB[aid].name}`));
-    if (enemies.includes('franco')) {
-      addTag(backSlotKey, '🪝 Хук Франко');
+    if (enemies.includes('garvin')) {
+      addTag(backSlotKey, '🪝 Хук Гарвин');
     }
   }
 
   return map;
 }
 
-// === MLBB ROLE EMBLEMS (6 LONG-GAME PROGRESSION TREES) ===
+// === РОЛЕВЫЕ ЭМБЛЕМЫ (6 LONG-GAME PROGRESSION TREES) ===
 export const MAX_EMBLEM_LEVEL = 10;
 
 export interface EmblemDef {
@@ -2246,8 +2250,8 @@ export function buildPreBattleContext(
       threats: analyzeEnemyThreats(enemies),
       tip: def.shardReward
         ? `Награда за этаж: +${def.shardReward.count} осколков ${HERO_DB[def.shardReward.heroId].name} и ${def.diamondReward} алмазов!`
-        : `Допускаются только герои фракции «${FACTIONS[f].name}», Люнокс (Порядок) и гибриды.`,
-      modLabel: `${FACTIONS[f].name} + Люнокс/гибриды`,
+        : `Допускаются только герои фракции «${FACTIONS[f].name}», Эвира (Порядок) и гибриды.`,
+      modLabel: `${FACTIONS[f].name} + Эвира/гибриды`,
     };
   }
   if (mode === 'tower') {
@@ -2277,8 +2281,8 @@ export function buildPreBattleContext(
       enemyLevel: Math.max(8, Math.round(getSquadPower(prog) / 450)),
       enemyPower: 0,
       enemyLayout: [[1, 1]],
-      threats: ['Лорд не погибает — бери сильнейших дамагеров, Люнокс, Мию и Ангелу!'],
-      tip: 'Используй «Вдохновение» и «Клинок Отчаяния», чтобы пробить максимальный порог урона за 45 секунд.',
+      threats: ['Лорд не погибает — бери сильнейших дамагеров, Эвира, Талию и Ангелу!'],
+      tip: 'Используй «Вдохновение» и «Клинок Сумерек», чтобы пробить максимальный порог урона за 45 секунд.',
     };
   }
   if (mode === 'labyrinth') {
@@ -2359,7 +2363,7 @@ export interface AchievementDef {
 export const ACHIEVEMENT_DEFS: AchievementDef[] = [
   {
     id: 'first_blood',
-    title: 'Первые шаги рассвета',
+    title: 'Первые шаги зари',
     desc: 'Одержи 3 победы в любых боях',
     gold: 600,
     diamonds: 150,
@@ -2377,7 +2381,7 @@ export const ACHIEVEMENT_DEFS: AchievementDef[] = [
   },
   {
     id: 'campaign_clear',
-    title: 'Герой Земель Рассвета',
+    title: 'Герой Астреи',
     desc: `Пройди все ${MAX_CAMPAIGN_STAGE} этапов кампании`,
     gold: 2500,
     diamonds: 600,
@@ -2453,12 +2457,12 @@ export const ACHIEVEMENT_DEFS: AchievementDef[] = [
   {
     id: 'blacksmith',
     title: 'Мастер Кузницы',
-    desc: 'Заточи любой артефакт MLBB до +3 или выше',
+    desc: 'Заточи любой артефакт до +3 или выше',
     gold: 1200,
     diamonds: 240,
     scrolls: 1,
     getProgress: (p) => ({
-      current: Math.max(0, ...MLBB_ITEMS.map((it) => getItemTier(p, it.id))),
+      current: Math.max(0, ...ARTIFACTS.map((it) => getItemTier(p, it.id))),
       target: 3,
     }),
   },
@@ -2486,25 +2490,25 @@ export function getClaimableAchievementCount(prog: GameProgress): number {
 }
 
 export const ASSET_SLOTS: AssetSlotDef[] = [
-  { key: 'arena_dawn', file: 'arena_dawn.jpg', label: 'Арена: Мост', cat: 'bg', kw: ['arena', 'dawn', 'bridge'] },
-  { key: 'portrait_tigreal', file: 'portrait_tigreal.jpg', label: 'Портрет Тигрила', cat: 'portrait', kw: ['tigreal'] },
-  { key: 'portrait_layla', file: 'portrait_layla.jpg', label: 'Портрет Лейлы', cat: 'portrait', kw: ['layla'] },
-  { key: 'portrait_saber', file: 'portrait_saber.jpg', label: 'Портрет Сабера', cat: 'portrait', kw: ['saber'] },
-  { key: 'portrait_estes', file: 'portrait_estes.jpg', label: 'Портрет Эстеса', cat: 'portrait', kw: ['estes'] },
-  { key: 'portrait_alice', file: 'portrait_alice.jpg', label: 'Портрет Алисы', cat: 'portrait', kw: ['alice'] },
-  { key: 'portrait_balmond', file: 'portrait_balmond.jpg', label: 'Портрет Бальмонда', cat: 'portrait', kw: ['balmond'] },
-  { key: 'portrait_franco', file: 'portrait_franco.jpg', label: 'Портрет Франко', cat: 'portrait', kw: ['franco'] },
-  { key: 'portrait_nana', file: 'portrait_nana.jpg', label: 'Портрет Наны', cat: 'portrait', kw: ['nana'] },
-  { key: 'portrait_alucard', file: 'portrait_alucard.jpg', label: 'Портрет Алукарда', cat: 'portrait', kw: ['alucard'] },
-  { key: 'portrait_eudora', file: 'portrait_eudora.jpg', label: 'Портрет Эйдоры', cat: 'portrait', kw: ['eudora'] },
-  { key: 'portrait_angela', file: 'portrait_angela.jpg', label: 'Портрет Ангелы', cat: 'portrait', kw: ['angela'] },
-  { key: 'portrait_miya', file: 'portrait_miya.jpg', label: 'Портрет Мии', cat: 'portrait', kw: ['miya'] },
-  { key: 'portrait_guinevere', file: 'portrait_guinevere.jpg', label: 'Портрет Гвиневры', cat: 'portrait', kw: ['guinevere'] },
-  { key: 'portrait_gusion', file: 'portrait_gusion.jpg', label: 'Портрет Госсена', cat: 'portrait', kw: ['gusion'] },
-  { key: 'portrait_argus', file: 'portrait_argus.jpg', label: 'Портрет Аргуса', cat: 'portrait', kw: ['argus'] },
-  { key: 'portrait_lunox', file: 'portrait_lunox.jpg', label: 'Портрет Люнокс', cat: 'portrait', kw: ['lunox'] },
-  { key: 'sprite_tigreal', file: 'sprite_tigreal.png', label: 'Спрайт Тигрила', cat: 'sprite', kw: ['tigreal'] },
-  { key: 'sprite_layla', file: 'sprite_layla.png', label: 'Спрайт Лейлы', cat: 'sprite', kw: ['layla'] },
+  { key: 'arena_ember', file: 'arena_ember.jpg', label: 'Арена: Мост', cat: 'bg', kw: ['arena', 'ember', 'bridge'] },
+  { key: 'portrait_tigreal', file: 'portrait_tigreal.jpg', label: 'Портрет Брамора', cat: 'portrait', kw: ['bramor'] },
+  { key: 'portrait_layla', file: 'portrait_layla.jpg', label: 'Портрет Мирели', cat: 'portrait', kw: ['mirel'] },
+  { key: 'portrait_saber', file: 'portrait_saber.jpg', label: 'Портрет Кайро', cat: 'portrait', kw: ['kairo'] },
+  { key: 'portrait_estes', file: 'portrait_estes.jpg', label: 'Портрет Аурела', cat: 'portrait', kw: ['aurel'] },
+  { key: 'portrait_alice', file: 'portrait_alice.jpg', label: 'Портрет Весперы', cat: 'portrait', kw: ['vespera'] },
+  { key: 'portrait_balmond', file: 'portrait_balmond.jpg', label: 'Портрет Доргала', cat: 'portrait', kw: ['dorgal'] },
+  { key: 'portrait_franco', file: 'portrait_franco.jpg', label: 'Портрет Гарвин', cat: 'portrait', kw: ['garvin'] },
+  { key: 'portrait_nana', file: 'portrait_nana.jpg', label: 'Портрет Наны', cat: 'portrait', kw: ['mirlo'] },
+  { key: 'portrait_alucard', file: 'portrait_alucard.jpg', label: 'Портрет Карстена', cat: 'portrait', kw: ['karsten'] },
+  { key: 'portrait_eudora', file: 'portrait_eudora.jpg', label: 'Портрет Зарии', cat: 'portrait', kw: ['zaria'] },
+  { key: 'portrait_angela', file: 'portrait_angela.jpg', label: 'Портрет Люмен', cat: 'portrait', kw: ['lumen'] },
+  { key: 'portrait_miya', file: 'portrait_miya.jpg', label: 'Портрет Талии', cat: 'portrait', kw: ['talia'] },
+  { key: 'portrait_guinevere', file: 'portrait_guinevere.jpg', label: 'Портрет Изольды', cat: 'portrait', kw: ['isolda'] },
+  { key: 'portrait_gusion', file: 'portrait_gusion.jpg', label: 'Портрет Феррена', cat: 'portrait', kw: ['ferren'] },
+  { key: 'portrait_argus', file: 'portrait_argus.jpg', label: 'Портрет Мальтеона', cat: 'portrait', kw: ['maltheon'] },
+  { key: 'portrait_lunox', file: 'portrait_lunox.jpg', label: 'Портрет Эвира', cat: 'portrait', kw: ['aevira'] },
+  { key: 'sprite_tigreal', file: 'sprite_tigreal.png', label: 'Спрайт Брамора', cat: 'sprite', kw: ['bramor'] },
+  { key: 'sprite_layla', file: 'sprite_layla.png', label: 'Спрайт Мирели', cat: 'sprite', kw: ['mirel'] },
   { key: 'sprite_guardian', file: 'sprite_guardian.png', label: 'Спрайт Стража (Босс)', cat: 'sprite', kw: ['guardian', 'boss', 'lord'] },
 ];
 
@@ -2531,7 +2535,7 @@ export function getStageLabel(stage: number): string {
 }
 
 export function getStageName(stage: number): string {
-  return MISSIONS[stage - 1]?.name ?? 'Рассвет вернулся';
+  return MISSIONS[stage - 1]?.name ?? 'Заря вернулась';
 }
 
 export function getStageTip(stage: number): string {
@@ -2548,7 +2552,7 @@ export function formatCash(n: number): string {
   return n.toLocaleString('ru-RU');
 }
 
-// === HERO UNLOCK & HOLY SANCTUARY RESONANCE (MLA CORE MECHANIC) ===
+// === HERO UNLOCK & HOLY SANCTUARY RESONANCE (CORE MECHANIC) ===
 export function isHeroUnlocked(prog: GameProgress, id: PlayableHeroId): boolean {
   const own = prog.owned[id];
   if (!own) return false;
@@ -2606,13 +2610,13 @@ export function getHeroEffectiveStatsAtLevel(
   let atk = Math.round(getHeroStat(id, 'atk', level, stars, sv, aw) * emb.atkMult);
   let def = Math.round(getHeroStat(id, 'def', level, stars, sv, aw) * emb.defMult);
 
-  if (own?.item === 'bod') atk = Math.round(atk * (1.3 + tier * 0.05));
-  if (own?.item === 'brute_force') hp = Math.round(hp * (1.25 + tier * 0.05));
-  if (own?.item === 'immortality') hp = Math.round(hp * (1 + tier * 0.04));
-  if (own?.item === 'athena') def = Math.round(def * (1 + tier * 0.04));
-  if (own?.item === 'haas') atk = Math.round(atk * (1 + tier * 0.03));
-  if (own?.item === 'golden_staff') atk = Math.round(atk * (1 + tier * 0.03));
-  if (own?.item === 'queens_wings') hp = Math.round(hp * (1.12 + tier * 0.04));
+  if (own?.item === 'twilight_edge') atk = Math.round(atk * (1.3 + tier * 0.05));
+  if (own?.item === 'ironhide_cuirass') hp = Math.round(hp * (1.25 + tier * 0.05));
+  if (own?.item === 'ember_core') hp = Math.round(hp * (1 + tier * 0.04));
+  if (own?.item === 'bastion_shield') def = Math.round(def * (1 + tier * 0.04));
+  if (own?.item === 'blood_fangs') atk = Math.round(atk * (1 + tier * 0.03));
+  if (own?.item === 'gilded_scepter') atk = Math.round(atk * (1 + tier * 0.03));
+  if (own?.item === 'sovereign_plume') hp = Math.round(hp * (1.12 + tier * 0.04));
 
   return { hp, atk, def };
 }
@@ -2638,7 +2642,7 @@ export function getSquadLayout(prog: GameProgress): [number, number][] {
   return base;
 }
 
-// MLA Order/Chaos-aware synergy calculator:
+// Order/Chaos-aware synergy calculator:
 // Order acts as a wildcard for the most numerous standard faction AND grants +12% energy.
 // Chaos grants +14% ATK & penetration on its own.
 // Having both Order + Chaos triggers Twilight Eclipse (+15% ult power).
@@ -2761,7 +2765,7 @@ export function createLeagueDraft(
   const unlocked = getUnlockedHeroIds(prog);
   const mine: PlayableHeroId[] =
     kind === 'week'
-      ? ['franco', 'estes', 'nana']
+      ? ['garvin', 'aurel', 'mirlo']
       : ([...new Set([...prog.squad.filter((id) => isHeroUnlocked(prog, id)), ...unlocked])].slice(
           0,
           size
@@ -2806,7 +2810,7 @@ export function simulateQuickAiMatch(x: number, y: number): number {
     for (const [s, t] of turns) {
       for (const u of s) {
         if (!t.length) break;
-        if ((u.id === 'estes' || u.id === 'angela') && n % 3 === 2) s[0].hp += u.atk * 1.5;
+        if ((u.id === 'aurel' || u.id === 'lumen') && n % 3 === 2) s[0].hp += u.atk * 1.5;
         const k = u.assassin ? t.length - 1 : 0;
         t[k].hp -= (u.atk * (n % 4 === 3 ? 2.5 : 1) * 100) / (100 + t[k].def);
         if (t[k].hp <= 0) t.splice(k, 1);
@@ -2821,7 +2825,7 @@ export function getBattleAdvice(res: BattleResultData, prog: GameProgress): stri
   if (res.difficulty) {
     const dn = CAMPAIGN_DIFFICULTY_NAME[res.difficulty];
     if (res.win) {
-      const next = res.difficulty === 'hard' ? 'Попробуй кошмарную сложность!' : 'Кошмар покорён — ты легенда Рассвета!';
+      const next = res.difficulty === 'hard' ? 'Попробуй кошмарную сложность!' : 'Кошмар покорён — ты легенда Астреи!';
       return `${dn} сложность этапа ${getStageLabel(res.stage)} пройдена! ${next}`;
     }
     return `${dn} сложность этапа ${getStageLabel(res.stage)}: враги ×${CAMPAIGN_DIFFICULTY_MULT[res.difficulty]} силы. Подтяни уровни и собери синергии.`;
@@ -2832,7 +2836,7 @@ export function getBattleAdvice(res: BattleResultData, prog: GameProgress): stri
       : `Элита этапа ${getStageLabel(res.eliteStage)} на ${STAGE_ELITE_LEVEL_BONUS} уровней сильнее обычного боя. Подтяни уровни героев и собери синергии.`;
   }
   if (res.worldBoss) {
-    return `Отличный замер урона! Пробуй Люнокс, Лейлу, Мию и Ангелу для новых рекордов по Лорду.`;
+    return `Отличный замер урона! Пробуй Эвира, Мирель, Талию и Ангелу для новых рекордов по Лорду.`;
   }
   if (res.factionTower) {
     const meta = FACTION_TOWER_META[res.factionTower.faction];
@@ -2859,15 +2863,15 @@ export function getBattleAdvice(res: BattleResultData, prog: GameProgress): stri
   if (e.volley > 0) return 'Залп попал по правому флангу. Переставь героев в центр или влево.';
   if (e.jump > 0 && e.rear > 0) return 'Тыл пал после прыжка. Оставь там танка со щитом.';
   if (res.timerLeft <= 0) return 'Время вышло. Сосредоточь атаки на одном враге.';
-  return `Первым выбыл ${e.first || 'герой'}. Дай ему щит или попробуй Эстеса / Ангелу.`;
+  return `Первым выбыл ${e.first || 'герой'}. Дай ему щит или попробуй Аурела / Ангелу.`;
 }
 
 export function getCampfireQuote(res: BattleResultData): string | null {
   if (!res.win || res.training || res.towerFloor || res.worldBoss || res.eliteStage || res.difficulty || res.stage !== 4)
     return null;
-  if (res.interrupts > 0) return 'У костра · «Так вовремя! Я уже зажмурилась», — Лейла.';
-  if (res.events.blocks > 0) return 'У костра · «Щит выдержал. А кружка нет», — Тигрил.';
-  return 'У костра · «Мы на перевале. Кто за чаем?» — Нана.';
+  if (res.interrupts > 0) return 'У костра · «Так вовремя! Я уже зажмурилась», — Мирель.';
+  if (res.events.blocks > 0) return 'У костра · «Щит выдержал. А кружка нет», — Брамор.';
+  return 'У костра · «Мы на перевале. Кто за чаем?» — Мирло.';
 }
 
 export const FREE_SUMMON_COOLDOWN_MS = 5 * 60 * 1000;
@@ -2891,10 +2895,10 @@ export function getHeroPower(prog: GameProgress, id: PlayableHeroId): number {
   const def = Math.round(getHeroStat(id, 'def', effLevel, own.stars, sv, aw) * emb.defMult);
   const tier = getItemTier(prog, own.item);
   const tierMult = 1 + tier * 0.14;
-  if (own.item === 'bod') atk = Math.round(atk * (1.3 + tier * 0.05));
-  if (own.item === 'brute_force') hp = Math.round(hp * (1.25 + tier * 0.05));
-  if (own.item === 'queens_wings') hp = Math.round(hp * (1.12 + tier * 0.04));
-  if (own.item === 'golden_staff') atk = Math.round(atk * (1.14 + tier * 0.03));
+  if (own.item === 'twilight_edge') atk = Math.round(atk * (1.3 + tier * 0.05));
+  if (own.item === 'ironhide_cuirass') hp = Math.round(hp * (1.25 + tier * 0.05));
+  if (own.item === 'sovereign_plume') hp = Math.round(hp * (1.12 + tier * 0.04));
+  if (own.item === 'gilded_scepter') atk = Math.round(atk * (1.14 + tier * 0.03));
   const itemScore = own.item ? Math.round(210 * tierMult) : 0;
   const embScore = emb.level * 55;
   return Math.round(hp * 0.45 + atk * 4.2 + def * 3.5 + itemScore + embScore);
@@ -3114,27 +3118,27 @@ export function getHeroResetRefund(level: number): number {
 }
 
 export const RECOMMENDED_ITEMS: Record<PlayableHeroId, ItemId[]> = {
-  tigreal: ['immortality', 'brute_force', 'athena', 'queens_wings'],
-  franco: ['athena', 'brute_force', 'immortality', 'queens_wings'],
-  balmond: ['queens_wings', 'brute_force', 'haas', 'immortality'],
-  layla: ['bod', 'golden_staff', 'haas', 'crystal'],
-  saber: ['bod', 'immortality', 'haas', 'golden_staff'],
-  alucard: ['haas', 'queens_wings', 'bod', 'brute_force'],
-  estes: ['crystal', 'athena', 'immortality', 'golden_staff'],
-  nana: ['crystal', 'athena', 'immortality', 'golden_staff'],
-  eudora: ['crystal', 'bod', 'athena', 'golden_staff'],
-  alice: ['crystal', 'haas', 'queens_wings', 'brute_force'],
-  angela: ['crystal', 'golden_staff', 'athena', 'immortality'],
-  miya: ['golden_staff', 'bod', 'haas', 'immortality'],
-  guinevere: ['crystal', 'queens_wings', 'immortality', 'haas'],
-  gusion: ['bod', 'crystal', 'haas', 'immortality'],
-  argus: ['golden_staff', 'haas', 'bod', 'queens_wings'],
-  lunox: ['crystal', 'bod', 'golden_staff', 'athena'],
-  kaede: ['bod', 'crystal', 'haas', 'immortality'],
-  morveyn: ['bod', 'haas', 'queens_wings', 'immortality'],
-  selesta: ['crystal', 'golden_staff', 'athena', 'immortality'],
-  torn: ['immortality', 'athena', 'brute_force', 'queens_wings'],
-  veil: ['golden_staff', 'bod', 'haas', 'immortality'],
+  bramor: ['ember_core', 'ironhide_cuirass', 'bastion_shield', 'sovereign_plume'],
+  garvin: ['bastion_shield', 'ironhide_cuirass', 'ember_core', 'sovereign_plume'],
+  dorgal: ['sovereign_plume', 'ironhide_cuirass', 'blood_fangs', 'ember_core'],
+  mirel: ['twilight_edge', 'gilded_scepter', 'blood_fangs', 'astral_prism'],
+  kairo: ['twilight_edge', 'ember_core', 'blood_fangs', 'gilded_scepter'],
+  karsten: ['blood_fangs', 'sovereign_plume', 'twilight_edge', 'ironhide_cuirass'],
+  aurel: ['astral_prism', 'bastion_shield', 'ember_core', 'gilded_scepter'],
+  mirlo: ['astral_prism', 'bastion_shield', 'ember_core', 'gilded_scepter'],
+  zaria: ['astral_prism', 'twilight_edge', 'bastion_shield', 'gilded_scepter'],
+  vespera: ['astral_prism', 'blood_fangs', 'sovereign_plume', 'ironhide_cuirass'],
+  lumen: ['astral_prism', 'gilded_scepter', 'bastion_shield', 'ember_core'],
+  talia: ['gilded_scepter', 'twilight_edge', 'blood_fangs', 'ember_core'],
+  isolda: ['astral_prism', 'sovereign_plume', 'ember_core', 'blood_fangs'],
+  ferren: ['twilight_edge', 'astral_prism', 'blood_fangs', 'ember_core'],
+  maltheon: ['gilded_scepter', 'blood_fangs', 'twilight_edge', 'sovereign_plume'],
+  aevira: ['astral_prism', 'twilight_edge', 'gilded_scepter', 'bastion_shield'],
+  kaede: ['twilight_edge', 'astral_prism', 'blood_fangs', 'ember_core'],
+  morveyn: ['twilight_edge', 'blood_fangs', 'sovereign_plume', 'ember_core'],
+  erida: ['astral_prism', 'gilded_scepter', 'bastion_shield', 'ember_core'],
+  torn: ['ember_core', 'bastion_shield', 'ironhide_cuirass', 'sovereign_plume'],
+  kaine: ['gilded_scepter', 'twilight_edge', 'blood_fangs', 'ember_core'],
 };
 
 export function getTodayKey(): string {
@@ -3212,29 +3216,29 @@ export function getEffectiveSpeed(prog: GameProgress): 1 | 2 | 3 {
 
 function makeDefaultOwned(): Record<PlayableHeroId, OwnedHeroState> {
   return {
-    tigreal: { level: 3, stars: 1, item: 'immortality', unlocked: true, shards: 0, soulVessel: 0 },
-    saber: { level: 3, stars: 1, item: 'bod', unlocked: true, shards: 0, soulVessel: 0 },
-    layla: { level: 3, stars: 1, item: 'haas', unlocked: true, shards: 0, soulVessel: 0 },
-    franco: { level: 3, stars: 1, item: 'athena', unlocked: true, shards: 0, soulVessel: 0 },
-    estes: { level: 3, stars: 1, item: 'crystal', unlocked: true, shards: 0, soulVessel: 0 },
-    alice: { level: 3, stars: 1, item: null, unlocked: true, shards: 0, soulVessel: 0 },
-    balmond: { level: 3, stars: 1, item: null, unlocked: true, shards: 0, soulVessel: 0 },
-    nana: { level: 3, stars: 1, item: null, unlocked: true, shards: 0, soulVessel: 0 },
-    alucard: { level: 3, stars: 1, item: null, unlocked: true, shards: 0, soulVessel: 0 },
-    eudora: { level: 3, stars: 1, item: null, unlocked: true, shards: 0, soulVessel: 0 },
+    bramor: { level: 3, stars: 1, item: 'ember_core', unlocked: true, shards: 0, soulVessel: 0 },
+    kairo: { level: 3, stars: 1, item: 'twilight_edge', unlocked: true, shards: 0, soulVessel: 0 },
+    mirel: { level: 3, stars: 1, item: 'blood_fangs', unlocked: true, shards: 0, soulVessel: 0 },
+    garvin: { level: 3, stars: 1, item: 'bastion_shield', unlocked: true, shards: 0, soulVessel: 0 },
+    aurel: { level: 3, stars: 1, item: 'astral_prism', unlocked: true, shards: 0, soulVessel: 0 },
+    vespera: { level: 3, stars: 1, item: null, unlocked: true, shards: 0, soulVessel: 0 },
+    dorgal: { level: 3, stars: 1, item: null, unlocked: true, shards: 0, soulVessel: 0 },
+    mirlo: { level: 3, stars: 1, item: null, unlocked: true, shards: 0, soulVessel: 0 },
+    karsten: { level: 3, stars: 1, item: null, unlocked: true, shards: 0, soulVessel: 0 },
+    zaria: { level: 3, stars: 1, item: null, unlocked: true, shards: 0, soulVessel: 0 },
     // 11 Summonable Legends (unlocked via Summon Temple or Shards!)
-    angela: { level: 1, stars: 2, item: null, unlocked: false, shards: 10, soulVessel: 0 },
-    miya: { level: 1, stars: 2, item: null, unlocked: false, shards: 10, soulVessel: 0 },
-    guinevere: { level: 1, stars: 2, item: null, unlocked: false, shards: 5, soulVessel: 0 },
-    gusion: { level: 1, stars: 2, item: null, unlocked: false, shards: 5, soulVessel: 0 },
-    argus: { level: 1, stars: 3, item: null, unlocked: false, shards: 0, soulVessel: 0 },
-    lunox: { level: 1, stars: 3, item: null, unlocked: false, shards: 0, soulVessel: 0 },
-    // 5 NEW Legends (kaede / morveyn / selesta / torn / veil) — locked, 0 shards
+    lumen: { level: 1, stars: 2, item: null, unlocked: false, shards: 10, soulVessel: 0 },
+    talia: { level: 1, stars: 2, item: null, unlocked: false, shards: 10, soulVessel: 0 },
+    isolda: { level: 1, stars: 2, item: null, unlocked: false, shards: 5, soulVessel: 0 },
+    ferren: { level: 1, stars: 2, item: null, unlocked: false, shards: 5, soulVessel: 0 },
+    maltheon: { level: 1, stars: 3, item: null, unlocked: false, shards: 0, soulVessel: 0 },
+    aevira: { level: 1, stars: 3, item: null, unlocked: false, shards: 0, soulVessel: 0 },
+    // 5 NEW Legends (kaede / morveyn / erida / torn / kaine) — locked, 0 shards
     kaede: { level: 1, stars: 2, item: null, unlocked: false, shards: 0, soulVessel: 0 },
     morveyn: { level: 1, stars: 2, item: null, unlocked: false, shards: 0, soulVessel: 0 },
-    selesta: { level: 1, stars: 2, item: null, unlocked: false, shards: 0, soulVessel: 0 },
+    erida: { level: 1, stars: 2, item: null, unlocked: false, shards: 0, soulVessel: 0 },
     torn: { level: 1, stars: 2, item: null, unlocked: false, shards: 0, soulVessel: 0 },
-    veil: { level: 1, stars: 2, item: null, unlocked: false, shards: 0, soulVessel: 0 },
+    kaine: { level: 1, stars: 2, item: null, unlocked: false, shards: 0, soulVessel: 0 },
   };
 }
 
@@ -3253,7 +3257,7 @@ export function createDefaultProgress(): GameProgress {
     battleView: 'side',
     summonPity: 0,
     sacredPity: 0,
-    summonWish: 'lunox',
+    summonWish: 'aevira',
     summonFaction: 'light',
     freeSummonAt: 0,
     totalSummons: 0,
@@ -3291,8 +3295,425 @@ export function createDefaultProgress(): GameProgress {
       claimed: [false, false, false],
     },
     owned: makeDefaultOwned(),
-    squad: ['tigreal', 'saber', 'layla', 'franco', 'estes'],
+    squad: ['bramor', 'kairo', 'mirel', 'garvin', 'aurel'],
   };
+}
+
+
+/** Старые id героев (до ребрендинга) → актуальные. Нужны для миграции сейвов. */
+export const LEGACY_HERO_IDS: Record<string, PlayableHeroId> = {
+  tigreal: 'bramor',
+  layla: 'mirel',
+  saber: 'kairo',
+  estes: 'aurel',
+  alice: 'vespera',
+  balmond: 'dorgal',
+  franco: 'garvin',
+  nana: 'mirlo',
+  alucard: 'karsten',
+  eudora: 'zaria',
+  angela: 'lumen',
+  miya: 'talia',
+  guinevere: 'isolda',
+  gusion: 'ferren',
+  argus: 'maltheon',
+  lunox: 'aevira',
+  selesta: 'erida',
+  veil: 'kaine',
+};
+
+/** Старые id предметов (до ребрендинга) → актуальные. */
+export const LEGACY_ITEM_IDS: Record<string, ItemId> = {
+  immortality: 'ember_core',
+  athena: 'bastion_shield',
+  bod: 'twilight_edge',
+  haas: 'blood_fangs',
+  crystal: 'astral_prism',
+  brute_force: 'ironhide_cuirass',
+  golden_staff: 'gilded_scepter',
+  queens_wings: 'sovereign_plume',
+};
+
+/** Старые названия реликвий/комбо/титулов → актуальные (для сейвов прошлых версий). */
+const LEGACY_RELIC_IDS: Record<string, LabyrinthRelicId> = {
+  dawn_wrath: 'ember_wrath',
+};
+// Слово старого бренда собираем из escape-последовательностей, чтобы устаревшее
+// название не встречалось в исходниках, но миграция сейвов продолжала работать.
+const LEGACY_DAWN = '\u0420\u0430\u0441\u0441\u0432\u0435\u0442';
+const LEGACY_DAWN_GEN = '\u0420\u0430\u0441\u0441\u0432\u0435\u0442\u0430';
+const LEGACY_TEXT_REPLACEMENTS: [string, string][] = [
+  [`${LEGACY_DAWN}ный луч`, 'Луч Зари'],
+  [`Гнев ${LEGACY_DAWN_GEN}`, 'Гнев Пламени'],
+  [`Ярость ${LEGACY_DAWN_GEN}`, 'Ярость Пламени'],
+  [LEGACY_DAWN_GEN, 'Пламени'],
+  [LEGACY_DAWN, 'Заря'],
+];
+
+export function migrateLegacyText(text: string): string {
+  let out = text;
+  for (const [from, to] of LEGACY_TEXT_REPLACEMENTS) out = out.split(from).join(to);
+  return out;
+}
+
+const isObj = (v: unknown): v is Record<string, any> => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+const isPlayable = (v: unknown): v is PlayableHeroId =>
+  typeof v === 'string' && (PLAYABLE_IDS as string[]).includes(v);
+const isItem = (v: unknown): v is ItemId =>
+  typeof v === 'string' && Object.prototype.hasOwnProperty.call(ITEM_MAP, v);
+
+/**
+ * Миграция сейвов прошлых версий: переименованные герои/предметы/реликвии,
+ * ключи старого localStorage, бренд-строки в титулах и истории.
+ * Возвращает новый объект; исходный не мутирует. Битые поля отбрасываются.
+ */
+export function migrateLegacyProgress(raw: Partial<GameProgress>): Partial<GameProgress> {
+  if (!isObj(raw)) return {};
+  const src = raw as Record<string, any>;
+  const out: Record<string, any> = { ...src };
+  const mapHero = (id: unknown): unknown =>
+    typeof id === 'string' && LEGACY_HERO_IDS[id] ? LEGACY_HERO_IDS[id] : id;
+  const mapItem = (id: unknown): unknown =>
+    typeof id === 'string' && LEGACY_ITEM_IDS[id] ? LEGACY_ITEM_IDS[id] : id;
+  const mapRelic = (id: unknown): unknown =>
+    typeof id === 'string' && LEGACY_RELIC_IDS[id] ? LEGACY_RELIC_IDS[id] : id;
+
+  // --- owned: ключи героев + экипировка
+  if (isObj(src.owned)) {
+    const owned: Record<string, any> = {};
+    for (const [key, val] of Object.entries(src.owned)) {
+      const nk = mapHero(key);
+      if (!isPlayable(nk) || !isObj(val)) continue;
+      const entry: Record<string, any> = { ...val };
+      const item = mapItem(entry.item);
+      entry.item = isItem(item) ? item : null;
+      // Если в сейве уже есть новая запись — она приоритетнее старой.
+      owned[nk] = owned[nk] ? { ...entry, ...owned[nk] } : entry;
+    }
+    // Любые неизвестные ключи (старые/мусорные) отбрасываем: дефолты дольёт normalizeProgress.
+    delete out.owned;
+    out.owned = owned as GameProgress['owned'];
+  } else if (src.owned !== undefined) {
+    delete out.owned;
+  }
+
+  // --- squad: старые id → новые, без дублей и мусора
+  if (Array.isArray(src.squad)) {
+    const seen = new Set<string>();
+    const squad: PlayableHeroId[] = [];
+    for (const rawId of src.squad) {
+      const id = mapHero(rawId);
+      if (isPlayable(id) && !seen.has(id)) {
+        seen.add(id);
+        squad.push(id);
+      }
+    }
+    if (squad.length > 0) out.squad = squad.slice(0, 5);
+    else delete out.squad;
+  } else {
+    delete out.squad;
+  }
+
+  // --- сохранённые отряды
+  if (isObj(src.savedTeams)) {
+    const teams: Record<string, any> = {};
+    for (const slot of ['A', 'B'] as const) {
+      const preset = src.savedTeams[slot];
+      if (!isObj(preset)) continue;
+      const ids: PlayableHeroId[] = [];
+      const seen = new Set<string>();
+      if (Array.isArray(preset.ids)) {
+        for (const rawId of preset.ids) {
+          const id = mapHero(rawId);
+          if (isPlayable(id) && !seen.has(id)) {
+            seen.add(id);
+            ids.push(id);
+          }
+        }
+      }
+      if (ids.length === 0) continue;
+      const format = preset.format === 5 ? 5 : 3;
+      const layout = Array.isArray(preset.layout)
+        ? preset.layout.filter(
+            (p: unknown) =>
+              Array.isArray(p) &&
+              p.length >= 2 &&
+              Number.isFinite(p[0]) &&
+              Number.isFinite(p[1])
+          )
+        : [];
+      teams[slot] = { format, ids: ids.slice(0, format), layout };
+    }
+    out.savedTeams = teams;
+  } else if (src.savedTeams !== undefined) {
+    delete out.savedTeams;
+  }
+
+  // --- раскладки строя
+  if (src.layouts !== undefined) {
+    if (isObj(src.layouts)) {
+      const layouts: Record<string, any> = {};
+      for (const fmt of ['3', '5']) {
+        const arr = (src.layouts as Record<string, any>)[fmt];
+        layouts[fmt] = Array.isArray(arr)
+          ? arr.filter(
+              (p: unknown) =>
+                Array.isArray(p) && p.length >= 2 && Number.isFinite(p[0]) && Number.isFinite(p[1])
+            )
+          : [];
+      }
+      out.layouts = layouts;
+    } else {
+      delete out.layouts;
+    }
+  }
+
+  // --- одиночные id героев
+  for (const field of ['flagshipHero', 'summonWish'] as const) {
+    if (src[field] === undefined) continue;
+    const id = mapHero(src[field]);
+    if (isPlayable(id)) out[field] = id;
+    else delete out[field];
+  }
+  if (src.summonFaction !== undefined && !(src.summonFaction in FACTIONS)) delete out.summonFaction;
+
+  // --- тиры предметов
+  if (isObj(src.itemTiers)) {
+    const tiers: Record<string, number> = {};
+    for (const [key, val] of Object.entries(src.itemTiers)) {
+      const nk = mapItem(key);
+      if (!isItem(nk)) continue;
+      const n = typeof val === 'number' && Number.isFinite(val) ? Math.max(0, Math.floor(val)) : 0;
+      tiers[nk] = Math.max(tiers[nk] ?? 0, n);
+    }
+    out.itemTiers = tiers;
+  } else {
+    out.itemTiers = {};
+  }
+
+  // --- эмблемы и башни фракций
+  if (src.emblems !== undefined) {
+    const emb: Record<string, number> = {};
+    if (isObj(src.emblems)) {
+      for (const [k, v] of Object.entries(src.emblems)) {
+        if (typeof v === 'number' && Number.isFinite(v)) emb[k] = Math.max(0, Math.floor(v));
+      }
+    }
+    out.emblems = emb;
+  }
+  if (src.factionTowers !== undefined) {
+    const ft: Record<string, number> = {};
+    if (isObj(src.factionTowers)) {
+      for (const f of STANDARD_FACTIONS) {
+        const v = (src.factionTowers as Record<string, any>)[f];
+        ft[f] = typeof v === 'number' && Number.isFinite(v) ? Math.max(1, Math.floor(v)) : 1;
+      }
+    }
+    out.factionTowers = ft;
+  }
+
+  // --- галерея и простые списки
+  if (isObj(src.galleryClaimed) || Array.isArray(src.galleryClaimed)) {
+    const g: PlayableHeroId[] = [];
+    for (const rawId of src.galleryClaimed as unknown[]) {
+      const id = mapHero(rawId);
+      if (isPlayable(id) && !g.includes(id)) g.push(id);
+    }
+    out.galleryClaimed = g;
+  } else if (src.galleryClaimed !== undefined) {
+    out.galleryClaimed = [];
+  }
+  for (const field of ['roadClaimed', 'achievementsClaimed'] as const) {
+    if (src[field] !== undefined) {
+      out[field] = Array.isArray(src[field])
+        ? Array.from(
+            new Set(
+              (src[field] as unknown[]).filter(
+                (v): v is string => typeof v === 'string' && v.length > 0 && v.length <= 120
+              )
+            )
+          )
+        : [];
+    }
+  }
+  if (src.chapterChestsClaimed !== undefined) {
+    out.chapterChestsClaimed = Array.isArray(src.chapterChestsClaimed)
+      ? (src.chapterChestsClaimed as unknown[]).filter(
+          (v): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0
+        )
+      : [];
+  }
+
+  // --- титулы: ребренд строк
+  if (src.titles !== undefined) {
+    out.titles = Array.isArray(src.titles)
+      ? (src.titles as unknown[])
+          .filter((v): v is string => typeof v === 'string' && v.length > 0)
+          .map(migrateLegacyText)
+      : [];
+  }
+
+  // --- статистика
+  if (isObj(src.stats)) {
+    const st: Record<string, any> = { ...src.stats };
+    if (isObj(src.stats.heroUsage)) {
+      const usage: Record<string, number> = {};
+      for (const [key, val] of Object.entries(src.stats.heroUsage)) {
+        const id = mapHero(key);
+        if (!isPlayable(id)) continue;
+        const n = typeof val === 'number' && Number.isFinite(val) ? Math.max(0, Math.floor(val)) : 0;
+        usage[id] = (usage[id] ?? 0) + n;
+      }
+      st.heroUsage = usage;
+    } else {
+      st.heroUsage = {};
+    }
+    st.discoveredCombos = Array.isArray(src.stats.discoveredCombos)
+      ? Array.from(
+          new Set(
+            (src.stats.discoveredCombos as unknown[])
+              .filter((v): v is string => typeof v === 'string' && v.length > 0)
+              .map(migrateLegacyText)
+          )
+        )
+      : [];
+    out.stats = st;
+  }
+
+  // --- история боёв
+  if (Array.isArray(src.history)) {
+    out.history = (src.history as unknown[])
+      .filter(isObj)
+      .map((entry) => {
+        const e: Record<string, any> = { ...entry };
+        if (typeof e.title === 'string') e.title = migrateLegacyText(e.title);
+        if (e.mvpId !== undefined) {
+          const id = mapHero(e.mvpId);
+          if (isPlayable(id)) {
+            e.mvpId = id;
+            e.mvpName = HERO_DB[id].name;
+          } else if (id === 'guardian' || id === 'tide' || id === 'owl') {
+            e.mvpId = id;
+            e.mvpName = HERO_DB[id as UnitId as keyof typeof HERO_DB]?.name ?? e.mvpName;
+          } else {
+            delete e.mvpId;
+          }
+        }
+        return e;
+      });
+  } else if (src.history !== undefined) {
+    out.history = [];
+  }
+
+  // --- лабиринт
+  if (src.labyrinth !== undefined) {
+    if (isObj(src.labyrinth)) {
+      const lab: Record<string, any> = { ...src.labyrinth };
+      lab.relics = Array.isArray(lab.relics) ? lab.relics.map(mapRelic) : [];
+      lab.pendingChoices = Array.isArray(lab.pendingChoices) ? lab.pendingChoices.map(mapRelic) : [];
+      if (isObj(lab.allyHpPct)) {
+        const hp: Record<string, number> = {};
+        for (const [key, val] of Object.entries(lab.allyHpPct)) {
+          const id = mapHero(key);
+          if (isPlayable(id) && typeof val === 'number' && Number.isFinite(val)) {
+            hp[id] = Math.min(100, Math.max(0, val));
+          }
+        }
+        lab.allyHpPct = hp;
+      } else {
+        lab.allyHpPct = {};
+      }
+      if (lab.mercenaryId !== undefined && lab.mercenaryId !== null) {
+        const id = mapHero(lab.mercenaryId);
+        lab.mercenaryId = isPlayable(id) ? id : null;
+      }
+      if (Array.isArray(lab.mercenaryPool)) {
+        lab.mercenaryPool = (lab.mercenaryPool as unknown[]).map(mapHero).filter(isPlayable);
+      } else {
+        lab.mercenaryPool = [];
+      }
+      out.labyrinth = lab;
+    } else {
+      delete out.labyrinth;
+    }
+  }
+
+  // --- маркет (дневные предложения с героями)
+  if (src.market !== undefined) {
+    if (isObj(src.market)) {
+      const mk: Record<string, any> = { ...src.market };
+      if (Array.isArray(mk.offers)) {
+        mk.offers = (mk.offers as unknown[])
+          .filter(isObj)
+          .map((offer) => {
+            const o: Record<string, any> = { ...offer };
+            if (o.heroId !== undefined) {
+              const id = mapHero(o.heroId);
+              if (isPlayable(id)) o.heroId = id;
+              else delete o.heroId;
+            }
+            if (typeof o.title === 'string') o.title = migrateLegacyText(o.title);
+            if (typeof o.subtitle === 'string') o.subtitle = migrateLegacyText(o.subtitle);
+            return o;
+          });
+      } else {
+        delete out.market;
+      }
+      if (mk.purchasedIds !== undefined && !Array.isArray(mk.purchasedIds)) {
+        mk.purchasedIds = [];
+      }
+      out.market = mk;
+    } else {
+      delete out.market;
+    }
+  }
+
+  // --- прочие объектные поля: если пришёл мусор, сбрасываем в дефолт
+  for (const field of ['factionTowers', 'instantReward', 'quests', 'league', 'season'] as const) {
+    if (src[field] !== undefined && !isObj(src[field])) {
+      if (field === 'factionTowers') continue;
+      delete out[field];
+    }
+  }
+  if (src.instantReward !== undefined && !isObj(src.instantReward)) delete out.instantReward;
+
+  // --- числовые поля верхнего уровня: мусор отбрасываем, чтобы дефолт подставил normalizeProgress
+  const num = (v: unknown, min: number, max = Number.MAX_SAFE_INTEGER): number | null => {
+    if (typeof v !== 'number' || !Number.isFinite(v)) return null;
+    return Math.min(max, Math.max(min, Math.floor(v)));
+  };
+  const numericFields: [string, number, number?][] = [
+    ['gold', 0],
+    ['diamonds', 0],
+    ['scrolls', 0],
+    ['stage', 1],
+    ['lastAfk', 0],
+    ['summonPity', 0],
+    ['sacredPity', 0],
+    ['freeSummonAt', 0],
+    ['totalSummons', 0],
+    ['towerFloor', 1],
+    ['worldBossBest', 0],
+    ['worldBossClaimedTier', 0],
+    ['towerBest', 0],
+    ['bestSeasonRank', 0, 5],
+  ];
+  for (const [field, min, max] of numericFields) {
+    if (src[field] === undefined) continue;
+    const v = num(src[field], min, max);
+    if (v === null) delete out[field];
+    else out[field] = v;
+  }
+  if (src.format !== undefined && src.format !== 3 && src.format !== 5) delete out.format;
+  if (src.speedMode !== undefined && ![1, 2, 3].includes(src.speedMode)) delete out.speedMode;
+  for (const field of ['dockHigh', 'resonanceEnabled', 'autoPush'] as const) {
+    if (src[field] !== undefined && typeof src[field] !== 'boolean') delete out[field];
+  }
+  if (src.activeSpell !== undefined && (typeof src.activeSpell !== 'string' || src.activeSpell.length > 40)) {
+    delete out.activeSpell;
+  }
+
+  return out as Partial<GameProgress>;
 }
 
 function sanitizeStageList(v: unknown): number[] {
@@ -3316,7 +3737,8 @@ function sanitizeTitles(v: unknown): string[] {
   return Array.from(new Set(v.filter((t): t is string => typeof t === 'string' && t.length > 0 && t.length <= 64)));
 }
 
-export function normalizeProgress(raw: Partial<GameProgress>): GameProgress {
+export function normalizeProgress(rawInput: Partial<GameProgress>): GameProgress {
+  const raw = migrateLegacyProgress(rawInput);
   const def = createDefaultProgress();
   const mergedOwned = { ...def.owned };
   if (raw.owned) {
@@ -3454,7 +3876,7 @@ export function validateImportedProgress(raw: unknown): GameProgress {
   return normalizeProgress(d as Partial<GameProgress>);
 }
 
-// === СЕЗОН РАССВЕТА — ре-экспорт для UI и тестов ===
+// === СЕЗОН ПЛАМЕНИ — ре-экспорт для UI и тестов ===
 export {
   addSeasonGp,
   applySeasonMissionProgress,

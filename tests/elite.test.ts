@@ -150,7 +150,7 @@ test('elite: награды первого прохождения и повто�
     gold: 1092,
     diamonds: 60,
     shards: 10,
-    shardHeroId: 'angela',
+    shardHeroId: 'lumen',
   });
   assert.deepEqual(getEliteRewards(20, true), {
     gold: 4064,

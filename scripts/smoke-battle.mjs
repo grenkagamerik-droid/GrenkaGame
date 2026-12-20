@@ -5,7 +5,7 @@
 //   - по умолчанию бой — 2D-«сцена» (battleView='side', один canvas): CSS-размер
 //     ненулевой, атрибутный = CSS×DPR;
 //   - переключатель боя «2D/3D» («Режим боя») меняет число canvas 1→2→1 и пишет
-//     battleView '3d'/'side' в localStorage (ключ mlbb_mla_25d_save_v2); в 3D-режиме
+//     battleView '3d'/'side' в localStorage (ключ astraea_save_v1); в 3D-режиме
 //     у верхнего canvas живой WebGL-контекст, оба canvas корректного размера
 //     (ловит регрессию, когда Arena3D не пересоздаётся для нового canvas);
 //   - «Пауза» открывает меню с кнопкой «Продолжить»;
@@ -32,7 +32,7 @@ import puppeteer from 'puppeteer-core';
 
 const DEFAULT_CHROME = '/root/.cache/chrome/chrome/linux-159.0.8154.112/chrome-linux64/chrome';
 const LIVE_URL = 'https://grenkagamerik-droid.github.io/GrenkaGame/';
-const SAVE_KEY = 'mlbb_mla_25d_save_v2';
+const SAVE_KEY = 'astraea_save_v1';
 
 // --- Разбор аргументов -------------------------------------------------------
 const argv = process.argv.slice(2);

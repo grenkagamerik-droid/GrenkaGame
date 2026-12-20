@@ -23,46 +23,46 @@ export interface DailyMarketState {
 }
 
 export type PlayableHeroId =
-  | 'tigreal'
-  | 'layla'
-  | 'saber'
-  | 'estes'
-  | 'alice'
-  | 'balmond'
-  | 'franco'
-  | 'nana'
-  | 'alucard'
-  | 'eudora'
-  | 'angela'
-  | 'miya'
-  | 'argus'
-  | 'lunox'
-  | 'guinevere'
-  | 'gusion'
+  | 'bramor'
+  | 'mirel'
+  | 'kairo'
+  | 'aurel'
+  | 'vespera'
+  | 'dorgal'
+  | 'garvin'
+  | 'mirlo'
+  | 'karsten'
+  | 'zaria'
+  | 'lumen'
+  | 'talia'
+  | 'maltheon'
+  | 'aevira'
+  | 'isolda'
+  | 'ferren'
   | 'kaede'
   | 'morveyn'
-  | 'selesta'
+  | 'erida'
   | 'torn'
-  | 'veil';
+  | 'kaine';
 
 export type BossId = 'guardian' | 'tide' | 'owl';
 export type UnitId = PlayableHeroId | BossId;
 export type PortraitId = UnitId | 'drake';
 export type ItemId =
-  | 'immortality'
-  | 'athena'
-  | 'bod'
-  | 'haas'
-  | 'crystal'
-  | 'brute_force'
-  | 'golden_staff'
-  | 'queens_wings';
+  | 'ember_core'
+  | 'bastion_shield'
+  | 'twilight_edge'
+  | 'blood_fangs'
+  | 'astral_prism'
+  | 'ironhide_cuirass'
+  | 'gilded_scepter'
+  | 'sovereign_plume';
 export type BattleSpellId = 'aegis' | 'inspire' | 'execute' | 'purify';
 export type HubScreen = 'home' | 'map' | 'heroes' | 'summon' | 'arena' | 'forge' | 'team' | 'more';
 
 export type LabyrinthRelicId =
   | 'vamp_fang'
-  | 'dawn_wrath'
+  | 'ember_wrath'
   | 'titan_aegis'
   | 'mana_spring'
   | 'eclipse_edge'
@@ -171,7 +171,7 @@ export interface LeagueProgress {
   order: 0 | 1 | 2;
 }
 
-export type SummonBannerMode = 'dawn' | 'faction' | 'wish' | 'sacred';
+export type SummonBannerMode = 'ember' | 'faction' | 'wish' | 'sacred';
 export type SummonRarity = 'standard' | 'radiant' | 'mythic';
 
 export interface SummonPullResult {
@@ -281,7 +281,7 @@ export interface GameProgress {
   titles?: string[];
   /** Лучший достигнутый ранг сезона (tier 0..5). */
   bestSeasonRank?: number;
-  /** Сезон Рассвета: прогресс текущего сезона. */
+  /** Сезон Пламени: прогресс текущего сезона. */
   season?: SeasonState;
   instantReward?: { dayKey: string; count: number };
   market?: DailyMarketState;
@@ -414,12 +414,12 @@ export interface CombatUnit {
   bleedUntil: number;
   bleedNextTick: number;
   bleedSrcId: string;
-  /** Метка Селесты: стаки уязвимости и срок жизни. */
+  /** Метка Эриды: стаки уязвимости и срок жизни. */
   markStacks: number;
   markUntil: number;
   /** Торн: время следующей регенерации. */
   tornRegenAt: number;
-  /** Вейл: uid помеченной цели. */
+  /** Кейн: uid помеченной цели. */
   veilTargetId: string;
 }
 

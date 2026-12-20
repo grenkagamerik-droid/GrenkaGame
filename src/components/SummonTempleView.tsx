@@ -53,9 +53,9 @@ const BANNER_INFO: Record<
   SummonBannerMode,
   { title: string; shortTitle: string; subtitle: string; oddsNote: string }
 > = {
-  dawn: {
-    title: 'Зов Рассвета',
-    shortTitle: 'Рассвет',
+  ember: {
+    title: 'Зов Пламени',
+    shortTitle: 'Пламя',
     subtitle: `Все ${PLAYABLE_IDS.length} героев, включая SSR-легенд`,
     oddsNote: 'Шанс мгновенно открыть нового SSR-героя · каждые 10 призывов — Мифический гарант (+2★)',
   },
@@ -74,7 +74,7 @@ const BANNER_INFO: Record<
   sacred: {
     title: 'Священная Клятва',
     shortTitle: 'Клятва UR',
-    subtitle: 'Охота за Порядком (Люнокс), Хаосом (Аргус) и SSR',
+    subtitle: 'Охота за Порядком (Эвира), Хаосом (Мальтеон) и SSR',
     oddsNote: '2× шанс UR/SSR-легенд · гарантированный герой Порядка/Хаоса каждые 8 призывов',
   },
 };
@@ -122,7 +122,7 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
   const pity = isSacred ? prog.sacredPity ?? 0 : prog.summonPity ?? 0;
   const pityMax = isSacred ? SACRED_PITY_MAX : SUMMON_PITY_MAX;
   const pityLeft = Math.max(1, pityMax - pity);
-  const wishHeroId: PlayableHeroId = prog.summonWish || 'lunox';
+  const wishHeroId: PlayableHeroId = prog.summonWish || 'aevira';
   const targetFaction: FactionId = prog.summonFaction || 'light';
   const scrolls = prog.scrolls ?? 0;
   const unlockedCount = getUnlockedHeroIds(prog).length;
@@ -200,7 +200,7 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
 
             {/* Мобильный переключатель 4 алтарей — одна строка (как в модалке призыва) */}
             <div className="grid grid-cols-4 gap-1.5 lg:hidden">
-              {(['sacred', 'wish', 'dawn', 'faction'] as const).map((m) => {
+              {(['sacred', 'wish', 'ember', 'faction'] as const).map((m) => {
                 const active = banner === m;
                 return (
                   <button
@@ -223,7 +223,7 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
             </div>
 
             <div className="hidden lg:block space-y-2">
-              {(['sacred', 'wish', 'dawn', 'faction'] as const).map((m) => {
+              {(['sacred', 'wish', 'ember', 'faction'] as const).map((m) => {
                 const active = banner === m;
                 return (
                   <button
@@ -262,7 +262,7 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
         )}
 
         {!fullPage &&
-          (['sacred', 'wish', 'dawn', 'faction'] as const).map((m) => {
+          (['sacred', 'wish', 'ember', 'faction'] as const).map((m) => {
             const active = banner === m;
             return (
               <button
@@ -491,8 +491,8 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
                     />
                   ) : banner === 'sacred' ? (
                     <img
-                      src={ArtStore.getPortraitSrc('lunox')}
-                      alt="Люнокс"
+                      src={ArtStore.getPortraitSrc('aevira')}
+                      alt="Эвира"
                       referrerPolicy="no-referrer"
                       className="w-20 h-20 rounded-full object-cover object-top"
                     />
@@ -523,7 +523,7 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
                   <Sparkles className="w-9 h-9 text-white" />
                 </div>
                 <div className="font-display text-lg font-bold text-[#ffebc0]">
-                  {hasHighRarity ? 'Сияние легендарной печати!' : 'Призыв героя из Земель Рассвета...'}
+                  {hasHighRarity ? 'Сияние легендарной печати!' : 'Призыв героя из Астреи...'}
                 </div>
               </div>
             )}

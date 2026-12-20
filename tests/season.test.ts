@@ -1,4 +1,4 @@
-// «Сезон Рассвета»: календарь, ранги, сезон-пасс (30 уровней), награды,
+// «Сезон Пламени»: календарь, ранги, сезон-пасс (30 уровней), награды,
 // премиум, титулы и миссии. Чистая логика data.ts/season.ts, без движка.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -237,7 +237,7 @@ test('season: премиум покупается один раз за сезо�
   assert.equal(claimSeasonRewards(r.prog, 'premium', undefined, T0), null);
 });
 
-test('season: ранги по GP (Бронза 0 → Рассвет 4500) и цвета', () => {
+test('season: ранги по GP (Бронза 0 → Заря 4500) и цвета', () => {
   assert.equal(getSeasonRank(0).name, 'Бронза');
   assert.equal(getSeasonRank(299).name, 'Бронза');
   assert.equal(getSeasonRank(300).name, 'Серебро');
@@ -246,7 +246,7 @@ test('season: ранги по GP (Бронза 0 → Рассвет 4500) и ц�
   assert.equal(getSeasonRank(1800).name, 'Платина');
   assert.equal(getSeasonRank(3000).name, 'Алмаз');
   assert.equal(getSeasonRank(4499).name, 'Алмаз');
-  assert.equal(getSeasonRank(4500).name, 'Рассвет');
+  assert.equal(getSeasonRank(4500).name, 'Заря');
   assert.equal(getSeasonRank(99999).tier, 5);
   assert.equal(SEASON_RANKS.length, 6);
   for (const r of SEASON_RANKS) assert.match(r.color, /^#[0-9a-f]{6}$/i);
@@ -258,8 +258,8 @@ test('season: ранги выдают титулы/алмазы/золото р�
   assert.ok(r);
   assert.deepEqual(r.tiers, [1, 2]);
   assert.equal(r.titles.length, 2);
-  assert.ok(r.titles.includes('Титул: Серебро Рассвета'));
-  assert.ok(r.titles.includes('Титул: Золото Рассвета'));
+  assert.ok(r.titles.includes('Титул: Серебро Пламени'));
+  assert.ok(r.titles.includes('Титул: Золото Пламени'));
   assert.equal(r.prog.bestSeasonRank, 2);
   assert.ok(r.diamonds >= 280);
   assert.deepEqual(r.prog.titles, r.titles);
@@ -268,8 +268,8 @@ test('season: ранги выдают титулы/алмазы/золото р�
   // Следующий ранг добавляет титул, старые сохраняются.
   const more = claimSeasonRanks({ ...r.prog, season: { ...r.prog.season!, gp: 1900 } }, T0);
   assert.ok(more);
-  assert.ok(more!.titles.includes('Титул: Платина Рассвета'));
-  assert.ok(more!.prog.titles!.includes('Титул: Серебро Рассвета'));
+  assert.ok(more!.titles.includes('Титул: Платина Пламени'));
+  assert.ok(more!.prog.titles!.includes('Титул: Серебро Пламени'));
 });
 
 test('season: недельные миссии — 4 из пула, детерминированы по weekKey, прогресс и выдача', () => {
@@ -329,7 +329,7 @@ test('season: смена сезона сбрасывает сезонный пр
   const prog0 = createDefaultProgress();
   const withSeason = {
     ...prog0,
-    titles: ['Титул: Золото Рассвета'],
+    titles: ['Титул: Золото Пламени'],
     bestSeasonRank: 2,
     season: {
       ...prog0.season!,
@@ -357,7 +357,7 @@ test('season: смена сезона сбрасывает сезонный пр
   assert.deepEqual(later.ranksClaimed, []);
   // Через normalizeProgress: titles/bestSeasonRank остаются в профиле, сезон сброшен на текущий.
   const normalized = normalizeProgress({ ...withSeason, season: { ...withSeason.season, key: -1 } });
-  assert.deepEqual(normalized.titles, ['Титул: Золото Рассвета']);
+  assert.deepEqual(normalized.titles, ['Титул: Золото Пламени']);
   assert.equal(normalized.bestSeasonRank, 2);
   assert.equal(normalized.season!.gp, 0);
 });
@@ -379,7 +379,7 @@ test('season: normalizeProgress — старый сейв без полей, б�
     season: { key: 0, gp: -50, claimedFree: 'x', claimedPremium: [1, 'a', null], premium: 'yes', weekly: null, missions: null, dailyGp: { dayKey: 5, got: 'many' }, ranksClaimed: [0, -1] } as never,
     hardCleared: [1, 2, 2, 99, 'a', 0] as never,
     nightCleared: 'oops' as never,
-    titles: ['', 123, 'Титул: Рассвет', 'Титул: Рассвет'] as never,
+    titles: ['', 123, 'Титул: Заря', 'Титул: Заря'] as never,
     bestSeasonRank: 99,
     towerBest: -3,
     towerFloor: 41,
@@ -388,7 +388,7 @@ test('season: normalizeProgress — старый сейв без полей, б�
   assert.equal(broken.bestSeasonRank, 5);
   assert.equal(broken.towerBest, 0);
   assert.equal(broken.towerFloor, 41); // бесконечная башня не клампится
-  assert.deepEqual(broken.titles, ['Титул: Рассвет']);
+  assert.deepEqual(broken.titles, ['Титул: Заря']);
   assert.deepEqual(broken.hardCleared, [1, 2]);
   assert.deepEqual(broken.nightCleared, []);
   assert.equal(broken.season!.weekly.progress && typeof broken.season!.weekly.progress, 'object');

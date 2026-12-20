@@ -369,12 +369,12 @@ const waitForDialog = async (timeoutMs) => {
   return false;
 };
 
-// Сид сейва в localStorage (ключ mlbb_mla_25d_save_v2) с перезагрузкой страницы.
+// Сид сейва в localStorage (ключ astraea_save_v1) с перезагрузкой страницы.
 // normalizeProgress дополнит отсутствующие поля дефолтами.
 const seedSave = async (overrides, { boostSquad = false } = {}) => {
   await page.evaluate(
     (ov, boost) => {
-      const KEY = 'mlbb_mla_25d_save_v2';
+      const KEY = 'astraea_save_v1';
       let base = {};
       try {
         base = JSON.parse(localStorage.getItem(KEY) || '{}') || {};
@@ -385,7 +385,7 @@ const seedSave = async (overrides, { boostSquad = false } = {}) => {
       // JSON.stringify выбрасывает undefined — так можно снять ключ (например, forkL).
       if (boost) {
         const owned = { ...(next.owned || {}) };
-        for (const id of ['tigreal', 'saber', 'layla', 'franco', 'estes']) {
+        for (const id of ['bramor', 'kairo', 'mirel', 'garvin', 'aurel']) {
           if (owned[id]) {
             owned[id] = { ...owned[id], level: Math.max(owned[id].level || 1, 25) };
           }
@@ -430,7 +430,7 @@ try {
   results.push(await audit('modal-supplies-summon', { topmostLabels: ['Закрыть'] }));
   for (const [key, title] of [
     ['wish', 'Желание'],
-    ['dawn', 'Рассвет'],
+    ['ember', 'Пламя'],
     ['faction', 'Стихии'],
     ['sacred', 'Клятва UR'],
   ]) {
@@ -542,7 +542,7 @@ try {
   results.push(await audit('summon'));
   for (const [key, title] of [
     ['wish', 'Список желаний'],
-    ['dawn', 'Зов Рассвета'],
+    ['ember', 'Зов Пламени'],
     ['faction', 'Алтарь Стихий'],
     ['sacred', 'Священная Клятва'],
   ]) {

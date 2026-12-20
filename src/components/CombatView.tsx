@@ -518,7 +518,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
               </div>
             )}
 
-            {/* MLA Single-Hero Ultimate Cut-In Portrait Banner */}
+            {/* Single-Hero Ultimate Cut-In Portrait Banner */}
             {!prog.lite && hud?.ultCutIn && !hud.comboBanner && (
               <div
                 key={hud.ultCutIn.seq}

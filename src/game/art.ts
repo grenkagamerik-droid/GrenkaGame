@@ -8,25 +8,25 @@ import { ASSET_SLOTS, HERO_DB } from './data';
 import type { AssetSlotDef, PlayableHeroId, PortraitId, UnitId } from './types';
 
 const LEGACY_ATLAS_IDS: PlayableHeroId[] = [
-  'tigreal',
-  'layla',
-  'saber',
-  'estes',
-  'alice',
-  'balmond',
-  'franco',
-  'nana',
-  'alucard',
-  'eudora',
+  'bramor',
+  'mirel',
+  'kairo',
+  'aurel',
+  'vespera',
+  'dorgal',
+  'garvin',
+  'mirlo',
+  'karsten',
+  'zaria',
 ];
 
 const GENERATED_HERO_PORTRAITS: Partial<Record<PlayableHeroId, string>> = {
-  angela: portraitAngelaUrl,
-  miya: portraitMiyaUrl,
-  argus: portraitArgusUrl,
-  lunox: portraitLunoxUrl,
-  guinevere: portraitGuinevereUrl,
-  gusion: portraitGusionUrl,
+  lumen: portraitAngelaUrl,
+  talia: portraitMiyaUrl,
+  maltheon: portraitArgusUrl,
+  aevira: portraitLunoxUrl,
+  isolda: portraitGuinevereUrl,
+  ferren: portraitGusionUrl,
 };
 
 export interface ArtBundle {
@@ -172,7 +172,7 @@ class ArtManager {
   private async initIndexedDB(): Promise<void> {
     await new Promise<void>((res) => {
       try {
-        const req = indexedDB.open('mlbb_mla_25d_assets_v2', 1);
+        const req = indexedDB.open('astraea_assets_v1', 1);
         req.onupgradeneeded = (e) => {
           const db = (e.target as IDBOpenDBRequest).result;
           if (!db.objectStoreNames.contains('assets')) {
@@ -216,7 +216,7 @@ class ArtManager {
     if (this.bundle.portraitUrls[id]) return this.bundle.portraitUrls[id]!;
     if (this.fallbackCache[id]) return this.fallbackCache[id]!;
 
-    const h = id === 'drake' ? HERO_DB.tigreal : HERO_DB[id] || HERO_DB.tigreal;
+    const h = id === 'drake' ? HERO_DB.bramor : HERO_DB[id] || HERO_DB.bramor;
     const c = document.createElement('canvas');
     c.width = 160;
     c.height = 160;
@@ -250,7 +250,7 @@ class ArtManager {
   }
 
   public getArenaImage(chapterIdx: number): HTMLImageElement | HTMLCanvasElement | undefined {
-    return this.customImages.arena_dawn || this.bundle.fields[chapterIdx % Math.max(1, this.bundle.fields.length)] || this.bundle.fields[0];
+    return this.customImages.arena_ember || this.bundle.fields[chapterIdx % Math.max(1, this.bundle.fields.length)] || this.bundle.fields[0];
   }
 
   public getCustomCount(): number {

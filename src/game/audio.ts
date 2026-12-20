@@ -15,7 +15,7 @@ export type SoundType =
   | 'reset';
 
 const CHAPTER_SCALES: number[][] = [
-  // Chapter 1: Sunlit Dawn (warm D major pentatonic)
+  // Chapter 1: Sunlit Ember (warm D major pentatonic)
   [293.66, 329.63, 369.99, 440.0, 493.88, 587.33],
   // Chapter 2: Maritime Lighthouse (open G Lydian / breezy sea)
   [246.94, 293.66, 329.63, 392.0, 440.0, 493.88],

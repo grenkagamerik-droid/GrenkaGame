@@ -22,7 +22,7 @@ import {
   HERO_GREETINGS,
   MAX_CAMPAIGN_STAGE,
   MAX_ITEM_TIER,
-  MLBB_ITEMS,
+  ARTIFACTS,
   PLAYABLE_IDS,
   TRIALS,
   DAILY_BONUS_LABELS,
@@ -115,7 +115,7 @@ export const CityHubView: React.FC<CityHubViewProps> = ({
   const flagshipId: PlayableHeroId =
     prog.flagshipHero && PLAYABLE_IDS.includes(prog.flagshipHero) && isHeroUnlocked(prog, prog.flagshipHero)
       ? prog.flagshipHero
-      : activeSquadIds[0] || 'tigreal';
+      : activeSquadIds[0] || 'bramor';
   const flagshipHero = HERO_DB[flagshipId];
   const quotes = HERO_GREETINGS[flagshipId];
   const currentQuote = quotes[quoteIdx % quotes.length];
@@ -145,7 +145,7 @@ export const CityHubView: React.FC<CityHubViewProps> = ({
   );
 
   // Кузница: есть ли заточка, которую можно оплатить прямо сейчас.
-  const forgeReady = MLBB_ITEMS.some((item) => {
+  const forgeReady = ARTIFACTS.some((item) => {
     const tier = prog.itemTiers?.[item.id] ?? 0;
     return tier < MAX_ITEM_TIER && prog.gold >= getItemUpgradeCost(tier);
   });
@@ -234,7 +234,7 @@ const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, num
         badge: seasonClaimable || undefined,
         pill: seasonClaimable > 0 ? 'Готово ✓' : `${seasonInfo.daysLeft} дн.`,
         pillTone: seasonClaimable > 0 ? 'ready' : 'timer',
-        title: seasonClaimable > 0 ? 'Сезон Рассвета: есть награды' : 'Трибуна Сезона Рассвета',
+        title: seasonClaimable > 0 ? 'Сезон Пламени: есть награды' : 'Трибуна Сезона Пламени',
         onClick: () => onOpenModal({ type: 'season' }),
       },
       {
@@ -326,7 +326,7 @@ const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, num
       {cityBg ? (
         <img
           src={cityBg}
-          alt="Город Цитадели Рассвета"
+          alt="Город Цитадели Астреи"
           referrerPolicy="no-referrer"
           className={`absolute inset-0 w-full h-full object-cover ${!prog.lite ? 'animate-drift' : ''}`}
         />
@@ -339,7 +339,7 @@ const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, num
       <div className="relative z-10 w-full max-w-[920px] mx-auto pl-4 pr-[58px] sm:pl-6 sm:pr-[82px] lg:px-6 pt-16 sm:pt-[70px] flex items-center justify-between">
         <div>
           <div className="text-[11px] font-bold text-[#f3ca72] uppercase tracking-wider">
-            Город · Цитадель Рассвета
+            Город · Цитадель Астреи
           </div>
           <p className="text-xs text-[#e3e7fa] mt-0.5">
             Выбери здание, чтобы призвать героев, заточить артефакты или открыть лавку
@@ -463,7 +463,7 @@ const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, num
         </div>
       </div>
 
-      {/* BOTTOM-LEFT QUIET ADVISOR WHISPER BOX (MLA CHAT BOX POSITION) */}
+      {/* BOTTOM-LEFT QUIET ADVISOR WHISPER BOX (CHAT BOX POSITION) */}
       <div className="relative z-10 w-full max-w-[920px] mx-auto px-3.5 sm:px-6 lg:px-6 pb-3 sm:pb-4 flex items-end justify-between gap-3">
         <div className="w-full sm:max-w-[380px] rounded-2xl bg-[#19122f]/84 border border-[#b08aff]/24 px-3 py-2 backdrop-blur-md shadow-lg">
           <div className="flex items-center gap-2.5">

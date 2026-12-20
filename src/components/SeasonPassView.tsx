@@ -205,7 +205,7 @@ export const SeasonPassView: React.FC<SeasonPassViewProps> = ({
       <div className="px-4 sm:px-5 py-4 bg-[#220b3a] border-b border-[#b08aff]/22">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <div className="text-[11px] font-bold text-[#f3ca72] uppercase tracking-wider">Сезон Рассвета</div>
+            <div className="text-[11px] font-bold text-[#f3ca72] uppercase tracking-wider">Сезон Пламени</div>
             <h2 className="font-display text-xl sm:text-2xl font-bold text-[#fbfaff] leading-tight">
               Сезон №{info.number} · День {info.day} из 28
             </h2>

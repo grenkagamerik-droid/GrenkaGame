@@ -1,4 +1,4 @@
-// === СЕЗОН РАССВЕТА (SEASON OF DAWN) — сезонная мета-система ===
+// === СЕЗОН ПЛАМЕНИ (SEASON OF EMBERS) — сезонная мета-система ===
 // Календарь: сезон = 28 дней (4 недели) от фиксированной эпохи. Сезонные поля
 // прогресса (GP, уровни пасса, миссии, премиум) живут в prog.season и сбрасываются
 // при смене seasonKey; титулы и рекорд ранга хранятся в профиле (titles/bestSeasonRank).
@@ -146,7 +146,7 @@ export const SEASON_RANKS: SeasonRankDef[] = [
   { tier: 2, name: 'Золото', gp: 900, color: '#f3ca72', rewardDiamonds: 180, rewardGold: 6000 },
   { tier: 3, name: 'Платина', gp: 1800, color: '#7dd3fc', rewardDiamonds: 280, rewardGold: 10000 },
   { tier: 4, name: 'Алмаз', gp: 3000, color: '#c084fc', rewardDiamonds: 420, rewardGold: 16000 },
-  { tier: 5, name: 'Рассвет', gp: 4500, color: '#fde68a', rewardDiamonds: 650, rewardGold: 25000 },
+  { tier: 5, name: 'Заря', gp: 4500, color: '#fde68a', rewardDiamonds: 650, rewardGold: 25000 },
 ];
 
 export function getSeasonRank(gp: number): SeasonRankDef {
@@ -157,7 +157,7 @@ export function getSeasonRank(gp: number): SeasonRankDef {
 
 export function getSeasonTitleName(tier: number): string {
   const def = SEASON_RANKS.find((r) => r.tier === tier) || SEASON_RANKS[0];
-  return `Титул: ${def.name} Рассвета`;
+  return `Титул: ${def.name} Пламени`;
 }
 
 // ── Сезон-пасс (30 уровней) ─────────────────────────────────────────────────
@@ -212,8 +212,8 @@ export interface SeasonPassLevelReward {
 // Легенды для осколков: те же 11 summonable SSR, что и LEGEND_HERO_IDS в data.ts
 // (дублируем список здесь, чтобы убрать циклический импорт data ↔ season).
 export const SEASON_LEGEND_IDS: PlayableHeroId[] = [
-  'angela', 'miya', 'guinevere', 'gusion', 'argus', 'lunox',
-  'kaede', 'morveyn', 'selesta', 'torn', 'veil',
+  'lumen', 'talia', 'isolda', 'ferren', 'maltheon', 'aevira',
+  'kaede', 'morveyn', 'erida', 'torn', 'kaine',
 ];
 
 const shardHeroAt = (i: number): PlayableHeroId => SEASON_LEGEND_IDS[i % SEASON_LEGEND_IDS.length];
@@ -598,7 +598,7 @@ export function claimSeasonRewards(
       }
     }
     if (left > 0) {
-      const first = ids[0] || 'immortality';
+      const first = ids[0] || 'ember_core';
       tiers[first] = Math.min(5, (tiers[first] || 0) + left);
     }
     next = { ...next, itemTiers: tiers };

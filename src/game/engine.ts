@@ -185,30 +185,30 @@ export interface BattleStartConfig {
 }
 
 const ULTIMATE_GLYPHS: Partial<Record<UnitId, string>> = {
-  tigreal: '✦',
-  layla: '✧',
-  saber: '✕',
-  estes: '✚',
-  alice: '☽',
-  balmond: '✹',
-  franco: '⚓',
-  nana: '❀',
-  alucard: '☄',
-  eudora: 'ϟ',
-  angela: '♥',
-  miya: '➶',
-  guinevere: '✿',
-  gusion: '❖',
-  argus: '☩',
-  lunox: '☯',
+  bramor: '✦',
+  mirel: '✧',
+  kairo: '✕',
+  aurel: '✚',
+  vespera: '☽',
+  dorgal: '✹',
+  garvin: '⚓',
+  mirlo: '❀',
+  karsten: '☄',
+  zaria: 'ϟ',
+  lumen: '♥',
+  talia: '➶',
+  isolda: '✿',
+  ferren: '❖',
+  maltheon: '☩',
+  aevira: '☯',
   kaede: '✠',
   morveyn: '☠',
-  selesta: '✶',
+  erida: '✶',
   torn: '❧',
-  veil: '⌖',
+  kaine: '⌖',
 };
 
-// === 2D-сцена «боком» (как в Mobile Legends: Adventure) ===
+// === 2D-сцена «боком» (диорама в духе жанра) ===
 // Движок живёт в нормализованных nx (поперёк поля) × ny (в глубину).
 // На 2D-полотне оси меняются местами: ny → экранный X (союзники слева,
 // враги справа), nx → экранный Y (колонки отряда = вертикальные позиции).
@@ -531,10 +531,10 @@ export class CombatEngine {
 
   /** Снимок состояния для внешнего 3D-слоя. Симуляцию не трогает. */
   public getRenderState() {
-    // Цели под меткой Вейла: его uid лежит в veilTargetId у юнита Вейла.
+    // Цели под меткой Кейна: его uid лежит в veilTargetId у юнита Кейна.
     const veilMarkedUids = new Set<string>();
     for (const a of this.units) {
-      if (a.id === 'veil' && a.veilTargetId !== '') veilMarkedUids.add(a.veilTargetId);
+      if (a.id === 'kaine' && a.veilTargetId !== '') veilMarkedUids.add(a.veilTargetId);
     }
     return {
       w: this.w,
@@ -802,14 +802,14 @@ export class CombatEngine {
         if (synSet.has('light')) hp = Math.round(hp * 1.2);
         if (synSet.has('tech')) atk = Math.round(atk * 1.2);
         if (synSet.has('chaos')) atk = Math.round(atk * 1.14);
-        if (effItem === 'bod') atk = Math.round(atk * (1.3 + itemTier * 0.05));
-        if (effItem === 'brute_force') hp = Math.round(hp * (1.25 + itemTier * 0.05));
-        if (effItem === 'immortality') hp = Math.round(hp * (1 + itemTier * 0.04));
-        if (effItem === 'athena') def = Math.round(def * (1 + itemTier * 0.04));
-        if (effItem === 'haas') atk = Math.round(atk * (1 + itemTier * 0.03));
-        if (effItem === 'golden_staff') atk = Math.round(atk * (1 + itemTier * 0.03));
-        if (effItem === 'queens_wings') hp = Math.round(hp * (1.12 + itemTier * 0.04));
-        if (labSet.has('dawn_wrath')) atk = Math.round(atk * 1.22);
+        if (effItem === 'twilight_edge') atk = Math.round(atk * (1.3 + itemTier * 0.05));
+        if (effItem === 'ironhide_cuirass') hp = Math.round(hp * (1.25 + itemTier * 0.05));
+        if (effItem === 'ember_core') hp = Math.round(hp * (1 + itemTier * 0.04));
+        if (effItem === 'bastion_shield') def = Math.round(def * (1 + itemTier * 0.04));
+        if (effItem === 'blood_fangs') atk = Math.round(atk * (1 + itemTier * 0.03));
+        if (effItem === 'gilded_scepter') atk = Math.round(atk * (1 + itemTier * 0.03));
+        if (effItem === 'sovereign_plume') hp = Math.round(hp * (1.12 + itemTier * 0.04));
+        if (labSet.has('ember_wrath')) atk = Math.round(atk * 1.22);
         if (labSet.has('thunder_seal')) atk = Math.round(atk * 1.15);
         if (labSet.has('guardian_heart')) hp = Math.round(hp * 1.25);
         if (labSet.has('chrono_feather')) def = Math.round(def * 1.25);
@@ -827,7 +827,7 @@ export class CombatEngine {
         if (emb) energyRate *= emb.energyMult;
         if (synSet.has('nature')) energyRate *= 1.2;
         if (synSet.has('order')) energyRate *= 1.12;
-        if (effItem === 'golden_staff') energyRate *= 1.25;
+        if (effItem === 'gilded_scepter') energyRate *= 1.25;
         if (labSet.has('mana_spring')) energyRate *= 1.2;
         if (awakened > 0) energyRate *= 1 + Math.min(3, awakened) * 0.05;
         if (dailyBlessing && isHeroBlessedToday(id)) {
@@ -838,7 +838,7 @@ export class CombatEngine {
         energyRate *= 1.35;
       }
 
-      let initShield = effItem === 'athena' ? Math.round(hp * (0.22 + itemTier * 0.04)) : 0;
+      let initShield = effItem === 'bastion_shield' ? Math.round(hp * (0.22 + itemTier * 0.04)) : 0;
       if (towerDef?.modKey === 'aegis_wall') {
         initShield += Math.round(hp * 0.18);
       }
@@ -894,7 +894,7 @@ export class CombatEngine {
         itemTier,
         soulVessel: !match && team === 'ally' ? soulVessel : 0,
         awakened: !match && team === 'ally' ? awakened : 0,
-        hasImmortality: effItem === 'immortality',
+        hasImmortality: effItem === 'ember_core',
         revivingTimer: 0,
         immortalTimer: 0,
         argusPassiveUsed: false,
@@ -939,11 +939,11 @@ export class CombatEngine {
     if (this.trialHeroId) {
       const heroId = this.trialHeroId;
       const sidekicks: PlayableHeroId[] =
-        heroId === 'tigreal'
-          ? ['layla', 'angela']
-          : heroId === 'angela' || heroId === 'estes'
-            ? ['tigreal', 'miya']
-            : ['tigreal', 'estes'];
+        heroId === 'bramor'
+          ? ['mirel', 'lumen']
+          : heroId === 'lumen' || heroId === 'aurel'
+            ? ['bramor', 'talia']
+            : ['bramor', 'aurel'];
       const demoAllies: PlayableHeroId[] = [heroId, ...sidekicks];
       const demoLayout: [number, number][] = [
         HERO_DB[heroId].range > 0.3 ? [1, 2] : [1, 0],
@@ -953,7 +953,7 @@ export class CombatEngine {
       demoAllies.forEach((id, i) => {
         const isStar = id === heroId;
         const [c, r] = demoLayout[i];
-        const sigItem = RECOMMENDED_ITEMS[id]?.[0] ?? 'crystal';
+        const sigItem = RECOMMENDED_ITEMS[id]?.[0] ?? 'astral_prism';
         const u = createUnit(
           `trial_${id}`,
           id,
@@ -969,7 +969,7 @@ export class CombatEngine {
         u.energy = isStar ? 92 : 65;
         this.units.push(u);
       });
-      const demoEnemies: UnitId[] = ['balmond', 'eudora', 'layla'];
+      const demoEnemies: UnitId[] = ['dorgal', 'zaria', 'mirel'];
       demoEnemies.forEach((eid, i) => {
         const [ec, er] = enemySlots[i];
         this.units.push(createUnit(`trial_e_${eid}_${i}`, eid, 'enemy', ec, er, 9, 2, null, false));
@@ -1044,7 +1044,7 @@ export class CombatEngine {
         this.eliteStageNum === null &&
         !this.difficulty &&
         stageNum === 1 &&
-        (u === this.units[0] || u.id === 'layla')
+        (u === this.units[0] || u.id === 'mirel')
       ) {
         u.energy = 100;
       }
@@ -1225,7 +1225,7 @@ export class CombatEngine {
     });
   }
 
-  /** Обновляет метку Вейла: самый раненый (по % ОЗ) живой враг. */
+  /** Обновляет метку Кейна: самый раненый (по % ОЗ) живой враг. */
   private refreshVeilTarget(att: CombatUnit) {
     const weak = this.units
       .filter((x) => x.alive && x.team !== att.team && x.revivingTimer <= 0)
@@ -1248,7 +1248,7 @@ export class CombatEngine {
     else if (tgt.bleedNextTick < tgt.bleedUntil) tgt.bleedNextTick = tgt.bleedUntil;
   }
 
-  /** Добавляет стак метки Селесты; на 3-м стаке оглушает и сбрасывает стаки. */
+  /** Добавляет стак метки Эриды; на 3-м стаке оглушает и сбрасывает стаки. */
   private applySelestaMark(tgt: CombatUnit, stacks = 1) {
     if (!tgt.alive) return;
     tgt.markStacks += stacks;
@@ -1262,7 +1262,7 @@ export class CombatEngine {
 
   private applyDamage(att: CombatUnit, tgt: CombatUnit, raw: number, isUlt = false, pure = false): number {
     if (!tgt.alive || tgt.revivingTimer > 0) return 0;
-    if (!pure && att.id === 'veil' && !isUlt) this.refreshVeilTarget(att);
+    if (!pure && att.id === 'kaine' && !isUlt) this.refreshVeilTarget(att);
 
     let dmg: number;
     let crit = false;
@@ -1281,8 +1281,8 @@ export class CombatEngine {
         mult *= 0.18;
         this.events.protected++;
       }
-      if (att.itemId === 'bod' && tgt.hp < tgt.maxHp * 0.5) mult *= 1.3 + att.itemTier * 0.04;
-      if (att.itemId === 'crystal' && isUlt) mult *= 1.3 + att.itemTier * 0.06;
+      if (att.itemId === 'twilight_edge' && tgt.hp < tgt.maxHp * 0.5) mult *= 1.3 + att.itemTier * 0.04;
+      if (att.itemId === 'astral_prism' && isUlt) mult *= 1.3 + att.itemTier * 0.06;
       if (att.team === 'ally' && this.labyrinthRoom) {
         if (isUlt && this.labyrinthRelics.includes('eclipse_edge')) mult *= 1.3;
         if (tgt.stunTimer > 0 && this.labyrinthRelics.includes('chrono_feather')) mult *= 1.35;
@@ -1291,19 +1291,19 @@ export class CombatEngine {
       if (tgt.team === 'ally' && this.labyrinthRoom && this.labyrinthRelics.includes('guardian_heart')) {
         mult *= 0.88;
       }
-      if (tgt.itemId === 'queens_wings' && tgt.hp < tgt.maxHp * 0.45) {
+      if (tgt.itemId === 'sovereign_plume' && tgt.hp < tgt.maxHp * 0.45) {
         mult *= Math.max(0.42, 0.65 - tgt.itemTier * 0.04);
       }
       // Контр-система фракций: +30% за превосходство; гибрид-защитник бонуса не даёт.
       if (att.team !== tgt.team) mult *= counterMult(att.cfg, tgt.cfg);
-      // Метка Селесты: +18% получаемого урона, пока активна.
+      // Метка Эриды: +18% получаемого урона, пока активна.
       if (tgt.markUntil !== 0 && this.timer > tgt.markUntil) mult *= 1 + SELESTA_MARK_VULN;
       // Пассивка Морвейна: казнь целей ниже 25% ОЗ (+60%).
       if (att.id === 'morveyn' && tgt.hp < tgt.maxHp * MORVEYN_EXEC_THRESHOLD) {
         mult *= 1 + MORVEYN_EXEC_BONUS;
       }
-      // Пассивка Вейла: +25% урона по помеченной цели.
-      veilMarked = att.id === 'veil' && att.veilTargetId !== '' && tgt.uid === att.veilTargetId;
+      // Пассивка Кейна: +25% урона по помеченной цели.
+      veilMarked = att.id === 'kaine' && att.veilTargetId !== '' && tgt.uid === att.veilTargetId;
       if (veilMarked) mult *= 1 + VEIL_MARK_BONUS;
       // Пассивка Торна: кора снижает входящий урон, пока ОЗ выше 50%.
       if (tgt.id === 'torn' && tgt.hp > tgt.maxHp * TORN_CORA_THRESHOLD) {
@@ -1366,9 +1366,9 @@ export class CombatEngine {
     const ls = pure
       ? 0
       : att.drain +
-        (att.itemId === 'haas' ? 0.25 + att.itemTier * 0.04 : 0) +
-        (att.itemId === 'queens_wings' && att.hp < att.maxHp * 0.45 ? 0.3 : 0) +
-        (att.id === 'argus' && att.immortalTimer > 0 ? 1.0 : 0) +
+        (att.itemId === 'blood_fangs' ? 0.25 + att.itemTier * 0.04 : 0) +
+        (att.itemId === 'sovereign_plume' && att.hp < att.maxHp * 0.45 ? 0.3 : 0) +
+        (att.id === 'maltheon' && att.immortalTimer > 0 ? 1.0 : 0) +
         (att.team === 'ally' && this.inspireBuff > 0 ? 0.25 : 0);
     if (att.alive && ls > 0) {
       const hl = Math.min(att.maxHp - att.hp, Math.round(dmg * ls));
@@ -1376,15 +1376,15 @@ export class CombatEngine {
       att.healDone += hl;
     }
 
-    if (!pure && tgt.itemId === 'brute_force' && att.cfg.range <= 0.22 && att.alive) {
+    if (!pure && tgt.itemId === 'ironhide_cuirass' && att.cfg.range <= 0.22 && att.alive) {
       att.hp = Math.max(1, att.hp - Math.round(dmg * (0.2 + tgt.itemTier * 0.04)));
     }
 
     if (!pure) {
-      const enMult = att.itemId === 'crystal' ? 1.2 : 1.0;
+      const enMult = att.itemId === 'astral_prism' ? 1.2 : 1.0;
       tgt.energy = Math.min(100, tgt.energy + 12 * tgt.energyRate);
       if (!isUlt) att.energy = Math.min(100, att.energy + 18 * enMult * att.energyRate);
-      // Вейл: +8 энергии за удар по помеченной цели.
+      // Кейн: +8 энергии за удар по помеченной цели.
       if (veilMarked) att.energy = Math.min(100, att.energy + VEIL_ENERGY_PER_HIT);
       // Каэдэ: реальный урон накладывает кровотечение (обычная атака — 1 стак, ульта — 2).
       if (att.id === 'kaede' && tgt.hp > 0) this.applyBleed(att, tgt, isUlt ? 2 : 1);
@@ -1399,8 +1399,8 @@ export class CombatEngine {
     );
 
     if (tgt.hp <= 0) {
-      // Argus iconic MLBB/MLA passive: cheat death into 3.5s Eternal Evil!
-      if (tgt.id === 'argus' && !tgt.argusPassiveUsed) {
+      // Argus iconic жанра passive: cheat death into 3.5s Eternal Evil!
+      if (tgt.id === 'maltheon' && !tgt.argusPassiveUsed) {
         tgt.argusPassiveUsed = true;
         tgt.hp = 1;
         tgt.immortalTimer = 3.5;
@@ -1425,7 +1425,7 @@ export class CombatEngine {
         tgt.hasImmortality = false;
         tgt.hp = 1;
         tgt.revivingTimer = 1.5;
-        this.addFloat(tgt.nx, tgt.ny, 'БЕССМЕРТИЕ', '#fef08a', 13);
+        this.addFloat(tgt.nx, tgt.ny, 'ВОСКРЕШЕНИЕ', '#fef08a', 13);
         return dmg;
       }
 
@@ -1486,7 +1486,7 @@ export class CombatEngine {
     return dmg;
   }
 
-  /** Тик статусов: кровотечение Каэдэ, истечение метки Селесты, регенерация Торна. */
+  /** Тик статусов: кровотечение Каэдэ, истечение метки Эриды, регенерация Торна. */
   private tickStatuses() {
     for (const u of this.units) {
       if (!u.alive || u.revivingTimer > 0) continue;
@@ -1547,7 +1547,7 @@ export class CombatEngine {
   private getPriorityTarget(u: CombatUnit, foes: CombatUnit[]): CombatUnit | undefined {
     if (!this.leagueMatch) return undefined;
     const order = u.team === 'ally' ? this.leagueMatch.order : this.leagueMatch.foeOrder;
-    if (order === 1) return foes.find((x) => x.id === 'estes') || foes.find((x) => x.id === 'nana');
+    if (order === 1) return foes.find((x) => x.id === 'aurel') || foes.find((x) => x.id === 'mirlo');
     if (order === 0) return foes.find((x) => x.cfg.assassin && x.didDash);
     return undefined;
   }
@@ -1559,7 +1559,7 @@ export class CombatEngine {
     if (ally && !this.autoUlt) return false;
     if (
       order === 0 &&
-      u.id === 'estes' &&
+      u.id === 'aurel' &&
       !this.units.some((x) => x.team === u.team && x.alive && x.hp < x.maxHp * 0.72)
     ) {
       return false;
@@ -1574,9 +1574,9 @@ export class CombatEngine {
 
     const rayL = ally ? this.rayLink : this.leagueMatch.ray;
     const extL = ally ? this.extraLink : this.leagueMatch.extra;
-    if (!isFirst && u.id === 'layla' && rayL && this.timer > rayL.end) return true;
-    if (!isFirst && u.id !== 'layla' && extL && this.timer > extL.until) return true;
-    if (isFirst && mate.energy >= (u.id === 'tigreal' ? 55 : 65)) return true;
+    if (!isFirst && u.id === 'mirel' && rayL && this.timer > rayL.end) return true;
+    if (!isFirst && u.id !== 'mirel' && extL && this.timer > extL.until) return true;
+    if (isFirst && mate.energy >= (u.id === 'bramor' ? 55 : 65)) return true;
 
     if (u.holdL === undefined) u.holdL = this.timer - 3;
     return this.timer <= u.holdL;
@@ -1585,7 +1585,7 @@ export class CombatEngine {
   private markTigrealLink(u: CombatUnit, targets: CombatUnit[]) {
     if (!targets.length) return;
     if (u.team === 'enemy' && this.leagueMatch) {
-      const l = this.units.find((e) => e.team === 'enemy' && e.alive && e.id === 'layla');
+      const l = this.units.find((e) => e.team === 'enemy' && e.alive && e.id === 'mirel');
       if (l) {
         this.leagueMatch.ray = { targets, end: this.timer - 3.2 };
         l.energy = Math.min(100, l.energy + 45);
@@ -1593,7 +1593,7 @@ export class CombatEngine {
       return;
     }
     if (u.team !== 'ally') return;
-    const l = this.getAllies().find((a) => a.id === 'layla' && a.alive);
+    const l = this.getAllies().find((a) => a.id === 'mirel' && a.alive);
     if (!l) return;
     l.energy = Math.min(100, l.energy + 45);
     this.rayLink = { targets, end: this.timer - 3.2 };
@@ -1615,9 +1615,9 @@ export class CombatEngine {
       } else if (this.leagueMatch) {
         this.leagueMatch.ray = null;
       }
-      if (this.leagueMatch) this.recordLeagueEvent(u, `Рассветный луч × ${victims.length}`, true);
-      this.notice(`${u.team === 'ally' ? 'Связка! ' : 'ИИ · '}Рассветный луч × ${victims.length}`);
-      this.triggerComboBanner('tigreal', 'layla', 'Рассветный луч');
+      if (this.leagueMatch) this.recordLeagueEvent(u, `Луч Зари × ${victims.length}`, true);
+      this.notice(`${u.team === 'ally' ? 'Связка! ' : 'ИИ · '}Луч Зари × ${victims.length}`);
+      this.triggerComboBanner('bramor', 'mirel', 'Луч Зари');
       SFX.play('heal');
     }
 
@@ -1669,16 +1669,16 @@ export class CombatEngine {
 
     const link = ally ? this.extraLink : this.leagueMatch?.extra;
     if (link && link.to === u.id && this.timer > link.until) {
-      if (u.id === 'estes') {
+      if (u.id === 'aurel') {
         for (const a of friends) {
           a.shield += Math.round(a.maxHp * 0.18);
           this.addFloat(a.nx, a.ny, 'ЩИТ', '#80faff');
         }
         SFX.play('heal');
-      } else if (u.id === 'eudora') {
+      } else if (u.id === 'zaria') {
         for (const a of foes) this.applyStun(a, 1.2, 'СЕТЬ');
         SFX.play('laser');
-      } else if (u.id === 'balmond') {
+      } else if (u.id === 'dorgal') {
         const sh = Math.round(u.maxHp * 0.18);
         u.shield += sh;
         this.addFloat(u.nx, u.ny, 'ОХОТА!', '#fbbf24', 15);
@@ -1698,7 +1698,7 @@ export class CombatEngine {
           }
         }
         SFX.play('boom');
-      } else if (u.id === 'alice') {
+      } else if (u.id === 'vespera') {
         for (const a of friends) {
           const hl = Math.min(a.maxHp - a.hp, Math.round(a.maxHp * 0.14));
           a.hp = Math.min(a.maxHp, a.hp + hl);
@@ -1722,7 +1722,7 @@ export class CombatEngine {
           }
         }
         SFX.play('heal');
-      } else if (u.id === 'miya') {
+      } else if (u.id === 'talia') {
         // Guinevere -> Miya: Starlight Tempest (+65% burst arrow rain on airborne/grouped enemies)
         for (const a of foes) {
           this.vfx.push({
@@ -1739,9 +1739,9 @@ export class CombatEngine {
           this.applyDamage(u, a, u.atk * 1.95, true);
         }
         SFX.play('laser');
-      } else if (u.id === 'angela') {
+      } else if (u.id === 'lumen') {
         // Gusion -> Angela: Blade's Heart (massive shield + energy burst + shockwave around Gusion)
-        const gus = friends.find((f) => f.id === 'gusion') || friends[0];
+        const gus = friends.find((f) => f.id === 'ferren') || friends[0];
         if (gus) {
           gus.shield += Math.round(gus.maxHp * 0.38);
           gus.energy = Math.min(100, gus.energy + 40);
@@ -1763,8 +1763,8 @@ export class CombatEngine {
           }
         }
         SFX.play('heal');
-      } else if (u.id === 'argus') {
-        // Lunox -> Argus: Eclipse of Aeons (extended immortality + pure twilight wave)
+      } else if (u.id === 'maltheon') {
+        // Lunox -> Argus: Eclipse of Aeons (extended ember_core + pure twilight wave)
         u.immortalTimer = Math.max(u.immortalTimer, 4.5);
         this.vfx.push({
           type: 'ring',
@@ -1806,7 +1806,7 @@ export class CombatEngine {
       (a, b) => Math.hypot(a.nx - u.nx, a.ny - u.ny) - Math.hypot(b.nx - u.nx, b.ny - u.ny)
     )[0];
 
-    if (u.id === 'franco') {
+    if (u.id === 'garvin') {
       const far = [...enemies].sort(
         (a, b) => Math.hypot(b.nx - u.nx, b.ny - u.ny) - Math.hypot(a.nx - u.nx, a.ny - u.ny)
       )[0];
@@ -1829,13 +1829,13 @@ export class CombatEngine {
         this.applyStun(far, 1.3, 'КРЮК!');
         this.applyDamage(u, far, u.atk * 1.45, false);
       }
-    } else if (u.id === 'nana') {
+    } else if (u.id === 'mirlo') {
       const tgt = enemies[Math.floor(Math.random() * enemies.length)];
       if (tgt && !tgt.isBoss) {
         tgt.polyTimer = 2.2;
         this.addFloat(tgt.nx, tgt.ny, 'МОЛИНА!', '#f472b6', 12.5);
       }
-    } else if (u.id === 'estes') {
+    } else if (u.id === 'aurel') {
       const low = [...allies].sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
       if (low) {
         SFX.play('heal');
@@ -1855,7 +1855,7 @@ export class CombatEngine {
         });
         this.addFloat(low.nx, low.ny, `+${hl}`, '#4ade80', 13);
       }
-    } else if (u.id === 'balmond') {
+    } else if (u.id === 'dorgal') {
       SFX.play('slash');
       this.vfx.push({
         type: 'ring',
@@ -1870,7 +1870,7 @@ export class CombatEngine {
       enemies.forEach((e) => {
         if (Math.hypot(e.nx - u.nx, e.ny - u.ny) < 0.22) this.applyDamage(u, e, u.atk * 1.45, false);
       });
-    } else if (u.id === 'eudora') {
+    } else if (u.id === 'zaria') {
       SFX.play('laser');
       this.vfx.push({
         type: 'lightning',
@@ -1881,7 +1881,7 @@ export class CombatEngine {
         maxLife: 0.34,
       });
       this.applyDamage(u, near, u.atk * 1.5, false);
-    } else if (u.id === 'angela') {
+    } else if (u.id === 'lumen') {
       const carry = [...allies].sort((a, b) => b.atk - a.atk)[0];
       if (carry) {
         SFX.play('heal');
@@ -1903,7 +1903,7 @@ export class CombatEngine {
         });
         this.addFloat(carry.nx, carry.ny, '+ЩИТ/АТК', '#fde047', 12);
       }
-    } else if (u.id === 'miya') {
+    } else if (u.id === 'talia') {
       SFX.play('laser');
       enemies.slice(0, 3).forEach((e) => {
         this.projs.push({
@@ -1916,7 +1916,7 @@ export class CombatEngine {
           spd: 620,
         });
       });
-    } else if (u.id === 'guinevere') {
+    } else if (u.id === 'isolda') {
       SFX.play('boom');
       this.vfx.push({
         type: 'ring',
@@ -1930,7 +1930,7 @@ export class CombatEngine {
       });
       this.applyStun(near, 0.9, 'ПОДБРОС');
       this.applyDamage(u, near, u.atk * 1.55, false);
-    } else if (u.id === 'gusion') {
+    } else if (u.id === 'ferren') {
       SFX.play('slash');
       this.vfx.push({
         type: 'cross',
@@ -1941,7 +1941,7 @@ export class CombatEngine {
         maxLife: 0.32,
       });
       this.applyDamage(u, near, u.atk * 1.7, false);
-    } else if (u.id === 'lunox') {
+    } else if (u.id === 'aevira') {
       SFX.play('laser');
       const bonusPct = Math.min(2600, Math.round(near.maxHp * 0.04));
       this.applyDamage(u, near, u.atk * 1.4 + bonusPct, false);
@@ -2008,7 +2008,7 @@ export class CombatEngine {
       maxLife: 0.65,
     });
 
-    if (u.id === 'tigreal') {
+    if (u.id === 'bramor') {
       SFX.play('boom');
       u.shield += Math.round(u.maxHp * 0.32);
       const caught = enemies.filter((e) => Math.hypot(e.nx - tx, e.ny - ty) < 0.31);
@@ -2032,10 +2032,10 @@ export class CombatEngine {
         this.applyStun(e, 1.7, 'СТЯЖКА!');
         this.applyDamage(u, e, u.atk * 2.15, true);
       });
-    } else if (u.id === 'layla') {
+    } else if (u.id === 'mirel') {
       SFX.play('laser');
       this.fireLaylaRay(u, tx, ty, enemies);
-    } else if (u.id === 'franco') {
+    } else if (u.id === 'garvin') {
       this.applyStun(near, 2.6, 'ЗАХВАТ');
       const weak = [...allies].sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
       if (weak) {
@@ -2053,7 +2053,7 @@ export class CombatEngine {
         maxLife: 0.6,
       });
       this.applyDamage(u, near, u.atk * 2.9, true);
-    } else if (u.id === 'balmond') {
+    } else if (u.id === 'dorgal') {
       this.vfx.push({
         type: 'ring',
         nx: tx,
@@ -2132,7 +2132,7 @@ export class CombatEngine {
         u.energy = Math.min(100, u.energy + MORVEYN_KILL_ENERGY);
         this.addFloat(u.nx, u.ny, `ЖАТВА +${MORVEYN_KILL_ENERGY}`, '#a855f7', 13.5);
       }
-    } else if (u.id === 'selesta') {
+    } else if (u.id === 'erida') {
       // «Звёздный дождь»: 5 звёзд по 0.7× АТК в круге; каждая вешает стак метки (3 → стан 0.8с).
       SFX.play('laser');
       const stars = enemies.filter((e) => Math.hypot(e.nx - tx, e.ny - ty) < 0.27);
@@ -2185,7 +2185,7 @@ export class CombatEngine {
         this.applyStun(e, 1.4, 'КОРНИ');
         this.applyDamage(u, e, u.atk * 1.6, true);
       });
-    } else if (u.id === 'veil') {
+    } else if (u.id === 'kaine') {
       // «Пристрел»: пробивающий выстрел 2.2× АТК по линии и метка на самого раненого врага.
       SFX.play('laser');
       const weakBefore = [...enemies].filter((e) => e.alive).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
@@ -2252,13 +2252,13 @@ export class CombatEngine {
       enemies.forEach((e) => {
         if (Math.hypot(e.nx - tx, e.ny - ty) > 0.3) return;
         const d = this.applyDamage(u, e, u.atk * 2.6, true);
-        if (u.id === 'alucard') {
+        if (u.id === 'karsten') {
           const hl = Math.min(u.maxHp - u.hp, Math.round(d * 0.45));
           u.hp = Math.min(u.maxHp, u.hp + hl);
           u.healDone += hl;
         }
       });
-    } else if (u.id === 'saber') {
+    } else if (u.id === 'kairo') {
       SFX.play('slash');
       const tgt = aimPt
         ? [...enemies].sort((a, b) => Math.hypot(a.nx - tx, a.ny - ty) - Math.hypot(b.nx - tx, b.ny - ty))[0]
@@ -2278,7 +2278,7 @@ export class CombatEngine {
         maxLife: 0.42,
       });
       this.applyDamage(u, tgt, u.atk * 3.3, true);
-    } else if (u.id === 'estes') {
+    } else if (u.id === 'aurel') {
       SFX.play('heal');
       this.vfx.push({
         type: 'ring',
@@ -2307,7 +2307,7 @@ export class CombatEngine {
         });
         this.addFloat(a.nx, a.ny, `+${hl}`, '#4ade80', 14);
       });
-    } else if (u.id === 'eudora') {
+    } else if (u.id === 'zaria') {
       SFX.play('boom');
       enemies.forEach((e) => {
         if (Math.hypot(e.nx - tx, e.ny - ty) < 0.28) {
@@ -2322,7 +2322,7 @@ export class CombatEngine {
           this.applyDamage(u, e, u.atk * (e.stunTimer > 0 ? 3.8 : 2.75), true);
         }
       });
-    } else if (u.id === 'angela') {
+    } else if (u.id === 'lumen') {
       // Heartguard: massive shield + heal + +32% ATK buff on highest-ATK ally + heal pulse
       SFX.play('heal');
       const carry = [...allies].sort((a, b) => b.atk - a.atk)[0] || u;
@@ -2362,7 +2362,7 @@ export class CombatEngine {
           u.healDone += teamHeal;
         }
       });
-    } else if (u.id === 'miya') {
+    } else if (u.id === 'talia') {
       // Hidden Moonlight: cleanse, +45% attack speed, volley of 5 moonlight arrows across enemies
       SFX.play('laser');
       u.stunTimer = 0;
@@ -2385,7 +2385,7 @@ export class CombatEngine {
         });
         this.applyDamage(u, e, u.atk * 2.45, true);
       });
-    } else if (u.id === 'guinevere') {
+    } else if (u.id === 'isolda') {
       // Violet Requiem: leap into cluster, knock everyone airborne & stun
       SFX.play('boom');
       u.nx = tx;
@@ -2408,7 +2408,7 @@ export class CombatEngine {
           this.applyDamage(u, e, u.atk * 2.55, true);
         }
       });
-    } else if (u.id === 'gusion') {
+    } else if (u.id === 'ferren') {
       // Incandescence: 5-dagger fan burst to backline target & recall pierce
       SFX.play('slash');
       const tgt = aimPt
@@ -2443,8 +2443,8 @@ export class CombatEngine {
           this.applyDamage(u, e, u.atk * 1.65, true);
         }
       });
-    } else if (u.id === 'argus') {
-      // Eternal Evil: 3.5s immortality + 100% lifesteal + emerald shockwave
+    } else if (u.id === 'maltheon') {
+      // Eternal Evil: 3.5s ember_core + 100% lifesteal + emerald shockwave
       SFX.play('boom');
       u.stunTimer = 0;
       u.polyTimer = 0;
@@ -2453,7 +2453,7 @@ export class CombatEngine {
       u.atkBuffMult = 1.35;
       u.spdBuffTimer = 4.5;
       u.spdBuffMult = 1.3;
-      this.addFloat(u.nx, u.ny, 'БЕССМЕРТИЕ 3.6с', '#34d399', 15);
+      this.addFloat(u.nx, u.ny, 'ВОСКРЕШЕНИЕ 3.6с', '#34d399', 15);
       this.vfx.push({
         type: 'ring',
         nx: u.nx,
@@ -2469,7 +2469,7 @@ export class CombatEngine {
           this.applyDamage(u, e, u.atk * 2.85, true);
         }
       });
-    } else if (u.id === 'lunox') {
+    } else if (u.id === 'aevira') {
       // Order & Chaos: heals team with Order light + shreds enemies & bosses with % maxHP Chaos blast
       SFX.play('ult');
       u.shield += Math.round(u.maxHp * 0.28);
@@ -2521,12 +2521,12 @@ export class CombatEngine {
       let tot = 0;
       enemies.forEach((e) => {
         if (Math.hypot(e.nx - tx, e.ny - ty) < 0.28) {
-          if (u.id === 'nana') this.applyStun(e, 1.6, 'СТАН');
-          if (u.id === 'alice') this.burns.push({ att: u, tgt: e, delay: 1, ticks: 4 });
-          tot += this.applyDamage(u, e, u.atk * (u.id === 'alice' ? 1.7 : 2.35), true);
+          if (u.id === 'mirlo') this.applyStun(e, 1.6, 'СТАН');
+          if (u.id === 'vespera') this.burns.push({ att: u, tgt: e, delay: 1, ticks: 4 });
+          tot += this.applyDamage(u, e, u.atk * (u.id === 'vespera' ? 1.7 : 2.35), true);
         }
       });
-      if (u.id === 'alice') {
+      if (u.id === 'vespera') {
         const hl = Math.min(u.maxHp - u.hp, Math.round(tot * 0.4));
         u.hp = Math.min(u.maxHp, u.hp + hl);
         u.healDone += hl;
@@ -3017,7 +3017,7 @@ export class CombatEngine {
         continue;
       }
 
-      if (u.itemId === 'athena') {
+      if (u.itemId === 'bastion_shield') {
         u.athenaCd -= dt;
         if (u.athenaCd <= 0) {
           u.athenaCd = 12;
@@ -3141,7 +3141,7 @@ export class CombatEngine {
         }
       } else {
         u.moving = false;
-        const staffMult = u.itemId === 'golden_staff' ? 1.3 + u.itemTier * 0.05 : 1.0;
+        const staffMult = u.itemId === 'gilded_scepter' ? 1.3 + u.itemTier * 0.05 : 1.0;
         const buffSpd = u.spdBuffTimer > 0 ? u.spdBuffMult : 1.0;
         const aspdM = (u.team === 'ally' && this.inspireBuff > 0 ? 1.5 : 1.0) * staffMult * buffSpd;
         u.atkCd -= dt * aspdM;
@@ -3268,7 +3268,7 @@ export class CombatEngine {
         this.timer - this.extraLink.until
       ).toFixed(1)} с`;
     } else if (this.isRayComboLive() && this.rayLink) {
-      msg = `Стяжка! Луч Лейлы · ${(this.timer - this.rayLink.end).toFixed(1)} с`;
+      msg = `Стяжка! Луч Мирели · ${(this.timer - this.rayLink.end).toFixed(1)} с`;
     } else if (b?.id === 'owl' && this.isOwlLinked()) {
       msg = 'Щит Совы · выбери спутников';
     } else if (b?.id === 'tide' && !msg) {
@@ -3328,7 +3328,7 @@ export class CombatEngine {
         const ready = u.alive && u.revivingTimer <= 0 && u.energy >= 100 && !stunned && !poly;
         const linked =
           u.alive &&
-          ((u.id === 'layla' && this.isRayComboLive()) ||
+          ((u.id === 'mirel' && this.isRayComboLive()) ||
             Boolean(this.extraLink && this.extraLink.to === u.id && this.timer > this.extraLink.until));
         return {
           uid: u.uid,
@@ -3956,7 +3956,7 @@ export class CombatEngine {
     }
 
     // Saber orbiting plasma blades
-    if (!this.prog.lite && u.alive && u.id === 'saber') {
+    if (!this.prog.lite && u.alive && u.id === 'kairo') {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       for (let k = 0; k < 5; k++) {
@@ -3994,7 +3994,7 @@ export class CombatEngine {
     }
 
     // Angela Heartguard rose-gold tether beam to shielded carry
-    if (u.alive && u.id === 'angela' && u.linkedAllyUid) {
+    if (u.alive && u.id === 'lumen' && u.linkedAllyUid) {
       const target = this.units.find((a) => a.uid === u.linkedAllyUid && a.alive && a !== u);
       if (target) {
         // В боковой сцене связь идёт по экранным координатам цели.
@@ -4016,7 +4016,7 @@ export class CombatEngine {
     }
 
     // Miya moonlight speed aura crescents
-    if (!this.prog.lite && u.alive && u.id === 'miya' && u.spdBuffTimer > 0) {
+    if (!this.prog.lite && u.alive && u.id === 'talia' && u.spdBuffTimer > 0) {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       for (let k = 0; k < 3; k++) {
@@ -4031,7 +4031,7 @@ export class CombatEngine {
     }
 
     // Lunox dual orbiting Order (gold) & Chaos (violet) orbs
-    if (!this.prog.lite && u.alive && u.id === 'lunox') {
+    if (!this.prog.lite && u.alive && u.id === 'aevira') {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       const a = elapsed * 3.6;

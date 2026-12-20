@@ -192,7 +192,7 @@ export const SuburbHubView: React.FC<SuburbHubViewProps> = ({
         <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-[#191332]/86 border border-[#f3ca72]/35 backdrop-blur-md text-xs text-[#ffe8b0] shadow-lg">
           <Sparkles className="w-4 h-4 text-[#f3ca72] shrink-0" />
           <span>
-            <strong>Благословение дня · {dailyBlessing.name} (+ Люнокс, гибриды):</strong>{' '}
+            <strong>Благословение дня · {dailyBlessing.name} (+ Эвира, гибриды):</strong>{' '}
             <span className="text-[#e3e7fa]">{dailyBlessing.bonusText}</span>
           </span>
         </div>

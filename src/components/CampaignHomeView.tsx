@@ -313,7 +313,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
       {/* ATMOSPHERIC VIGNETTE SCRIMS (LEAVE SCENERY VISIBLE IN CENTER) */}
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#1f0934]/82 via-[#19132f]/28 to-[#1f0934]/92" />
 
-      {/* TOP STAGE TRAIL & CHAPTER SWITCHER (MLA UPPER PATH WITH FLAGS) */}
+      {/* TOP STAGE TRAIL & CHAPTER SWITCHER (UPPER PATH WITH FLAGS) */}
       <div className="relative z-10 w-full max-w-[1160px] mx-auto pl-3.5 pr-[58px] sm:pl-6 sm:pr-[82px] lg:px-10 pt-16 sm:pt-[70px] space-y-2.5 sm:space-y-3">
         {/* Compact Chapter Selector Strip */}
         <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -378,7 +378,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
           </button>
         </div>
 
-        {/* MLA-Style 4-Stage Flag Path */}
+        {/* 4-этапная тропа флагов */}
         <div className="relative max-w-[680px] mx-auto pt-1 pb-1">
           {/* Glowing dashed trail line */}
           <div className="pointer-events-none absolute left-[12%] right-[12%] top-[22px] h-[3px] rounded-full bg-gradient-to-r from-emerald-400/50 via-[#f3ca72]/60 to-purple-400/40" />
@@ -575,9 +575,9 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
         </div>
       </div>
 
-      {/* CENTER STAGE: ACTIVE SQUAD STANDING AT GOLDEN AFK CHEST (MLA CAMPAIGN CAMP!) */}
+      {/* CENTER STAGE: ACTIVE SQUAD STANDING AT GOLDEN AFK CHEST (CAMPAIGN CAMP!) */}
       <div className="relative z-10 w-full max-w-[1040px] mx-auto flex-1 flex flex-col items-center justify-center px-3.5 sm:px-6 py-2 gap-3 sm:gap-4">
-        {/* Stage Title Pill — clickable to Scout Enemies! (MLA "100-5 Ультио Эрис") */}
+        {/* Stage Title Pill — clickable to Scout Enemies! ("100-5 Ультио Эрис") */}
         <div className="text-center space-y-1 max-w-[540px]">
           <button
             type="button"
@@ -661,7 +661,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
           <div className="flex items-end justify-center gap-2 sm:gap-4 flex-wrap">
             {activeSquadIds.map((id, idx) => {
               const own = prog.owned[id];
-              const h = HERO_DB[id] ?? HERO_DB.tigreal;
+              const h = HERO_DB[id] ?? HERO_DB.bramor;
               const effLvl = getEffectiveHeroLevel(prog, id);
               const canUp = prog.gold >= (own?.level ?? 1) * 180;
               const isCenter = idx === Math.floor(activeSquadIds.length / 2);
@@ -759,7 +759,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                 </div>
               </div>
             </button>
-            {/* MLA Chapter Progress 4-Crystal Strip + +300💎 Chapter Chest */}
+            {/* Chapter Progress 4-Crystal Strip + +300💎 Chapter Chest */}
             <div className="mt-2 flex flex-wrap items-center justify-center gap-2.5">
               <div
                 className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#191331]/82 border border-[#b08aff]/24 backdrop-blur-sm"
@@ -814,7 +814,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
         </div>
       </div>
 
-      {/* BOTTOM CAMPAIGN ACTION BAR (MLA STYLE: TACTICS LEFT | INSTANT + GOLDEN "СТАРТ" RIGHT) */}
+      {/* BOTTOM CAMPAIGN ACTION BAR (STYLE: TACTICS LEFT | INSTANT + GOLDEN "СТАРТ" RIGHT) */}
       <div className="relative z-10 w-full max-w-[1160px] mx-auto px-3.5 sm:px-6 lg:px-8 pb-3 sm:pb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-2.5">
         {/* Left: Compact Tactical Ribbon */}
         <div className="flex flex-wrap items-center justify-between sm:justify-start gap-2">
@@ -842,7 +842,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
             <span>Строй · {prog.format} гер.</span>
           </button>
 
-          {/* MLA Instant Rewards Hourglass Button */}
+          {/* Instant Rewards Hourglass Button */}
           <button
             type="button"
             disabled={instant.remaining <= 0}

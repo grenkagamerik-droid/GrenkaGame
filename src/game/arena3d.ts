@@ -61,9 +61,9 @@ export interface Arena3DUnit {
   levitate: boolean;
   /** Кровотечение Каэдэ: число стаков (0/undefined — эффекта нет). */
   bleedStacks?: number;
-  /** Метка Селесты: число стаков (0/undefined — эффекта нет). */
+  /** Метка Эриды: число стаков (0/undefined — эффекта нет). */
   markStacks?: number;
-  /** Цель под меткой Вейла: по ней повышенный урон и возврат энергии. */
+  /** Цель под меткой Кейна: по ней повышенный урон и возврат энергии. */
   veilMarked?: boolean;
 }
 
@@ -435,7 +435,7 @@ export class Arena3D {
 
   /**
    * Текстура статус-индикатора: тёмный медальон с иконкой эффекта и цифрой
-   * стаков. key = «bleed:1..N» | «mark:1..N» | «veil:1».
+   * стаков. key = «bleed:1..N» | «mark:1..N» | «kaine:1».
    */
   private makeStatusTexture(key: string): THREE.CanvasTexture {
     const [kind, numStr] = key.split(':');
@@ -482,7 +482,7 @@ export class Arena3D {
       g.closePath();
       g.fill();
     } else {
-      // Фиолетовый ромб-глаз метки Вейла.
+      // Фиолетовый ромб-глаз метки Кейна.
       g.fillStyle = '#c4b5fd';
       g.beginPath();
       g.moveTo(cx, cy - R * 0.56);
@@ -497,8 +497,8 @@ export class Arena3D {
       g.fill();
     }
 
-    // Цифра стаков в нижнем правом углу (у метки Вейла стаков нет).
-    if (kind !== 'veil') {
+    // Цифра стаков в нижнем правом углу (у метки Кейна стаков нет).
+    if (kind !== 'kaine') {
       const bx = cx + R * 0.62;
       const by = cy + R * 0.6;
       g.beginPath();
@@ -538,7 +538,7 @@ export class Arena3D {
   }
 
   /**
-   * Пол арены: каменный настил «Моста рассвета» в обрамлении бирюзовой воды,
+   * Пол арены: каменный настил «Моста Зари» в обрамлении бирюзовой воды,
    * с золотыми перилами и солнечной эмблемой в центре — в палитре арта главы,
    * чтобы 3D-пол не спорил с живописным задником.
    */
@@ -1002,7 +1002,7 @@ export class Arena3D {
     barFill.renderOrder = 21;
     this.scene.add(barFill);
 
-    // Статус-индикаторы (кровотечение / метка Селесты / метка Вейла).
+    // Статус-индикаторы (кровотечение / метка Эриды / метка Кейна).
     // Материал подменяется в render() из общего кэша statusMats, поэтому
     // здесь — стартовый и видимость выключена до появления эффекта.
     const makeStatus = () => {
@@ -1294,14 +1294,14 @@ export class Arena3D {
       node.barFill.visible = showBar && ratio > 0.004;
 
       // Статус-индикаторы над полосой здоровья: ряд по центру юнита,
-      // слева направо — кровотечение Каэдэ, метка Селесты (с цифрой стаков)
-      // и метка Вейла. Без эффекта спрайт скрыт.
+      // слева направо — кровотечение Каэдэ, метка Эриды (с цифрой стаков)
+      // и метка Кейна. Без эффекта спрайт скрыт.
       const statuses: { sprite: THREE.Sprite; key: string }[] = [];
       const bleedStacks = u.bleedStacks ?? 0;
       if (bleedStacks > 0) statuses.push({ sprite: node.statusBleed, key: `bleed:${Math.min(9, Math.floor(bleedStacks))}` });
       const markStacks = u.markStacks ?? 0;
       if (markStacks > 0) statuses.push({ sprite: node.statusMark, key: `mark:${Math.min(9, Math.floor(markStacks))}` });
-      if (u.veilMarked) statuses.push({ sprite: node.statusVeil, key: 'veil:1' });
+      if (u.veilMarked) statuses.push({ sprite: node.statusVeil, key: 'kaine:1' });
       node.statusBleed.visible = false;
       node.statusMark.visible = false;
       node.statusVeil.visible = false;

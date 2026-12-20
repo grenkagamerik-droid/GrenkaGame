@@ -5,7 +5,7 @@ import { SFX } from '../game/audio';
 import {
   HERO_DB,
   MAX_ITEM_TIER,
-  MLBB_ITEMS,
+  ARTIFACTS,
   PLAYABLE_IDS,
   getItemUpgradeCost,
   getItemTier,
@@ -22,14 +22,14 @@ interface RelicForgeViewProps {
 }
 
 const ITEM_FORGE_DETAIL: Record<ItemId, (tier: number) => string> = {
-  bod: (t) => `Атака +${30 + t * 5}%, добивание ниже 50% ОЗ (+${30 + t * 4}%)`,
-  athena: (t) => `Стартовый щит ${22 + t * 4}% ОЗ и защита +${t * 4}%`,
-  immortality: (t) => `Воскрешение в бою с ${40 + t * 5}% ОЗ и +${t * 4}% макс. ОЗ`,
-  haas: (t) => `Вампиризм +${25 + t * 4}% и бонус к атаке +${t * 3}%`,
-  crystal: (t) => `Урон всех ультимейтов +${30 + t * 6}%`,
-  brute_force: (t) => `Максимум здоровья +${25 + t * 5}%`,
-  golden_staff: (t) => `Энергия +25% быстрее и атака +${14 + t * 3}%`,
-  queens_wings: (t) => `Снижение урона ниже 45% ОЗ (-${Math.min(58, 35 + t * 4)}%) и +${12 + t * 4}% ОЗ`,
+  twilight_edge: (t) => `Атака +${30 + t * 5}%, добивание ниже 50% ОЗ (+${30 + t * 4}%)`,
+  bastion_shield: (t) => `Стартовый щит ${22 + t * 4}% ОЗ и защита +${t * 4}%`,
+  ember_core: (t) => `Воскрешение в бою с ${40 + t * 5}% ОЗ и +${t * 4}% макс. ОЗ`,
+  blood_fangs: (t) => `Вампиризм +${25 + t * 4}% и бонус к атаке +${t * 3}%`,
+  astral_prism: (t) => `Урон всех ультимейтов +${30 + t * 6}%`,
+  ironhide_cuirass: (t) => `Максимум здоровья +${25 + t * 5}%`,
+  gilded_scepter: (t) => `Энергия +25% быстрее и атака +${14 + t * 3}%`,
+  sovereign_plume: (t) => `Снижение урона ниже 45% ОЗ (-${Math.min(58, 35 + t * 4)}%) и +${12 + t * 4}% ОЗ`,
 };
 
 export const RelicForgeView: React.FC<RelicForgeViewProps> = ({
@@ -38,8 +38,8 @@ export const RelicForgeView: React.FC<RelicForgeViewProps> = ({
   onAutoEquipSquad,
   onOpenHero,
 }) => {
-  const totalTiers = MLBB_ITEMS.reduce((acc, item) => acc + getItemTier(prog, item.id), 0);
-  const maxTotalTiers = MLBB_ITEMS.length * MAX_ITEM_TIER;
+  const totalTiers = ARTIFACTS.reduce((acc, item) => acc + getItemTier(prog, item.id), 0);
+  const maxTotalTiers = ARTIFACTS.length * MAX_ITEM_TIER;
   const squadPower = getSquadPower(prog);
 
   return (
@@ -75,7 +75,7 @@ export const RelicForgeView: React.FC<RelicForgeViewProps> = ({
 
       {/* 8 ARTIFACT FORGE CARDS (Spacious 2-Column Dark Sapphire Grid) */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {MLBB_ITEMS.map((item) => {
+        {ARTIFACTS.map((item) => {
           const tier = getItemTier(prog, item.id);
           const isMax = tier >= MAX_ITEM_TIER;
           const cost = getItemUpgradeCost(tier);

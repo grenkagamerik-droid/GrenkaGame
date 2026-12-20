@@ -982,7 +982,7 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                                       ? 'Босс'
                                       : eCfg.assassin
                                         ? 'Убийца · прыжок'
-                                        : cell.id === 'franco'
+                                        : cell.id === 'garvin'
                                           ? 'Крюк в тыл'
                                           : eCfg.role}
                                   </div>

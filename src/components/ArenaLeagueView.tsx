@@ -198,13 +198,13 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
               style={{ backgroundColor: dailyBlessing.color }}
             />
             <span className="font-bold text-[#f3ca72]">Благословение дня:</span>
-            <span className="text-white font-semibold">{dailyBlessing.name} (+ Люнокс, гибриды)</span>
+            <span className="text-white font-semibold">{dailyBlessing.name} (+ Эвира, гибриды)</span>
           </div>
           <span className="text-[#cfbaf4]">{dailyBlessing.bonusText}</span>
         </div>
       )}
 
-      {/* TAB 0: LABYRINTH OF DAWN */}
+      {/* TAB 0: LABYRINTH OF EMBERS */}
       {tab === 'labyrinth' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
           {/* Left: 7-Room Trail, Relics & Streamlined Camp/Mercenary Bar */}
@@ -589,7 +589,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
         </div>
       )}
 
-      {/* TAB 1: TOWER OF DAWN (40 FLOORS) */}
+      {/* TAB 1: TOWER OF EMBERS (40 FLOORS) */}
       {tab === 'tower' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
           <div className="lg:col-span-7 relative min-h-[280px] lg:min-h-[440px] rounded-2xl bg-[#2b134e] overflow-hidden border border-[#b08aff]/24 shadow-xl flex flex-col justify-between">
@@ -726,7 +726,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
         </div>
       )}
 
-      {/* TAB 1B: 4 FACTION TOWERS (MLA ELEMENTAL TOWERS) */}
+      {/* TAB 1B: 4 FACTION TOWERS (ELEMENTAL TOWERS) */}
       {tab === 'faction' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {STANDARD_FACTIONS.map((faction) => {
@@ -882,7 +882,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
                   Лорд бессмертен: нанеси максимум урона за 45 секунд, чтобы открыть 4 сундука с алмазами и свитками.
                 </p>
                 <div className="text-xs font-semibold text-[#f3ca72]">
-                  Совет: Люнокс, Лейла, Мия, Ангела и Золотой Посох.
+                  Совет: Эвира, Мирель, Талия, Люмен и Позолоченный Скипетр.
                 </div>
               </div>
 

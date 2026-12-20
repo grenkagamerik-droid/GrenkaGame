@@ -204,7 +204,7 @@ export const CommanderProfileModalContent: React.FC<CommanderProfileModalProps> 
   const flagshipId: PlayableHeroId =
     prog.flagshipHero && PLAYABLE_IDS.includes(prog.flagshipHero) && isHeroUnlocked(prog, prog.flagshipHero)
       ? prog.flagshipHero
-      : prog.squad[0] || 'tigreal';
+      : prog.squad[0] || 'bramor';
 
   let favoriteId: PlayableHeroId = flagshipId;
   let maxUses = 0;
@@ -231,7 +231,7 @@ export const CommanderProfileModalContent: React.FC<CommanderProfileModalProps> 
             <div className="min-w-0">
               <div className="text-xs font-semibold text-[#f3ca72]">Профиль командира</div>
               <h2 className="font-display text-2xl font-bold text-[#fbfaff] leading-tight truncate">
-                {prog.stage > MAX_CAMPAIGN_STAGE ? 'Хранитель Рассвета' : `Этап ${getStageLabel(prog.stage)}`}
+                {prog.stage > MAX_CAMPAIGN_STAGE ? 'Хранитель Пламени' : `Этап ${getStageLabel(prog.stage)}`}
               </h2>
               <div className="text-xs font-medium text-[#ccb7f2] tabular-nums mt-0.5">
                 БМ {squadPower.toLocaleString('ru-RU')} · Башня: Ярус {prog.towerFloor ?? 1} · Призывов: {prog.totalSummons ?? 0}
@@ -246,7 +246,7 @@ export const CommanderProfileModalContent: React.FC<CommanderProfileModalProps> 
                       className="px-2 py-0.5 rounded-full border"
                       style={{ color: sRank.color, borderColor: `${sRank.color}88`, backgroundColor: `${sRank.color}1a` }}
                     >
-                      {sRank.name} Рассвета · {sStatus.season.gp} GP
+                      {sRank.name} Пламени · {sStatus.season.gp} GP
                     </span>
                     <span className="px-2 py-0.5 rounded-full bg-white/[0.05] border border-[#b08aff]/25 text-[#c4b2ea]">
                       Сезон №{sInfo.number} · ур. {getSeasonLevel(sStatus.season.gp)}/{30}

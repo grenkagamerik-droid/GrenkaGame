@@ -111,17 +111,17 @@ test('pickBestSquad: 16 открытых героев, формат 5 — пер
   assert.ok(pickedPower >= squadPowerWith(prog, topByIndividualPower(prog, 5)));
   assert.ok(pickedPower >= getSquadPower(prog));
   // Известный сильный синергетический набор (Свет + Порядок + Хаос) не должен быть слабее.
-  assert.ok(pickedPower >= squadPowerWith(prog, ['tigreal', 'franco', 'guinevere', 'lunox', 'argus']));
+  assert.ok(pickedPower >= squadPowerWith(prog, ['bramor', 'garvin', 'isolda', 'aevira', 'maltheon']));
 });
 
 test('pickBestSquad: открытых меньше формата — возвращает всех открытых', () => {
   const prog = createDefaultProgress();
   prog.format = 5;
   for (const id of PLAYABLE_IDS) {
-    prog.owned[id] = { ...prog.owned[id], unlocked: id === 'tigreal' || id === 'layla' };
+    prog.owned[id] = { ...prog.owned[id], unlocked: id === 'bramor' || id === 'mirel' };
   }
   const picked = pickBestSquad(prog);
-  assert.deepEqual([...picked].sort(), ['layla', 'tigreal']);
+  assert.deepEqual([...picked].sort(), ['bramor', 'mirel']);
 });
 
 // ---------- Мировой Лорд: награды всех младших сундуков ----------

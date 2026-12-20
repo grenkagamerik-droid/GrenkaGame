@@ -228,7 +228,7 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
   } | null>(null);
 
   const safeIdx = Math.min(selectedIdx, Math.max(0, squadIds.length - 1));
-  const selectedHeroId = squadIds[safeIdx] || 'tigreal';
+  const selectedHeroId = squadIds[safeIdx] || 'bramor';
   const selectedHero = HERO_DB[selectedHeroId];
   const selectedOwned = prog.owned[selectedHeroId];
   const selectedEffLevel = getEffectiveHeroLevel(prog, selectedHeroId);

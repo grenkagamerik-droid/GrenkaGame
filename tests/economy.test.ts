@@ -13,7 +13,7 @@ const {
   SPELL_MAP,
   BATTLE_SPELLS,
   ITEM_MAP,
-  MLBB_ITEMS,
+  ARTIFACTS,
   COMBO_PAIRS,
   getItemTier,
   getItemUpgradeCost,
@@ -52,10 +52,10 @@ const {
 test('getItemTier: null -> 0, клампится в [0, MAX_ITEM_TIER]', () => {
   const prog = createDefaultProgress();
   assert.equal(getItemTier(prog, null), 0);
-  prog.itemTiers = { bod: 3, immortality: 99 };
-  assert.equal(getItemTier(prog, 'bod'), 3);
-  assert.equal(getItemTier(prog, 'immortality'), MAX_ITEM_TIER);
-  assert.equal(getItemTier(prog, 'crystal'), 0);
+  prog.itemTiers = { twilight_edge: 3, ember_core: 99 };
+  assert.equal(getItemTier(prog, 'twilight_edge'), 3);
+  assert.equal(getItemTier(prog, 'ember_core'), MAX_ITEM_TIER);
+  assert.equal(getItemTier(prog, 'astral_prism'), 0);
 });
 
 test('getItemUpgradeCost: монотонно растёт и не выходит за длину таблицы', () => {
@@ -80,8 +80,8 @@ test('getSoulVesselCost: всегда положительная и растёт
 });
 
 test('все предметы и заклинания из мап совпадают с исходными массивами', () => {
-  for (const item of MLBB_ITEMS) assert.ok(ITEM_MAP[item.id], `missing item ${item.id}`);
-  assert.equal(Object.keys(ITEM_MAP).length, MLBB_ITEMS.length);
+  for (const item of ARTIFACTS) assert.ok(ITEM_MAP[item.id], `missing item ${item.id}`);
+  assert.equal(Object.keys(ITEM_MAP).length, ARTIFACTS.length);
   for (const spell of BATTLE_SPELLS) {
     assert.ok(SPELL_MAP[spell.id]);
     assert.ok(spell.cd > 0);
@@ -287,13 +287,13 @@ test('normalizeProgress: мусор на входе не ломает сейв �
     gold: 100,
     stage: 7,
     format: 5,
-    squad: ['tigreal', 'layla', 'saber', 'estes', 'alice'],
-    owned: { tigreal: { level: 5, stars: 3, item: 'bod' } },
+    squad: ['bramor', 'mirel', 'kairo', 'aurel', 'vespera'],
+    owned: { bramor: { level: 5, stars: 3, item: 'twilight_edge' } },
   } as any;
   const prog = normalizeProgress(legacy);
   assert.equal(prog.stage, 7);
   assert.equal(prog.format, 5);
-  assert.equal(prog.owned.tigreal.level, 5);
+  assert.equal(prog.owned.bramor.level, 5);
   // все стартеры добиты дефолтами
   for (const id of STARTER_HERO_IDS) assert.ok(prog.owned[id]);
   assert.ok(prog.labyrinth, 'labyrinth должен быть создан');
@@ -306,7 +306,7 @@ test('validateImportedProgress: отвергает битый импорт, пр
   assert.throws(() => validateImportedProgress({ ...createDefaultProgress(), format: 4 }));
   assert.throws(() => validateImportedProgress({ ...createDefaultProgress(), gold: -1 }));
   assert.throws(() =>
-    validateImportedProgress({ ...createDefaultProgress(), squad: ['tigreal', 'tigreal'] })
+    validateImportedProgress({ ...createDefaultProgress(), squad: ['bramor', 'bramor'] })
   );
   assert.throws(() =>
     validateImportedProgress({ ...createDefaultProgress(), activeSpell: 'nonsense' })
@@ -365,7 +365,7 @@ test('COMBO_PAIRS: каждая пара уникальна и ссылаетс�
 
 test('getActiveSynergies: возвращает только реальные фракции', () => {
   const factions = new Set(['light', 'tech', 'nature', 'dark', 'order', 'chaos']);
-  for (const squad of [['tigreal', 'layla', 'saber'], ['angela', 'miya', 'lunox', 'argus']] as any[]) {
+  for (const squad of [['bramor', 'mirel', 'kairo'], ['lumen', 'talia', 'aevira', 'maltheon']] as any[]) {
     const syn = getActiveSynergies(squad);
     for (const f of syn) assert.ok(factions.has(f), `bad faction ${f}`);
   }

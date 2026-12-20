@@ -83,47 +83,47 @@ test('awakening: normalizeProgress заполняет и чистит awakened',
   }
 
   const raw = createDefaultProgress();
-  raw.owned.tigreal = { ...raw.owned.tigreal, awakened: 2 };
-  raw.owned.saber = { ...raw.owned.saber, awakened: 99 as unknown as number };
-  raw.owned.layla = { ...raw.owned.layla, awakened: 'x' as unknown as number };
+  raw.owned.bramor = { ...raw.owned.bramor, awakened: 2 };
+  raw.owned.kairo = { ...raw.owned.kairo, awakened: 99 as unknown as number };
+  raw.owned.mirel = { ...raw.owned.mirel, awakened: 'x' as unknown as number };
   const norm = normalizeProgress(raw);
-  assert.equal(norm.owned.tigreal.awakened, 2);
-  assert.equal(norm.owned.saber.awakened, AWAKEN_MAX);
-  assert.equal(norm.owned.layla.awakened, 0);
+  assert.equal(norm.owned.bramor.awakened, 2);
+  assert.equal(norm.owned.kairo.awakened, AWAKEN_MAX);
+  assert.equal(norm.owned.mirel.awakened, 0);
 });
 
 test('awakening: getAwakenCheck проверяет требования по порядку', () => {
   // Не 3★.
-  let p = progWith({ tigreal: { level: 20, stars: 2, shards: 999 } });
-  let c = getAwakenCheck(p, 'tigreal');
+  let p = progWith({ bramor: { level: 20, stars: 2, shards: 999 } });
+  let c = getAwakenCheck(p, 'bramor');
   assert.equal(c.ok, false);
   assert.match(c.reason, /3★/);
 
   // 3★, но уровень мал (ступень 1 требует 20).
-  p = progWith({ tigreal: { level: 19, stars: 3, shards: 999 } });
-  c = getAwakenCheck(p, 'tigreal');
+  p = progWith({ bramor: { level: 19, stars: 3, shards: 999 } });
+  c = getAwakenCheck(p, 'bramor');
   assert.equal(c.ok, false);
   assert.match(c.reason, /уровень 20/);
   assert.equal(c.tier, 1);
   assert.equal(c.needLevel, 20);
 
   // Уровень есть, нет золота.
-  p = progWith({ tigreal: { level: 20, stars: 3, shards: 999 } }, 11999);
-  c = getAwakenCheck(p, 'tigreal');
+  p = progWith({ bramor: { level: 20, stars: 3, shards: 999 } }, 11999);
+  c = getAwakenCheck(p, 'bramor');
   assert.equal(c.ok, false);
   assert.match(c.reason, /золот/);
 
   // Золото есть, нет осколков.
-  p = progWith({ tigreal: { level: 20, stars: 3, shards: 14 } });
-  c = getAwakenCheck(p, 'tigreal');
+  p = progWith({ bramor: { level: 20, stars: 3, shards: 14 } });
+  c = getAwakenCheck(p, 'bramor');
   assert.equal(c.ok, false);
   assert.match(c.reason, /осколк/);
   assert.equal(c.shards, 15);
   assert.equal(c.haveShards, 14);
 
   // Всё есть — можно, цена ступени 1.
-  p = progWith({ tigreal: { level: 20, stars: 3, shards: 15 } }, 12000);
-  c = getAwakenCheck(p, 'tigreal');
+  p = progWith({ bramor: { level: 20, stars: 3, shards: 15 } }, 12000);
+  c = getAwakenCheck(p, 'bramor');
   assert.equal(c.ok, true);
   assert.equal(c.tier, 1);
   assert.equal(c.gold, 12000);
@@ -133,33 +133,33 @@ test('awakening: getAwakenCheck проверяет требования по п�
   // Закрытый герой — нельзя.
   const closed = createDefaultProgress();
   closed.gold = 1e6;
-  closed.owned.angela = { level: 60, stars: 3, item: null, unlocked: false, shards: 999, awakened: 0 };
-  const cc = getAwakenCheck(closed, 'angela');
+  closed.owned.lumen = { level: 60, stars: 3, item: null, unlocked: false, shards: 999, awakened: 0 };
+  const cc = getAwakenCheck(closed, 'lumen');
   assert.equal(cc.ok, false);
   assert.match(cc.reason, /не открыт/);
 });
 
 test('awakening: ступени 2 и 3 требуют уровень 40/60 и больше ресурсов; после 3 — максимум', () => {
-  let p = progWith({ tigreal: { level: 40, stars: 3, shards: 30, awakened: 1 } });
-  let c = getAwakenCheck(p, 'tigreal');
+  let p = progWith({ bramor: { level: 40, stars: 3, shards: 30, awakened: 1 } });
+  let c = getAwakenCheck(p, 'bramor');
   assert.equal(c.ok, true);
   assert.equal(c.tier, 2);
   assert.equal(c.gold, 24000);
   assert.equal(c.shards, 30);
 
-  p = progWith({ tigreal: { level: 59, stars: 3, shards: 999, awakened: 2 } });
-  c = getAwakenCheck(p, 'tigreal');
+  p = progWith({ bramor: { level: 59, stars: 3, shards: 999, awakened: 2 } });
+  c = getAwakenCheck(p, 'bramor');
   assert.equal(c.ok, false);
   assert.match(c.reason, /уровень 60/);
 
-  p = progWith({ tigreal: { level: 60, stars: 3, shards: 50, awakened: 2 } }, 40000);
-  c = getAwakenCheck(p, 'tigreal');
+  p = progWith({ bramor: { level: 60, stars: 3, shards: 50, awakened: 2 } }, 40000);
+  c = getAwakenCheck(p, 'bramor');
   assert.equal(c.ok, true);
   assert.equal(c.tier, 3);
   assert.equal(c.gold, 40000);
 
-  p = progWith({ tigreal: { level: 60, stars: 3, shards: 999, awakened: 3 } });
-  c = getAwakenCheck(p, 'tigreal');
+  p = progWith({ bramor: { level: 60, stars: 3, shards: 999, awakened: 3 } });
+  c = getAwakenCheck(p, 'bramor');
   assert.equal(c.ok, false);
   assert.equal(c.maxed, true);
   assert.equal(c.current, AWAKEN_MAX);
@@ -167,28 +167,28 @@ test('awakening: ступени 2 и 3 требуют уровень 40/60 и б
 });
 
 test('awakening: статы и сила героя растут на 8% за ступень', () => {
-  const base = getHeroStat('tigreal', 'hp', 20, 3, 0, 0);
-  const aw1 = getHeroStat('tigreal', 'hp', 20, 3, 0, 1);
-  const aw3 = getHeroStat('tigreal', 'hp', 20, 3, 0, 3);
+  const base = getHeroStat('bramor', 'hp', 20, 3, 0, 0);
+  const aw1 = getHeroStat('bramor', 'hp', 20, 3, 0, 1);
+  const aw3 = getHeroStat('bramor', 'hp', 20, 3, 0, 3);
   assert.ok(Math.abs(aw1 / base - 1.08) < 0.01, `ступень 1: ${aw1}/${base}`);
   assert.ok(Math.abs(aw3 / base - 1.24) < 0.01, `ступень 3: ${aw3}/${base}`);
   // Монотонность по ступеням и отсутствие влияния на вещи/звёзды.
   assert.ok(aw1 > base && aw3 > aw1);
 
-  const p0 = progWith({ tigreal: { level: 20, stars: 3, awakened: 0 } });
-  const p1 = progWith({ tigreal: { level: 20, stars: 3, awakened: 1 } });
-  const s0 = getHeroEffectiveStatsAtLevel(p0, 'tigreal', 20);
-  const s1 = getHeroEffectiveStatsAtLevel(p1, 'tigreal', 20);
+  const p0 = progWith({ bramor: { level: 20, stars: 3, awakened: 0 } });
+  const p1 = progWith({ bramor: { level: 20, stars: 3, awakened: 1 } });
+  const s0 = getHeroEffectiveStatsAtLevel(p0, 'bramor', 20);
+  const s1 = getHeroEffectiveStatsAtLevel(p1, 'bramor', 20);
   assert.ok(Math.abs(s1.hp / s0.hp - 1.08) < 0.01);
   assert.ok(Math.abs(s1.atk / s0.atk - 1.08) < 0.01);
   assert.ok(Math.abs(s1.def / s0.def - 1.08) < 0.01);
 
   // Сила героя (БМ) тоже учитывает пробуждение.
-  assert.ok(getHeroPower(p1, 'tigreal') > getHeroPower(p0, 'tigreal'));
+  assert.ok(getHeroPower(p1, 'bramor') > getHeroPower(p0, 'bramor'));
   // Пробуждение не меняет общие статы других героев.
-  const pOther = progWith({ tigreal: { level: 20, stars: 3, awakened: 3 }, saber: { level: 20, stars: 3, awakened: 0 } });
+  const pOther = progWith({ bramor: { level: 20, stars: 3, awakened: 3 }, kairo: { level: 20, stars: 3, awakened: 0 } });
   assert.equal(
-    getHeroStat('saber', 'atk', 20, 3, 0, 0),
-    getHeroStat('saber', 'atk', 20, 3, 0, getAwakenedTier(pOther.owned.saber))
+    getHeroStat('kairo', 'atk', 20, 3, 0, 0),
+    getHeroStat('kairo', 'atk', 20, 3, 0, getAwakenedTier(pOther.owned.kairo))
   );
 });

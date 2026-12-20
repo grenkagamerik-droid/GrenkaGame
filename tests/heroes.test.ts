@@ -1,4 +1,4 @@
-// Тесты новых героев (kaede / morveyn / selesta / torn / veil):
+// Тесты новых героев (kaede / morveyn / erida / torn / kaine):
 // HERO_DB, LEGEND_HERO_IDS / PLAYABLE_IDS, фракции гибрида, тип урона,
 // синергии, прогресс по умолчанию и допуск в Башни фракций.
 import { test } from 'node:test';
@@ -21,7 +21,7 @@ const {
   isHeroBlessedToday,
 } = data;
 
-const NEW_HEROES = ['kaede', 'morveyn', 'selesta', 'torn', 'veil'] as const;
+const NEW_HEROES = ['kaede', 'morveyn', 'erida', 'torn', 'kaine'] as const;
 const VALID_ROLES = ['Танк', 'Боец', 'Убийца', 'Маг', 'Стрелок', 'Поддержка'];
 const VALID_TIERS = ['SR', 'SSR', 'UR'];
 const VALID_ULT_TYPES = ['aoe', 'line'];
@@ -65,15 +65,15 @@ test('heroes: id совпадает с ключом, tier SSR, unlockShards 30, 
 test('heroes: роль/фракция/тип урона по спецификации', () => {
   assert.equal(HERO_DB.kaede.role, 'Убийца');
   assert.equal(HERO_DB.morveyn.role, 'Боец');
-  assert.equal(HERO_DB.selesta.role, 'Маг');
+  assert.equal(HERO_DB.erida.role, 'Маг');
   assert.equal(HERO_DB.torn.role, 'Танк');
-  assert.equal(HERO_DB.veil.role, 'Стрелок');
+  assert.equal(HERO_DB.kaine.role, 'Стрелок');
 
-  // Флаги как у существующих аналогов: убийцы (gusion/saber/alucard) помечаются assassin,
-  // лекарей среди новых нет (healer только у estes/angela).
+  // Флаги как у существующих аналогов: убийцы (ferren/kairo/karsten) помечаются assassin,
+  // лекарей среди новых нет (healer только у aurel/lumen).
   assert.equal(HERO_DB.kaede.assassin, true);
-  assert.equal(HERO_DB.gusion.assassin, true);
-  for (const id of ['morveyn', 'selesta', 'torn', 'veil'] as const) {
+  assert.equal(HERO_DB.ferren.assassin, true);
+  for (const id of ['morveyn', 'erida', 'torn', 'kaine'] as const) {
     assert.ok(!HERO_DB[id].assassin, `${id} should not dash like an assassin`);
     assert.ok(!HERO_DB[id].healer, `${id} is not a healer`);
   }
@@ -90,38 +90,38 @@ test('heroes: роль/фракция/тип урона по специфика�
 test('heroes: getHeroFactions возвращает основную и вторую фракцию гибрида', () => {
   assert.deepEqual(getHeroFactions('kaede'), ['chaos', 'dark']);
   assert.deepEqual(getHeroFactions('morveyn'), ['dark']);
-  assert.deepEqual(getHeroFactions('selesta'), ['tech']);
+  assert.deepEqual(getHeroFactions('erida'), ['tech']);
   assert.deepEqual(getHeroFactions('torn'), ['nature']);
-  assert.deepEqual(getHeroFactions('veil'), ['light']);
+  assert.deepEqual(getHeroFactions('kaine'), ['light']);
   for (const id of PLAYABLE_IDS) {
     assert.ok(getHeroFactions(id).length >= 1, `no factions for ${id}`);
   }
 });
 
-test('heroes: синергии — Каэдэ даёт chaos и считается в Тьме вместе с Алисой', () => {
+test('heroes: синергии — Каэдэ даёт chaos и считается в Тьме вместе с Весперой', () => {
   assert.ok(getActiveSynergies(['kaede']).includes('chaos'));
 
-  // Гибрид учитывается и во второй фракции: Каэдэ + Алиса = 2 тёмных → dark.
-  const withAlice = getActiveSynergies(['kaede', 'alice']);
+  // Гибрид учитывается и во второй фракции: Каэдэ + Веспера = 2 тёмных → dark.
+  const withAlice = getActiveSynergies(['kaede', 'vespera']);
   assert.ok(withAlice.includes('dark'), `expected dark in ${JSON.stringify(withAlice)}`);
   assert.ok(withAlice.includes('chaos'));
 
-  // Одна Алиса без Каэдэ Тьму не активирует — счёт реально изменился от гибрида.
-  assert.ok(!getActiveSynergies(['alice']).includes('dark'));
-  // Затмение Эонов (Порядок + Хаос) доступно с Каэдэ и Люнокс.
-  assert.ok(data.hasEclipseResonance(['kaede', 'lunox']));
+  // Одна Веспера без Каэдэ Тьму не активирует — счёт реально изменился от гибрида.
+  assert.ok(!getActiveSynergies(['vespera']).includes('dark'));
+  // Затмение Эонов (Порядок + Хаос) доступно с Каэдэ и Эвира.
+  assert.ok(data.hasEclipseResonance(['kaede', 'aevira']));
 });
 
 test('heroes: getHeroDmgType — Маг/Поддержка = magic, стрелки и убийцы = phys', () => {
-  assert.equal(getHeroDmgType('selesta'), 'magic');
+  assert.equal(getHeroDmgType('erida'), 'magic');
   assert.equal(getHeroDmgType('kaede'), 'phys');
   assert.equal(getHeroDmgType('morveyn'), 'phys');
   assert.equal(getHeroDmgType('torn'), 'phys');
-  assert.equal(getHeroDmgType('veil'), 'phys');
+  assert.equal(getHeroDmgType('kaine'), 'phys');
   // Фолбэк по роли для старых героев без dmgType.
-  assert.equal(getHeroDmgType('eudora'), 'magic');
-  assert.equal(getHeroDmgType('angela'), 'magic');
-  assert.equal(getHeroDmgType('layla'), 'phys');
+  assert.equal(getHeroDmgType('zaria'), 'magic');
+  assert.equal(getHeroDmgType('lumen'), 'magic');
+  assert.equal(getHeroDmgType('mirel'), 'phys');
 });
 
 test('heroes: createDefaultProgress — новые герои закрыты и с 0 осколков', () => {
@@ -154,7 +154,7 @@ test('heroes: normalizeProgress и validateImportedProgress подхватыва
   // Импорт валидного сейва с новым героем в отряде принимается.
   const withNew = createDefaultProgress();
   withNew.owned.kaede = { ...withNew.owned.kaede, unlocked: true, level: 5, stars: 2 };
-  withNew.squad = ['kaede', 'tigreal', 'layla'];
+  withNew.squad = ['kaede', 'bramor', 'mirel'];
   const imported = validateImportedProgress(JSON.parse(JSON.stringify(withNew)));
   assert.equal(imported.owned.kaede.unlocked, true);
   assert.ok(imported.squad.includes('kaede'));

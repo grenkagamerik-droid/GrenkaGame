@@ -79,7 +79,7 @@ import {
   PRESET_SQUADS,
   RECOMMENDED_ITEMS,
   RIVALS,
-  ROAD_OF_DAWN_MILESTONES,
+  ROAD_OF_EMBERS_MILESTONES,
   SACRED_PITY_MAX,
   SPELL_MAP,
   SSR_LEGEND_IDS,
@@ -266,7 +266,7 @@ export function App() {
   );
   const [selectedRival, setSelectedRival] = useState(0);
   const [selectedStudioHero, setSelectedStudioHero] = useState<PlayableHeroId>(
-    () => loadProgress().squad[0] || 'tigreal'
+    () => loadProgress().squad[0] || 'bramor'
   );
   const [viewChapter, setViewChapter] = useState<number>(() => getChapterIndex(loadProgress().stage));
   const [modal, setModal] = useState<ActiveModal>(null);
@@ -899,7 +899,7 @@ export function App() {
           return next;
         }
 
-        // Roguelike Labyrinth of Dawn Progression
+        // Roguelike Labyrinth of Ember Progression
         if (res.labyrinthRoom) {
           const prevLab = prev.labyrinth || createDefaultLabyrinthRun();
           const nextHpPct: Partial<Record<PlayableHeroId, number>> = {
@@ -988,7 +988,7 @@ export function App() {
           return next;
         }
 
-        // Tower of Dawn Progression (бесконечная после 40-го яруса)
+        // Tower of Ember Progression (бесконечная после 40-го яруса)
         if (res.towerFloor) {
           if (res.win) {
             next.gold += res.goldEarned;
@@ -1515,14 +1515,14 @@ export function App() {
     // Счётчик считаем ДО обновления состояния: updater setProg выполняется
     // асинхронно (в рендере), поэтому раньше тост читал ещё 0 и врал.
     const changed = getActiveSquadIds(prog).filter((id) => {
-      const bestItem = RECOMMENDED_ITEMS[id]?.[0] || 'bod';
+      const bestItem = RECOMMENDED_ITEMS[id]?.[0] || 'twilight_edge';
       return prog.owned[id]?.item !== bestItem;
     }).length;
     updateProg((prev) => {
       const nextOwned = { ...prev.owned };
       let applied = 0;
       for (const id of getActiveSquadIds(prev)) {
-        const bestItem = RECOMMENDED_ITEMS[id]?.[0] || 'bod';
+        const bestItem = RECOMMENDED_ITEMS[id]?.[0] || 'twilight_edge';
         if (nextOwned[id].item !== bestItem) {
           nextOwned[id] = { ...nextOwned[id], item: bestItem };
           applied++;
@@ -1532,7 +1532,7 @@ export function App() {
     });
     showToast(
       changed > 0
-        ? `Оптимальные артефакты MLBB надеты (${changed})`
+        ? `Оптимальные артефакты надеты (${changed})`
         : 'У всего отряда уже лучшие артефакты'
     );
   };
@@ -1658,7 +1658,7 @@ export function App() {
     );
   };
 
-  // === СЕЗОН РАССВЕТА: действия экрана сезона ===
+  // === СЕЗОН ПЛАМЕНИ: действия экрана сезона ===
   const handleBuySeasonPremium = () => {
     const next = buySeasonPremium(prog);
     if (!next) {
@@ -1667,7 +1667,7 @@ export function App() {
     }
     SFX.play('victory');
     updateProg(() => next);
-    showToast('Премиум-ветка Сезона Рассвета открыта!');
+    showToast('Премиум-ветка Сезона Пламени открыта!');
   };
 
   const applySeasonClaim = (res: ReturnType<typeof claimSeasonRewards>) => {
@@ -1866,10 +1866,10 @@ export function App() {
       return null;
     }
 
-    const wishHero: PlayableHeroId = prog.summonWish || 'lunox';
+    const wishHero: PlayableHeroId = prog.summonWish || 'aevira';
     const targetFaction: FactionId = prog.summonFaction || 'light';
     const factionPool = PLAYABLE_IDS.filter((id) => getHeroFactions(id).includes(targetFaction));
-    const urPool: PlayableHeroId[] = ['lunox', 'argus'];
+    const urPool: PlayableHeroId[] = ['aevira', 'maltheon'];
     const ssrLegends: PlayableHeroId[] = SSR_LEGEND_IDS;
 
     let normalPity = prog.summonPity ?? 0;
@@ -1931,7 +1931,7 @@ export function App() {
         const weightedPool: PlayableHeroId[] = [...PLAYABLE_IDS, wishHero, wishHero, wishHero];
         id = weightedPool[Math.floor(Math.random() * weightedPool.length)];
       } else {
-        // Dawn altar: exciting chance at SSR legends too
+        // Ember altar: exciting chance at SSR legends too
         const r = Math.random();
         if (r < 0.28) {
           id = LEGEND_HERO_IDS[Math.floor(Math.random() * LEGEND_HERO_IDS.length)];
@@ -2124,7 +2124,7 @@ export function App() {
   };
 
   const handleClaimRoadMilestone = (id: string) => {
-    const m = ROAD_OF_DAWN_MILESTONES.find((x) => x.id === id);
+    const m = ROAD_OF_EMBERS_MILESTONES.find((x) => x.id === id);
     if (!m) return;
     if ((prog.roadClaimed || []).includes(id)) return;
     if (getRoadMilestoneProgress(prog, m) < m.targetValue) return;
@@ -2150,18 +2150,18 @@ export function App() {
     updateProg(() => next);
     SFX.play('victory');
     if (unlockedHeroName) {
-      recordBackup(next, `Путь Рассвета · Открыт ${unlockedHeroName}`);
+      recordBackup(next, `Путь Пламени · Открыт ${unlockedHeroName}`);
     }
     showToast(
       unlockedHeroName
-        ? `Путь Рассвета: открыт герой ${unlockedHeroName} · +${totalGold} зол. · +${m.diamonds} алм. · +${m.scrolls} свит.!`
+        ? `Путь Пламени: открыт герой ${unlockedHeroName} · +${totalGold} зол. · +${m.diamonds} алм. · +${m.scrolls} свит.!`
         : `Веха «${m.title}»: +${totalGold} зол. · +${m.diamonds} алм. · +${m.scrolls} свит.`
     );
   };
 
   const handleClaimAllRoadMilestones = () => {
     const claimedSet = new Set(prog.roadClaimed || []);
-    const ready = ROAD_OF_DAWN_MILESTONES.filter(
+    const ready = ROAD_OF_EMBERS_MILESTONES.filter(
       (m) => !claimedSet.has(m.id) && getRoadMilestoneProgress(prog, m) >= m.targetValue
     );
     if (ready.length === 0) return;
@@ -2195,12 +2195,12 @@ export function App() {
     updateProg(() => next);
     SFX.play('victory');
     if (unlockedNames.length > 0) {
-      recordBackup(next, `Путь Рассвета: открыты ${unlockedNames.join(', ')}`);
+      recordBackup(next, `Путь Пламени: открыты ${unlockedNames.join(', ')}`);
     }
     showToast(
       unlockedNames.length > 0
-        ? `Путь Рассвета (${ready.length}): открыт ${unlockedNames.join(', ')} · +${totalGold} зол. · +${totalDia} алм. · +${totalScrolls} свит.`
-        : `Путь Рассвета (${ready.length}): +${totalGold} зол. · +${totalDia} алм. · +${totalScrolls} свит.`
+        ? `Путь Пламени (${ready.length}): открыт ${unlockedNames.join(', ')} · +${totalGold} зол. · +${totalDia} алм. · +${totalScrolls} свит.`
+        : `Путь Пламени (${ready.length}): +${totalGold} зол. · +${totalDia} алм. · +${totalScrolls} свит.`
     );
   };
 
@@ -2211,7 +2211,7 @@ export function App() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `dawn-${getStageLabel(prog.stage)}.json`;
+    a.download = `astraea-${getStageLabel(prog.stage)}.json`;
     a.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1500);
     showToast('Сохранение экспортировано в JSON');
@@ -2279,7 +2279,7 @@ export function App() {
   const flagshipId: PlayableHeroId =
     prog.flagshipHero && PLAYABLE_IDS.includes(prog.flagshipHero) && isHeroUnlocked(prog, prog.flagshipHero)
       ? prog.flagshipHero
-      : prog.squad[0] || 'tigreal';
+      : prog.squad[0] || 'bramor';
 
   return (
     <div className="h-dvh w-full u-aurora text-[#f0eeff] flex flex-col overflow-hidden">
@@ -2406,9 +2406,9 @@ export function App() {
         />
       )}
 
-      {/* Full-Viewport MLA Client Shell */}
+      {/* Full-Viewport Client Shell */}
       <div className="relative flex-1 w-full flex flex-col overflow-hidden bg-transparent">
-        {/* FLOATING MLA TOP HUD (Transparent sky gradient on Scenic Hubs, Solid Sapphire on Interior Views) */}
+        {/* FLOATING TOP HUD (Transparent sky gradient on Scenic Hubs, Solid Sapphire on Interior Views) */}
         <header
           className={`absolute top-2 left-2 right-2 sm:left-3 sm:right-3 lg:left-4 lg:right-4 z-30 flex items-center justify-between gap-2 px-2.5 sm:px-3.5 h-[52px] sm:h-[56px] rounded-2xl transition-colors ${
             isScenicHub
@@ -2442,7 +2442,7 @@ export function App() {
             </div>
             <div className="leading-tight">
               <div className="font-display text-sm sm:text-base font-bold text-white drop-shadow group-hover:text-[#f5d58b] transition-colors whitespace-nowrap">
-                Земли Рассвета
+                Астрея
               </div>
               <div className="flex items-center gap-1 text-[9px] sm:text-[10px] font-bold leading-none whitespace-nowrap" style={{ color: seasonRank.color }}>
                 <Trophy className="w-2.5 h-2.5" /> {seasonRank.name} · Сезон №{seasonInfo.number}
@@ -2467,7 +2467,7 @@ export function App() {
             </div>
           </button>
 
-          {/* Right: Translucent MLA Currency Pills + Settings */}
+          {/* Right: Translucent Currency Pills + Settings */}
           <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
@@ -2510,7 +2510,7 @@ export function App() {
           </div>
         </header>
 
-        {/* COLLAPSIBLE RIGHT VERTICAL MLA GLASS DOCK (Scenic Hubs only) */}
+        {/* COLLAPSIBLE RIGHT VERTICAL GLASS DOCK (Scenic Hubs only) */}
         {isScenicHub && !battleConfig && !preBattle && !modal && (
           <aside className="absolute right-2 sm:right-3.5 top-[64px] sm:top-[72px] z-20 flex flex-col items-center">
             <div className="rounded-2xl bg-[#191433]/76 border border-[#b08aff]/28 backdrop-blur-md shadow-[0_12px_32px_rgba(0,0,0,0.5)] p-1.5 flex flex-col items-center gap-1">
@@ -2541,7 +2541,7 @@ export function App() {
                       setModal({ type: 'road' });
                     }}
                     className="min-h-[44px] relative w-12 sm:w-14 py-1.5 rounded-2xl hover:bg-white/10 text-[#e5e3fb] flex flex-col items-center justify-center gap-0.5 transition-colors"
-                    title="Путь Рассвета — вехи прогресса"
+                    title="Путь Пламени — вехи прогресса"
                   >
                     <Flag className="w-4 h-4 sm:w-5 sm:h-5 text-[#f3ca72]" />
                     <span className="text-[9px] sm:text-[10px] font-bold leading-none">Путь</span>
@@ -2617,7 +2617,7 @@ export function App() {
 
         {/* ACTIVE HUB SCREEN CONTENT */}
         <main className="flex-1 overflow-y-auto custom-scroll flex flex-col">
-          {/* SCENIC HUB 1: КАМПАНИЯ (Default MLA Landing Screen) */}
+          {/* SCENIC HUB 1: КАМПАНИЯ (Default Landing Screen) */}
           {screen === 'map' && (
             <CampaignHomeView
               prog={prog}
@@ -2637,7 +2637,7 @@ export function App() {
             />
           )}
 
-          {/* SCENIC HUB 2: ГОРОД (MLA City Panorama) */}
+          {/* SCENIC HUB 2: ГОРОД (City Panorama) */}
           {screen === 'home' && (
             <CityHubView
               prog={prog}
@@ -2652,7 +2652,7 @@ export function App() {
             />
           )}
 
-          {/* SCENIC HUB 3: ПРИГОРОД (MLA Suburb Panorama when no sub-mode selected) */}
+          {/* SCENIC HUB 3: ПРИГОРОД (Suburb Panorama when no sub-mode selected) */}
           {screen === 'arena' && suburbMode === null && (
             <SuburbHubView
               prog={prog}
@@ -2693,7 +2693,7 @@ export function App() {
                     {screen === 'summon'
                       ? 'Храм Призыва и Клятва UR'
                       : screen === 'forge'
-                        ? 'Кузница Артефактов MLBB'
+                        ? 'Кузница Артефактов'
                         : screen === 'team'
                           ? 'Тактический строй 3×3'
                           : 'Испытания Пригорода'}
@@ -2701,7 +2701,7 @@ export function App() {
                 </div>
               )}
 
-              {/* HEROES: 2-MODE MLA LIST & FULL-ART INFO */}
+              {/* HEROES: 2-MODE LIST & FULL-ART INFO */}
               {screen === 'heroes' && (
                 <HeroStudioView
                   prog={prog}
@@ -2824,7 +2824,7 @@ export function App() {
                     {ArtStore.bundle.scenes[3] ? (
                       <img
                         src={ArtStore.bundle.scenes[3]}
-                        alt="Кодекс Земель Рассвета"
+                        alt="Кодекс Астреи"
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-cover"
                       />
@@ -2834,7 +2834,7 @@ export function App() {
                     <div className="absolute inset-0 bg-gradient-to-t from-[#1e0832]/92 via-transparent to-transparent" />
                     <div className="absolute left-4 right-4 bottom-4 space-y-1">
                       <div className="font-display text-2xl font-bold text-[#fff5dc]">
-                        Кодекс Рассвета
+                        Кодекс Астреи
                       </div>
                       <div className="text-xs sm:text-sm text-[#e1ccfa]">
                         Открыто {unlockedCount}/{PLAYABLE_IDS.length} героев · {COMBO_PAIRS.length} связок ульт ·{' '}
@@ -2883,7 +2883,7 @@ export function App() {
                         },
                         {
                           title: 'Хроники глав',
-                          sub: `Сюжет всех 5 глав Земель Рассвета`,
+                          sub: `Сюжет всех 5 глав Астреи`,
                           icon: BookOpen,
                           alert: false,
                           action: () => setModal({ type: 'story', chapterIdx: currentChapter }),
@@ -2945,7 +2945,7 @@ export function App() {
           )}
         </main>
 
-        {/* UNIFIED PERSISTENT MLA 5-TAB BOTTOM NAVIGATION BAR (Desktop & Mobile) */}
+        {/* UNIFIED PERSISTENT 5-TAB BOTTOM NAVIGATION BAR (Desktop & Mobile) */}
         <nav className="relative shrink-0 z-30 bg-gradient-to-t from-[#190428] via-[#190428]/70 to-transparent pt-2 px-2.5 pb-[max(8px,env(safe-area-inset-bottom))] text-[#cfbaf4]">
           <div className="max-w-[640px] mx-auto grid grid-cols-5 items-stretch gap-1 rounded-[26px] bg-gradient-to-b from-[#3c2076]/95 via-[#301660]/95 to-[#270f46]/95 border border-[#b08aff]/30 backdrop-blur-xl shadow-[0_14px_36px_rgba(4,2,18,0.6),inset_0_1px_0_rgba(255,255,255,0.1)] p-1">
             {(

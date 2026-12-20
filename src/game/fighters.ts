@@ -135,27 +135,27 @@ interface RigDef {
 
 /** Модель, оружие и клип атаки для каждого героя (21 герой + боссы). */
 const HERO_RIGS: Record<string, RigDef> = {
-  tigreal: { kit: 'knight', right: '1H_Sword', left: 'Round_Shield', attack: 'melee1h' },
-  franco: { kit: 'knight', right: '1H_Sword', left: 'Spike_Shield', attack: 'melee1h' },
+  bramor: { kit: 'knight', right: '1H_Sword', left: 'Round_Shield', attack: 'melee1h' },
+  garvin: { kit: 'knight', right: '1H_Sword', left: 'Spike_Shield', attack: 'melee1h' },
   torn: { kit: 'barbarian', right: '1H_Axe', left: 'Barbarian_Round_Shield', attack: 'melee1h' },
-  balmond: { kit: 'barbarian', right: '2H_Axe', attack: 'melee2h' },
+  dorgal: { kit: 'barbarian', right: '2H_Axe', attack: 'melee2h' },
   morveyn: { kit: 'barbarian', right: '2H_Axe', attack: 'melee2h', weaponScale: 1.12 },
-  alucard: { kit: 'knight', right: '2H_Sword', attack: 'melee2h' },
-  guinevere: { kit: 'knight', right: '1H_Sword', attack: 'melee1h' },
-  argus: { kit: 'knight', right: '2H_Sword', attack: 'melee2h' },
-  saber: { kit: 'rogue_hooded', right: 'Knife', attack: 'melee1h' },
-  gusion: { kit: 'rogue_hooded', right: 'Knife', left: 'Knife_Offhand', attack: 'dual' },
+  karsten: { kit: 'knight', right: '2H_Sword', attack: 'melee2h' },
+  isolda: { kit: 'knight', right: '1H_Sword', attack: 'melee1h' },
+  maltheon: { kit: 'knight', right: '2H_Sword', attack: 'melee2h' },
+  kairo: { kit: 'rogue_hooded', right: 'Knife', attack: 'melee1h' },
+  ferren: { kit: 'rogue_hooded', right: 'Knife', left: 'Knife_Offhand', attack: 'dual' },
   kaede: { kit: 'rogue_hooded', right: 'Knife', attack: 'melee1h', weaponScale: 1.9, weaponAccent: true },
-  layla: { kit: 'rogue', right: '1H_Crossbow', attack: 'ranged1h' },
-  miya: { kit: 'rogue', right: '1H_Crossbow', attack: 'ranged1h' },
-  veil: { kit: 'rogue', right: '2H_Crossbow', attack: 'ranged2h' },
-  alice: { kit: 'mage', right: '1H_Wand', attack: 'magic' },
-  nana: { kit: 'mage', right: '1H_Wand', attack: 'magic' },
-  eudora: { kit: 'mage', right: '2H_Staff', attack: 'magic' },
-  lunox: { kit: 'mage', right: '2H_Staff', left: 'Spellbook_open', attack: 'magic' },
-  selesta: { kit: 'mage', right: '2H_Staff', attack: 'magic' },
-  estes: { kit: 'mage', right: '1H_Wand', left: 'Spellbook', attack: 'magic' },
-  angela: { kit: 'mage', right: '1H_Wand', left: 'Spellbook', attack: 'magic' },
+  mirel: { kit: 'rogue', right: '1H_Crossbow', attack: 'ranged1h' },
+  talia: { kit: 'rogue', right: '1H_Crossbow', attack: 'ranged1h' },
+  kaine: { kit: 'rogue', right: '2H_Crossbow', attack: 'ranged2h' },
+  vespera: { kit: 'mage', right: '1H_Wand', attack: 'magic' },
+  mirlo: { kit: 'mage', right: '1H_Wand', attack: 'magic' },
+  zaria: { kit: 'mage', right: '2H_Staff', attack: 'magic' },
+  aevira: { kit: 'mage', right: '2H_Staff', left: 'Spellbook_open', attack: 'magic' },
+  erida: { kit: 'mage', right: '2H_Staff', attack: 'magic' },
+  aurel: { kit: 'mage', right: '1H_Wand', left: 'Spellbook', attack: 'magic' },
+  lumen: { kit: 'mage', right: '1H_Wand', left: 'Spellbook', attack: 'magic' },
   // Боссы — те же риги, крупнее за счёт baseH арены.
   guardian: { kit: 'knight', right: '2H_Sword', attack: 'melee2h' },
   tide: { kit: 'barbarian', right: '2H_Axe', attack: 'melee2h' },
@@ -419,7 +419,7 @@ export function buildFighter(opts: FighterOptions): FighterRig {
       play('Idle', { timeScale: 1 });
     }
 
-    // Левитация (Люнокс): парит над полом
+    // Левитация (Эвира): парит над полом
     if (u.levitate) root.position.y += 0.1 + Math.sin(t * 3.2 + u.nx * 6) * 0.05;
 
     mixer.update(dt);

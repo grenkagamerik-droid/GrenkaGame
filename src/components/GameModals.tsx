@@ -47,11 +47,11 @@ import {
   MAX_CAMPAIGN_STAGE,
   MAX_ITEM_TIER,
   MISSIONS,
-  MLBB_ITEMS,
+  ARTIFACTS,
   PLAYABLE_IDS,
   PRESET_SQUADS,
   RIVALS,
-  ROAD_OF_DAWN_MILESTONES,
+  ROAD_OF_EMBERS_MILESTONES,
   TACTICAL_PLANS,
   TOWER_MAX_FLOOR,
   TRIALS,
@@ -262,7 +262,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
   const [confirmReset, setConfirmReset] = useState(false);
   const [confirmRestoreId, setConfirmRestoreId] = useState<string | null>(null);
   const [pendingImport, setPendingImport] = useState<{ prog: GameProgress; date: string } | null>(null);
-  const [resultUpgradeHero, setResultUpgradeHero] = useState<PlayableHeroId>('tigreal');
+  const [resultUpgradeHero, setResultUpgradeHero] = useState<PlayableHeroId>('bramor');
   const [resultStatMode, setResultStatMode] = useState<'dmg' | 'tank' | 'heal'>('dmg');
   const [autoPushCountdown, setAutoPushCountdown] = useState<number | null>(null);
   const singleSlotRef = useRef<string | null>(null);
@@ -390,7 +390,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
           />
         )}
 
-        {/* СЕЗОН РАССВЕТА: сезон-пасс, ранги, миссии */}
+        {/* СЕЗОН ПЛАМЕНИ: сезон-пасс, ранги, миссии */}
         {modal.type === 'season' && (
           <SeasonPassView
             prog={prog}
@@ -406,10 +406,10 @@ export const GameModals: React.FC<GameModalsProps> = ({
           />
         )}
 
-        {/* ROAD OF DAWN MILESTONE TRACK */}
+        {/* ROAD OF EMBERS MILESTONE TRACK */}
         {modal.type === 'road' && (() => {
           const claimedSet = new Set(prog.roadClaimed || []);
-          const claimableCount = ROAD_OF_DAWN_MILESTONES.filter(
+          const claimableCount = ROAD_OF_EMBERS_MILESTONES.filter(
             (m) => !claimedSet.has(m.id) && getRoadMilestoneProgress(prog, m) >= m.targetValue
           ).length;
 
@@ -418,7 +418,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
               <div className="flex items-center justify-between px-5 py-4 bg-[#220b3a] border-b border-[#b08aff]/22 shrink-0">
                 <div>
                   <h2 className="font-display text-xl font-bold text-[#fbfaff] flex items-center gap-2">
-                    <Flag className="w-5 h-5 text-[#f3ca72]" /> Путь Рассвета
+                    <Flag className="w-5 h-5 text-[#f3ca72]" /> Путь Пламени
                   </h2>
                   <div className="text-xs text-[#c4b2ea] mt-0.5">
                     Вехи Кампании и Башни Зари · Осколки SSR/UR, свитки и алмазы
@@ -446,7 +446,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
               </div>
 
               <div className="p-4 overflow-y-auto custom-scroll space-y-2.5">
-                {ROAD_OF_DAWN_MILESTONES.map((m) => {
+                {ROAD_OF_EMBERS_MILESTONES.map((m) => {
                   const progress = getRoadMilestoneProgress(prog, m);
                   const pct = Math.min(100, Math.round((progress / m.targetValue) * 100));
                   const isClaimed = claimedSet.has(m.id);
@@ -552,13 +552,13 @@ export const GameModals: React.FC<GameModalsProps> = ({
           />
         )}
 
-        {/* RELIC FORGE (MLBB ARTIFACTS +0..+5) */}
+        {/* RELIC FORGE (АРТЕФАКТЫ +0..+5) */}
         {modal.type === 'forge' && (
           <>
             <div className="flex items-center justify-between px-5 py-4 bg-[#220b3a] border-b border-[#b08aff]/22">
               <div>
                 <h2 className="font-display text-xl font-bold text-[#fbfaff] flex items-center gap-2">
-                  <Hammer className="w-5 h-5 text-[#f3ca72]" /> Кузница Артефактов MLBB
+                  <Hammer className="w-5 h-5 text-[#f3ca72]" /> Кузница Артефактов
                 </h2>
                 <div className="text-xs text-[#c4b2ea] tabular-nums mt-0.5">
                   Казна: {prog.gold.toLocaleString('ru-RU')} золота · Заточка усиливает артефакт у всех героев
@@ -574,7 +574,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
               </button>
             </div>
             <div className="p-4 overflow-y-auto custom-scroll space-y-2.5">
-              {MLBB_ITEMS.map((item) => {
+              {ARTIFACTS.map((item) => {
                 const tier = getItemTier(prog, item.id);
                 const maxed = tier >= MAX_ITEM_TIER;
                 const cost = getItemUpgradeCost(tier);
@@ -729,7 +729,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                         className="min-h-[38px] flex-1 min-w-[155px] px-2.5 rounded-xl text-xs font-semibold bg-[#3a2070] text-[#f3f1ff] border border-[#b08aff]/28 outline-none"
                       >
                         <option value="" className="bg-[#30175e] text-white">Предмет: нет</option>
-                        {MLBB_ITEMS.map((it) => (
+                        {ARTIFACTS.map((it) => (
                           <option key={it.id} value={it.id} className="bg-[#30175e] text-white">
                             {it.name}
                           </option>
@@ -1758,7 +1758,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
               color: '#7dd3fc',
             },
             {
-              name: 'Бессмертие',
+              name: 'Тлеющее Ядро',
               desc: 'При смертельном ударе герой остаётся жив на 1 ОЗ и не может умереть до конца эффекта.',
               color: '#fef08a',
             },
@@ -1834,7 +1834,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                   </div>
                 ))}
                 <p className="text-xs text-[#c4b2ea] leading-relaxed">
-                  Дополнительно: метка охотника Вейла даёт +{Math.round(VEIL_MARK_BONUS * 100)}% урона по цели, а
+                  Дополнительно: метка охотника Кейна даёт +{Math.round(VEIL_MARK_BONUS * 100)}% урона по цели, а
                   «Древесная кора» Торна снижает входящий урон на {Math.round(TORN_CORA_DR * 100)}%, пока ОЗ выше 50%.
                 </p>
               </div>
@@ -2510,7 +2510,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                 </div>
               )}
 
-              {/* MLBB-Style Post-Match Report */}
+              {/* Astrea-Style Post-Match Report */}
               {allies.length > 0 && (
                 <div className="rounded-2xl bg-white/[0.04] border border-[#b08aff]/22 p-3.5 space-y-3 min-w-0">
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#b08aff]/22">
@@ -2533,7 +2533,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                       </div>
                     )}
 
-                    {/* MLBB Metric Switcher */}
+                    {/* Astrea Metric Switcher */}
                     <div className="flex items-center gap-1 bg-white/[0.06] p-1 rounded-xl border border-[#b08aff]/22">
                       {(
                         [

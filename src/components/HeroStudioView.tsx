@@ -43,7 +43,7 @@ import {
   ITEM_MAP,
   MAX_EMBLEM_LEVEL,
   MAX_SOUL_VESSEL,
-  MLBB_ITEMS,
+  ARTIFACTS,
   NEW_HERO_IDS,
   PLAYABLE_IDS,
   RECOMMENDED_ITEMS,
@@ -322,7 +322,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
 
   const activeId: PlayableHeroId = PLAYABLE_IDS.includes(selectedHeroId)
     ? selectedHeroId
-    : filteredIds[0] || 'tigreal';
+    : filteredIds[0] || 'bramor';
   const hero = HERO_DB[activeId];
   const own = prog.owned[activeId];
   const unlocked = isHeroUnlocked(prog, activeId);
@@ -365,7 +365,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
   const equippedItem = unlocked && own.item ? ITEM_MAP[own.item] : null;
   const equippedItemGlyph = unlocked && own.item ? ITEM_GLYPHS[own.item] : null;
   const equippedItemTier = unlocked && own.item ? getItemTier(prog, own.item) : 0;
-  const recommendedItemId: ItemId = RECOMMENDED_ITEMS[activeId]?.[0] || 'bod';
+  const recommendedItemId: ItemId = RECOMMENDED_ITEMS[activeId]?.[0] || 'twilight_edge';
 
   const comboPair = COMBO_PAIRS.find((p) => p.from === activeId || p.to === activeId);
   const partnerId = comboPair
@@ -459,12 +459,12 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
   };
 
   // ============================================================
-  // MODE A: MLA HERO LIST / GALLERY GRID (Screenshot 2 Style)
+  // MODE A: HERO LIST / GALLERY GRID (Screenshot 2 Style)
   // ============================================================
   if (viewMode === 'list') {
     return (
       <div className="flex-1 flex flex-col min-h-full animate-screen-in">
-        {/* Top MLA Control Strip */}
+        {/* Top Control Strip */}
         <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-[#b08aff]/22">
           {/* Left Quick Tools */}
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
@@ -690,7 +690,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
           </div>
         )}
 
-        {/* MLA Split Body: Left Vertical Faction Rail + Tall Portrait Grid */}
+        {/* Split Body: Left Vertical Faction Rail + Tall Portrait Grid */}
         <div className="mt-3 flex gap-2.5 sm:gap-4 items-start flex-1">
           {/* Left Vertical Faction Sidebar */}
           <aside className="w-[58px] sm:w-[76px] shrink-0 rounded-2xl bg-[#1c1837]/95 border border-[#b08aff]/22 p-1.5 flex flex-col gap-1 sticky top-[62px] sm:top-[66px]">
@@ -846,7 +846,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                       </div>
                     )}
 
-                    {/* Bottom Dark Gradient Overlay with MLA Stars, Green Level & Name */}
+                    {/* Bottom Dark Gradient Overlay with Stars, Green Level & Name */}
                     <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#160a22] via-[#18102c]/92 to-transparent pt-8 pb-2 px-2">
                       <div className="flex items-center justify-between gap-1">
                         {isOpen ? (
@@ -923,7 +923,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                     </button>
                   )}
 
-                  {/* MLA Top-Right Red Exclamation Badge */}
+                  {/* Top-Right Red Exclamation Badge */}
                   {showAlert && !inActiveMain && (
                     <span className="pointer-events-none absolute -top-1 -right-1 w-5 h-5 rounded-full bg-rose-500 border border-white/70 text-white text-[11px] font-black flex items-center justify-center shadow-md z-10">
                       !
@@ -953,7 +953,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
   }
 
   // ============================================================
-  // MODE B: MLA FULL-ART HERO INFO VIEW (Screenshot 1 Style)
+  // MODE B: FULL-ART HERO INFO VIEW (Screenshot 1 Style)
   // ============================================================
   const svDiamonds = soulVessel >= 10 ? 3 : soulVessel >= 5 ? 2 : soulVessel >= 1 ? 1 : 0;
 
@@ -964,7 +964,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
         background: `radial-gradient(circle at 46% 36%, ${hero.accent}22 0%, transparent 58%)`,
       }}
     >
-      {/* Top MLA Detail Bar: ← Инфо + Squad & Advisor actions */}
+      {/* Top Detail Bar: ← Инфо + Squad & Advisor actions */}
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#b08aff]/22">
         <div className="flex items-center gap-2.5 min-w-0">
           <button
@@ -1039,12 +1039,12 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
         )}
       </div>
 
-      {/* Main MLA 3-Zone Stage + Right Vertical Sidebar */}
+      {/* Main 3-Zone Stage + Right Vertical Sidebar */}
       <div className="flex-1 flex flex-col lg:flex-row gap-3 sm:gap-3.5 items-stretch min-h-0">
         {/* Left + Center Main Canvas */}
         <div className="flex-1 min-w-0 flex flex-col justify-between gap-3 pb-2 lg:pb-0">
           {detailTab === 'hero' ? (
-            /* HERO SPOTLIGHT STAGE (MLA Screenshot 1 Layout) */
+            /* HERO SPOTLIGHT STAGE (Screenshot 1 Layout) */
             <div className="flex-1 grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-4 items-start md:items-center">
               {/* MOBILE-ONLY COMPACT HERO ROW: mini portrait + name/stars/level/БМ */}
               <div className="md:hidden col-span-full surface-panel rounded-2xl p-2.5 flex items-center gap-3">
@@ -1194,7 +1194,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                   )}
                 </div>
 
-                {/* MLA Vertical Stat Lines (HP, ATK, DEF) */}
+                {/* Vertical Stat Lines (HP, ATK, DEF) */}
                 <div className="pt-2 border-t border-[#b08aff]/22 space-y-1.5 sm:space-y-2 tabular-nums">
                   <div className="flex items-center justify-between text-xs sm:text-sm">
                     <span className="flex items-center gap-2 text-[#cfbaf4]">
@@ -1298,7 +1298,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                 )}
               </div>
 
-              {/* CENTER FULL-ART STAGE WITH FLANKING MLA SLOTS (md: 8 cols) */}
+              {/* CENTER FULL-ART STAGE WITH FLANKING SLOTS (md: 8 cols) */}
               <div
                 onPointerDown={(e) => {
                   swipeStartXRef.current = e.clientX;
@@ -1324,7 +1324,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                         ? 'bg-gradient-to-b from-[#2c416f] to-[#1e1f41] border-[#f3ca72]'
                         : 'bg-[#1d1a3a]/85 border-dashed border-white/25 hover:border-sky-300/60'
                     }`}
-                    title={equippedItem ? `${equippedItem.name}: ${equippedItem.desc}` : 'Выбрать артефакт MLBB'}
+                    title={equippedItem ? `${equippedItem.name}: ${equippedItem.desc}` : 'Выбрать артефакт'}
                   >
                     {equippedItem && equippedItemGlyph ? (
                       <>
@@ -1630,7 +1630,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <span className="text-[#acbcd6]">
                       {unlocked
-                        ? 'Выбери артефакт MLBB (закалка общая из Кузницы)'
+                        ? 'Выбери артефакт (закалка общая из Кузницы)'
                         : 'Открой героя в Храме Призыва, чтобы надеть артефакт'}
                     </span>
                     <button
@@ -1646,7 +1646,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {MLBB_ITEMS.map((item) => {
+                    {ARTIFACTS.map((item) => {
                       const equipped = unlocked && own.item === item.id;
                       const tier = getItemTier(prog, item.id);
                       const glyph = ITEM_GLYPHS[item.id];
@@ -1877,7 +1877,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
             </div>
           )}
 
-          {/* BOTTOM 3-BUTTON MLA ACTION BAR (Screenshot 1 Style: Cyan — Gold (+1 / +5) — Cyan, mobile-friendly) */}
+          {/* BOTTOM 3-BUTTON ACTION BAR (Screenshot 1 Style: Cyan — Gold (+1 / +5) — Cyan, mobile-friendly) */}
           <div className="sticky bottom-0 z-20 lg:static rounded-2xl p-3 border border-[#b08aff]/30 bg-[#171338]/95 backdrop-blur-md shadow-[0_14px_36px_rgba(4,2,16,0.55),inset_0_1px_0_rgba(255,255,255,0.09)] lg:bg-[#1c1837]/95">
             {unlocked ? (
               <div className="grid grid-cols-12 gap-2 items-center">
@@ -1936,7 +1936,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                   </button>
                 </div>
 
-                {/* Right Cyan Button: Quick Equip Recommended MLBB Item */}
+                {/* Right Cyan Button: Quick Equip Recommended Artifact */}
                 <button
                   type="button"
                   onClick={handleQuickEquipHero}
@@ -1978,7 +1978,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
           </div>
         </div>
 
-        {/* RIGHT VERTICAL MLA TAB RAIL (Desktop: right rail; Mobile: sleek 4-tab bar) */}
+        {/* RIGHT VERTICAL TAB RAIL (Desktop: right rail; Mobile: sleek 4-tab bar) */}
         <aside className="order-first lg:order-none sticky top-[64px] sm:top-[70px] lg:static z-30 w-full lg:w-[88px] shrink-0 rounded-2xl bg-[#171338]/95 backdrop-blur-md lg:bg-[#1c1939]/95 border border-[#b08aff]/22 p-1.5 grid grid-cols-4 lg:flex lg:flex-col gap-1.5">
           {(
             [

@@ -236,7 +236,7 @@
   animation: levelFlash 340ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Tactile MLA / MLBB Action Buttons (10% Accent Discipline) */
+/* Tactile / Астрея Action Buttons (10% Accent Discipline) */
 .btn-gold {
   background: linear-gradient(180deg, #fff1b8 0%, #ffc93c 46%, #f08a24 100%);
   color: #2b1502;
