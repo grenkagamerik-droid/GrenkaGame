@@ -5,6 +5,7 @@ const data = await import('../src/game/data.ts');
 const {
   MAX_ITEM_TIER,
   MAX_CAMPAIGN_STAGE,
+  MAX_CAMPAIGN_CHAPTERS,
   TOWER_MAX_FLOOR,
   INSTANT_REWARD_MAX_DAILY,
   HERO_DB,
@@ -161,7 +162,7 @@ test('getStageEnemyPower: положительна на всех этапах, �
   for (let s = 1; s <= MAX_CAMPAIGN_STAGE; s++) {
     assert.ok(getStageEnemyPower(s, 3) > 0, `stage ${s}`);
   }
-  for (let ch = 0; ch < 5; ch++) {
+  for (let ch = 0; ch < MAX_CAMPAIGN_CHAPTERS; ch++) {
     const stages = [1, 2, 3, 4].map((i) => ch * 4 + i).filter((s) => s <= MAX_CAMPAIGN_STAGE);
     chapterAvg.push(stages.reduce((sum, s) => sum + getStageEnemyPower(s, 3), 0) / stages.length);
   }
@@ -172,10 +173,11 @@ test('getStageEnemyPower: положительна на всех этапах, �
 
 test('getChapterIndex / getStageLabel / getStageName согласованы', () => {
   assert.equal(getChapterIndex(1), 0);
-  assert.equal(getChapterIndex(MAX_CAMPAIGN_STAGE), 4);
+  assert.equal(getChapterIndex(MAX_CAMPAIGN_STAGE), MAX_CAMPAIGN_CHAPTERS - 1);
+  assert.equal(MAX_CAMPAIGN_CHAPTERS, 6);
   for (let s = 1; s <= MAX_CAMPAIGN_STAGE; s++) {
     const ch = getChapterIndex(s);
-    assert.ok(ch >= 0 && ch <= 4);
+    assert.ok(ch >= 0 && ch <= MAX_CAMPAIGN_CHAPTERS - 1);
     const label = getStageLabel(s);
     assert.equal(label, `${ch + 1}-${((s - 1) % 4) + 1}`);
     assert.ok(getStageName(s).length > 0);
@@ -249,6 +251,13 @@ test('сундуки глав: готов к выдаче только посл�
   prog.chapterChestsClaimed = [0];
   assert.equal(isChapterChestClaimed(prog, 0), true);
   assert.equal(isChapterChestReady(prog, 0), false);
+  // Глава 6: сундук открывается только после этапа 24 (stage = 25).
+  prog.stage = MAX_CAMPAIGN_STAGE;
+  assert.equal(isChapterChestReady(prog, 5), false);
+  assert.equal(isChapterChestReady(prog, 6), false);
+  prog.stage = MAX_CAMPAIGN_STAGE + 1;
+  assert.equal(isChapterChestReady(prog, 5), true);
+  assert.equal(isChapterChestReady(prog, 6), false);
 });
 
 // ---------- маркет ----------

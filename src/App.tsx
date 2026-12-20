@@ -133,7 +133,12 @@ import {
   getInstantRewardState,
   getItemTier,
   getItemUpgradeCost,
+  getLabyrinthCurseReward,
   getLabyrinthMercenaryPool,
+  getLabyrinthMerchantOffer,
+  getLabyrinthRoomEvent,
+  LABYRINTH_CAMPFIRE_HEAL_PCT,
+  LABYRINTH_CURSE_HP_PENALTY,
   getLeagueBook,
   getRoadMilestoneProgress,
   getSoulVesselCost,
@@ -141,6 +146,9 @@ import {
   getSquadPower,
   getStageLabel,
   getStageName,
+  applyLeagueSeasonResult,
+  getWeeklyTrialHero,
+  WEEKLY_TRIAL_REWARD,
   getUnlockedHeroIds,
   getWeekNumber,
   getWorldBossClaimSummary,
@@ -168,6 +176,7 @@ import type {
   ItemId,
   LabyrinthRelicId,
   LeagueDraft,
+  LabyrinthRunState,
   PlayableHeroId,
   PreBattleContext,
   SaveBackupEntry,
@@ -1069,6 +1078,20 @@ export function App() {
             }
           }
           next.league = b;
+          // Сезон лиги: 10 туров + плей-офф между дивизионами.
+          const leagueSeason = applyLeagueSeasonResult(next, m.i, res.win);
+          next.league = leagueSeason.league;
+          if (leagueSeason.title) {
+            next.titles = Array.from(new Set([...(next.titles || []), leagueSeason.title]));
+          }
+          if (leagueSeason.reward) {
+            next.gold += leagueSeason.reward.gold;
+            next.diamonds += leagueSeason.reward.diamonds;
+          }
+          if (leagueSeason.event) {
+            showToast(leagueSeason.event);
+            if (leagueSeason.title) autoBackupLabel = leagueSeason.event;
+          }
           // Сезон: GP за победу в лиге (кубок даёт +20).
           if (res.win) {
             const isCupWin = m.kind === 'cup' && Boolean(m.champion);
@@ -1103,8 +1126,15 @@ export function App() {
           const medals: [boolean, boolean, boolean] = prev.medals
             ? ([...prev.medals] as [boolean, boolean, boolean])
             : [false, false, false];
+          const firstMedal = !medals[res.trial];
           medals[res.trial] = true;
           next.medals = medals;
+          const weeklyHero = getWeeklyTrialHero();
+          if (firstMedal && res.allies.some((a) => a.id === weeklyHero)) {
+            next.gold += WEEKLY_TRIAL_REWARD.gold;
+            next.diamonds += WEEKLY_TRIAL_REWARD.diamonds;
+            showToast(`Герой недели в испытании: +${WEEKLY_TRIAL_REWARD.gold} золота, +${WEEKLY_TRIAL_REWARD.diamonds} алмазов`);
+          }
         }
         return next;
       };
@@ -1449,6 +1479,87 @@ export function App() {
       };
     });
     showToast('Лагерь Зари восстановил +50% ОЗ всем героям!');
+  };
+
+  const handleLabyrinthEvent = (
+    action: 'rest' | 'buy_relic' | 'buy_heal' | 'accept_curse' | 'skip'
+  ) => {
+    const lab = prog.labyrinth || createDefaultLabyrinthRun();
+    const room = Math.min(LABYRINTH_MAX_ROOMS, Math.max(1, lab.room));
+    const kind = getLabyrinthRoomEvent(room);
+    if (!kind || (lab.eventsDone ?? []).includes(room)) return;
+    const offer = getLabyrinthMerchantOffer(lab);
+    const curseRelic = getLabyrinthCurseReward(lab);
+    if (action === 'buy_relic' && (prog.gold < offer.relicPrice || !offer.relicId)) {
+      showToast('Не хватает золота на реликвию торговца');
+      return;
+    }
+    if (action === 'buy_heal' && prog.gold < offer.healPrice) {
+      showToast('Не хватает золота на лечение');
+      return;
+    }
+    if (action === 'accept_curse' && !curseRelic) {
+      showToast('Все реликвии уже собраны — проклятие нечего дать');
+      return;
+    }
+    const healSquad = (
+      hp: Partial<Record<PlayableHeroId, number>>,
+      ids: PlayableHeroId[],
+      pct: number
+    ) => {
+      const out: Partial<Record<PlayableHeroId, number>> = { ...hp };
+      ids.forEach((hid) => {
+        out[hid] = Math.min(1, (out[hid] ?? 1) + pct);
+      });
+      return out;
+    };
+    SFX.play(action === 'accept_curse' ? 'click' : 'heal');
+    let toast = '';
+    updateProg((prev) => {
+      const cur = prev.labyrinth || createDefaultLabyrinthRun();
+      if ((cur.eventsDone ?? []).includes(room)) return prev;
+      const ids = getUnlockedHeroIds(prev);
+      let next: LabyrinthRunState = {
+        ...cur,
+        eventsDone: [...(cur.eventsDone ?? []), room],
+      };
+      if (action === 'rest') {
+        next = {
+          ...next,
+          allyHpPct: healSquad(cur.allyHpPct, ids, LABYRINTH_CAMPFIRE_HEAL_PCT),
+        };
+        toast = 'Костёр: отряд восстановил +30% ОЗ!';
+      } else if (action === 'buy_relic' && offer.relicId) {
+        next = {
+          ...next,
+          relics: [...cur.relics, offer.relicId],
+        };
+        prev = { ...prev, gold: prev.gold - offer.relicPrice };
+        toast = `Торговец: реликвия ${LABYRINTH_RELIC_MAP[offer.relicId]?.name ?? ''} за ${offer.relicPrice} золота`;
+      } else if (action === 'buy_heal') {
+        next = {
+          ...next,
+          allyHpPct: healSquad(cur.allyHpPct, ids, offer.healPct),
+        };
+        prev = { ...prev, gold: prev.gold - offer.healPrice };
+        toast = `Торговец: отряд восстановил +30% ОЗ за ${offer.healPrice} золота`;
+      } else if (action === 'accept_curse' && curseRelic) {
+        const cursed: Partial<Record<PlayableHeroId, number>> = { ...cur.allyHpPct };
+        ids.forEach((hid) => {
+          cursed[hid] = Math.max(0.05, (cursed[hid] ?? 1) - LABYRINTH_CURSE_HP_PENALTY);
+        });
+        next = {
+          ...next,
+          relics: [...cur.relics, curseRelic],
+          allyHpPct: cursed,
+        };
+        toast = `Проклятие принято: ${LABYRINTH_RELIC_MAP[curseRelic]?.name ?? ''} ценой −15% ОЗ отряда`;
+      } else {
+        toast = 'Событие пропущено';
+      }
+      return { ...prev, labyrinth: next };
+    });
+    if (toast) showToast(toast);
   };
 
   const handleResetLabyrinth = () => {
@@ -2813,6 +2924,7 @@ export function App() {
                   onSelectLabyrinthBranch={handleSelectLabyrinthBranch}
                   onHireLabyrinthMercenary={handleHireLabyrinthMercenary}
                   onLabyrinthCampHeal={handleLabyrinthCampHeal}
+                  onLabyrinthEvent={handleLabyrinthEvent}
                   onResetLabyrinth={handleResetLabyrinth}
                 />
               )}
@@ -2883,7 +2995,7 @@ export function App() {
                         },
                         {
                           title: 'Хроники глав',
-                          sub: `Сюжет всех 5 глав Астреи`,
+                          sub: `Сюжет всех 6 глав Астреи`,
                           icon: BookOpen,
                           alert: false,
                           action: () => setModal({ type: 'story', chapterIdx: currentChapter }),

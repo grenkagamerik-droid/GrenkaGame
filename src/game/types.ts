@@ -72,6 +72,8 @@ export type LabyrinthRelicId =
   | 'boss_bane'
   | 'guardian_heart';
 
+export type LabyrinthEventKind = 'campfire' | 'merchant' | 'curse';
+
 export interface LabyrinthRunState {
   room: number; // 1..7
   completed: boolean;
@@ -83,6 +85,8 @@ export interface LabyrinthRunState {
   branch?: 'standard' | 'elite';
   mercenaryId?: PlayableHeroId | null;
   mercenaryPool?: PlayableHeroId[];
+  /** Комнаты-события (2 — костёр, 3 — торговец, 5 — проклятие), уже использованные в этом забеге. */
+  eventsDone?: number[];
 }
 
 export type CampaignDifficulty = 'hard' | 'night';
@@ -164,11 +168,24 @@ export interface LeagueLogEntry {
   text: string;
 }
 
+export type LeagueSeasonStatus = 'active' | 'playoff' | 'promoted' | 'champion' | 'finished';
+
+export interface LeagueSeasonState {
+  seasonKey: number;
+  /** Сыграно туров регулярного сезона (0..10). */
+  tour: number;
+  wins: number;
+  losses: number;
+  status: LeagueSeasonStatus;
+  titleEarned?: string;
+}
+
 export interface LeagueProgress {
   log: LeagueLogEntry[];
   wins: number[];
   rounds: number[];
   order: 0 | 1 | 2;
+  season?: LeagueSeasonState;
 }
 
 export type SummonBannerMode = 'ember' | 'faction' | 'wish' | 'sacred';

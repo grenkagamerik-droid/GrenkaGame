@@ -17,7 +17,8 @@ import {
 } from '../src/game/data.ts';
 
 const CAMP = [8400, 8988, 9576, 10672, 11000, 11770, 12540, 13976, 14400, 15408,
-  16416, 18295, 18800, 20116, 21432, 23885, 24600, 26322, 28044, 31254];
+  16416, 18295, 18800, 20116, 21432, 23885, 24600, 26322, 28044, 31254,
+  32200, 34454, 36708, 40910];
 
 const TOWER_HEAD = [8900, 9414, 9958, 10533, 11475, 11784, 12465, 13185, 13946, 15194];
 
@@ -68,8 +69,8 @@ test('balance: сила растёт от этапа 1 к этапу после�
   assert.ok(last > first * 3, `финал (${last}) должен быть заметно сильнее старта (${first})`);
 });
 
-test('balance: боссовые этапы 12/16/20 сильнее предыдущего этапа', () => {
-  for (const boss of [12, 16, 20]) {
+test('balance: боссовые этапы 12/16/20/24 сильнее предыдущего этапа', () => {
+  for (const boss of [12, 16, 20, 24]) {
     const prev = getStageEnemyPower(boss - 1, 3);
     const cur = getStageEnemyPower(boss, 3);
     assert.ok(cur > prev, `босс ${boss} (${cur}) должен быть сильнее этапа ${boss - 1} (${prev})`);
@@ -129,7 +130,7 @@ test('balance: награды кампании пропорциональны с
     totalDiamonds += rewards.diamondReward;
     const goldRatio = rewards.goldReward / power;
     const diamondRatio = rewards.diamondReward / power;
-    // Награда — доля силы этапа на всей кривой, включая боссовые этапы (4/8/12/16/20):
+    // Награда — доля силы этапа на всей кривой, включая боссовые этапы (4/8/12/16/20/24):
     // иначе боссы снова начнут платить больше или меньше, чем стоят по сложности.
     assert.ok(
       Math.abs(goldRatio / baseGoldRatio - 1) <= 0.25,
@@ -146,8 +147,9 @@ test('balance: награды кампании пропорциональны с
   assert.deepEqual(getStageRewards(1), { goldReward: 546, diamondReward: 84 });
   assert.deepEqual(getStageRewards(4), { goldReward: 694, diamondReward: 107 });
   assert.deepEqual(getStageRewards(20), { goldReward: 2032, diamondReward: 313 });
+  assert.deepEqual(getStageRewards(24), { goldReward: 2659, diamondReward: 409 });
 
-  // Сумма за кампанию: было 28 650 золота и 2 675 алмазов.
-  assert.equal(totalGold, 22484);
-  assert.equal(totalDiamonds, 3459);
+  // Сумма за кампанию: было 28 650 золота и 2 675 алмазов (5 глав — 22 484 / 3 459).
+  assert.equal(totalGold, 31862);
+  assert.equal(totalDiamonds, 4902);
 });

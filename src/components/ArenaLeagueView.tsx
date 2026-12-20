@@ -36,9 +36,18 @@ import {
   getFactionTowerEligibleIds,
   getFactionTowerFloor,
   getFactionTowerFloorDef,
+  getLabyrinthCurseReward,
   getLabyrinthMercenaryPool,
+  getLabyrinthMerchantOffer,
   getLabyrinthRoomDef,
+  LABYRINTH_CAMPFIRE_HEAL_PCT,
+  LABYRINTH_CURSE_HP_PENALTY,
   getLeagueBook,
+  getLeagueSeason,
+  getLeagueSeasonOpponent,
+  getLeagueTier,
+  LEAGUE_PLAYOFF_MIN_WINS,
+  LEAGUE_TOURS,
   getSquadPower,
   getTowerFloorDef,
   getTowerFloorPower,
@@ -66,6 +75,7 @@ interface ArenaLeagueViewProps {
   onSelectLabyrinthBranch: (branch: 'standard' | 'elite') => void;
   onHireLabyrinthMercenary: (heroId: PlayableHeroId) => void;
   onLabyrinthCampHeal: () => void;
+  onLabyrinthEvent: (action: 'rest' | 'buy_relic' | 'buy_heal' | 'accept_curse' | 'skip') => void;
   onResetLabyrinth: () => void;
 }
 
@@ -87,6 +97,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
   onSelectLabyrinthBranch,
   onHireLabyrinthMercenary,
   onLabyrinthCampHeal,
+  onLabyrinthEvent,
   onResetLabyrinth,
 }) => {
   const [tab, setTab] = useState<ChallengesTab>(initialTab);
@@ -106,6 +117,11 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
       : baseLabSquadIds;
   const labMercPool = lab.mercenaryPool?.length ? lab.mercenaryPool : getLabyrinthMercenaryPool(prog);
   const hasPendingRelics = lab.pendingChoices.length > 0;
+  const labEventDone = (lab.eventsDone ?? []).includes(labRoom);
+  const labEvent = labRoomDef.event;
+  const labEventPending = labEvent !== null && !labEventDone && !lab.completed;
+  const merchantOffer = getLabyrinthMerchantOffer(lab);
+  const curseRelic = getLabyrinthCurseReward(lab);
   const anySquadDamaged = labSquadIds.some((id) => (lab.allyHpPct[id] ?? 1) < 0.99);
 
   const totalFactionFloors = STANDARD_FACTIONS.reduce(
@@ -139,6 +155,19 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
   const rival = RIVALS[selectedRival];
   const book = getLeagueBook(prog);
   const pastMatch = book.log.find((x) => x.id === selectedRival);
+  const leagueSeason = getLeagueSeason(prog);
+  const leagueTier = getLeagueTier(book.order);
+  const seasonOpponent = getLeagueSeasonOpponent(prog);
+  const seasonStatusLabel =
+    leagueSeason.status === 'active'
+      ? `Тур ${Math.min(leagueSeason.tour + 1, LEAGUE_TOURS)}/${LEAGUE_TOURS}`
+      : leagueSeason.status === 'playoff'
+        ? 'Плей-офф за повышение'
+        : leagueSeason.status === 'promoted'
+          ? `Повышение · ${getLeagueTier(book.order).name}`
+          : leagueSeason.status === 'champion'
+            ? 'Гранд-чемпион Арены'
+            : 'Сезон завершён';
   const sceneIdx = [1, 2, 0][selectedRival % 3] ?? 0;
   const sceneUrl = ArtStore.bundle.scenes[sceneIdx];
   const leaderId = rival.ids[0];
@@ -475,6 +504,110 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
 
               {!lab.completed && (
                 <>
+                  {/* Лабиринт 2.0: комната-событие */}
+                  {labEventPending && (
+                    <div className="rounded-2xl bg-[#1c1734] border border-[#f0c05a]/55 p-3.5 space-y-2.5">
+                      <div className="text-xs font-bold text-[#f3ca72]">
+                        {labEvent === 'campfire'
+                          ? `🔥 Костёр странников · Зал ${labRoom}`
+                          : labEvent === 'merchant'
+                            ? `💰 Странствующий торговец · Зал ${labRoom}`
+                            : `☠️ Алтарь проклятия · Зал ${labRoom}`}
+                      </div>
+                      {labEvent === 'campfire' && (
+                        <>
+                          <p className="text-xs text-[#cfbaf4]">
+                            Отряд может отдохнуть у огня: +{Math.round(LABYRINTH_CAMPFIRE_HEAL_PCT * 100)}% ОЗ всем героям.
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            <button
+                              type="button"
+                              onClick={() => onLabyrinthEvent('rest')}
+                              className="min-h-[44px] px-3 rounded-2xl btn-emerald text-xs font-bold"
+                            >
+                              Отдохнуть (+{Math.round(LABYRINTH_CAMPFIRE_HEAL_PCT * 100)}% ОЗ)
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onLabyrinthEvent('skip')}
+                              className="min-h-[44px] px-3 rounded-2xl bg-white/[0.05] text-[#cfbaf4] text-xs font-semibold"
+                            >
+                              Пройти мимо
+                            </button>
+                          </div>
+                        </>
+                      )}
+                      {labEvent === 'merchant' && (
+                        <>
+                          <p className="text-xs text-[#cfbaf4]">
+                            Обмен золота на реликвию или лечение. Золото: {prog.gold.toLocaleString('ru')}.
+                          </p>
+                          <div className="space-y-2">
+                            {merchantOffer.relicId && (
+                              <button
+                                type="button"
+                                disabled={prog.gold < merchantOffer.relicPrice}
+                                onClick={() => onLabyrinthEvent('buy_relic')}
+                                className="w-full min-h-[44px] px-3 rounded-2xl btn-gold disabled:opacity-40 text-xs font-bold text-left"
+                              >
+                                {LABYRINTH_RELIC_MAP[merchantOffer.relicId].icon}{' '}
+                                {LABYRINTH_RELIC_MAP[merchantOffer.relicId].name} — {merchantOffer.relicPrice} золота
+                                <span className="block text-[11px] font-normal opacity-85">
+                                  {LABYRINTH_RELIC_MAP[merchantOffer.relicId].desc}
+                                </span>
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              disabled={prog.gold < merchantOffer.healPrice}
+                              onClick={() => onLabyrinthEvent('buy_heal')}
+                              className="w-full min-h-[44px] px-3 rounded-2xl btn-emerald disabled:opacity-40 text-xs font-bold"
+                            >
+                              Лечение отряда +{Math.round(merchantOffer.healPct * 100)}% ОЗ — {merchantOffer.healPrice} золота
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onLabyrinthEvent('skip')}
+                              className="w-full min-h-[44px] px-3 rounded-2xl bg-white/[0.05] text-[#cfbaf4] text-xs font-semibold"
+                            >
+                              Уйти без покупок
+                            </button>
+                          </div>
+                        </>
+                      )}
+                      {labEvent === 'curse' && (
+                        <>
+                          <p className="text-xs text-[#cfbaf4]">
+                            Алтарь даёт сильную реликвию, но отряд теряет{' '}
+                            {Math.round(LABYRINTH_CURSE_HP_PENALTY * 100)}% ОЗ.
+                          </p>
+                          <div className="space-y-2">
+                            {curseRelic && (
+                              <button
+                                type="button"
+                                onClick={() => onLabyrinthEvent('accept_curse')}
+                                className="w-full min-h-[44px] px-3 rounded-2xl bg-[#4a1436] border border-[#f0c05a]/60 text-xs font-bold text-[#ffefc9] text-left"
+                              >
+                                {LABYRINTH_RELIC_MAP[curseRelic].icon} {LABYRINTH_RELIC_MAP[curseRelic].name} — принять проклятие (−
+                                {Math.round(LABYRINTH_CURSE_HP_PENALTY * 100)}% ОЗ)
+                                <span className="block text-[11px] font-normal opacity-85">
+                                  {LABYRINTH_RELIC_MAP[curseRelic].desc}
+                                </span>
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => onLabyrinthEvent('skip')}
+                              className="w-full min-h-[44px] px-3 rounded-2xl bg-white/[0.05] text-[#cfbaf4] text-xs font-semibold"
+                            >
+                              Отказаться
+                            </button>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  )}
+
                   {/* Route Selector for Non-Boss Rooms */}
                   {!labRoomDef.isBoss && (
                     <div className="space-y-2">
@@ -567,12 +700,16 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
                   <>
                     <button
                       type="button"
-                      disabled={hasPendingRelics}
+                      disabled={hasPendingRelics || labEventPending}
                       onClick={() => onStartLabyrinthRoom(labRoom)}
                       className="min-w-[44px] w-full min-h-[52px] rounded-2xl btn-gold disabled:opacity-40 font-display text-xl font-bold flex items-center justify-center gap-2"
                     >
                       <Swords className="w-5 h-5" />
-                      {hasPendingRelics ? 'Выбери реликвию слева' : `Штурм зала ${labRoom}/${LABYRINTH_MAX_ROOMS}`}
+                      {hasPendingRelics
+                        ? 'Выбери реликвию слева'
+                        : labEventPending
+                          ? 'Реши судьбу зала (событие)'
+                          : `Штурм зала ${labRoom}/${LABYRINTH_MAX_ROOMS}`}
                     </button>
                     <button
                       type="button"
@@ -1040,6 +1177,59 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
               </div>
 
               <p className="text-sm text-[#dee3f6] leading-relaxed">{rival.weak}</p>
+
+              <div className="rounded-2xl bg-[#1f0f3d]/70 border border-[#b08aff]/25 p-3 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#f3ca72]">
+                    <Trophy className="w-4 h-4 shrink-0" />
+                    Сезон лиги · {leagueTier.name}
+                  </div>
+                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white/[0.06] text-[#cfbaf4]">
+                    {seasonStatusLabel}
+                  </span>
+                </div>
+                <div className="h-2 rounded-full bg-white/[0.08] overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[#f4c95d] to-[#b08aff] transition-all"
+                    style={{ width: `${Math.round((leagueSeason.tour / LEAGUE_TOURS) * 100)}%` }}
+                  />
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-[#a4b5cf]">
+                  <span>
+                    Туры: {leagueSeason.tour}/{LEAGUE_TOURS} · побед {leagueSeason.wins} · поражений {leagueSeason.losses}
+                  </span>
+                  <span>Плей-офф с {LEAGUE_PLAYOFF_MIN_WINS} побед</span>
+                </div>
+                {seasonOpponent !== null && leagueSeason.status === 'active' && (
+                  <button
+                    type="button"
+                    onClick={() => onChallenge(seasonOpponent)}
+                    className="w-full min-h-[44px] rounded-xl btn-teal text-xs font-semibold flex items-center justify-center gap-2"
+                  >
+                    <Swords className="w-4 h-4 shrink-0" />
+                    Тур {leagueSeason.tour + 1}: {RIVALS[seasonOpponent].name}
+                  </button>
+                )}
+                {seasonOpponent !== null && leagueSeason.status === 'playoff' && (
+                  <button
+                    type="button"
+                    onClick={() => onChallenge(seasonOpponent)}
+                    className="w-full min-h-[44px] rounded-xl btn-gold text-xs font-bold flex items-center justify-center gap-2"
+                  >
+                    <Crown className="w-4 h-4 shrink-0" />
+                    Плей-офф: {RIVALS[seasonOpponent].name} · за титул «{leagueTier.title}»
+                  </button>
+                )}
+                {(leagueSeason.status === 'promoted' ||
+                  leagueSeason.status === 'champion' ||
+                  leagueSeason.status === 'finished') && (
+                  <div className="text-[11px] text-[#cfbaf4]">
+                    {leagueSeason.titleEarned
+                      ? `Титул: ${leagueSeason.titleEarned}`
+                      : 'Новый сезон лиги начнётся с новой недели сезона.'}
+                  </div>
+                )}
+              </div>
 
               <div className="space-y-2 pt-3 border-t border-[#b08aff]/20">
                 <div className="text-xs text-[#a4b5cf]">Известный авангард соперника</div>

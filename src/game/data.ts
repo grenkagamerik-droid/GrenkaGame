@@ -8,10 +8,12 @@ import type {
   HeroConfig,
   HeroRoleId,
   ItemId,
+  LabyrinthEventKind,
   LabyrinthRelicId,
   LabyrinthRunState,
   LeagueDraft,
   LeagueProgress,
+  LeagueSeasonState,
   MarketOffer,
   OwnedHeroState,
   PlayableHeroId,
@@ -35,13 +37,14 @@ import {
   CAMPAIGN_DIFFICULTY_NAME,
   createDefaultSeasonState,
   getDifficultyEnemyLevelBonus,
+  getSeasonInfo,
   getStageDifficultyRewards,
   syncSeasonState,
 } from './season.ts';
 import type { CampaignDifficulty } from './season.ts';
 
-export const MAX_CAMPAIGN_STAGE = 20;
-export const MAX_CAMPAIGN_CHAPTERS = 5;
+export const MAX_CAMPAIGN_STAGE = 24;
+export const MAX_CAMPAIGN_CHAPTERS = 6;
 export const GALLERY_REWARD_DIAMONDS = 150;
 export const STANDARD_FACTIONS: StandardFactionId[] = ['light', 'tech', 'nature', 'dark'];
 
@@ -996,6 +999,12 @@ export const CHAPTER_THEMES = [
     ribbonBg: 'bg-[#3b2a68]',
     accentLabel: 'Трон Вечности',
   },
+  {
+    outerBg: 'bg-[#140f1a]',
+    headerBg: 'bg-[#f4ead9]',
+    ribbonBg: 'bg-[#3a1f33]',
+    accentLabel: 'Тёмные земли',
+  },
 ] as const;
 
 export const HERO_GREETINGS: Record<PlayableHeroId, [string, string]> = {
@@ -1124,8 +1133,15 @@ export const WORLDS: {
     place: 'Трон Вечности',
     goal: 'Пройди испытание Порядка и Хаоса.',
     intro: 'На вершине времён ждёт сама Эвира. Покажи гармонию своих связок!',
-    epilogue: 'Равновесие восстановлено! Астрея сияют под твоим знаменем.',
+    epilogue: 'Равновесие восстановлено! Но тень под троном так и не исчезла...',
     speaker: 'aevira',
+  },
+  {
+    place: 'Тёмные земли',
+    goal: 'Одолей Владыку Тьмы.',
+    intro: 'За Троном Вечности лежат Тёмные земли. Там копит силы Владыка Тьмы и его легион.',
+    epilogue: 'Тёмные земли очищены! Астрея сияют под твоим знаменем.',
+    speaker: 'kaine',
   },
 ];
 
@@ -1235,7 +1251,28 @@ export const MISSIONS: {
   {
     name: 'Трон Вечности',
     roster: ['owl', 'aevira', 'lumen'],
-    tip: 'Финальный босс кампании! Сбей защиту Совы, одолев Эвира и Ангелу.',
+    tip: 'Босс Главы 5: Сбей защиту Совы, одолев Эвира и Ангелу.',
+  },
+  // Chapter 6: Тёмные земли
+  {
+    name: 'Чёрный шпиль',
+    roster: ['ferren', 'karsten', 'vespera', 'lumen', 'zaria'],
+    tip: 'Феррен и Карстен бьют по тылу. Держи танка сзади и прибереги оглушение для Феррена.',
+  },
+  {
+    name: 'Топи забвения',
+    roster: ['maltheon', 'mirlo', 'aevira', 'dorgal', 'garvin'],
+    tip: 'Мальтеон уходит в бессмертие, а Эвира усиливает строй. Сначала пробей Эвира!',
+  },
+  {
+    name: 'Врата Бездны',
+    roster: ['isolda', 'talia', 'vespera', 'ferren', 'bramor'],
+    tip: 'Изольда и Талия снова готовят «Звёздный вихрь». Убей Талию до её ульты.',
+  },
+  {
+    name: 'Владыка Тьмы',
+    roster: ['guardian', 'maltheon', 'aevira'],
+    tip: 'Финальный босс кампании! Одолей Владыку Тьмы под прикрытием Мальтеона и Эвиры.',
   },
 ];
 
@@ -1905,7 +1942,54 @@ export function createDefaultLabyrinthRun(clears = 0): LabyrinthRunState {
     branch: 'standard',
     mercenaryId: null,
     mercenaryPool: ['aevira', 'maltheon', 'lumen'],
+    eventsDone: [],
   };
+}
+
+// === ЛАБИРИНТ 2.0: КОМНАТЫ-СОБЫТИЯ ===
+export const LABYRINTH_EVENT_ROOMS: Record<number, LabyrinthEventKind> = {
+  2: 'campfire',
+  3: 'merchant',
+  5: 'curse',
+};
+export const LABYRINTH_CAMPFIRE_HEAL_PCT = 0.3; // +30% ОЗ отряду
+export const LABYRINTH_MERCHANT_RELIC_GOLD = 1400; // золото → реликвия
+export const LABYRINTH_MERCHANT_HEAL_GOLD = 650; // золото → +30% ОЗ
+export const LABYRINTH_MERCHANT_HEAL_PCT = 0.3;
+export const LABYRINTH_CURSE_HP_PENALTY = 0.15; // −15% ОЗ за сильную реликвию
+
+export function getLabyrinthRoomEvent(room: number): LabyrinthEventKind | null {
+  return LABYRINTH_EVENT_ROOMS[room] ?? null;
+}
+
+export interface LabyrinthMerchantOffer {
+  relicId: LabyrinthRelicId | null;
+  relicPrice: number;
+  healPrice: number;
+  healPct: number;
+}
+
+/** Детерминированное предложение торговца: первая реликвия из пула, ещё не собранная в забеге. */
+export function getLabyrinthMerchantOffer(lab: LabyrinthRunState): LabyrinthMerchantOffer {
+  const owned = new Set(lab.relics);
+  const candidates = LABYRINTH_RELICS.filter((r) => !owned.has(r.id));
+  const idx = candidates.length > 0 ? (lab.clears + lab.room) % candidates.length : -1;
+  return {
+    relicId: idx >= 0 ? candidates[idx].id : null,
+    relicPrice: LABYRINTH_MERCHANT_RELIC_GOLD,
+    healPrice: LABYRINTH_MERCHANT_HEAL_GOLD,
+    healPct: LABYRINTH_MERCHANT_HEAL_PCT,
+  };
+}
+
+/** Сильнейшая реликвия для проклятия: мифическая (или эпическая) из ещё не собранных. */
+export function getLabyrinthCurseReward(lab: LabyrinthRunState): LabyrinthRelicId | null {
+  const owned = new Set(lab.relics);
+  const pool = LABYRINTH_RELICS.filter((r) => !owned.has(r.id));
+  if (pool.length === 0) return null;
+  const mythic = pool.find((r) => r.tier === 'mythic');
+  const epic = pool.find((r) => r.tier === 'epic');
+  return (mythic ?? epic ?? pool[0]).id;
 }
 
 export function getLabyrinthMercenaryPool(prog: GameProgress): PlayableHeroId[] {
@@ -1941,6 +2025,8 @@ export interface LabyrinthRoomDef {
   goldReward: number;
   diamondReward: number;
   scrollReward: number;
+  /** Событие комнаты (Лабиринт 2.0): костёр, торговец или проклятие. */
+  event: LabyrinthEventKind | null;
 }
 
 export function getLabyrinthRoomDef(
@@ -1959,7 +2045,8 @@ export function getLabyrinthRoomDef(
       )
     : Math.max(3, 2 + r * 2);
   const isBoss = r === LABYRINTH_MAX_ROOMS;
-  const isElite = !isBoss && (branch === 'elite' || r === 3 || r === 5);
+  // Элитный босс-рубеж — 4-й зал (7-й — босс); элитная ветка усиливает любой не-боссовый зал.
+  const isElite = !isBoss && (branch === 'elite' || r === 4);
   const eliteMult = !isBoss && branch === 'elite' ? 1.45 : 1;
   // Составы Лабиринта (см. комментарий P3-4 у COMBO_PAIRS).
   const rosters: UnitId[][] = [
@@ -1986,6 +2073,7 @@ export function getLabyrinthRoomDef(
     goldReward: Math.round((380 + r * 140 + (isBoss ? 800 : isElite ? 260 : 0)) * eliteMult),
     diamondReward: Math.round((65 + r * 20 + (isBoss ? 220 : isElite ? 60 : 0)) * eliteMult),
     scrollReward: isBoss ? 2 : isElite || branch === 'elite' ? 1 : 0,
+    event: getLabyrinthRoomEvent(r),
   };
 }
 
@@ -2539,11 +2627,28 @@ export function getStageName(stage: number): string {
 }
 
 export function getStageTip(stage: number): string {
-  return MISSIONS[stage - 1]?.tip ?? 'Все 5 глав пройдены! Испытай отряд в Лабиринте, Башне Зари и на Мировом Лорде.';
+  return MISSIONS[stage - 1]?.tip ?? 'Все 6 глав пройдены! Испытай отряд в Лабиринте, Башне Зари и на Мировом Лорде.';
 }
 
-export function getWeekNumber(): number {
-  return 100 + Math.floor((Date.now() / 86400000 + 3) / 7);
+export function getWeekNumber(now: number = Date.now()): number {
+  return 100 + Math.floor((now / 86400000 + 3) / 7);
+}
+
+/** Пул героев недели: ротация по всем доступным героям детерминированно от номера недели. */
+export const WEEKLY_TRIAL_HERO_POOL: PlayableHeroId[] = [...PLAYABLE_IDS];
+/** Герой недели получает +30% БМ в испытаниях на медали. */
+export const WEEKLY_TRIAL_BONUS = 0.3;
+/** Дополнительные награды за победу в испытании с героем недели (за первое получение медали). */
+export const WEEKLY_TRIAL_REWARD = { gold: 1500, diamonds: 80 } as const;
+
+export function getWeeklyTrialHero(now: number = Date.now()): PlayableHeroId {
+  const week = getWeekNumber(now);
+  const idx = ((week % WEEKLY_TRIAL_HERO_POOL.length) + WEEKLY_TRIAL_HERO_POOL.length) % WEEKLY_TRIAL_HERO_POOL.length;
+  return WEEKLY_TRIAL_HERO_POOL[idx];
+}
+
+export function isWeeklyTrialHero(id: PlayableHeroId, now: number = Date.now()): boolean {
+  return getWeeklyTrialHero(now) === id;
 }
 
 export function formatCash(n: number): string {
@@ -2748,8 +2853,133 @@ export function getLeagueBook(prog: GameProgress): LeagueProgress {
         wins: [...prog.league.wins],
         rounds: [...prog.league.rounds],
         order: prog.league.order,
+        season: prog.league.season ? { ...prog.league.season } : undefined,
       }
     : { log: [], wins: [], rounds: [], order: 0 };
+}
+
+export const LEAGUE_TOURS = 10;
+export const LEAGUE_PLAYOFF_MIN_WINS = 6;
+export const LEAGUE_TIERS = [
+  {
+    order: 0 as const,
+    name: 'Бронзовая лига',
+    title: 'Чемпион Бронзовой лиги',
+    playoffRival: 4,
+    reward: { gold: 2500, diamonds: 120 },
+  },
+  {
+    order: 1 as const,
+    name: 'Серебряная лига',
+    title: 'Чемпион Серебряной лиги',
+    playoffRival: 5,
+    reward: { gold: 3500, diamonds: 180 },
+  },
+  {
+    order: 2 as const,
+    name: 'Золотая лига',
+    title: 'Гранд-чемпион Арены',
+    playoffRival: 6,
+    reward: { gold: 5000, diamonds: 250 },
+  },
+] as const;
+
+export function getLeagueTier(order: 0 | 1 | 2) {
+  return LEAGUE_TIERS[order] ?? LEAGUE_TIERS[0];
+}
+
+/** Календарь 10 туров сезона лиги: детерминированная ротация 7 соперников. */
+export function getLeagueSeasonSchedule(seasonKey: number): number[] {
+  const start = ((Math.floor(seasonKey) % RIVALS.length) + RIVALS.length) % RIVALS.length;
+  return Array.from({ length: LEAGUE_TOURS }, (_, i) => (start + i) % RIVALS.length);
+}
+
+export function getLeagueSeason(prog: GameProgress, now: number = Date.now()): LeagueSeasonState {
+  const seasonKey = getSeasonInfo(now).key;
+  const s = prog.league?.season;
+  if (!s || s.seasonKey !== seasonKey) {
+    return { seasonKey, tour: 0, wins: 0, losses: 0, status: 'active' };
+  }
+  const tour = Math.max(0, Math.min(LEAGUE_TOURS, Math.floor(s.tour) || 0));
+  const status = ['active', 'playoff', 'promoted', 'champion', 'finished'].includes(s.status as string)
+    ? s.status
+    : 'active';
+  return {
+    seasonKey,
+    tour,
+    wins: Math.max(0, Math.floor(s.wins) || 0),
+    losses: Math.max(0, Math.floor(s.losses) || 0),
+    status,
+    titleEarned: typeof s.titleEarned === 'string' ? s.titleEarned : undefined,
+  };
+}
+
+/** Соперник текущего тура или плей-офф; null — сезон завершён. */
+export function getLeagueSeasonOpponent(prog: GameProgress, now: number = Date.now()): number | null {
+  const season = getLeagueSeason(prog, now);
+  if (season.status === 'active') {
+    return season.tour < LEAGUE_TOURS ? getLeagueSeasonSchedule(season.seasonKey)[season.tour] : null;
+  }
+  if (season.status === 'playoff') {
+    return getLeagueTier(prog.league?.order ?? 0).playoffRival;
+  }
+  return null;
+}
+
+export function applyLeagueSeasonResult(
+  prog: GameProgress,
+  rivalIdx: number,
+  win: boolean,
+  now: number = Date.now()
+): {
+  league: LeagueProgress;
+  reward: { gold: number; diamonds: number } | null;
+  title: string | null;
+  event: string | null;
+} {
+  const book = getLeagueBook(prog);
+  const season = getLeagueSeason(prog, now);
+  let reward: { gold: number; diamonds: number } | null = null;
+  let title: string | null = null;
+  let event: string | null = null;
+
+  if (season.status === 'active') {
+    const schedule = getLeagueSeasonSchedule(season.seasonKey);
+    if (season.tour >= LEAGUE_TOURS || rivalIdx !== schedule[season.tour]) {
+      return { league: book, reward, title, event };
+    }
+    season.tour += 1;
+    if (win) season.wins += 1;
+    else season.losses += 1;
+    if (season.tour >= LEAGUE_TOURS) {
+      if (season.wins >= LEAGUE_PLAYOFF_MIN_WINS) {
+        season.status = 'playoff';
+        event = 'Плей-офф: победа откроет следующую лигу';
+      } else {
+        season.status = 'finished';
+        event = `Сезон лиги завершён: ${season.wins} побед из ${LEAGUE_TOURS}`;
+      }
+    }
+  } else if (season.status === 'playoff') {
+    const tier = getLeagueTier(book.order);
+    if (rivalIdx !== tier.playoffRival) {
+      return { league: book, reward, title, event };
+    }
+    if (win) {
+      title = tier.title;
+      reward = { ...tier.reward };
+      season.titleEarned = title;
+      season.status = book.order >= 2 ? 'champion' : 'promoted';
+      if (book.order < 2) book.order = (book.order + 1) as 0 | 1 | 2;
+      event = book.order >= 2 ? `Титул: ${title}` : `Повышение: ${title}`;
+    } else {
+      season.status = 'finished';
+      event = 'Плей-офф проигран — новый сезон откроет новый шанс';
+    }
+  }
+
+  book.season = season;
+  return { league: book, reward, title, event };
 }
 
 export function createLeagueDraft(
@@ -2853,7 +3083,7 @@ export function getBattleAdvice(res: BattleResultData, prog: GameProgress): stri
   if (res.trial >= 0) return res.win ? 'Условие испытания выполнено!' : TRIALS[res.trial].fail;
   if (res.win) {
     if (res.training) return 'Практика завершена.';
-    if (res.stage >= MAX_CAMPAIGN_STAGE) return 'Все пять глав пройдены! Впереди Башни фракций, Лабиринт и Мировой Лорд.';
+    if (res.stage >= MAX_CAMPAIGN_STAGE) return 'Все шесть глав пройдены! Впереди Башни фракций, Лабиринт и Мировой Лорд.';
     return `Далее · ${getStageLabel(prog.stage)} ${getStageName(prog.stage)}`;
   }
   if (res.allies.length < prog.format) return 'Есть свободные места. Добавь героев в отряд.';
@@ -2982,14 +3212,14 @@ export function getStageEnemyLevel(stageNum: number): number {
 }
 
 // Базовые точки глав и шаг внутри главы. Раньше сила этапа складывалась из
-// статов врагов, поэтому этапы с коротким ростером (босс 4/8/12/16/20) давали
+// статов врагов, поэтому этапы с коротким ростером (босс 4/8/12/16/20/24) давали
 // провал до 38% — игрок «отдыхал» после босса. Теперь сила этапа задаётся
 // кривой, а состав лишь распределяет её по юнитам.
-const STAGE_CHAPTER_BASE = [8400, 11000, 14400, 18800, 24600];
+const STAGE_CHAPTER_BASE = [8400, 11000, 14400, 18800, 24600, 32200];
 const STAGE_STEP = 0.07;
 const STAGE_BOSS_MULT = 1.05;
 
-/** Сила этапа как целевое число: maxDrop 0%, maxJump 1.11, финал/старт 3.78x. */
+/** Сила этапа как целевое число: maxDrop 0%, maxJump 1.115, финал/старт 4.87x. */
 export function getStageTargetPower(stageNum: number): number {
   const clamped = Math.min(MAX_CAMPAIGN_STAGE, Math.max(1, stageNum));
   const chapter = Math.floor((clamped - 1) / 4);
@@ -3632,6 +3862,18 @@ export function migrateLegacyProgress(raw: Partial<GameProgress>): Partial<GameP
       } else {
         lab.mercenaryPool = [];
       }
+      if (Array.isArray(lab.eventsDone)) {
+        lab.eventsDone = Array.from(
+          new Set(
+            (lab.eventsDone as unknown[]).filter(
+              (v): v is number =>
+                typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= LABYRINTH_MAX_ROOMS
+            )
+          )
+        );
+      } else {
+        lab.eventsDone = [];
+      }
       out.labyrinth = lab;
     } else {
       delete out.labyrinth;
@@ -3737,6 +3979,43 @@ function sanitizeTitles(v: unknown): string[] {
   return Array.from(new Set(v.filter((t): t is string => typeof t === 'string' && t.length > 0 && t.length <= 64)));
 }
 
+/** Старые сейвы без сезона лиги получают пустой активный сезон текущего ключа. */
+function sanitizeLeagueProgress(v: unknown): LeagueProgress | undefined {
+  if (!v || typeof v !== 'object') return undefined;
+  const d = v as Record<string, unknown>;
+  const log = Array.isArray(d.log)
+    ? d.log
+        .filter((x): x is Record<string, unknown> => Boolean(x) && typeof x === 'object')
+        .map((x) => ({
+          id: typeof x.id === 'number' ? Math.floor(x.id) : 0,
+          win: Boolean(x.win),
+          text: typeof x.text === 'string' ? x.text.slice(0, 160) : '',
+        }))
+    : [];
+  const numList = (a: unknown) =>
+    Array.isArray(a) ? a.filter((n): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0).map((n) => Math.floor(n)) : [];
+  const order: 0 | 1 | 2 = d.order === 1 || d.order === 2 ? d.order : 0;
+  const seasonKey = getSeasonInfo().key;
+  const raw = d.season && typeof d.season === 'object' ? (d.season as Record<string, unknown>) : null;
+  let season: LeagueSeasonState;
+  if (raw && raw.seasonKey === seasonKey) {
+    const statuses: LeagueSeasonState['status'][] = ['active', 'playoff', 'promoted', 'champion', 'finished'];
+    season = {
+      seasonKey,
+      tour: Math.max(0, Math.min(LEAGUE_TOURS, Number.isFinite(raw.tour) ? Math.floor(raw.tour as number) : 0)),
+      wins: Math.max(0, Number.isFinite(raw.wins) ? Math.floor(raw.wins as number) : 0),
+      losses: Math.max(0, Number.isFinite(raw.losses) ? Math.floor(raw.losses as number) : 0),
+      status: statuses.includes(raw.status as LeagueSeasonState['status'])
+        ? (raw.status as LeagueSeasonState['status'])
+        : 'active',
+      titleEarned: typeof raw.titleEarned === 'string' ? raw.titleEarned.slice(0, 64) : undefined,
+    };
+  } else {
+    season = { seasonKey, tour: 0, wins: 0, losses: 0, status: 'active' };
+  }
+  return { log, wins: numList(d.wins), rounds: numList(d.rounds), order, season };
+}
+
 export function normalizeProgress(rawInput: Partial<GameProgress>): GameProgress {
   const raw = migrateLegacyProgress(rawInput);
   const def = createDefaultProgress();
@@ -3788,6 +4067,7 @@ export function normalizeProgress(rawInput: Partial<GameProgress>): GameProgress
     nightCleared: sanitizeStageList(raw.nightCleared),
     towerBest: sanitizeNonNegInt(raw.towerBest),
     titles: sanitizeTitles(raw.titles),
+    league: sanitizeLeagueProgress(raw.league),
     bestSeasonRank: Math.min(5, sanitizeNonNegInt(raw.bestSeasonRank)),
     season: syncSeasonState(raw.season),
     instantReward: raw.instantReward ? { ...raw.instantReward } : undefined,
