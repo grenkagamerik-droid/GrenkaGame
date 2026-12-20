@@ -68,6 +68,8 @@ import {
   getFactionTowerFloorDef,
   getHeroEmblemBonuses,
   getItemTier,
+  getWeeklyTrialHero,
+  WEEKLY_TRIAL_BONUS,
   getLabyrinthRoomDef,
   getResonanceLevel,
   getSquadLayout,
@@ -275,6 +277,7 @@ export class CombatEngine {
   private labyrinthHpPct: Partial<Record<PlayableHeroId, number>> = {};
   private labyrinthMercenary: PlayableHeroId | null = null;
   private trialHeroId: PlayableHeroId | null = null;
+  private weeklyTrialHero: PlayableHeroId | null = null;
   private eclipseActive = false;
   private runStage = 1;
   private hasGuardian = false;
@@ -380,6 +383,7 @@ export class CombatEngine {
     this.labyrinthHpPct = config.labyrinthHpPct ?? {};
     this.labyrinthMercenary = config.labyrinthMercenary ?? null;
     this.trialHeroId = config.trialHeroId ?? null;
+    this.weeklyTrialHero = this.trial >= 0 ? getWeeklyTrialHero() : null;
     this.leagueMatch = config.leagueMatch;
     this.autoUlt = Boolean(config.prog.auto);
     this.speed = getEffectiveSpeed(config.prog);
@@ -447,6 +451,12 @@ export class CombatEngine {
       this.notice(`ИИ · ${this.leagueMatch.style}`);
     } else if (this.trial >= 0) {
       this.stageTitle = TRIALS[this.trial].name;
+      if (this.weeklyTrialHero) {
+        const active = getActiveSquadIds(this.prog).includes(this.weeklyTrialHero);
+        if (active) {
+          this.notice(`Герой недели ${HERO_DB[this.weeklyTrialHero].name}: +${Math.round(WEEKLY_TRIAL_BONUS * 100)}% БМ`);
+        }
+      }
     } else if (this.eliteStageNum !== null) {
       this.stageTitle = `Элита · ${getStageLabel(this.eliteStageNum)}`;
       this.notice(`Элитный этап: враги на ${getStageEliteLevel(this.eliteStageNum) - getStageEnemyLevel(this.eliteStageNum)} уровней сильнее!`);
@@ -582,6 +592,7 @@ export class CombatEngine {
         ny: f.y / this.h,
         text: f.text,
         color: f.color,
+        size: f.size,
         life: Math.max(0, Math.min(1, f.life / f.maxLife)),
       })),
       aim:
@@ -815,6 +826,12 @@ export class CombatEngine {
         if (labSet.has('chrono_feather')) def = Math.round(def * 1.25);
         if (dailyBlessing && isHeroBlessedToday(id)) {
           atk = Math.round(atk * dailyBlessing.atkMult);
+        }
+        if (this.trial >= 0 && this.weeklyTrialHero === id) {
+          const wm = 1 + WEEKLY_TRIAL_BONUS;
+          hp = Math.round(hp * wm);
+          atk = Math.round(atk * wm);
+          def = Math.round(def * wm);
         }
       }
 
@@ -1390,13 +1407,51 @@ export class CombatEngine {
       if (att.id === 'kaede' && tgt.hp > 0) this.applyBleed(att, tgt, isUlt ? 2 : 1);
     }
 
-    this.addFloat(
-      tgt.nx,
-      tgt.ny,
-      pure ? `🩸 −${dmg}` : `${isUlt ? '✦ ' : ''}−${dmg}${crit ? '!' : ''}`,
-      pure ? '#ef4444' : tgt.team === 'ally' ? '#ff9782' : crit ? '#ffe29d' : '#fff2dc',
-      pure ? 12.5 : crit ? 15.5 : 12.5
-    );
+    // 1.4: криты и ульты получают отдельный цвет, размер и «!» — читаются
+    // даже в свалке мелких чисел; двойной «!!» — крит ультой.
+    const dmgText = pure
+      ? `🩸 −${dmg}`
+      : isUlt && crit
+        ? `✦ −${dmg}!!`
+        : crit
+          ? `−${dmg}!`
+          : isUlt
+            ? `✦ −${dmg}`
+            : `−${dmg}`;
+    const dmgColor = pure
+      ? '#ef4444'
+      : tgt.team === 'ally'
+        ? crit
+          ? '#ff5a4a'
+          : '#ff9782'
+        : isUlt && crit
+          ? '#ffb347'
+          : crit
+            ? '#ffe29d'
+            : isUlt
+              ? '#d8b4fe'
+              : '#fff2dc';
+    const dmgSize = pure ? 12.5 : isUlt && crit ? 19 : crit ? 16.5 : isUlt ? 14.5 : 12.5;
+    this.addFloat(tgt.nx, tgt.ny, dmgText, dmgColor, dmgSize);
+
+    // 1.5: ударная дуга для любого ближнего попадания (танк/боец/убийца),
+    // а не только для обычной атаки из очереди strikes.
+    if (!pure && att.alive && att.cfg.range <= 0.22 && att !== tgt) {
+      const dxN = tgt.nx - att.nx;
+      const dyN = tgt.ny - att.ny;
+      const ang = Math.atan2(dyN * this.h, dxN * this.w);
+      const life = isUlt ? 0.3 : 0.22;
+      this.vfx.push({
+        type: 'slash',
+        x: tgt.nx * this.w,
+        y: tgt.ny * this.h - 24,
+        ang,
+        r: isUlt ? 68 : 44,
+        color: isUlt ? '#fbbf24' : att.cfg.accent,
+        life,
+        maxLife: life,
+      });
+    }
 
     if (tgt.hp <= 0) {
       // Argus iconic жанра passive: cheat death into 3.5s Eternal Evil!
@@ -2923,18 +2978,8 @@ export class CombatEngine {
         s.delay -= dt;
         if (s.delay > 0) continue;
         if (s.att.alive && s.tgt.alive) {
-          const dx = s.tgt.nx - s.att.nx;
-          const dy = s.tgt.ny - s.att.ny;
+          // Дугу удара спавнит applyDamage (единый путь для всех ближних).
           SFX.play('slash');
-          this.vfx.push({
-            type: 'slash',
-            x: s.tgt.nx * this.w,
-            y: s.tgt.ny * this.h - 24,
-            ang: Math.atan2(dy, dx),
-            color: s.att.cfg.accent,
-            life: 0.22,
-            maxLife: 0.22,
-          });
           this.applyDamage(s.att, s.tgt, s.att.atk, false);
         }
       }
@@ -3656,22 +3701,25 @@ export class CombatEngine {
         ctx.translate(sp.x, sp.y);
         ctx.rotate((v.ang || 0) + Math.PI / 2);
         // Сочная дуга удара: широкий цветной ореол + светлая сердцевина.
+        // Радиус/толщина масштабируются полем r (обычный удар 44, ульта 68).
+        const rr = v.r || 44;
+        const rk = rr / 44;
         ctx.lineCap = 'round';
         ctx.strokeStyle = v.color;
         ctx.globalAlpha = Math.max(0, 0.5 * (1 - p));
-        ctx.lineWidth = 16;
+        ctx.lineWidth = 16 * rk;
         ctx.beginPath();
-        ctx.arc(0, 0, 44, -1.15, 1.15);
+        ctx.arc(0, 0, rr, -1.15, 1.15);
         ctx.stroke();
         ctx.globalAlpha = Math.max(0, 1 - p);
-        ctx.lineWidth = 8;
+        ctx.lineWidth = 8 * rk;
         ctx.beginPath();
-        ctx.arc(0, 0, 44, -1.1, 1.1);
+        ctx.arc(0, 0, rr, -1.1, 1.1);
         ctx.stroke();
         ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 3;
+        ctx.lineWidth = 3 * rk;
         ctx.beginPath();
-        ctx.arc(0, 0, 44, -0.95, 0.95);
+        ctx.arc(0, 0, rr, -0.95, 0.95);
         ctx.stroke();
         ctx.restore();
       } else if (v.type === 'cross' && v.x !== undefined && v.y !== undefined) {

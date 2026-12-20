@@ -22,6 +22,20 @@ import {
   getSeasonRank,
   getWeeklyMissions,
   getWeeklyMissionStatus,
+  getWeekNumber,
+  getWeeklyTrialHero,
+  isWeeklyTrialHero,
+  WEEKLY_TRIAL_HERO_POOL,
+  WEEKLY_TRIAL_BONUS,
+  WEEKLY_TRIAL_REWARD,
+  getLeagueSeason,
+  getLeagueSeasonSchedule,
+  getLeagueSeasonOpponent,
+  getLeagueTier,
+  applyLeagueSeasonResult,
+  LEAGUE_TOURS,
+  LEAGUE_PLAYOFF_MIN_WINS,
+  LEAGUE_TIERS,
   normalizeProgress,
   syncSeasonState,
   DAILY_BONUS_MODES,
@@ -37,6 +51,7 @@ import {
   WEEKLY_MISSION_POOL,
   getSeasonMissionStatus,
 } from '../src/game/data.ts';
+import type { GameProgress } from '../src/game/types.ts';
 
 const DAY = 24 * 60 * 60 * 1000;
 const T0 = SEASON_EPOCH + 1000; // начало 1-го сезона
@@ -392,6 +407,156 @@ test('season: normalizeProgress — старый сейв без полей, б�
   assert.deepEqual(broken.hardCleared, [1, 2]);
   assert.deepEqual(broken.nightCleared, []);
   assert.equal(broken.season!.weekly.progress && typeof broken.season!.weekly.progress, 'object');
+});
+
+test('2.4: герой недели испытаний ротируется по дате', () => {
+  const dayIdx = Math.floor(T0 / DAY);
+  const weekStart = T0 - ((dayIdx + 3) % 7) * DAY;
+  // Внутри одной недели герой не меняется.
+  assert.equal(getWeekNumber(weekStart), getWeekNumber(weekStart + 6 * DAY));
+  assert.equal(getWeeklyTrialHero(weekStart), getWeeklyTrialHero(weekStart + 6 * DAY));
+  assert.equal(getWeekNumber(weekStart + 7 * DAY), getWeekNumber(weekStart) + 1);
+  // Ротация: следующая неделя даёт другого героя.
+  assert.notEqual(getWeeklyTrialHero(weekStart), getWeeklyTrialHero(weekStart + 7 * DAY));
+  // Пул: только играбельные герои, бонус +30% БМ и доп. награда.
+  const hero = getWeeklyTrialHero(weekStart);
+  assert.ok(WEEKLY_TRIAL_HERO_POOL.includes(hero));
+  assert.equal(isWeeklyTrialHero(hero, weekStart), true);
+  assert.equal(isWeeklyTrialHero(WEEKLY_TRIAL_HERO_POOL.find((id) => id !== hero)!, weekStart), false);
+  assert.equal(WEEKLY_TRIAL_BONUS, 0.3);
+  assert.ok(WEEKLY_TRIAL_REWARD.gold > 0 && WEEKLY_TRIAL_REWARD.diamonds > 0);
+  // Через полный цикл пула герой повторяется.
+  const cycle = WEEKLY_TRIAL_HERO_POOL.length * 7 * DAY;
+  assert.equal(getWeeklyTrialHero(weekStart + cycle), hero);
+});
+
+test('2.5: сезон лиги — 10 туров, плей-офф, повышение и титул', () => {
+  const prog: GameProgress = createDefaultProgress();
+  const start = getLeagueSeason(prog, T0);
+  assert.deepEqual(start, {
+    seasonKey: getSeasonInfo(T0).key,
+    tour: 0,
+    wins: 0,
+    losses: 0,
+    status: 'active',
+  });
+  assert.equal(start.titleEarned, undefined);
+  const schedule = getLeagueSeasonSchedule(start.seasonKey);
+  assert.equal(schedule.length, LEAGUE_TOURS);
+  assert.ok(schedule.every((i) => i >= 0 && i < 7));
+  assert.equal(getLeagueSeasonOpponent(prog, T0), schedule[0]);
+
+  // Чужая неделя сезона сбрасывает прогресс лиги.
+  const stale = {
+    ...prog,
+    league: { log: [], wins: [], rounds: [], order: 0 as const, season: { ...start, tour: 5 } },
+  };
+  assert.equal(getLeagueSeason(stale, T0 + SEASON_LENGTH_MS + DAY).tour, 0);
+
+  // 6 побед из 10 → плей-офф.
+  let current = prog;
+  for (let i = 0; i < LEAGUE_TOURS; i++) {
+    assert.equal(getLeagueSeasonOpponent(current, T0), schedule[i]);
+    const res = applyLeagueSeasonResult(current, schedule[i], i < LEAGUE_PLAYOFF_MIN_WINS, T0);
+    assert.equal(res.reward, null);
+    current = { ...current, league: res.league };
+  }
+  let season = getLeagueSeason(current, T0);
+  assert.equal(season.tour, LEAGUE_TOURS);
+  assert.equal(season.wins, LEAGUE_PLAYOFF_MIN_WINS);
+  assert.equal(season.losses, LEAGUE_TOURS - LEAGUE_PLAYOFF_MIN_WINS);
+  assert.equal(season.status, 'playoff');
+  // Результат не из календаря не засчитывается.
+  const bogusRival = ((schedule[0] + 1) % 7 + 1) % 7;
+  if (bogusRival !== getLeagueTier(0).playoffRival) {
+    const ignored = applyLeagueSeasonResult(current, bogusRival, true, T0);
+    assert.equal(ignored.reward, null);
+  }
+  // Победа в плей-офф → повышение, награда и титул.
+  const playoffOpponent = getLeagueSeasonOpponent(current, T0);
+  assert.equal(playoffOpponent, LEAGUE_TIERS[0].playoffRival);
+  const win = applyLeagueSeasonResult(current, playoffOpponent!, true, T0);
+  assert.deepEqual(win.reward, LEAGUE_TIERS[0].reward);
+  assert.equal(win.title, LEAGUE_TIERS[0].title);
+  assert.equal(win.league.order, 1);
+  assert.equal(win.league.season!.status, 'promoted');
+  assert.equal(win.league.season!.titleEarned, LEAGUE_TIERS[0].title);
+  assert.equal(win.league.season!.seasonKey, start.seasonKey);
+  assert.equal(getLeagueSeasonOpponent({ ...current, league: win.league }, T0), null);
+
+  // Поражение в плей-офф → сезон закрыт без награды.
+  const loseSeason = { ...current, league: { ...current.league!, season: { ...season, status: 'playoff' as const } } };
+  const lose = applyLeagueSeasonResult(loseSeason, playoffOpponent!, false, T0);
+  assert.equal(lose.reward, null);
+  assert.equal(lose.title, null);
+  assert.equal(lose.league.season!.status, 'finished');
+  assert.equal(lose.league.order, 0);
+
+  // Мало побед (5 из 10) → сезон завершён без плей-офф.
+  let weak = prog;
+  for (let i = 0; i < LEAGUE_TOURS; i++) {
+    weak = { ...weak, league: applyLeagueSeasonResult(weak, schedule[i], i < LEAGUE_PLAYOFF_MIN_WINS - 1, T0).league };
+  }
+  season = getLeagueSeason(weak, T0);
+  assert.equal(season.status, 'finished');
+  assert.equal(getLeagueSeasonOpponent(weak, T0), null);
+
+  // Золотая лига: титул гранд-чемпиона без повышения выше.
+  const goldPlayoff = {
+    ...prog,
+    league: {
+      log: [],
+      wins: [],
+      rounds: [],
+      order: 2 as const,
+      season: {
+        seasonKey: start.seasonKey,
+        tour: LEAGUE_TOURS,
+        wins: LEAGUE_PLAYOFF_MIN_WINS,
+        losses: LEAGUE_TOURS - LEAGUE_PLAYOFF_MIN_WINS,
+        status: 'playoff' as const,
+      },
+    },
+  };
+  const crown = applyLeagueSeasonResult(goldPlayoff, LEAGUE_TIERS[2].playoffRival, true, T0);
+  assert.equal(crown.title, LEAGUE_TIERS[2].title);
+  assert.deepEqual(crown.reward, LEAGUE_TIERS[2].reward);
+  assert.equal(crown.league.order, 2);
+  assert.equal(crown.league.season!.status, 'champion');
+});
+
+test('2.5: старый сейв без сезона лиги и битые данные лиги нормализуются', () => {
+  const old = normalizeProgress({ stage: 5, gold: 100 });
+  assert.equal(old.league, undefined);
+
+  const legacyLeague = normalizeProgress({
+    stage: 5,
+    league: { log: [], wins: [3, 'x', 3], rounds: [], order: 1 } as never,
+  });
+  assert.ok(legacyLeague.league);
+  assert.equal(legacyLeague.league!.order, 1);
+  assert.deepEqual(legacyLeague.league!.wins, [3, 3]);
+  assert.equal(legacyLeague.league!.season!.seasonKey, getSeasonInfo().key);
+  assert.equal(legacyLeague.league!.season!.tour, 0);
+  assert.equal(legacyLeague.league!.season!.status, 'active');
+
+  const broken = normalizeProgress({
+    league: {
+      order: 9,
+      wins: 'oops',
+      rounds: [-1, 'a', 2.7],
+      log: [{ id: 'x', win: 1, text: 42 }, null],
+      season: { seasonKey: getSeasonInfo().key, tour: 999, wins: -5, losses: 'z', status: 'bogus' },
+    } as never,
+  });
+  assert.equal(broken.league!.order, 0);
+  assert.deepEqual(broken.league!.rounds, [2]);
+  assert.equal(broken.league!.season!.tour, LEAGUE_TOURS);
+  assert.equal(broken.league!.season!.wins, 0);
+  assert.equal(broken.league!.season!.losses, 0);
+  assert.equal(broken.league!.season!.status, 'active');
+  assert.equal(broken.league!.log[0].id, 0);
+  assert.equal(broken.league!.log[0].text, '');
 });
 
 test('season: премиум-награды не выдаются без премиума', () => {

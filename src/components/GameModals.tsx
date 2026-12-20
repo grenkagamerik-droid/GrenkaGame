@@ -71,6 +71,9 @@ import {
   getStageLabel,
   getStageName,
   getUnlockedHeroIds,
+  getWeeklyTrialHero,
+  WEEKLY_TRIAL_BONUS,
+  WEEKLY_TRIAL_REWARD,
   getWeekNumber,
   isHeroUnlocked,
   validateImportedProgress,
@@ -1369,6 +1372,9 @@ export const GameModals: React.FC<GameModalsProps> = ({
 
             <div className="space-y-2 pt-3 border-t border-[#b08aff]/22">
               <div className="text-xs font-bold text-[#f3ca72]">Испытания на медали</div>
+              <div className="text-[11px] text-[#cfbaf4] leading-snug">
+                Герой недели — <span className="font-bold text-[#f5d58b]">{HERO_DB[getWeeklyTrialHero()].name}</span>: +{Math.round(WEEKLY_TRIAL_BONUS * 100)}% БМ в испытаниях и +{WEEKLY_TRIAL_REWARD.gold} золота, +{WEEKLY_TRIAL_REWARD.diamonds} алмазов за первое прохождение с ним.
+              </div>
               {TRIALS.map((tr, i) => (
                 <button
                   key={tr.name}
@@ -1714,6 +1720,9 @@ export const GameModals: React.FC<GameModalsProps> = ({
               </div>
               <div className="pt-3 border-t border-[#b08aff]/22 space-y-1.5">
                 <div className="text-xs font-bold text-[#f3ca72]">Медали испытаний</div>
+                <div className="text-[11px] text-[#cfbaf4]">
+                  Герой недели: {HERO_DB[getWeeklyTrialHero()].name} (+{Math.round(WEEKLY_TRIAL_BONUS * 100)}% БМ в испытаниях)
+                </div>
                 {TRIALS.map((tr, i) => (
                   <div key={tr.name} className="flex items-center justify-between text-sm py-1">
                     <span className={prog.medals?.[i] ? 'font-bold text-[#fbfaff]' : 'text-[#93a2bc]'}>

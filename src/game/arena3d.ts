@@ -73,6 +73,7 @@ export interface Arena3DFloat {
   ny: number;
   text: string;
   color: string;
+  size?: number;
   /** 1 — только что появилось, 0 — погасло. */
   life: number;
 }
@@ -104,6 +105,8 @@ export interface Arena3DRenderState {
 export interface Arena3DOptions {
   /** Картинка арены главы: идёт на задник сцены. */
   arenaTexture?: HTMLImageElement | HTMLCanvasElement | null;
+  /** Номер главы кампании (0..4) — палитра света, тумана и эмиссии. */
+  chapter?: number;
   /** Полнотелый спрайт юнита (только пользовательские загрузки). */
   getSprite: (id: string) => HTMLImageElement | HTMLCanvasElement | undefined;
   /** Портрет для медальона (встроенные атласы/загрузки). */
@@ -135,6 +138,140 @@ const GROUND_NEAR_Z = 6.6;
 
 const ALLY_RING = '#67e8f9';
 const ENEMY_RING = '#fb7185';
+
+/** Длительность каста босса (синхронно с engine.ts: u.bossCasting = 3.0). */
+const BOSS_CAST_TIME = 3.0;
+
+interface ArenaTheme {
+  fog: string;
+  hemiSky: string;
+  hemiGround: string;
+  hemiIntensity: number;
+  keyColor: string;
+  keyIntensity: number;
+  rimColor: string;
+  rimIntensity: number;
+  fireColor: string;
+  fireIntensity: number;
+  bowlColor: string;
+  bowlEmissive: string;
+  bowlEmissiveIntensity: number;
+  floorEmissive: string;
+  floorEmissiveIntensity: number;
+  dustColor: string;
+  dustOpacity: number;
+  /** Основной акцент темы (дуги/частицы). */
+  accent: string;
+}
+
+/** 5 палитр арены под главы кампании (см. CHAPTER_THEMES в data.ts). */
+const ARENA_THEMES: ArenaTheme[] = [
+  {
+    // 0. Солнечный перевал — тёплый закат.
+    fog: '#241a14',
+    hemiSky: '#ffe2b8',
+    hemiGround: '#3a2a1c',
+    hemiIntensity: 0.85,
+    keyColor: '#ffd9a0',
+    keyIntensity: 1.95,
+    rimColor: '#ff9b5c',
+    rimIntensity: 0.5,
+    fireColor: '#ffb35c',
+    fireIntensity: 3.4,
+    bowlColor: '#f0c06a',
+    bowlEmissive: '#ff8a3d',
+    bowlEmissiveIntensity: 1.9,
+    floorEmissive: '#3a1f0a',
+    floorEmissiveIntensity: 0.16,
+    dustColor: '#ffe9c4',
+    dustOpacity: 0.4,
+    accent: '#fbbf24',
+  },
+  {
+    // 1. Морской маяк — холодная ночь на воде (базовая палитра).
+    fog: '#0a1b24',
+    hemiSky: '#cfe9ff',
+    hemiGround: '#26323a',
+    hemiIntensity: 0.78,
+    keyColor: '#ffe7c2',
+    keyIntensity: 1.8,
+    rimColor: '#6fc8ff',
+    rimIntensity: 0.55,
+    fireColor: '#ffb35c',
+    fireIntensity: 3.4,
+    bowlColor: '#e8b45c',
+    bowlEmissive: '#ff9a3d',
+    bowlEmissiveIntensity: 1.7,
+    floorEmissive: '#03141c',
+    floorEmissiveIntensity: 0.12,
+    dustColor: '#dff3ff',
+    dustOpacity: 0.34,
+    accent: '#38bdf8',
+  },
+  {
+    // 2. Облачные сады — прохладный воздух и зелень.
+    fog: '#0f2622',
+    hemiSky: '#e6ffe9',
+    hemiGround: '#20362f',
+    hemiIntensity: 0.88,
+    keyColor: '#f4ffe0',
+    keyIntensity: 1.8,
+    rimColor: '#7ef0c0',
+    rimIntensity: 0.62,
+    fireColor: '#ffd27a',
+    fireIntensity: 3.0,
+    bowlColor: '#d7d08a',
+    bowlEmissive: '#ffc857',
+    bowlEmissiveIntensity: 1.5,
+    floorEmissive: '#08261b',
+    floorEmissiveIntensity: 0.14,
+    dustColor: '#e8ffe0',
+    dustOpacity: 0.36,
+    accent: '#34d399',
+  },
+  {
+    // 3. Пепельные врата — багровая тьма и угли.
+    fog: '#1a0f1c',
+    hemiSky: '#d8c2e8',
+    hemiGround: '#2a1a2a',
+    hemiIntensity: 0.72,
+    keyColor: '#ffb6c2',
+    keyIntensity: 1.75,
+    rimColor: '#c084fc',
+    rimIntensity: 0.68,
+    fireColor: '#ff6b4a',
+    fireIntensity: 3.8,
+    bowlColor: '#c98a6a',
+    bowlEmissive: '#ff5a2d',
+    bowlEmissiveIntensity: 2.1,
+    floorEmissive: '#240814',
+    floorEmissiveIntensity: 0.18,
+    dustColor: '#d9c2ff',
+    dustOpacity: 0.4,
+    accent: '#f472b6',
+  },
+  {
+    // 4. Трон Вечности — финальная индиго-ночь с золотом.
+    fog: '#12102e',
+    hemiSky: '#d6d2ff',
+    hemiGround: '#1e1a3a',
+    hemiIntensity: 0.78,
+    keyColor: '#ffe08a',
+    keyIntensity: 1.95,
+    rimColor: '#a78bfa',
+    rimIntensity: 0.72,
+    fireColor: '#ffcf6b',
+    fireIntensity: 3.6,
+    bowlColor: '#e8c87a',
+    bowlEmissive: '#ffd166',
+    bowlEmissiveIntensity: 2.0,
+    floorEmissive: '#120c34',
+    floorEmissiveIntensity: 0.2,
+    dustColor: '#ffe9a8',
+    dustOpacity: 0.42,
+    accent: '#a78bfa',
+  },
+];
 
 interface TexEntry {
   key: string;
@@ -211,6 +348,20 @@ export class Arena3D {
   ];
   private brazierGroups: THREE.Group[] = [];
   private fireLights: THREE.PointLight[] = [];
+  // Ссылки на источники света и материалы для тематических палитр глав.
+  private hemiLight!: THREE.HemisphereLight;
+  private keyLight!: THREE.DirectionalLight;
+  private rimLight!: THREE.DirectionalLight;
+  private bowlMat!: THREE.MeshStandardMaterial;
+  private dustMat!: THREE.PointsMaterial;
+  private themeIndex = -1;
+  // Телеграф каста босса: заполняющийся круг + подпись «ПРЕРВИ!».
+  private castDisc!: THREE.Mesh;
+  private castDiscMat!: THREE.MeshBasicMaterial;
+  private castRing!: THREE.Mesh;
+  private castRingMat!: THREE.MeshBasicMaterial;
+  private castLabel!: THREE.Sprite;
+  private castLabelTex!: THREE.CanvasTexture;
   private aimGroup = new THREE.Group();
   private aimDisc: THREE.Mesh;
   private aimRing: THREE.Mesh;
@@ -256,7 +407,8 @@ export class Arena3D {
     // --- Свет ---
     // Мягкий заполняющий свет + тёплый ключевой + холодный контровой.
     // Суммарная интенсивность снижена, чтобы камень не выбеливался ACES.
-    this.scene.add(new THREE.HemisphereLight('#cfe9ff', '#26323a', 0.78));
+    this.hemiLight = new THREE.HemisphereLight('#cfe9ff', '#26323a', 0.78);
+    this.scene.add(this.hemiLight);
 
     const key = new THREE.DirectionalLight('#ffe7c2', 1.8);
     key.position.set(-6, 16, 10);
@@ -270,10 +422,12 @@ export class Arena3D {
     key.shadow.camera.far = 48;
     key.shadow.bias = -0.0009;
     this.scene.add(key);
+    this.keyLight = key;
 
     const rim = new THREE.DirectionalLight('#6fc8ff', 0.55);
     rim.position.set(8, 6, -9);
     this.scene.add(rim);
+    this.rimLight = rim;
 
     // --- Пол арены: юнит-плоскость, размеры задаются в resize ---
     const floorGeo = new THREE.PlaneGeometry(1, 1);
@@ -304,6 +458,7 @@ export class Arena3D {
       emissiveIntensity: 1.7,
       roughness: 0.45,
     });
+    this.bowlMat = bowlMat;
     for (let i = 0; i < this.brazierSlots.length; i++) {
       const g = new THREE.Group();
       const pillar = new THREE.Mesh(pillarGeo, pillarMat);
@@ -346,8 +501,63 @@ export class Arena3D {
       blending: THREE.AdditiveBlending,
       fog: false,
     });
+    this.dustMat = dustMat;
     this.dust = new THREE.Points(dustGeo, dustMat);
     this.scene.add(this.dust);
+
+    // --- Телеграф каста босса: круг под боссом + вспышка «ПРЕРВИ!» ---
+    const castDiscGeo = new THREE.CircleGeometry(1, 48);
+    castDiscGeo.rotateX(-Math.PI / 2);
+    this.castDiscMat = new THREE.MeshBasicMaterial({
+      color: '#f97316',
+      transparent: true,
+      opacity: 0.24,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      fog: false,
+    });
+    this.castDisc = new THREE.Mesh(castDiscGeo, this.castDiscMat);
+    const castRingGeo = new THREE.RingGeometry(0.92, 1, 56);
+    castRingGeo.rotateX(-Math.PI / 2);
+    this.castRingMat = new THREE.MeshBasicMaterial({
+      color: '#fdba74',
+      transparent: true,
+      opacity: 0.95,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      fog: false,
+    });
+    this.castRing = new THREE.Mesh(castRingGeo, this.castRingMat);
+    this.castDisc.visible = false;
+    this.castRing.visible = false;
+    this.scene.add(this.castDisc, this.castRing);
+    const castCanvas = document.createElement('canvas');
+    castCanvas.width = 320;
+    castCanvas.height = 96;
+    const castCtx = castCanvas.getContext('2d')!;
+    castCtx.font = "800 54px 'Plus Jakarta Sans', system-ui, sans-serif";
+    castCtx.textAlign = 'center';
+    castCtx.textBaseline = 'middle';
+    castCtx.lineWidth = 12;
+    castCtx.strokeStyle = 'rgba(24,4,2,0.95)';
+    castCtx.strokeText('ПРЕРВИ!', 160, 52);
+    castCtx.fillStyle = '#fed7aa';
+    castCtx.fillText('ПРЕРВИ!', 160, 52);
+    this.castLabelTex = new THREE.CanvasTexture(castCanvas);
+    this.castLabelTex.colorSpace = THREE.SRGBColorSpace;
+    this.castLabel = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: this.castLabelTex,
+        transparent: true,
+        depthWrite: false,
+        depthTest: false,
+        fog: false,
+        toneMapped: false,
+      })
+    );
+    this.castLabel.renderOrder = 31;
+    this.castLabel.visible = false;
+    this.scene.add(this.castLabel);
 
     // --- Телеграф прицела ульты ---
     const discGeo = new THREE.CircleGeometry(1, 48);
@@ -392,6 +602,36 @@ export class Arena3D {
 
     // --- Боевые эффекты (удары, лучи, кольца, искры) ---
     this.vfxLayer = new Arena3DVfx(this.scene);
+    this.applyTheme(opts.chapter ?? 0);
+  }
+
+  /** Применяет палитру освещения/тумана/эмиссии под главу кампании. */
+  private applyTheme(chapter: number) {
+    const raw = Number.isFinite(chapter) ? Math.floor(chapter) : 0;
+    const idx = Math.max(0, Math.min(ARENA_THEMES.length - 1, raw));
+    if (idx === this.themeIndex) return;
+    this.themeIndex = idx;
+    const th = ARENA_THEMES[idx];
+    const fog = this.scene.fog as THREE.Fog | null;
+    if (fog) fog.color.set(th.fog);
+    this.hemiLight.color.set(th.hemiSky);
+    this.hemiLight.groundColor.set(th.hemiGround);
+    this.hemiLight.intensity = th.hemiIntensity;
+    this.keyLight.color.set(th.keyColor);
+    this.keyLight.intensity = th.keyIntensity;
+    this.rimLight.color.set(th.rimColor);
+    this.rimLight.intensity = th.rimIntensity;
+    this.bowlMat.color.set(th.bowlColor);
+    this.bowlMat.emissive.set(th.bowlEmissive);
+    this.bowlMat.emissiveIntensity = th.bowlEmissiveIntensity;
+    this.floorMat.emissive.set(th.floorEmissive);
+    this.floorMat.emissiveIntensity = th.floorEmissiveIntensity;
+    this.fireLights.forEach((light) => {
+      light.color.set(th.fireColor);
+      light.intensity = th.fireIntensity;
+    });
+    this.dustMat.color.set(th.dustColor);
+    this.dustMat.opacity = th.dustOpacity;
   }
 
   /** Создаёт сцену; null, если WebGL недоступен. */
@@ -1161,6 +1401,7 @@ export class Arena3D {
   /** Кадр. state — снимок из движка. */
   render(state: Arena3DRenderState, dt: number, opts: Arena3DOptions) {
     this.opts = opts;
+    this.applyTheme(opts.chapter ?? 0);
     this.elapsed += dt;
     const t = this.elapsed;
 
@@ -1333,6 +1574,43 @@ export class Arena3D {
       }
     }
 
+    // Телеграф каста босса: заполняющийся круг под боссом + «ПРЕРВИ!».
+    const caster = state.units.find((u) => u.bossCasting > 0 && u.alive);
+    if (caster) {
+      const { x, z } = this.toWorld(caster.nx, caster.ny);
+      const lp = lungeProfile(caster.atkPhase);
+      const cx = x + (caster.lungeX * lp + (caster.knockX ?? 0)) * this.worldW;
+      const cz = z + (caster.lungeY * lp + (caster.knockY ?? 0)) * this.worldD;
+      const R = Math.max(1.25, this.worldW * 0.21);
+      const remain = Math.max(0, Math.min(BOSS_CAST_TIME, caster.bossCasting));
+      const progress = 1 - remain / BOSS_CAST_TIME;
+      const urgent = progress > 0.72;
+      // Заполняющийся диск растёт от центра к внешнему радиусу.
+      this.castDisc.visible = true;
+      this.castDiscMat.color.set(urgent ? '#ef4444' : '#f97316');
+      this.castDiscMat.opacity = 0.18 + 0.18 * progress + (urgent ? 0.08 * (0.5 + 0.5 * Math.sin(t * 18)) : 0);
+      this.castDisc.position.set(cx, 0.085, cz);
+      this.castDisc.scale.setScalar(R * Math.max(0.04, progress));
+      // Внешнее кольцо — граница зоны, пульсирует к моменту каста.
+      this.castRing.visible = true;
+      const pulse = 0.86 + 0.14 * Math.sin(t * (urgent ? 20 : 10));
+      this.castRingMat.color.set(urgent ? '#fca5a5' : '#fdba74');
+      this.castRingMat.opacity = 0.65 + 0.3 * progress;
+      this.castRing.position.set(cx, 0.09, cz);
+      this.castRing.scale.setScalar(R * pulse);
+      // «ПРЕРВИ!» над боссом — вспыхивает ближе к завершению каста.
+      this.castLabel.visible = true;
+      const flash = urgent ? 0.75 + 0.25 * Math.sin(t * 22) : 0.55 + 0.2 * Math.sin(t * 8);
+      (this.castLabel.material as THREE.SpriteMaterial).opacity = flash;
+      this.castLabel.position.set(cx, (caster.isBoss ? 3.55 : 2.9) + 0.08 * Math.sin(t * 6), cz);
+      const lblS = urgent ? 1.0 : 0.86;
+      this.castLabel.scale.set(2.5 * lblS, 0.75 * lblS, 1);
+    } else {
+      this.castDisc.visible = false;
+      this.castRing.visible = false;
+      this.castLabel.visible = false;
+    }
+
     // Плывущие числа урона (пул спрайтов)
     const floats = state.floats ?? [];
     for (let i = 0; i < this.floatPool.length; i++) {
@@ -1346,10 +1624,11 @@ export class Arena3D {
       const w = this.toWorld(f.nx, f.ny);
       const rise = (1 - f.life) * 1.1;
       // «Поп» при появлении: число выскакивает крупнее и оседает.
+      const sizeK = Math.max(0.75, Math.min(1.6, (f.size ?? 12.5) / 12.5));
       const pop = 1 + 0.55 * Math.pow(Math.max(0, (f.life - 0.72) / 0.28), 2);
       node.sprite.visible = true;
-      node.sprite.scale.set(1.7 * pop, 0.52 * pop, 1);
-      node.sprite.position.set(w.x, 2.35 + rise, w.z);
+      node.sprite.scale.set(1.7 * pop * sizeK, 0.52 * pop * sizeK, 1);
+      node.sprite.position.set(w.x, 2.35 + rise + (f.size && f.size > 15 ? 0.25 : 0), w.z);
       (node.sprite.material as THREE.SpriteMaterial).opacity = Math.min(1, f.life * 1.6);
     }
     // досоздаём узлы под возросшее число чисел

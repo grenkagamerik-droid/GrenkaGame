@@ -14,6 +14,7 @@ import {
   TRIALS,
   WORLD_BOSS_TIERS,
   getEffectiveSpeed,
+  getChapterIndex,
   getLabyrinthRoomDef,
   getStageTip,
   getTowerFloorDef,
@@ -62,6 +63,9 @@ export const CombatView: React.FC<CombatViewProps> = ({
   const [paused, setPaused] = useState(false);
   // Заставка «VS» в начале боя (скрывается через ~1.2 с; в lite-режиме не показывается).
   const [intro, setIntro] = useState(true);
+  // 1.3: баннер «ПОБЕДА»/«ПОРАЖЕНИЕ» — 0.8 с поверх боя до модалки результата.
+  const [endBanner, setEndBanner] = useState<'win' | 'lose' | null>(null);
+  const endTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -69,7 +73,15 @@ export const CombatView: React.FC<CombatViewProps> = ({
     const engine = new CombatEngine(
       canvas,
       (snap) => setHud(snap),
-      (res) => onBattleEnd(res)
+      (res) => {
+        setEndBanner(res.win ? 'win' : 'lose');
+        if (endTimerRef.current !== null) window.clearTimeout(endTimerRef.current);
+        endTimerRef.current = window.setTimeout(() => {
+          endTimerRef.current = null;
+          setEndBanner(null);
+          onBattleEnd(res);
+        }, 800);
+      }
     );
     engineRef.current = engine;
     engine.start(config);
@@ -127,6 +139,10 @@ export const CombatView: React.FC<CombatViewProps> = ({
     window.addEventListener('keydown', onKeyDown);
 
     return () => {
+      if (endTimerRef.current !== null) {
+        window.clearTimeout(endTimerRef.current);
+        endTimerRef.current = null;
+      }
       engine.setFrameSink(null);
       ro.disconnect();
       window.removeEventListener('resize', onResize);
@@ -151,8 +167,10 @@ export const CombatView: React.FC<CombatViewProps> = ({
     const engine = engineRef.current;
     const c3d = canvas3dRef.current;
     if (!use3d || !engine || !c3d || engine.isLite()) return;
+    const chapter = getChapterIndex(prog.stage);
     const art = () => ({
-      arenaTexture: ArtStore.getArenaImage(0),
+      arenaTexture: ArtStore.getArenaImage(chapter),
+      chapter,
       getSprite: (id: string) => ArtStore.getUnitSprite(id as never),
       getPortrait: (id: string) => ArtStore.getUnitPortraitImage(id as never),
     });
@@ -320,6 +338,18 @@ export const CombatView: React.FC<CombatViewProps> = ({
                     </div>
                   ))}
                 </div>
+              </div>
+            </div>
+          )}
+
+          {/* 1.3: баннер исхода боя — 0.8 с, поверх сцены, клики не перехватывает. */}
+          {endBanner && (
+            <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center overflow-hidden">
+              <div className="battle-end-banner absolute inset-0" />
+              <div
+                className={`battle-end-title ${endBanner === 'win' ? 'battle-end-win' : 'battle-end-lose'}`}
+              >
+                {endBanner === 'win' ? 'ПОБЕДА' : 'ПОРАЖЕНИЕ'}
               </div>
             </div>
           )}
