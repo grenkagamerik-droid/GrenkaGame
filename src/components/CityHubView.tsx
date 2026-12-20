@@ -367,7 +367,7 @@ const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, num
               SFX.play('click');
               recommendation.onClick();
             }}
-            className="w-full text-left rounded-2xl bg-[#2c1354]/90 hover:bg-[#412482] border border-[#f3ca72]/45 backdrop-blur-md px-3 py-2.5 sm:px-4 sm:py-3 flex items-center gap-3 shadow-xl active:scale-[0.99] transition-all min-h-[58px]"
+            className="min-w-[44px] w-full text-left rounded-2xl bg-[#2c1354]/90 hover:bg-[#412482] border border-[#f3ca72]/45 backdrop-blur-md px-3 py-2.5 sm:px-4 sm:py-3 flex items-center gap-3 shadow-xl active:scale-[0.99] transition-all min-h-[58px]"
           >
             <span
               className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl flex items-center justify-center shrink-0 border border-[#b08aff]/28"
@@ -400,7 +400,7 @@ const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, num
               onOpenModal({ type: 'supplies', tab: 'afk' });
             }}
             title="Открыть AFK-сундук"
-            className="w-full text-left rounded-2xl bg-[#2c1354]/88 hover:bg-[#412482] border border-[#b08aff]/24 backdrop-blur-md px-3 py-2.5 sm:px-4 flex flex-col gap-1.5 shadow-lg active:scale-[0.99] transition-all min-h-[64px]"
+            className="min-w-[44px] w-full text-left rounded-2xl bg-[#2c1354]/88 hover:bg-[#412482] border border-[#b08aff]/24 backdrop-blur-md px-3 py-2.5 sm:px-4 flex flex-col gap-1.5 shadow-lg active:scale-[0.99] transition-all min-h-[64px]"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="flex items-center gap-2 min-w-0">
@@ -473,7 +473,7 @@ const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, num
                 SFX.play('click');
                 setPickerOpen((v) => !v);
               }}
-              className="shrink-0 rounded-full ring-2 ring-[#f3ca72]/75 hover:scale-105 transition-transform"
+              className="min-w-[44px] min-h-[44px] shrink-0 rounded-full ring-2 ring-[#f3ca72]/75 hover:scale-105 transition-transform"
               title="Сменить советника"
             >
               <img
@@ -489,7 +489,7 @@ const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, num
                 SFX.play('click');
                 setQuoteIdx((i) => i + 1);
               }}
-              className="min-w-0 flex-1 text-left"
+              className="min-w-[44px] min-h-[44px] min-w-0 flex-1 text-left"
             >
               <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#f3ca72]">
                 <MessageCircle className="w-3 h-3" />
@@ -513,7 +513,7 @@ const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, num
                     setPickerOpen(false);
                   }}
                   title={HERO_DB[id].name}
-                  className={`p-0.5 rounded-full shrink-0 ${
+                  className={`min-w-[44px] min-h-[44px] p-0.5 rounded-full shrink-0 ${
                     id === flagshipId ? 'ring-2 ring-[#f3ca72]' : 'opacity-70 hover:opacity-100'
                   }`}
                 >

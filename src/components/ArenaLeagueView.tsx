@@ -145,8 +145,8 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
 
   return (
     <div className="space-y-5 animate-screen-in">
-      {/* CLEAN 5-MODE SEGMENTED SWITCHER */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 p-1.5 rounded-2xl bg-white/[0.04] border border-[#b08aff]/22">
+      {/* CLEAN 5-MODE SEGMENTED SWITCHER: одна строка с горизонтальным скроллом на мобиле, липкая под шапкой */}
+      <div className="sticky top-[62px] z-20 flex sm:grid sm:grid-cols-5 gap-1.5 p-1.5 rounded-2xl bg-[#1f0f3d]/95 sm:bg-white/[0.04] border border-[#b08aff]/22 backdrop-blur-md overflow-x-auto no-scrollbar">
         {(
           [
             ['labyrinth', 'Лабиринт', Compass, hasPendingRelics ? '!' : lab.completed ? `${LABYRINTH_MAX_ROOMS}/${LABYRINTH_MAX_ROOMS}` : `${labRoom}/${LABYRINTH_MAX_ROOMS}`],
@@ -167,7 +167,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
                 SFX.play('click');
                 setTab(key);
               }}
-              className={`min-h-[44px] px-2.5 rounded-2xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
+              className={`min-w-[44px] shrink-0 min-h-[44px] px-2.5 rounded-2xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
                 active
                   ? 'bg-[#46288e] text-[#fff2cf] shadow-sm'
                   : 'text-[#bfade8] hover:text-white'
@@ -228,7 +228,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
                       type="button"
                       disabled={lab.healsLeft <= 0 || !anySquadDamaged}
                       onClick={onLabyrinthCampHeal}
-                      className="min-h-[36px] px-3 rounded-2xl btn-emerald disabled:opacity-35 text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap"
+                      className="min-w-[44px] min-h-[44px] px-3 rounded-2xl btn-emerald disabled:opacity-35 text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap"
                       title="Восстановить 50% ОЗ всем героям (1 раз за забег)"
                     >
                       <Heart className="w-3.5 h-3.5" /> +50% ОЗ ({lab.healsLeft})
@@ -240,7 +240,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
                         SFX.play('click');
                         setMercDrawerOpen((v) => !v);
                       }}
-                      className={`min-h-[36px] px-3 rounded-2xl text-xs font-semibold border flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+                      className={`min-w-[44px] min-h-[44px] px-3 rounded-2xl text-xs font-semibold border flex items-center gap-1.5 whitespace-nowrap transition-colors ${
                         lab.mercenaryId
                           ? 'bg-[#2a3960] border-[#f0c05a]/65 text-[#ffefc9]'
                           : mercDrawerOpen
@@ -267,7 +267,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setMercDrawerOpen(false)}
-                      className="text-[#bfade8] hover:text-white"
+                      className="min-w-[44px] min-h-[44px] text-[#bfade8] hover:text-white"
                     >
                       Скрыть
                     </button>
@@ -284,7 +284,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
                               onHireLabyrinthMercenary(mid);
                               setMercDrawerOpen(false);
                             }}
-                            className="rounded-2xl p-2.5 bg-white/[0.04] hover:bg-[#2b3b64] border border-[#b08aff]/22 text-left flex items-center gap-2.5 transition-colors"
+                            className="min-w-[44px] min-h-[44px] rounded-2xl p-2.5 bg-white/[0.04] hover:bg-[#2b3b64] border border-[#b08aff]/22 text-left flex items-center gap-2.5 transition-colors"
                           >
                             <img
                               src={ArtStore.getPortraitSrc(mid)}
@@ -354,7 +354,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
                         key={rid}
                         type="button"
                         onClick={() => onPickLabyrinthRelic(rid)}
-                        className="rounded-2xl p-3.5 bg-[#24294c] hover:bg-[#2b3962] border border-[#b08aff]/24 hover:border-[#f2c864] text-left flex flex-col justify-between gap-2.5 transition-all hover:-translate-y-0.5"
+                        className="min-w-[44px] min-h-[44px] rounded-2xl p-3.5 bg-[#24294c] hover:bg-[#2b3962] border border-[#b08aff]/24 hover:border-[#f2c864] text-left flex flex-col justify-between gap-2.5 transition-all hover:-translate-y-0.5"
                       >
                         <div>
                           <div className="text-2xl leading-none">{rel.icon}</div>
@@ -483,7 +483,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
                         <button
                           type="button"
                           onClick={() => onSelectLabyrinthBranch('standard')}
-                          className={`p-3 rounded-2xl border text-left transition-colors ${
+                          className={`min-w-[44px] min-h-[44px] p-3 rounded-2xl border text-left transition-colors ${
                             labBranch === 'standard'
                               ? 'bg-[#46288e] text-white border-[#f0c05a]/75'
                               : 'bg-white/[0.03] text-[#bbc9e2] border-[#b08aff]/20 hover:bg-white/[0.07]'
@@ -495,7 +495,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
                         <button
                           type="button"
                           onClick={() => onSelectLabyrinthBranch('elite')}
-                          className={`p-3 rounded-2xl border text-left transition-colors ${
+                          className={`min-w-[44px] min-h-[44px] p-3 rounded-2xl border text-left transition-colors ${
                             labBranch === 'elite'
                               ? 'bg-[#3d1a38] text-white border-[#f4c95d]'
                               : 'bg-white/[0.03] text-[#bbc9e2] border-[#b08aff]/20 hover:bg-white/[0.07]'
@@ -553,35 +553,37 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
               )}
             </div>
 
-            <div className="space-y-2.5">
+            <div className="sticky bottom-0 z-20 -mx-1 px-1 pt-3 pb-1 bg-gradient-to-t from-[#150b2c] via-[#150b2c]/92 to-transparent">
+              <div className="space-y-2.5">
               {lab.completed ? (
-                <button
-                  type="button"
-                  onClick={onResetLabyrinth}
-                  className="w-full min-h-[52px] rounded-2xl btn-gold font-display text-xl font-bold flex items-center justify-center gap-2"
-                >
-                  <RotateCcw className="w-5 h-5" /> Начать новый забег
-                </button>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    disabled={hasPendingRelics}
-                    onClick={() => onStartLabyrinthRoom(labRoom)}
-                    className="w-full min-h-[52px] rounded-2xl btn-gold disabled:opacity-40 font-display text-xl font-bold flex items-center justify-center gap-2"
-                  >
-                    <Swords className="w-5 h-5" />
-                    {hasPendingRelics ? 'Выбери реликвию слева' : `Штурм зала ${labRoom}/${LABYRINTH_MAX_ROOMS}`}
-                  </button>
                   <button
                     type="button"
                     onClick={onResetLabyrinth}
-                    className="w-full min-h-[40px] rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] text-[#cfbaf4] hover:text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                    className="min-w-[44px] w-full min-h-[52px] rounded-2xl btn-gold font-display text-xl font-bold flex items-center justify-center gap-2"
                   >
-                    <RotateCcw className="w-3.5 h-3.5" /> Начать забег заново
+                    <RotateCcw className="w-5 h-5" /> Начать новый забег
                   </button>
-                </>
-              )}
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      disabled={hasPendingRelics}
+                      onClick={() => onStartLabyrinthRoom(labRoom)}
+                      className="min-w-[44px] w-full min-h-[52px] rounded-2xl btn-gold disabled:opacity-40 font-display text-xl font-bold flex items-center justify-center gap-2"
+                    >
+                      <Swords className="w-5 h-5" />
+                      {hasPendingRelics ? 'Выбери реликвию слева' : `Штурм зала ${labRoom}/${LABYRINTH_MAX_ROOMS}`}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={onResetLabyrinth}
+                      className="min-w-[44px] w-full min-h-[44px] rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] text-[#cfbaf4] hover:text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" /> Начать забег заново
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -715,7 +717,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
             <button
               type="button"
               onClick={() => onStartTower(currentFloor)}
-              className="w-full min-h-[54px] rounded-2xl btn-gold font-display text-xl font-bold tracking-wide flex items-center justify-center gap-2"
+              className="min-w-[44px] sticky bottom-0 z-20 shadow-[0_-10px_24px_rgba(10,4,26,0.85)] w-full min-h-[54px] rounded-2xl btn-gold font-display text-xl font-bold tracking-wide flex items-center justify-center gap-2"
             >
               <Swords className="w-5 h-5" />
               {towerInfinite ? `В бесконечную башню → Ярус ${currentFloor}` : `Штурм яруса ${currentFloor}`}
@@ -832,7 +834,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
                   type="button"
                   disabled={eligible.length === 0}
                   onClick={() => onStartFactionTower(faction, curFloor)}
-                  className="w-full min-h-[46px] rounded-2xl btn-gold disabled:opacity-40 font-display text-lg font-bold flex items-center justify-center gap-2"
+                  className="min-w-[44px] sticky bottom-0 z-20 shadow-[0_-10px_24px_rgba(10,4,26,0.85)] w-full min-h-[46px] rounded-2xl btn-gold disabled:opacity-40 font-display text-lg font-bold flex items-center justify-center gap-2"
                 >
                   <Swords className="w-4 h-4" />
                   {completed ? `Повторить этаж ${FACTION_TOWER_MAX_FLOOR}` : `Штурм этажа ${curFloor}`}
@@ -939,7 +941,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
                           <button
                             type="button"
                             onClick={() => onClaimBossChest(tierDef.tier)}
-                            className="min-h-[38px] px-4 rounded-2xl btn-gold text-xs font-bold shrink-0"
+                            className="min-w-[44px] min-h-[44px] px-4 rounded-2xl btn-gold text-xs font-bold shrink-0"
                           >
                             Забрать
                           </button>
@@ -967,7 +969,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
             <button
               type="button"
               onClick={onStartWorldBoss}
-              className="w-full min-h-[54px] rounded-2xl btn-gold font-display text-xl font-bold tracking-wide flex items-center justify-center gap-2"
+              className="min-w-[44px] sticky bottom-0 z-20 shadow-[0_-10px_24px_rgba(10,4,26,0.85)] w-full min-h-[54px] rounded-2xl btn-gold font-display text-xl font-bold tracking-wide flex items-center justify-center gap-2"
             >
               <Crown className="w-5 h-5" /> Выйти на Лорда (45 с)
             </button>
@@ -1014,7 +1016,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
                     key={r.name}
                     type="button"
                     onClick={() => onSelectRival(i)}
-                    className={`min-h-[36px] rounded-xl text-xs font-semibold transition-colors ${
+                    className={`min-w-[44px] min-h-[44px] rounded-xl text-xs font-semibold transition-colors ${
                       i === selectedRival
                         ? 'bg-[#2c3c65] text-[#fff2cf]'
                         : 'text-[#a4b5cf] hover:text-white'
@@ -1062,7 +1064,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
               <button
                 type="button"
                 onClick={() => onChallenge(selectedRival)}
-                className="w-full min-h-[52px] rounded-2xl btn-gold font-display text-xl font-bold tracking-wide flex items-center justify-center gap-2"
+                className="min-w-[44px] sticky bottom-0 z-20 shadow-[0_-10px_24px_rgba(10,4,26,0.85)] w-full min-h-[52px] rounded-2xl btn-gold font-display text-xl font-bold tracking-wide flex items-center justify-center gap-2"
               >
                 <Swords className="w-5 h-5" />
                 {pastMatch ? 'Взять реванш' : 'Вызвать на бой'}
@@ -1072,21 +1074,21 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
                 <button
                   type="button"
                   onClick={onOpenCup}
-                  className="min-h-[44px] px-2 rounded-2xl btn-teal text-xs font-semibold flex items-center justify-center gap-1.5"
+                  className="min-w-[44px] min-h-[44px] px-2 rounded-2xl btn-teal text-xs font-semibold flex items-center justify-center gap-1.5"
                 >
                   <Trophy className="w-3.5 h-3.5 text-[#f3ca72] shrink-0" /> Кубок
                 </button>
                 <button
                   type="button"
                   onClick={onOpenWeekly}
-                  className="min-h-[44px] px-2 rounded-2xl btn-teal text-xs font-semibold flex items-center justify-center gap-1.5"
+                  className="min-w-[44px] min-h-[44px] px-2 rounded-2xl btn-teal text-xs font-semibold flex items-center justify-center gap-1.5"
                 >
                   <Calendar className="w-3.5 h-3.5 text-[#7dd3fc] shrink-0" /> Неделя
                 </button>
                 <button
                   type="button"
                   onClick={onOpenJournal}
-                  className="min-h-[44px] px-2 rounded-2xl btn-teal text-xs font-semibold flex items-center justify-center gap-1.5"
+                  className="min-w-[44px] min-h-[44px] px-2 rounded-2xl btn-teal text-xs font-semibold flex items-center justify-center gap-1.5"
                 >
                   <BookOpen className="w-3.5 h-3.5 text-emerald-300 shrink-0" /> Журнал
                 </button>

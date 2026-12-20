@@ -551,7 +551,7 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                 onClose();
               }}
               aria-label="Закрыть расстановку"
-              className="w-10 h-10 rounded-2xl bg-white/[0.06] hover:bg-white/[0.12] border border-[#b08aff]/22 flex items-center justify-center text-[#e1ccfa] hover:text-white transition-colors shrink-0"
+              className="w-11 h-11 rounded-2xl bg-white/[0.06] hover:bg-white/[0.12] border border-[#b08aff]/22 flex items-center justify-center text-[#e1ccfa] hover:text-white transition-colors shrink-0"
             >
               <X className="w-5 h-5" />
             </button>
@@ -654,7 +654,7 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                       type="button"
                       disabled={!quickUpgradeTarget.canAfford}
                       onClick={() => onQuickUpgradeHero(quickUpgradeTarget.id)}
-                      className="min-h-[32px] px-2.5 rounded-xl btn-gold disabled:opacity-40 text-xs font-extrabold flex items-center gap-1 tabular-nums whitespace-nowrap"
+                      className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl btn-gold disabled:opacity-40 text-xs font-extrabold flex items-center gap-1 tabular-nums whitespace-nowrap"
                       title={`Быстро поднять уровень ${HERO_DB[quickUpgradeTarget.id].name} прямо перед боем`}
                     >
                       <ArrowUpCircle className="w-3.5 h-3.5" />
@@ -667,7 +667,7 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                     <button
                       type="button"
                       onClick={onAutoBuild}
-                      className="min-h-[32px] px-2.5 rounded-xl btn-teal text-xs font-bold whitespace-nowrap"
+                      className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl btn-teal text-xs font-bold whitespace-nowrap"
                       title="Собрать сильнейший отряд автоматически"
                     >
                       Авто-строй
@@ -676,7 +676,7 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                   <button
                     type="button"
                     onClick={onAutoEquip}
-                    className="min-h-[32px] px-2.5 rounded-xl btn-teal text-xs font-bold flex items-center gap-1 whitespace-nowrap"
+                    className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl btn-teal text-xs font-bold flex items-center gap-1 whitespace-nowrap"
                     title="Надеть лучшие артефакты"
                   >
                     <Wand2 className="w-3.5 h-3.5 text-sky-300" /> Экип
@@ -727,7 +727,7 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                             onClick={() => {
                               if (occIdx < 0) handleEmptyCellClick(c, r);
                             }}
-                            className={`relative h-[70px] rounded-2xl border p-1 sm:p-1.5 flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-0.5 sm:gap-2 text-center sm:text-left transition-all ${
+                            className={`min-w-[44px] min-h-[44px] relative h-[70px] rounded-2xl border p-1 sm:p-1.5 flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-0.5 sm:gap-2 text-center sm:text-left transition-all ${
                               isHovered
                                 ? 'bg-emerald-500/20 border-emerald-400 scale-[1.02] ring-2 ring-emerald-400/60'
                                 : isDraggedCell
@@ -1018,7 +1018,7 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                     type="button"
                     onClick={() => onSelectSpell(sp.id)}
                     title={sp.desc}
-                    className={`min-h-[32px] px-2.5 rounded-xl text-xs font-bold flex items-center gap-1 transition-colors border ${
+                    className={`min-w-[44px] min-h-[44px] px-2.5 rounded-xl text-xs font-bold flex items-center gap-1 transition-colors border ${
                       active
                         ? 'bg-[#f3ca72]/18 border-[#f3ca72]/60 text-[#fff0c7]'
                         : 'bg-white/[0.04] border-[#b08aff]/22 text-[#cad5ea] hover:bg-white/[0.09]'
@@ -1045,7 +1045,7 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                     type="button"
                     onClick={() => onSelectPlan(idx)}
                     title={p.bonus}
-                    className={`min-h-[32px] px-2.5 rounded-xl text-xs font-bold transition-colors border ${
+                    className={`min-w-[44px] min-h-[44px] px-2.5 rounded-xl text-xs font-bold transition-colors border ${
                       active
                         ? 'bg-[#f3ca72] border-[#f3ca72] text-[#281604]'
                         : 'bg-white/[0.04] border-[#b08aff]/22 text-[#cad5ea] hover:bg-white/[0.09]'
@@ -1062,7 +1062,7 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
               <button
                 type="button"
                 onClick={onToggleFormat}
-                className="min-h-[32px] px-3 rounded-xl btn-teal text-xs font-bold flex items-center gap-1 whitespace-nowrap"
+                className="min-w-[44px] min-h-[44px] px-3 rounded-xl btn-teal text-xs font-bold flex items-center gap-1 whitespace-nowrap"
                 title="Переключить формат отряда: 3 или 5 героев на доске 3×3"
               >
                 <Users className="w-3.5 h-3.5" /> {prog.format} гер.
@@ -1071,7 +1071,7 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                 <button
                   type="button"
                   onClick={onOpenPresets}
-                  className="min-h-[32px] px-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-[#b08aff]/24 text-[#f6e2ff] text-xs font-bold flex items-center gap-1 whitespace-nowrap transition-colors"
+                  className="min-w-[44px] min-h-[44px] px-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-[#b08aff]/24 text-[#f6e2ff] text-xs font-bold flex items-center gap-1 whitespace-nowrap transition-colors"
                 >
                   <Bookmark className="w-3.5 h-3.5 text-[#f3ca72]" /> Пресеты
                 </button>
@@ -1194,7 +1194,7 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                       setHoverHeroId(null);
                       onToggleSquad(id);
                     }}
-                    className={`relative w-[70px] shrink-0 rounded-2xl p-1 border transition-all active:scale-95 ${
+                    className={`min-w-[44px] min-h-[44px] relative w-[70px] shrink-0 rounded-2xl p-1 border transition-all active:scale-95 ${
                       inMain
                         ? 'bg-[#381e70] border-[#f3ca72] text-white'
                         : newSynergy
@@ -1299,7 +1299,7 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                 SFX.play('ult');
                 onStartBattle();
               }}
-              className="w-full sm:w-[225px] min-h-[54px] px-6 rounded-2xl btn-gold font-display text-xl font-bold flex items-center justify-center gap-2 shrink-0 shadow-lg pointer-events-auto"
+              className="min-w-[44px] w-full sm:w-[225px] min-h-[54px] px-6 rounded-2xl btn-gold font-display text-xl font-bold flex items-center justify-center gap-2 shrink-0 shadow-lg pointer-events-auto"
             >
               <Flame className="w-5 h-5" /> НАЧАТЬ БОЙ
             </button>

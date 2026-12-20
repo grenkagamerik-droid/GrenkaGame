@@ -198,7 +198,8 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
               </span>
             </div>
 
-            <div className="space-y-2">
+            {/* Мобильный переключатель 4 алтарей — одна строка (как в модалке призыва) */}
+            <div className="grid grid-cols-4 gap-1.5 lg:hidden">
               {(['sacred', 'wish', 'dawn', 'faction'] as const).map((m) => {
                 const active = banner === m;
                 return (
@@ -209,7 +210,30 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
                       SFX.play('click');
                       setBanner(m);
                     }}
-                    className={`w-full p-3.5 rounded-2xl text-left border transition-colors ${
+                    className={`min-w-[44px] min-h-[48px] px-1.5 py-1.5 rounded-2xl text-[11px] leading-tight font-semibold text-center border transition-colors ${
+                      active
+                        ? 'bg-gradient-to-b from-[#46288e] to-[#2c1a5c] text-[#ffefc9] border-[#f2c864]/80'
+                        : 'bg-white/[0.04] text-[#b5c5de] border-[#b08aff]/22 hover:text-white'
+                    }`}
+                  >
+                    {BANNER_INFO[m].title}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="hidden lg:block space-y-2">
+              {(['sacred', 'wish', 'dawn', 'faction'] as const).map((m) => {
+                const active = banner === m;
+                return (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => {
+                      SFX.play('click');
+                      setBanner(m);
+                    }}
+                    className={`min-w-[44px] min-h-[44px] w-full p-3.5 rounded-2xl text-left border transition-colors ${
                       active
                         ? m === 'sacred'
                           ? 'bg-gradient-to-r from-[#461760] to-[#292e67] text-[#fff3d6] border-[#f2c864]/80'
@@ -248,7 +272,7 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
                   SFX.play('click');
                   setBanner(m);
                 }}
-                className={`min-h-[40px] px-2 rounded-2xl text-xs font-semibold border transition-colors truncate ${
+                className={`min-w-[44px] min-h-[44px] px-2 rounded-2xl text-xs font-semibold border transition-colors ${
                   active
                     ? 'bg-[#2c3c65] text-[#ffefc9] border-[#f2c864]/75'
                     : 'bg-white/[0.04] text-[#b5c5de] border-[#b08aff]/22 hover:text-white'
@@ -345,7 +369,7 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
                             SFX.play('click');
                             onTestHero(id);
                           }}
-                          className="mt-1.5 min-h-[32px] w-full py-1 rounded-xl bg-white/10 hover:bg-[#f0be54] hover:text-[#2b1502] text-[11px] font-bold text-[#e5e3fb] transition-colors"
+                          className="min-w-[44px] mt-1.5 min-h-[44px] w-full py-1 rounded-xl bg-white/10 hover:bg-[#f0be54] hover:text-[#2b1502] text-[11px] font-bold text-[#e5e3fb] transition-colors"
                           title={`Испытать ${h.name} в пробном бою`}
                         >
                           Тест
@@ -371,7 +395,7 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
                       SFX.play('click');
                       onSelectFaction(f);
                     }}
-                    className={`p-2.5 rounded-2xl text-left border transition-colors ${
+                    className={`min-w-[44px] min-h-[44px] p-2.5 rounded-2xl text-left border transition-colors ${
                       active
                         ? 'bg-[#f0be54] text-[#2b1502] border-[#fff0bd]'
                         : 'bg-white/[0.04] text-[#d5eaf5] border-[#b08aff]/22 hover:bg-white/[0.08]'
@@ -404,7 +428,7 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
                         SFX.play('click');
                         onTestHero(wishHeroId);
                       }}
-                      className="min-h-[32px] px-2.5 py-1 rounded-xl btn-gold text-xs font-bold"
+                      className="min-w-[44px] min-h-[44px] px-2.5 py-1 rounded-xl btn-gold text-xs font-bold"
                     >
                       Тест в бою
                     </button>
@@ -424,7 +448,7 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
                         onSelectWish(id);
                       }}
                       title={HERO_DB[id].name}
-                      className={`p-1.5 rounded-2xl flex flex-col items-center border transition-colors ${
+                      className={`min-w-[44px] min-h-[44px] p-1.5 rounded-2xl flex flex-col items-center border transition-colors ${
                         active
                           ? 'bg-[#2e446e] border-[#f4c95d]'
                           : 'bg-white/[0.03] border-[#b08aff]/20 hover:bg-white/[0.08]'
@@ -512,7 +536,7 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
                     <button
                       type="button"
                       onClick={revealAllCards}
-                      className="px-3.5 py-1.5 rounded-2xl btn-gold text-xs font-bold flex items-center gap-1.5"
+                      className="min-w-[44px] min-h-[44px] px-3.5 py-1.5 rounded-2xl btn-gold text-xs font-bold flex items-center gap-1.5"
                     >
                       <Eye className="w-3.5 h-3.5" /> Открыть все
                     </button>
@@ -537,7 +561,7 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
                           key={`${item.id}-${idx}`}
                           type="button"
                           onClick={() => revealCard(idx)}
-                          className={`min-h-[136px] p-2.5 rounded-2xl border-2 flex flex-col items-center justify-center gap-2 transition-transform hover:-translate-y-1 active:scale-95 ${
+                          className={`min-w-[44px] min-h-[44px] min-h-[136px] p-2.5 rounded-2xl border-2 flex flex-col items-center justify-center gap-2 transition-transform hover:-translate-y-1 active:scale-95 ${
                             isUR || isMythic
                               ? 'bg-gradient-to-b from-[#5c390b] to-[#291704] border-[#ffda6b] shadow-[0_0_20px_rgba(255,218,107,0.65)]'
                               : isRadiant
@@ -620,7 +644,7 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
                       <button
                         type="button"
                         onClick={() => onOpenHeroStudio(featuredHero.id)}
-                        className="px-3 py-1.5 rounded-xl btn-gold text-xs font-bold shrink-0 inline-flex items-center gap-1"
+                        className="min-w-[44px] min-h-[44px] px-3 py-1.5 rounded-xl btn-gold text-xs font-bold shrink-0 inline-flex items-center gap-1"
                       >
                         К герою <ArrowUpRight className="w-3.5 h-3.5" />
                       </button>
@@ -632,65 +656,67 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
           </div>
         </div>
 
-        {/* 3. Summon Action Buttons */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <button
-            type="button"
-            disabled={!freeReady || phase === 'charging'}
-            onClick={() => startSummonCeremony(1, true)}
-            className={`min-h-[54px] px-4 rounded-2xl flex flex-col items-center justify-center ${
-              freeReady
-                ? 'btn-emerald'
-                : 'bg-white/[0.04] border border-[#b08aff]/22 text-[#939db5] cursor-not-allowed'
-            }`}
-          >
-            <span className="text-sm font-bold">
-              {freeReady ? 'Бесплатный призыв' : 'Копится энергия'}
-            </span>
-            <span className="text-xs tabular-nums opacity-90">
-              {freeReady ? '1 призыв · 0 алм.' : `Через ${freeTimerLabel}`}
-            </span>
-          </button>
+        {/* 3. Summon Action Buttons — на мобиле закреплены у нижнего края скролла */}
+        <div className="sticky bottom-0 z-30 -mx-1 px-1 pt-3 pb-2 bg-gradient-to-t from-[#150b2c] via-[#150b2c]/95 to-transparent sm:static sm:p-0 sm:bg-none">
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
+            <button
+              type="button"
+              disabled={!freeReady || phase === 'charging'}
+              onClick={() => startSummonCeremony(1, true)}
+              className={`min-w-[44px] min-h-[56px] px-1.5 sm:px-4 rounded-2xl flex flex-col items-center justify-center ${
+                freeReady
+                  ? 'btn-emerald'
+                  : 'bg-white/[0.04] border border-[#b08aff]/22 text-[#939db5] cursor-not-allowed'
+              }`}
+            >
+              <span className="text-[13px] sm:text-sm font-bold leading-tight text-center">
+                {freeReady ? 'Бесплатный' : 'Копится сила'}
+              </span>
+              <span className="text-[11px] sm:text-xs tabular-nums opacity-90 leading-tight text-center">
+                {freeReady ? '0 алм.' : `Через ${freeTimerLabel}`}
+              </span>
+            </button>
 
-          <button
-            type="button"
-            disabled={phase === 'charging' || !canPull1}
-            onClick={() => startSummonCeremony(1, false)}
-            className="min-h-[54px] px-4 rounded-2xl btn-teal disabled:opacity-40 flex flex-col items-center justify-center"
-          >
-            <span className="text-sm font-bold">Призыв ×1</span>
-            <span className="text-xs text-[#9ed2e6] tabular-nums inline-flex items-center gap-1">
-              {scrolls >= 1 ? (
-                <>
-                  <ScrollText className="w-3.5 h-3.5 text-[#f4c95d]" /> 1 свиток
-                </>
-              ) : (
-                <>
-                  <Gem className="w-3.5 h-3.5" /> {cost1Dia} алм.
-                </>
-              )}
-            </span>
-          </button>
+            <button
+              type="button"
+              disabled={phase === 'charging' || !canPull1}
+              onClick={() => startSummonCeremony(1, false)}
+              className="min-w-[44px] min-h-[56px] px-1.5 sm:px-4 rounded-2xl btn-teal disabled:opacity-40 flex flex-col items-center justify-center"
+            >
+              <span className="text-[13px] sm:text-sm font-bold leading-tight text-center">Призыв ×1</span>
+              <span className="text-[11px] sm:text-xs text-[#9ed2e6] tabular-nums inline-flex items-center gap-1 leading-tight">
+                {scrolls >= 1 ? (
+                  <>
+                    <ScrollText className="w-3.5 h-3.5 text-[#f4c95d]" /> 1 свиток
+                  </>
+                ) : (
+                  <>
+                    <Gem className="w-3.5 h-3.5" /> {cost1Dia} алм.
+                  </>
+                )}
+              </span>
+            </button>
 
-          <button
-            type="button"
-            disabled={phase === 'charging' || !canPull5}
-            onClick={() => startSummonCeremony(5, false)}
-            className="min-h-[54px] px-4 rounded-2xl btn-gold disabled:opacity-40 flex flex-col items-center justify-center"
-          >
-            <span className="text-sm font-extrabold">Призыв ×5 · −10%</span>
-            <span className="text-xs font-bold tabular-nums inline-flex items-center gap-1">
-              {scrolls >= 5 ? (
-                <>
-                  <ScrollText className="w-3.5 h-3.5" /> 5 свитков
-                </>
-              ) : (
-                <>
-                  <Gem className="w-3.5 h-3.5" /> {cost5Dia.toLocaleString('ru-RU')} алм.
-                </>
-              )}
-            </span>
-          </button>
+            <button
+              type="button"
+              disabled={phase === 'charging' || !canPull5}
+              onClick={() => startSummonCeremony(5, false)}
+              className="min-w-[44px] min-h-[56px] px-1.5 sm:px-4 rounded-2xl btn-gold disabled:opacity-40 flex flex-col items-center justify-center"
+            >
+              <span className="text-[13px] sm:text-sm font-extrabold leading-tight text-center">Призыв ×5</span>
+              <span className="text-[11px] sm:text-xs font-bold tabular-nums inline-flex items-center gap-1 leading-tight">
+                {scrolls >= 5 ? (
+                  <>
+                    <ScrollText className="w-3.5 h-3.5" /> −10% · 5 св.
+                  </>
+                ) : (
+                  <>
+                    <Gem className="w-3.5 h-3.5" /> −10% · {cost5Dia.toLocaleString('ru-RU')}
+                  </>
+                )}
+              </span>
+            </button>
+          </div>
         </div>
       </div>
     </div>

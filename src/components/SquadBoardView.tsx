@@ -413,21 +413,21 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
           <button
             type="button"
             onClick={onOpenMap}
-            className="min-h-[42px] px-3 rounded-2xl btn-teal text-xs sm:text-sm font-bold whitespace-nowrap"
+            className="min-w-[44px] min-h-[44px] px-3 rounded-2xl btn-teal text-xs sm:text-sm font-bold whitespace-nowrap"
           >
             Кампания
           </button>
           <button
             type="button"
             onClick={onToggleFormat}
-            className="min-h-[42px] px-3 rounded-2xl btn-teal text-xs sm:text-sm font-bold tabular-nums whitespace-nowrap"
+            className="min-w-[44px] min-h-[44px] px-3 rounded-2xl btn-teal text-xs sm:text-sm font-bold tabular-nums whitespace-nowrap"
           >
             Формат {prog.format} гер. ⇄
           </button>
           <button
             type="button"
             onClick={onOpenSpell}
-            className="min-h-[42px] px-3 rounded-2xl btn-teal text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 whitespace-nowrap"
+            className="min-w-[44px] min-h-[44px] px-3 rounded-2xl btn-teal text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 whitespace-nowrap"
           >
             <Shield className="w-3.5 h-3.5 text-[#f3ca72] shrink-0" />
             <span className="truncate">{activeSpell.name}</span>
@@ -709,14 +709,14 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
               <button
                 type="button"
                 onClick={onAutoPickBestSquad}
-                className="min-h-[32px] px-2.5 rounded-xl btn-emerald text-xs font-bold flex items-center gap-1"
+                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl btn-emerald text-xs font-bold flex items-center gap-1"
               >
                 <Sparkles className="w-3.5 h-3.5" /> Лучшие
               </button>
               <button
                 type="button"
                 onClick={onAutoEquipSquad}
-                className="min-h-[32px] px-2.5 rounded-xl btn-teal text-xs font-bold flex items-center gap-1"
+                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl btn-teal text-xs font-bold flex items-center gap-1"
               >
                 <Wand2 className="w-3.5 h-3.5 text-sky-300" /> Артефакты
               </button>
@@ -835,7 +835,7 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
                   })${info ? ` · ${formatDelta(info.swapDelta)}` : ''}${
                     newSynergy ? ` · новая синергия: ${synergyNames.join(', ')}` : ''
                   }`}
-                  className={`relative p-1.5 rounded-2xl border transition-all active:scale-95 flex flex-col items-center ${
+                  className={`min-w-[44px] min-h-[44px] relative p-1.5 rounded-2xl border transition-all active:scale-95 flex flex-col items-center ${
                     inActive
                       ? 'bg-[#381e70] border-[#f3ca72] text-white'
                       : newSynergy
@@ -956,21 +956,21 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
           <button
             type="button"
             onClick={onOpenPresets}
-            className="min-h-[42px] px-2 rounded-2xl btn-teal text-xs font-bold flex items-center justify-center gap-1"
+            className="min-w-[44px] min-h-[44px] px-2 rounded-2xl btn-teal text-xs font-bold flex items-center justify-center gap-1"
           >
             <Layers className="w-3.5 h-3.5 shrink-0" /> Составы
           </button>
           <button
             type="button"
             onClick={onOpenHeroes}
-            className="min-h-[42px] px-2 rounded-2xl btn-teal text-xs font-bold flex items-center justify-center gap-1"
+            className="min-w-[44px] min-h-[44px] px-2 rounded-2xl btn-teal text-xs font-bold flex items-center justify-center gap-1"
           >
             <Users className="w-3.5 h-3.5 shrink-0" /> Все герои
           </button>
           <button
             type="button"
             onClick={() => onOpenUpgrade(selectedHeroId)}
-            className="min-h-[42px] px-2 rounded-2xl btn-emerald text-xs font-bold flex items-center justify-center gap-1"
+            className="min-w-[44px] min-h-[44px] px-2 rounded-2xl btn-emerald text-xs font-bold flex items-center justify-center gap-1"
           >
             <ArrowUpRight className="w-3.5 h-3.5 shrink-0" /> Настроить
           </button>
@@ -981,7 +981,7 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
           <button
             type="button"
             onClick={onOpenModes}
-            className="w-full min-h-[50px] rounded-2xl btn-gold font-display text-lg font-bold tracking-wide flex items-center justify-center gap-2"
+            className="min-w-[44px] w-full min-h-[50px] rounded-2xl btn-gold font-display text-lg font-bold tracking-wide flex items-center justify-center gap-2"
           >
             <Swords className="w-5 h-5" /> Режимы и испытания
           </button>
@@ -989,7 +989,7 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
           <button
             type="button"
             onClick={onLaunchBattle}
-            className="w-full min-h-[50px] rounded-2xl btn-gold font-display text-xl font-bold tracking-wide flex items-center justify-center gap-2"
+            className="min-w-[44px] w-full min-h-[50px] rounded-2xl btn-gold font-display text-xl font-bold tracking-wide flex items-center justify-center gap-2"
           >
             <Swords className="w-5 h-5" /> В бой · {getStageLabel(prog.stage)}
           </button>

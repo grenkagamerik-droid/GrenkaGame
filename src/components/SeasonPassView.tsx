@@ -144,7 +144,7 @@ const MissionRow: React.FC<{
             <button
               type="button"
               onClick={onClaim}
-              className="min-h-[44px] px-3.5 rounded-xl btn-gold text-[11px] font-extrabold"
+              className="min-w-[44px] min-h-[44px] px-3.5 rounded-xl btn-gold text-[11px] font-extrabold"
             >
               Забрать
             </button>
@@ -246,7 +246,7 @@ export const SeasonPassView: React.FC<SeasonPassViewProps> = ({
               <button
                 type="button"
                 onClick={onClaimRanks}
-                className="min-h-[44px] px-3.5 rounded-xl btn-gold text-[11px] font-extrabold flex items-center gap-1"
+                className="min-w-[44px] min-h-[44px] px-3.5 rounded-xl btn-gold text-[11px] font-extrabold flex items-center gap-1"
               >
                 <Sparkles className="w-3.5 h-3.5" /> Титул и награда
               </button>
@@ -286,7 +286,7 @@ export const SeasonPassView: React.FC<SeasonPassViewProps> = ({
               key={key}
               type="button"
               onClick={() => setTab(key)}
-              className={`min-h-[44px] px-2 rounded-2xl text-[11px] sm:text-xs font-bold transition-colors ${
+              className={`min-w-[44px] min-h-[44px] px-2 rounded-2xl text-[11px] sm:text-xs font-bold transition-colors ${
                 tab === key
                   ? 'bg-[#f3ca72] text-[#281604]'
                   : 'bg-white/[0.05] text-[#e1ccfa] border border-[#b08aff]/22 hover:bg-white/[0.09]'
@@ -316,7 +316,7 @@ export const SeasonPassView: React.FC<SeasonPassViewProps> = ({
                 <button
                   type="button"
                   onClick={onBuyPremium}
-                  className="min-h-[44px] px-4 rounded-xl btn-gold text-xs font-extrabold whitespace-nowrap"
+                  className="min-w-[44px] min-h-[44px] px-4 rounded-xl btn-gold text-xs font-extrabold whitespace-nowrap"
                 >
                   Открыть премиум · {SEASON_PREMIUM_COST} алмазов
                 </button>
@@ -334,7 +334,7 @@ export const SeasonPassView: React.FC<SeasonPassViewProps> = ({
               <button
                 type="button"
                 onClick={onClaimAll}
-                className="w-full min-h-[46px] rounded-2xl btn-gold font-display text-base font-bold"
+                className="min-w-[44px] w-full min-h-[46px] rounded-2xl btn-gold font-display text-base font-bold"
               >
                 Забрать всё ({counts.total})
               </button>
@@ -375,7 +375,7 @@ export const SeasonPassView: React.FC<SeasonPassViewProps> = ({
                         <button
                           type="button"
                           onClick={() => onClaimFree([rw.level])}
-                          className="min-h-[36px] px-2.5 rounded-xl btn-emerald text-[10px] font-extrabold shrink-0"
+                          className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl btn-emerald text-[10px] font-extrabold shrink-0"
                         >
                           Забрать
                         </button>
@@ -389,7 +389,7 @@ export const SeasonPassView: React.FC<SeasonPassViewProps> = ({
                         <button
                           type="button"
                           onClick={() => onClaimPremium([rw.level])}
-                          className="min-h-[36px] px-2.5 rounded-xl btn-gold text-[10px] font-extrabold shrink-0"
+                          className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl btn-gold text-[10px] font-extrabold shrink-0"
                         >
                           Забрать
                         </button>

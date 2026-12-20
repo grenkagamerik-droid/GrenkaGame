@@ -106,7 +106,7 @@ export const HubObjectMap: React.FC<HubObjectMapProps> = ({ objects, trailColor 
                   '--dy': `${o.pos.desktop[1]}%`,
                 } as React.CSSProperties
               }
-              className="group absolute -translate-x-1/2 -translate-y-1/2 left-[var(--mx)] top-[var(--my)] sm:left-[var(--dx)] sm:top-[var(--dy)] flex flex-col items-center gap-1 min-h-[44px] active:scale-95 transition-transform"
+              className="min-w-[44px] group absolute -translate-x-1/2 -translate-y-1/2 left-[var(--mx)] top-[var(--my)] sm:left-[var(--dx)] sm:top-[var(--dy)] flex flex-col items-center gap-1 min-h-[44px] active:scale-95 transition-transform"
             >
               {/* Медальон-«объект» на подставке */}
               <span className="relative inline-flex items-center justify-center">

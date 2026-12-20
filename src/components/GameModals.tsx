@@ -429,7 +429,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                     <button
                       type="button"
                       onClick={onClaimAllRoadMilestones}
-                      className="min-h-[34px] px-3 rounded-2xl btn-gold text-xs font-extrabold whitespace-nowrap"
+                      className="min-w-[44px] min-h-[44px] px-3 rounded-2xl btn-gold text-xs font-extrabold whitespace-nowrap"
                     >
                       Забрать все ({claimableCount})
                     </button>
@@ -438,7 +438,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                     type="button"
                     onClick={onClose}
                     aria-label="Закрыть"
-                    className="w-9 h-9 shrink-0 rounded-2xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] border border-[#b08aff]/22 text-[#e1ccfa] hover:text-white transition-colors"
+                    className="w-11 h-11 shrink-0 rounded-2xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] border border-[#b08aff]/22 text-[#e1ccfa] hover:text-white transition-colors"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -516,7 +516,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                         type="button"
                         disabled={!canClaim}
                         onClick={() => onClaimRoadMilestone(m.id)}
-                        className={`min-h-[38px] px-4 rounded-2xl text-xs font-extrabold shrink-0 flex items-center justify-center gap-1 ${
+                        className={`min-w-[44px] min-h-[44px] px-4 rounded-2xl text-xs font-extrabold shrink-0 flex items-center justify-center gap-1 ${
                           isClaimed
                             ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 cursor-default'
                             : canClaim
@@ -568,7 +568,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Закрыть"
-                className="w-9 h-9 shrink-0 rounded-2xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] border border-[#b08aff]/22 text-[#e1ccfa] hover:text-white transition-colors"
+                className="w-11 h-11 shrink-0 rounded-2xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] border border-[#b08aff]/22 text-[#e1ccfa] hover:text-white transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -608,7 +608,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                       type="button"
                       disabled={!canAfford}
                       onClick={() => onUpgradeItemTier(item.id)}
-                      className={`min-h-[38px] px-3.5 rounded-2xl text-xs font-extrabold flex items-center gap-1.5 tabular-nums shrink-0 ${
+                      className={`min-w-[44px] min-h-[44px] px-3.5 rounded-2xl text-xs font-extrabold flex items-center gap-1.5 tabular-nums shrink-0 ${
                         maxed
                           ? 'bg-white/[0.06] text-emerald-300 cursor-default'
                           : 'btn-gold disabled:opacity-40'
@@ -648,7 +648,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Закрыть"
-                className="w-9 h-9 shrink-0 rounded-2xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] border border-[#b08aff]/22 text-[#e1ccfa] hover:text-white transition-colors"
+                className="w-11 h-11 shrink-0 rounded-2xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] border border-[#b08aff]/22 text-[#e1ccfa] hover:text-white transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -693,7 +693,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                       <button
                         type="button"
                         onClick={() => onToggleSquad(id)}
-                        className={`min-h-[38px] px-3 rounded-xl text-xs font-bold transition-colors ${
+                        className={`min-w-[44px] min-h-[44px] px-3 rounded-xl text-xs font-bold transition-colors ${
                           inMain
                             ? 'btn-gold'
                             : inSquad
@@ -708,7 +708,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                         <button
                           type="button"
                           onClick={() => onPromoteHero(id)}
-                          className="min-h-[38px] px-3 rounded-xl text-xs font-semibold btn-teal"
+                          className="min-w-[44px] min-h-[44px] px-3 rounded-xl text-xs font-semibold btn-teal"
                         >
                           В основу
                         </button>
@@ -717,7 +717,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                       <button
                         type="button"
                         onClick={() => onSetModal({ type: 'upgrade', heroId: id })}
-                        className="min-h-[38px] px-3 rounded-xl text-xs font-bold btn-emerald tabular-nums"
+                        className="min-w-[44px] min-h-[44px] px-3 rounded-xl text-xs font-bold btn-emerald tabular-nums"
                       >
                         Ур.+ ({cost})
                       </button>
@@ -776,7 +776,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                   type="button"
                   onClick={onClose}
                   aria-label="Закрыть"
-                  className="w-9 h-9 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#e1ccfa]"
+                  className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#e1ccfa]"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -807,14 +807,14 @@ export const GameModals: React.FC<GameModalsProps> = ({
                   type="button"
                   disabled={!canAfford}
                   onClick={() => onUpgradeHero(modal.heroId, modal.returnToResult)}
-                  className="min-h-[46px] rounded-2xl btn-gold font-bold text-sm tabular-nums disabled:opacity-45"
+                  className="min-w-[44px] min-h-[46px] rounded-2xl btn-gold font-bold text-sm tabular-nums disabled:opacity-45"
                 >
                   {canAfford ? `Улучшить · ${cost} золота` : `Не хватает золота (нужно ${cost})`}
                 </button>
                 <button
                   type="button"
                   onClick={onClose}
-                  className="min-h-[42px] rounded-2xl btn-teal text-sm font-semibold"
+                  className="min-w-[44px] min-h-[44px] rounded-2xl btn-teal text-sm font-semibold"
                 >
                   Отмена
                 </button>
@@ -832,7 +832,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Закрыть"
-                className="w-9 h-9 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#e1ccfa]"
+                className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#e1ccfa]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -848,7 +848,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                     key={p.name}
                     type="button"
                     onClick={() => onApplyPreset(idx)}
-                    className="w-full min-h-[50px] px-3.5 rounded-2xl btn-teal flex items-center justify-between gap-3 text-left"
+                    className="min-w-[44px] w-full min-h-[50px] px-3.5 rounded-2xl btn-teal flex items-center justify-between gap-3 text-left"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <span className="flex -space-x-2 shrink-0">
@@ -883,7 +883,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                     <button
                       type="button"
                       onClick={() => onSaveSlot(slot)}
-                      className="min-h-[42px] rounded-2xl btn-teal text-xs font-semibold"
+                      className="min-w-[44px] min-h-[44px] rounded-2xl btn-teal text-xs font-semibold"
                     >
                       Записать {slot}
                     </button>
@@ -891,7 +891,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                       type="button"
                       disabled={!saved}
                       onClick={() => onLoadSlot(slot)}
-                      className="min-h-[42px] rounded-2xl btn-emerald disabled:opacity-40 text-xs font-semibold"
+                      className="min-w-[44px] min-h-[44px] rounded-2xl btn-emerald disabled:opacity-40 text-xs font-semibold"
                     >
                       {saved ? `Взять ${slot} · ${saved.format} гер.` : 'Пусто'}
                     </button>
@@ -911,7 +911,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Закрыть"
-                className="w-9 h-9 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#e1ccfa]"
+                className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#e1ccfa]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -924,7 +924,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                     key={sp.id}
                     type="button"
                     onClick={() => onSelectSpell(sp.id)}
-                    className={`w-full p-3.5 rounded-2xl text-left flex items-center justify-between gap-3 border transition-colors ${
+                    className={`min-w-[44px] min-h-[44px] w-full p-3.5 rounded-2xl text-left flex items-center justify-between gap-3 border transition-colors ${
                       active
                         ? 'bg-[#381e70] text-white border-[#f3ca72]/70'
                         : 'bg-white/[0.04] text-[#e5e3fb] border-[#b08aff]/22 hover:bg-white/[0.08]'
@@ -968,7 +968,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                   type="button"
                   onClick={onClose}
                   aria-label="Закрыть"
-                  className="w-9 h-9 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#e1ccfa]"
+                  className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#e1ccfa]"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1010,7 +1010,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                     key={p.id}
                     type="button"
                     onClick={() => onSelectPlan(p.id)}
-                    className={`w-full min-h-[42px] px-3.5 rounded-2xl text-left text-xs font-bold flex items-center justify-between transition-colors ${
+                    className={`min-w-[44px] w-full min-h-[44px] px-3.5 rounded-2xl text-left text-xs font-bold flex items-center justify-between transition-colors ${
                       currentPlan === p.id ? 'btn-gold' : 'btn-teal'
                     }`}
                   >
@@ -1036,7 +1036,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                   type="button"
                   onClick={onClose}
                   aria-label="Закрыть"
-                  className="w-9 h-9 shrink-0 rounded-2xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] border border-[#b08aff]/22 text-[#e1ccfa]"
+                  className="w-11 h-11 shrink-0 rounded-2xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] border border-[#b08aff]/22 text-[#e1ccfa]"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1054,7 +1054,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="w-full min-h-[44px] rounded-2xl btn-teal text-sm font-semibold"
+                className="min-w-[44px] w-full min-h-[44px] rounded-2xl btn-teal text-sm font-semibold"
               >
                 К карте
               </button>
@@ -1074,7 +1074,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
               <button
                 type="button"
                 onClick={() => onPickFork(1)}
-                className="w-full min-h-[48px] px-4 rounded-2xl btn-teal text-sm font-semibold text-left flex items-center justify-between"
+                className="min-w-[44px] w-full min-h-[48px] px-4 rounded-2xl btn-teal text-sm font-semibold text-left flex items-center justify-between"
               >
                 <span>Помочь деревне</span>
                 <span className="text-xs text-[#f3ca72]">Щит 20% всем</span>
@@ -1082,7 +1082,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
               <button
                 type="button"
                 onClick={() => onPickFork(2)}
-                className="w-full min-h-[48px] px-4 rounded-2xl btn-teal text-sm font-semibold text-left flex items-center justify-between"
+                className="min-w-[44px] w-full min-h-[48px] px-4 rounded-2xl btn-teal text-sm font-semibold text-left flex items-center justify-between"
               >
                 <span>Выручить разведчика</span>
                 <span className="text-xs text-sky-300">+40 энергии всем</span>
@@ -1090,7 +1090,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="w-full min-h-[42px] rounded-2xl bg-white/[0.06] hover:bg-white/[0.1] border border-[#b08aff]/22 text-[#e1ccfa] text-sm font-semibold transition-colors"
+                className="min-w-[44px] w-full min-h-[44px] rounded-2xl bg-white/[0.06] hover:bg-white/[0.1] border border-[#b08aff]/22 text-[#e1ccfa] text-sm font-semibold transition-colors"
               >
                 Позже
               </button>
@@ -1112,7 +1112,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                   type="button"
                   onClick={onClose}
                   aria-label="Закрыть"
-                  className="w-9 h-9 shrink-0 rounded-2xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] border border-[#b08aff]/22 text-[#e1ccfa]"
+                  className="w-11 h-11 shrink-0 rounded-2xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] border border-[#b08aff]/22 text-[#e1ccfa]"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1129,7 +1129,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                     key={t}
                     type="button"
                     onClick={() => onSetModal({ type: 'supplies', tab: t })}
-                    className={`min-h-[42px] text-xs font-bold border-b-2 transition-colors ${
+                    className={`min-w-[44px] min-h-[44px] text-xs font-bold border-b-2 transition-colors ${
                       modal.tab === t
                         ? 'border-[#f3ca72] text-[#fff0c4] bg-white/[0.04]'
                         : 'border-transparent text-[#bfade8] hover:text-white'
@@ -1168,7 +1168,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                     <button
                       type="button"
                       onClick={onClaimAfk}
-                      className="w-full min-h-[46px] rounded-2xl btn-gold font-bold text-sm"
+                      className="min-w-[44px] w-full min-h-[46px] rounded-2xl btn-gold font-bold text-sm"
                     >
                       Забрать добычу
                     </button>
@@ -1209,7 +1209,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                           type="button"
                           disabled={!canRefresh || !canAffordRefresh}
                           onClick={onRefreshMarket}
-                          className="min-h-[36px] px-3 rounded-2xl btn-teal disabled:opacity-40 text-xs font-bold flex items-center gap-1.5 whitespace-nowrap"
+                          className="min-w-[44px] min-h-[44px] px-3 rounded-2xl btn-teal disabled:opacity-40 text-xs font-bold flex items-center gap-1.5 whitespace-nowrap"
                         >
                           <RefreshCw className="w-3.5 h-3.5" />
                           {!canRefresh
@@ -1276,7 +1276,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                                 type="button"
                                 disabled={bought || !canAfford}
                                 onClick={() => onBuyMarketOffer(offer.id)}
-                                className={`min-h-[36px] rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 tabular-nums ${
+                                className={`min-w-[44px] min-h-[44px] rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 tabular-nums ${
                                   bought
                                     ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/25 cursor-default'
                                     : offer.currency === 'gold'
@@ -1313,7 +1313,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                           type="button"
                           disabled={prog.diamonds < 100}
                           onClick={onExchangeDiamonds}
-                          className="min-h-[34px] px-3.5 rounded-xl btn-teal disabled:opacity-40 text-xs font-bold"
+                          className="min-w-[44px] min-h-[44px] px-3.5 rounded-xl btn-teal disabled:opacity-40 text-xs font-bold"
                         >
                           Обменять 100 алм.
                         </button>
@@ -1338,7 +1338,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Закрыть"
-                className="w-9 h-9 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#e1ccfa]"
+                className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#e1ccfa]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1361,7 +1361,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
               <button
                 type="button"
                 onClick={() => onStartTraining(practiceStage, -1)}
-                className="w-full min-h-[46px] rounded-2xl btn-gold font-bold text-sm"
+                className="min-w-[44px] w-full min-h-[46px] rounded-2xl btn-gold font-bold text-sm"
               >
                 Начать тренировку
               </button>
@@ -1374,7 +1374,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                   key={tr.name}
                   type="button"
                   onClick={() => onStartTraining(tr.level, i)}
-                  className="w-full p-3.5 rounded-2xl text-left btn-teal"
+                  className="min-w-[44px] min-h-[44px] w-full p-3.5 rounded-2xl text-left btn-teal"
                 >
                   <div className="text-sm font-bold text-[#f5d58b]">
                     {prog.medals?.[i] ? '★ ' : '☆ '}
@@ -1414,7 +1414,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                           draft: { ...d, mine: nextMine, swapped: true },
                         });
                       }}
-                      className="min-h-[46px] px-2.5 rounded-2xl btn-teal flex items-center gap-2 text-xs font-bold"
+                      className="min-w-[44px] min-h-[46px] px-2.5 rounded-2xl btn-teal flex items-center gap-2 text-xs font-bold"
                     >
                       <img
                         src={ArtStore.getPortraitSrc(id)}
@@ -1429,7 +1429,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                 <button
                   type="button"
                   onClick={() => onSetModal({ type: 'draft', draft: d })}
-                  className="w-full min-h-[42px] rounded-2xl bg-white/[0.06] hover:bg-white/[0.1] border border-[#b08aff]/22 text-[#e1ccfa] text-sm font-semibold"
+                  className="min-w-[44px] w-full min-h-[44px] rounded-2xl bg-white/[0.06] hover:bg-white/[0.1] border border-[#b08aff]/22 text-[#e1ccfa] text-sm font-semibold"
                 >
                   Назад
                 </button>
@@ -1452,7 +1452,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                   type="button"
                   onClick={onClose}
                   aria-label="Закрыть"
-                  className="w-9 h-9 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#e1ccfa]"
+                  className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#e1ccfa]"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1486,7 +1486,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                 <button
                   type="button"
                   onClick={() => onSetModal({ type: 'draft', draft: { ...d, open: true } })}
-                  className="w-full min-h-[46px] rounded-2xl btn-gold font-bold text-sm"
+                  className="min-w-[44px] w-full min-h-[46px] rounded-2xl btn-gold font-bold text-sm"
                 >
                   Раскрыть состав соперника
                 </button>
@@ -1506,7 +1506,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                         type="button"
                         disabled={locked || d.swapped}
                         onClick={() => onSetModal({ type: 'draft', draft: d, swapSlot: i })}
-                        className="rounded-full transition-transform hover:scale-105 disabled:opacity-75 disabled:hover:scale-100"
+                        className="min-w-[44px] min-h-[44px] rounded-full transition-transform hover:scale-105 disabled:opacity-75 disabled:hover:scale-100"
                         title={HERO_DB[id].name}
                       >
                         <img
@@ -1545,7 +1545,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                   <button
                     type="button"
                     onClick={() => onStartLeagueMatch(d)}
-                    className="w-full min-h-[48px] rounded-2xl btn-gold font-display text-lg font-bold flex items-center justify-center gap-2"
+                    className="min-w-[44px] w-full min-h-[48px] rounded-2xl btn-gold font-display text-lg font-bold flex items-center justify-center gap-2"
                   >
                     <Swords className="w-5 h-5" /> Начать бой
                   </button>
@@ -1556,14 +1556,14 @@ export const GameModals: React.FC<GameModalsProps> = ({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="min-h-[42px] rounded-2xl btn-teal text-xs font-semibold"
+                  className="min-w-[44px] min-h-[44px] rounded-2xl btn-teal text-xs font-semibold"
                 >
                   Назад
                 </button>
                 <button
                   type="button"
                   onClick={() => onSetModal({ type: 'combos' })}
-                  className="min-h-[42px] rounded-2xl btn-teal text-xs font-semibold"
+                  className="min-w-[44px] min-h-[44px] rounded-2xl btn-teal text-xs font-semibold"
                 >
                   Связки ульт
                 </button>
@@ -1591,7 +1591,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                   type="button"
                   onClick={onClose}
                   aria-label="Закрыть"
-                  className="w-9 h-9 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#e1ccfa]"
+                  className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#e1ccfa]"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1618,7 +1618,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
               <button
                 type="button"
                 onClick={onBeginCupMatch}
-                className="w-full min-h-[46px] rounded-2xl btn-gold font-bold text-sm"
+                className="min-w-[44px] w-full min-h-[46px] rounded-2xl btn-gold font-bold text-sm"
               >
                 Бой с {names[1]}
               </button>
@@ -1637,7 +1637,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                   type="button"
                   onClick={onClose}
                   aria-label="Закрыть"
-                  className="w-9 h-9 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#e1ccfa]"
+                  className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#e1ccfa]"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1686,7 +1686,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                   type="button"
                   onClick={onClose}
                   aria-label="Закрыть"
-                  className="w-9 h-9 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#e1ccfa]"
+                  className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#e1ccfa]"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1774,7 +1774,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                   type="button"
                   onClick={onClose}
                   aria-label="Закрыть"
-                  className="w-9 h-9 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#e1ccfa]"
+                  className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#e1ccfa]"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1853,7 +1853,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Закрыть"
-                className="w-9 h-9 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#e1ccfa]"
+                className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#e1ccfa]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1906,7 +1906,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Закрыть"
-                className="w-9 h-9 shrink-0 rounded-2xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] border border-[#b08aff]/22 text-[#e1ccfa]"
+                className="w-11 h-11 shrink-0 rounded-2xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] border border-[#b08aff]/22 text-[#e1ccfa]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1939,7 +1939,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                       await ArtStore.resetCustomAssets();
                       onToast('Пользовательские ассеты сброшены');
                     }}
-                    className="min-h-[42px] px-3.5 rounded-2xl bg-rose-900/70 hover:bg-rose-800/80 border border-rose-400/30 text-rose-100 text-xs font-bold flex items-center gap-1"
+                    className="min-w-[44px] min-h-[44px] px-3.5 rounded-2xl bg-rose-900/70 hover:bg-rose-800/80 border border-rose-400/30 text-rose-100 text-xs font-bold flex items-center gap-1"
                   >
                     <Trash2 className="w-3.5 h-3.5" /> Сброс
                   </button>
@@ -1966,7 +1966,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                         singleSlotRef.current = slot.key;
                         singleInputRef.current?.click();
                       }}
-                      className={`p-2.5 rounded-2xl flex items-center gap-2.5 text-left border transition-colors ${
+                      className={`min-w-[44px] min-h-[44px] p-2.5 rounded-2xl flex items-center gap-2.5 text-left border transition-colors ${
                         url
                           ? 'bg-emerald-950/45 border-emerald-400/45'
                           : 'bg-white/[0.04] border-[#b08aff]/22 hover:bg-white/[0.08]'
@@ -2018,7 +2018,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Закрыть"
-                className="w-9 h-9 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#e1ccfa]"
+                className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#e1ccfa]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2038,14 +2038,14 @@ export const GameModals: React.FC<GameModalsProps> = ({
                       onImportProgress(pendingImport.prog);
                       setPendingImport(null);
                     }}
-                    className="min-h-[42px] rounded-2xl btn-gold text-xs font-bold"
+                    className="min-w-[44px] min-h-[44px] rounded-2xl btn-gold text-xs font-bold"
                   >
                     Заменить
                   </button>
                   <button
                     type="button"
                     onClick={() => setPendingImport(null)}
-                    className="min-h-[42px] rounded-2xl btn-teal text-xs font-semibold"
+                    className="min-w-[44px] min-h-[44px] rounded-2xl btn-teal text-xs font-semibold"
                   >
                     Отмена
                   </button>
@@ -2060,7 +2060,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                     <button
                       type="button"
                       onClick={onToggleSound}
-                      className={`min-h-[34px] px-4 rounded-xl text-xs font-bold transition-colors ${
+                      className={`min-w-[44px] min-h-[44px] px-4 rounded-xl text-xs font-bold transition-colors ${
                         !prog.muted
                           ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40'
                           : 'bg-white/[0.06] text-[#c4b2ea]'
@@ -2077,7 +2077,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                     <button
                       type="button"
                       onClick={onToggleMusic}
-                      className={`min-h-[34px] px-4 rounded-xl text-xs font-bold transition-colors ${
+                      className={`min-w-[44px] min-h-[44px] px-4 rounded-xl text-xs font-bold transition-colors ${
                         musicEnabled
                           ? 'bg-[#f3ca72] text-[#281604]'
                           : 'bg-white/[0.06] text-[#c4b2ea]'
@@ -2092,7 +2092,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                     <button
                       type="button"
                       onClick={onToggleLite}
-                      className={`min-h-[34px] px-4 rounded-xl text-xs font-bold transition-colors ${
+                      className={`min-w-[44px] min-h-[44px] px-4 rounded-xl text-xs font-bold transition-colors ${
                         prog.lite
                           ? 'bg-[#f3ca72] text-[#281604]'
                           : 'bg-white/[0.06] text-[#c4b2ea]'
@@ -2112,7 +2112,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                     <button
                       type="button"
                       onClick={onCreateBackup}
-                      className="min-h-[32px] px-3 rounded-xl btn-emerald text-xs font-bold"
+                      className="min-w-[44px] min-h-[44px] px-3 rounded-xl btn-emerald text-xs font-bold"
                     >
                       + Создать сейв
                     </button>
@@ -2152,14 +2152,14 @@ export const GameModals: React.FC<GameModalsProps> = ({
                                   onRestoreBackup(b.id);
                                   setConfirmRestoreId(null);
                                 }}
-                                className="min-h-[32px] px-2.5 rounded-xl bg-[#f3ca72] text-[#281604] text-xs font-extrabold"
+                                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-[#f3ca72] text-[#281604] text-xs font-extrabold"
                               >
                                 Да
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setConfirmRestoreId(null)}
-                                className="min-h-[32px] px-2.5 rounded-xl bg-white/10 text-[#e1ccfa] text-xs font-bold"
+                                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-white/10 text-[#e1ccfa] text-xs font-bold"
                               >
                                 ✕
                               </button>
@@ -2168,7 +2168,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                             <button
                               type="button"
                               onClick={() => setConfirmRestoreId(b.id)}
-                              className="min-h-[32px] px-3 rounded-xl btn-teal text-xs font-bold shrink-0"
+                              className="min-w-[44px] min-h-[44px] px-3 rounded-xl btn-teal text-xs font-bold shrink-0"
                             >
                               Откатить
                             </button>
@@ -2184,7 +2184,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                   <button
                     type="button"
                     onClick={onExportJson}
-                    className="min-h-[42px] rounded-2xl btn-teal text-xs font-semibold flex items-center justify-center gap-1.5"
+                    className="min-w-[44px] min-h-[44px] rounded-2xl btn-teal text-xs font-semibold flex items-center justify-center gap-1.5"
                   >
                     <Download className="w-3.5 h-3.5" /> Экспорт JSON
                   </button>
@@ -2198,21 +2198,21 @@ export const GameModals: React.FC<GameModalsProps> = ({
                   <button
                     type="button"
                     onClick={() => onGoScreen('more')}
-                    className="min-h-[42px] rounded-2xl bg-[#f3ca72]/12 hover:bg-[#f3ca72]/20 border border-[#f3ca72]/35 text-[#ffefc8] text-xs font-bold transition-colors"
+                    className="min-w-[44px] min-h-[44px] rounded-2xl bg-[#f3ca72]/12 hover:bg-[#f3ca72]/20 border border-[#f3ca72]/35 text-[#ffefc8] text-xs font-bold transition-colors"
                   >
                     Арсенал
                   </button>
                   <button
                     type="button"
                     onClick={() => onSetModal({ type: 'assets' })}
-                    className="min-h-[42px] rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] border border-[#b08aff]/22 text-[#f6e2ff] text-xs font-semibold transition-colors"
+                    className="min-w-[44px] min-h-[44px] rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] border border-[#b08aff]/22 text-[#f6e2ff] text-xs font-semibold transition-colors"
                   >
                     Ассеты ({ArtStore.getCustomCount()}/20)
                   </button>
                   <button
                     type="button"
                     onClick={() => onSetModal({ type: 'combos' })}
-                    className="min-h-[42px] rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] border border-[#b08aff]/22 text-[#f6e2ff] text-xs font-semibold transition-colors"
+                    className="min-w-[44px] min-h-[44px] rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] border border-[#b08aff]/22 text-[#f6e2ff] text-xs font-semibold transition-colors"
                   >
                     Связки ({COMBO_PAIRS.length})
                   </button>
@@ -2223,7 +2223,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                     <button
                       type="button"
                       onClick={() => setConfirmReset(true)}
-                      className="w-full min-h-[42px] rounded-2xl bg-rose-950/60 hover:bg-rose-900/70 border border-rose-400/30 text-rose-200 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+                      className="min-w-[44px] w-full min-h-[44px] rounded-2xl bg-rose-950/60 hover:bg-rose-900/70 border border-rose-400/30 text-rose-200 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
                     >
                       <RotateCcw className="w-3.5 h-3.5" /> Сбросить прогресс кампании
                     </button>
@@ -2236,14 +2236,14 @@ export const GameModals: React.FC<GameModalsProps> = ({
                         <button
                           type="button"
                           onClick={onResetProgress}
-                          className="min-h-[38px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold"
+                          className="min-w-[44px] min-h-[44px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold"
                         >
                           Да, сбросить
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmReset(false)}
-                          className="min-h-[38px] rounded-xl bg-white/[0.08] hover:bg-white/[0.14] text-[#e6f2f8] text-xs font-semibold"
+                          className="min-w-[44px] min-h-[44px] rounded-xl bg-white/[0.08] hover:bg-white/[0.14] text-[#e6f2f8] text-xs font-semibold"
                         >
                           Отмена
                         </button>
@@ -2307,7 +2307,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                       if (isCup) onSetModal({ type: 'cup' });
                       else onOpenDraft(m.i, m.kind);
                     }}
-                    className={`w-full min-h-[46px] rounded-2xl font-bold text-sm ${
+                    className={`min-w-[44px] w-full min-h-[46px] rounded-2xl font-bold text-sm ${
                       r.win ? 'btn-gold' : 'btn-teal'
                     }`}
                   >
@@ -2317,7 +2317,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                     <button
                       type="button"
                       onClick={() => onGoScreen('heroes')}
-                      className={`min-h-[42px] rounded-2xl text-xs font-bold ${
+                      className={`min-w-[44px] min-h-[44px] rounded-2xl text-xs font-bold ${
                         !r.win ? 'btn-gold' : 'btn-teal'
                       }`}
                     >
@@ -2326,7 +2326,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                     <button
                       type="button"
                       onClick={() => onGoScreen('arena')}
-                      className="min-h-[42px] rounded-2xl btn-teal text-xs font-semibold"
+                      className="min-w-[44px] min-h-[44px] rounded-2xl btn-teal text-xs font-semibold"
                     >
                       Испытания
                     </button>
@@ -2546,7 +2546,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                           key={k}
                           type="button"
                           onClick={() => setResultStatMode(k)}
-                          className={`min-h-[34px] min-w-[34px] px-2.5 py-1 rounded-md text-xs font-bold inline-flex items-center justify-center transition-colors ${
+                          className={`min-w-[44px] min-h-[44px] min-w-[34px] px-2.5 py-1 rounded-md text-xs font-bold inline-flex items-center justify-center transition-colors ${
                             resultStatMode === k
                               ? 'bg-[#f3ca72] text-[#281604]'
                               : 'text-[#b5c4dc] hover:text-white'
@@ -2657,7 +2657,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                       <button
                         type="button"
                         onClick={() => setAutoPushCountdown(null)}
-                        className="min-h-[34px] min-w-[34px] px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold inline-flex items-center justify-center"
+                        className="min-w-[44px] min-h-[44px] min-w-[34px] px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold inline-flex items-center justify-center"
                       >
                         Стоп
                       </button>
@@ -2668,7 +2668,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                         setAutoPushCountdown(null);
                         onToggleAutoPush();
                       }}
-                      className={`min-h-[34px] min-w-[44px] px-3 py-1.5 rounded-xl text-xs font-extrabold inline-flex items-center justify-center ${
+                      className={`min-h-[44px] min-w-[44px] px-3 py-1.5 rounded-xl text-xs font-extrabold inline-flex items-center justify-center ${
                         prog.autoPush
                           ? 'bg-[#38bdf8] text-[#171832]'
                           : 'bg-white/10 text-[#e1e7f9] hover:bg-white/18'
@@ -2705,7 +2705,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                         returnToResult: true,
                       });
                     }}
-                    className="min-h-[42px] px-4 rounded-2xl btn-emerald text-xs font-bold whitespace-nowrap"
+                    className="min-w-[44px] min-h-[44px] px-4 rounded-2xl btn-emerald text-xs font-bold whitespace-nowrap"
                   >
                     ↑ Улучшить
                   </button>
@@ -2721,7 +2721,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                       setAutoPushCountdown(null);
                       onOpenPrepFromResult(r);
                     }}
-                    className="w-full min-h-[46px] rounded-2xl btn-gold font-bold text-sm"
+                    className="min-w-[44px] w-full min-h-[46px] rounded-2xl btn-gold font-bold text-sm"
                   >
                     Сменить строй и заклинание
                   </button>
@@ -2755,7 +2755,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                       onStartTraining(r.practice, r.trial);
                     }
                   }}
-                  className={`w-full min-h-[46px] rounded-2xl font-bold text-sm ${
+                  className={`min-w-[44px] w-full min-h-[46px] rounded-2xl font-bold text-sm ${
                     r.win || isBossTrial || isHeroDemo ? 'btn-gold' : 'btn-teal'
                   }`}
                 >
@@ -2787,7 +2787,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                     <button
                       type="button"
                       onClick={() => onTestHero(r.trialHeroId!)}
-                      className="min-h-[42px] rounded-2xl btn-teal text-xs font-bold"
+                      className="min-w-[44px] min-h-[44px] rounded-2xl btn-teal text-xs font-bold"
                     >
                       Повторить тест
                     </button>
@@ -2802,7 +2802,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                         else if (isBossTrial) onOpenChallengesTab('boss');
                         else onGoScreen('heroes');
                       }}
-                      className="min-h-[42px] rounded-2xl btn-teal text-xs font-bold"
+                      className="min-w-[44px] min-h-[44px] rounded-2xl btn-teal text-xs font-bold"
                     >
                       {isLab
                         ? 'В Лабиринт'
@@ -2823,7 +2823,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                       setAutoPushCountdown(null);
                       onGoScreen('map');
                     }}
-                    className="min-h-[42px] rounded-2xl btn-teal text-xs font-semibold"
+                    className="min-w-[44px] min-h-[44px] rounded-2xl btn-teal text-xs font-semibold"
                   >
                     Кампания
                   </button>

@@ -2423,7 +2423,7 @@ export function App() {
               SFX.play('click');
               setModal({ type: 'profile' });
             }}
-            className="pointer-events-auto relative flex items-center gap-2 sm:gap-2.5 text-left group shrink-0"
+            className="min-w-[44px] min-h-[44px] pointer-events-auto relative flex items-center gap-2 sm:gap-2.5 text-left group shrink-0"
             title="Открыть профиль командира, достижения и историю боёв"
           >
             <div className="relative">
@@ -2472,7 +2472,7 @@ export function App() {
             <button
               type="button"
               onClick={() => goScreen('summon')}
-              className="min-h-[34px] flex items-center gap-1.5 sm:gap-2 pl-1.5 pr-2 sm:pr-3 py-1 rounded-full bg-gradient-to-b from-[#3a1e6e]/85 to-[#250d3f]/85 hover:from-[#412482]/90 hover:to-[#2b124e]/90 border border-[#b08aff]/20 backdrop-blur-xl text-[11px] sm:text-xs font-bold tabular-nums transition-colors whitespace-nowrap shadow-[0_8px_22px_rgba(0,0,0,0.45)]"
+              className="min-w-[44px] min-h-[44px] flex items-center gap-1.5 sm:gap-2 pl-1.5 pr-2 sm:pr-3 py-1 rounded-full bg-gradient-to-b from-[#3a1e6e]/85 to-[#250d3f]/85 hover:from-[#412482]/90 hover:to-[#2b124e]/90 border border-[#b08aff]/20 backdrop-blur-xl text-[11px] sm:text-xs font-bold tabular-nums transition-colors whitespace-nowrap shadow-[0_8px_22px_rgba(0,0,0,0.45)]"
               title="Открыть Храм Призыва"
             >
               <span className="flex items-center gap-1 rounded-full bg-[#3d1d60]/70 border border-[#c084fc]/35 pl-1 pr-1.5 py-0.5 text-[#ffdfff]">
@@ -2503,7 +2503,7 @@ export function App() {
               }}
               aria-label="Настройки и сохранения"
               title="Настройки и Сейв-Хранилище"
-              className="w-9 h-9 rounded-full flex items-center justify-center bg-gradient-to-b from-[#3a1e6e]/85 to-[#250d3f]/85 hover:from-[#412482]/90 hover:to-[#2b124e]/90 border border-[#b08aff]/20 backdrop-blur-xl text-[#dfcbfc] hover:text-[#ffe6a8] transition-colors shrink-0 shadow-[0_8px_22px_rgba(0,0,0,0.45)]"
+              className="w-11 h-11 rounded-full flex items-center justify-center bg-gradient-to-b from-[#3a1e6e]/85 to-[#250d3f]/85 hover:from-[#412482]/90 hover:to-[#2b124e]/90 border border-[#b08aff]/20 backdrop-blur-xl text-[#dfcbfc] hover:text-[#ffe6a8] transition-colors shrink-0 shadow-[0_8px_22px_rgba(0,0,0,0.45)]"
             >
               <Settings className="w-4 h-4" />
             </button>
@@ -2522,7 +2522,7 @@ export function App() {
                       SFX.play('click');
                       setModal({ type: 'quests' });
                     }}
-                    className="relative w-12 sm:w-14 py-1.5 rounded-2xl hover:bg-white/10 text-[#e5e3fb] flex flex-col items-center justify-center gap-0.5 transition-colors"
+                    className="min-h-[44px] relative w-12 sm:w-14 py-1.5 rounded-2xl hover:bg-white/10 text-[#e5e3fb] flex flex-col items-center justify-center gap-0.5 transition-colors"
                     title="Ежедневные поручения"
                   >
                     <ClipboardList className="w-4 h-4 sm:w-5 sm:h-5 text-[#7dd3fc]" />
@@ -2540,7 +2540,7 @@ export function App() {
                       SFX.play('click');
                       setModal({ type: 'road' });
                     }}
-                    className="relative w-12 sm:w-14 py-1.5 rounded-2xl hover:bg-white/10 text-[#e5e3fb] flex flex-col items-center justify-center gap-0.5 transition-colors"
+                    className="min-h-[44px] relative w-12 sm:w-14 py-1.5 rounded-2xl hover:bg-white/10 text-[#e5e3fb] flex flex-col items-center justify-center gap-0.5 transition-colors"
                     title="Путь Рассвета — вехи прогресса"
                   >
                     <Flag className="w-4 h-4 sm:w-5 sm:h-5 text-[#f3ca72]" />
@@ -2558,7 +2558,7 @@ export function App() {
                       SFX.play('click');
                       setModal({ type: 'supplies', tab: 'shop' });
                     }}
-                    className="w-12 sm:w-14 py-1.5 rounded-2xl hover:bg-white/10 text-[#e5e3fb] flex flex-col items-center justify-center gap-0.5 transition-colors"
+                    className="min-h-[44px] w-12 sm:w-14 py-1.5 rounded-2xl hover:bg-white/10 text-[#e5e3fb] flex flex-col items-center justify-center gap-0.5 transition-colors"
                     title="Походная Лавка дня"
                   >
                     <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-300" />
@@ -2573,7 +2573,7 @@ export function App() {
                       SFX.unlock();
                       setMusicEnabled((v) => !v);
                     }}
-                    className={`w-12 sm:w-14 py-1.5 rounded-2xl hover:bg-white/10 flex flex-col items-center justify-center gap-0.5 transition-colors ${
+                    className={`min-h-[44px] w-12 sm:w-14 py-1.5 rounded-2xl hover:bg-white/10 flex flex-col items-center justify-center gap-0.5 transition-colors ${
                       musicEnabled ? 'text-[#f3ca72]' : 'text-[#bfade8]'
                     }`}
                     title={musicEnabled ? 'Выключить музыку' : 'Включить музыку'}
@@ -2585,7 +2585,7 @@ export function App() {
                   <button
                     type="button"
                     onClick={() => updateProg((p) => ({ ...p, muted: !p.muted }))}
-                    className={`w-12 sm:w-14 py-1.5 rounded-2xl hover:bg-white/10 flex flex-col items-center justify-center gap-0.5 transition-colors ${
+                    className={`min-h-[44px] w-12 sm:w-14 py-1.5 rounded-2xl hover:bg-white/10 flex flex-col items-center justify-center gap-0.5 transition-colors ${
                       prog.muted ? 'text-[#828ea8]' : 'text-[#e5e3fb]'
                     }`}
                     title={prog.muted ? 'Включить звук' : 'Выключить звук'}
@@ -2604,7 +2604,7 @@ export function App() {
                   setRightDockOpen((v) => !v);
                 }}
                 aria-label={rightDockOpen ? 'Свернуть панель' : 'Развернуть панель'}
-                className="relative w-10 h-7 rounded-2xl bg-white/[0.06] hover:bg-white/15 text-[#9fd8ff] flex items-center justify-center transition-colors"
+                className="relative w-11 h-11 rounded-2xl bg-white/[0.06] hover:bg-white/15 text-[#9fd8ff] flex items-center justify-center transition-colors"
               >
                 {rightDockOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                 {!rightDockOpen && (claimableQuests > 0 || claimableRoad > 0) && (
@@ -2679,7 +2679,7 @@ export function App() {
                         goScreen('home');
                       }
                     }}
-                    className="min-h-[34px] px-3 rounded-2xl bg-[#22264b] hover:bg-[#2b3966] border border-sky-300/35 text-[#efeeff] text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+                    className="min-w-[44px] min-h-[44px] px-3 rounded-2xl bg-[#22264b] hover:bg-[#2b3966] border border-sky-300/35 text-[#efeeff] text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
                   >
                     <ArrowLeft className="w-4 h-4 text-[#7dd3fc]" />
                     {screen === 'arena'
@@ -2920,7 +2920,7 @@ export function App() {
                             SFX.play('click');
                             item.action();
                           }}
-                          className="relative surface-panel hover:bg-white/[0.06] p-3.5 rounded-2xl text-left flex items-start gap-3 transition-colors group"
+                          className="min-w-[44px] min-h-[44px] relative surface-panel hover:bg-white/[0.06] p-3.5 rounded-2xl text-left flex items-start gap-3 transition-colors group"
                         >
                           <span className="w-10 h-10 rounded-2xl bg-white/[0.06] border border-[#b08aff]/22 text-[#f3ca72] flex items-center justify-center shrink-0">
                             <Icon className="w-5 h-5" />
@@ -2999,7 +2999,7 @@ export function App() {
                   if (key === 'map') setViewChapter(currentChapter);
                   goScreen(key);
                 }}
-                className={`relative min-h-[54px] sm:min-h-[56px] flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 px-1 rounded-[20px] transition-all ${
+                className={`min-w-[44px] relative min-h-[54px] sm:min-h-[56px] flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 px-1 rounded-[20px] transition-all ${
                   active
                     ? center
                       ? 'bg-[#341964]/85 text-white'

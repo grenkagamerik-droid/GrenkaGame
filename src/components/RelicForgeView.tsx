@@ -67,7 +67,7 @@ export const RelicForgeView: React.FC<RelicForgeViewProps> = ({
         <button
           type="button"
           onClick={onAutoEquipSquad}
-          className="min-h-[44px] px-5 rounded-2xl btn-gold text-sm font-bold flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
+          className="min-w-[44px] min-h-[44px] px-5 rounded-2xl btn-gold text-sm font-bold flex items-center justify-center gap-2 whitespace-nowrap shrink-0"
         >
           <Wand2 className="w-4 h-4" /> Авто-экип отряда
         </button>
@@ -136,7 +136,7 @@ export const RelicForgeView: React.FC<RelicForgeViewProps> = ({
                           onOpenHero(hid);
                         }}
                         title={`Открыть ${HERO_DB[hid].name}`}
-                        className="w-8 h-8 rounded-full overflow-hidden border border-[#e6be6c]/75 hover:scale-110 transition-transform shrink-0"
+                        className="w-11 h-11 rounded-full overflow-hidden border border-[#e6be6c]/75 hover:scale-110 transition-transform shrink-0"
                       >
                         <img
                           src={ArtStore.getPortraitSrc(hid)}
@@ -153,7 +153,7 @@ export const RelicForgeView: React.FC<RelicForgeViewProps> = ({
                   type="button"
                   disabled={!canAfford}
                   onClick={() => onForgeItem(item.id)}
-                  className={`min-h-[42px] px-4 rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-1.5 shrink-0 tabular-nums whitespace-nowrap ${
+                  className={`min-w-[44px] min-h-[44px] px-4 rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-1.5 shrink-0 tabular-nums whitespace-nowrap ${
                     isMax
                       ? 'bg-white/8 text-[#cfbaf4] cursor-default'
                       : canAfford

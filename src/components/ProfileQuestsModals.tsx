@@ -71,7 +71,7 @@ export const DailyQuestsModalContent: React.FC<DailyQuestsModalProps> = ({
           type="button"
           onClick={onClose}
           aria-label="Закрыть"
-          className="w-9 h-9 rounded-2xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] border border-[#b08aff]/22 text-[#e1ccfa] hover:text-white transition-colors"
+          className="w-11 h-11 rounded-2xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] border border-[#b08aff]/22 text-[#e1ccfa] hover:text-white transition-colors"
         >
           <X className="w-4 h-4" />
         </button>
@@ -126,7 +126,7 @@ export const DailyQuestsModalContent: React.FC<DailyQuestsModalProps> = ({
                     <button
                       type="button"
                       onClick={() => onClaimQuest(def.id)}
-                      className="min-h-[36px] px-4 rounded-xl btn-gold text-xs font-extrabold"
+                      className="min-w-[44px] min-h-[44px] px-4 rounded-xl btn-gold text-xs font-extrabold"
                     >
                       Забрать
                     </button>
@@ -154,7 +154,7 @@ export const DailyQuestsModalContent: React.FC<DailyQuestsModalProps> = ({
           <button
             type="button"
             onClick={onClaimAllQuests}
-            className="w-full min-h-[46px] rounded-2xl btn-gold font-display text-base font-bold"
+            className="min-w-[44px] w-full min-h-[46px] rounded-2xl btn-gold font-display text-base font-bold"
           >
             Забрать все награды ({claimableCount})
           </button>
@@ -274,7 +274,7 @@ export const CommanderProfileModalContent: React.FC<CommanderProfileModalProps> 
             type="button"
             onClick={onClose}
             aria-label="Закрыть"
-            className="w-9 h-9 rounded-2xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] border border-[#b08aff]/22 text-[#e1ccfa] hover:text-white shrink-0 transition-colors"
+            className="w-11 h-11 rounded-2xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] border border-[#b08aff]/22 text-[#e1ccfa] hover:text-white shrink-0 transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -285,7 +285,7 @@ export const CommanderProfileModalContent: React.FC<CommanderProfileModalProps> 
           <button
             type="button"
             onClick={() => setTab('stats')}
-            className={`min-h-[38px] rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
+            className={`min-w-[44px] min-h-[44px] rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
               tab === 'stats'
                 ? 'bg-[#f3ca72] text-[#281604]'
                 : 'bg-white/[0.05] text-[#e1ccfa] border border-[#b08aff]/22 hover:bg-white/[0.09]'
@@ -296,7 +296,7 @@ export const CommanderProfileModalContent: React.FC<CommanderProfileModalProps> 
           <button
             type="button"
             onClick={() => setTab('achievements')}
-            className={`min-h-[38px] rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
+            className={`min-w-[44px] min-h-[44px] rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
               tab === 'achievements'
                 ? 'bg-[#f3ca72] text-[#281604]'
                 : 'bg-white/[0.05] text-[#e1ccfa] border border-[#b08aff]/22 hover:bg-white/[0.09]'
@@ -313,7 +313,7 @@ export const CommanderProfileModalContent: React.FC<CommanderProfileModalProps> 
           <button
             type="button"
             onClick={() => setTab('history')}
-            className={`min-h-[38px] rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
+            className={`min-w-[44px] min-h-[44px] rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
               tab === 'history'
                 ? 'bg-[#f3ca72] text-[#281604]'
                 : 'bg-white/[0.05] text-[#e1ccfa] border border-[#b08aff]/22 hover:bg-white/[0.09]'
@@ -396,7 +396,7 @@ export const CommanderProfileModalContent: React.FC<CommanderProfileModalProps> 
               <button
                 type="button"
                 onClick={() => onOpenHeroStudio(favoriteId)}
-                className="min-h-[38px] px-3.5 rounded-2xl btn-teal text-xs font-bold shrink-0"
+                className="min-w-[44px] min-h-[44px] px-3.5 rounded-2xl btn-teal text-xs font-bold shrink-0"
               >
                 Открыть
               </button>
@@ -501,7 +501,7 @@ export const CommanderProfileModalContent: React.FC<CommanderProfileModalProps> 
                         <button
                           type="button"
                           onClick={() => onClaimAchievement(ach.id)}
-                          className="min-h-[34px] px-3.5 rounded-xl btn-gold text-xs font-extrabold"
+                          className="min-w-[44px] min-h-[44px] px-3.5 rounded-xl btn-gold text-xs font-extrabold"
                         >
                           Забрать
                         </button>

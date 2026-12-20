@@ -192,7 +192,7 @@ async function audit(label, { topmostLabels = [] } = {}) {
       if (!scrollableAncestor && leaf && text && el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).overflow !== 'visible') {
         clipped.push(`${el.tagName} "${text.slice(0, 28)}" needs=${el.scrollWidth} has=${el.clientWidth}`);
       }
-      if (el.tagName === 'BUTTON' && !el.getAttribute('aria-label') && text && (r.height < 32 || r.width < 28)) {
+      if (el.tagName === 'BUTTON' && !el.getAttribute('aria-label') && text && (r.height < 44 || r.width < 44)) {
         tiny.push(`${r.width.toFixed(0)}x${r.height.toFixed(0)} "${text.slice(0, 24)}"`);
       }
       // Кнопка закрытия модалки обязана быть не меньше 32×32 даже с иконкой.
@@ -200,7 +200,7 @@ async function audit(label, { topmostLabels = [] } = {}) {
         el.tagName === 'BUTTON' &&
         el.getAttribute('aria-label') === 'Закрыть' &&
         el.closest('[role="dialog"]') &&
-        (r.height < 32 || r.width < 32)
+        (r.height < 44 || r.width < 44)
       ) {
         tiny.push(`close ${r.width.toFixed(0)}x${r.height.toFixed(0)}`);
       }
@@ -209,7 +209,7 @@ async function audit(label, { topmostLabels = [] } = {}) {
       overflow: docOverflow,
       clipped: [...new Set(clipped)].slice(0, 8),
       offscreen: [...new Set(offscreen)].slice(0, 6),
-      tiny: [...new Set(tiny)].slice(0, 8),
+      tiny: [...new Set(tiny)].slice(0, 40),
     };
   });
   // Кнопки HUD боя должны быть реально кликабельны (topmost в центре).

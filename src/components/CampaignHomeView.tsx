@@ -333,7 +333,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                     onChangeChapter(idx);
                   }}
                   title={`Глава ${idx + 1} · ${w.place}: пройдено ${cleared}/4`}
-                  className={`h-10 sm:h-9 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold transition-all whitespace-nowrap border ${
+                  className={`min-w-[44px] h-11 sm:h-11 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold transition-all whitespace-nowrap border ${
                     active
                       ? 'bg-[#f3ca72]/20 border-[#f3ca72]/70 text-[#ffefc8] shadow-sm'
                       : unlocked
@@ -370,7 +370,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
               SFX.play('click');
               onOpenModal({ type: 'story', chapterIdx: activeChapter });
             }}
-            className="h-10 sm:h-9 px-2.5 rounded-xl bg-[#250d40]/75 hover:bg-[#24294e] border border-[#b08aff]/24 text-[11px] sm:text-xs font-semibold text-[#e3e7fa] flex items-center gap-1.5 backdrop-blur-sm transition-colors shrink-0"
+            className="min-w-[44px] h-11 sm:h-11 px-2.5 rounded-xl bg-[#250d40]/75 hover:bg-[#24294e] border border-[#b08aff]/24 text-[11px] sm:text-xs font-semibold text-[#e3e7fa] flex items-center gap-1.5 backdrop-blur-sm transition-colors shrink-0"
             aria-label="История главы"
           >
             <BookOpen className="w-3.5 h-3.5 text-[#f3ca72]" />
@@ -409,7 +409,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                     SFX.play('click');
                     onOpenModal({ type: 'scout', stageNum: stNum });
                   }}
-                  className="group flex flex-col items-center gap-1 min-w-0"
+                  className="min-w-[44px] min-h-[44px] group flex flex-col items-center gap-1 min-w-0"
                   title={`${getStageLabel(stNum)} · ${getStageName(stNum)} · БМ ${enemyPower.toLocaleString(
                     'ru-RU'
                   )} (отряд ${squadPower.toLocaleString('ru-RU')})`}
@@ -516,7 +516,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                         ? ' · пройден'
                         : ' · награда за первое прохождение'
                     }`}
-                    className={`min-h-[36px] min-w-[36px] px-2 rounded-xl text-[10px] font-extrabold inline-flex items-center justify-center gap-1 border transition-colors whitespace-nowrap ${
+                    className={`min-w-[44px] min-h-[44px] min-w-[36px] px-2 rounded-xl text-[10px] font-extrabold inline-flex items-center justify-center gap-1 border transition-colors whitespace-nowrap ${
                       isStageEliteCleared(prog, stNum)
                         ? 'bg-fuchsia-500/15 border-fuchsia-400/45 text-fuchsia-200'
                         : 'bg-fuchsia-950/75 border-fuchsia-400/55 text-[#ffe6a0] hover:bg-fuchsia-900/70'
@@ -537,7 +537,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                     title={`${CAMPAIGN_DIFFICULTY_NAME.hard} ${getStageLabel(stNum)} · враги ×1.25${
                       isStageHardCleared(prog, stNum) ? ' · пройдена' : ''
                     }`}
-                    className={`min-h-[36px] min-w-[36px] px-2 rounded-xl text-[10px] font-extrabold inline-flex items-center justify-center gap-1 border transition-colors whitespace-nowrap ${
+                    className={`min-w-[44px] min-h-[44px] min-w-[36px] px-2 rounded-xl text-[10px] font-extrabold inline-flex items-center justify-center gap-1 border transition-colors whitespace-nowrap ${
                       isStageHardCleared(prog, stNum)
                         ? 'bg-amber-500/20 border-amber-400/50 text-amber-200'
                         : 'bg-amber-950/75 border-amber-400/55 text-[#ffe6a0] hover:bg-amber-900/70'
@@ -558,7 +558,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                     title={`${CAMPAIGN_DIFFICULTY_NAME.night} ${getStageLabel(stNum)} · враги ×1.5${
                       isStageNightCleared(prog, stNum) ? ' · пройдена' : ''
                     }`}
-                    className={`min-h-[36px] min-w-[36px] px-2 rounded-xl text-[10px] font-extrabold inline-flex items-center justify-center gap-1 border transition-colors whitespace-nowrap ${
+                    className={`min-w-[44px] min-h-[44px] min-w-[36px] px-2 rounded-xl text-[10px] font-extrabold inline-flex items-center justify-center gap-1 border transition-colors whitespace-nowrap ${
                       isStageNightCleared(prog, stNum)
                         ? 'bg-rose-500/25 border-rose-400/60 text-rose-100'
                         : 'bg-rose-950/80 border-rose-400/60 text-[#ffd9e0] hover:bg-rose-900/70'
@@ -588,7 +588,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
               onOpenModal({ type: 'scout', stageNum: currentStageNum });
             }}
             title={completedAll ? undefined : 'Нажми, чтобы разведать состав врагов этапа'}
-            className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#240d3e]/86 hover:bg-[#202449]/95 disabled:hover:bg-[#240d3e]/86 border border-[#b08aff]/28 hover:border-[#f3ca72]/55 backdrop-blur-md shadow-lg transition-colors"
+            className="min-w-[44px] min-h-[44px] inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#240d3e]/86 hover:bg-[#202449]/95 disabled:hover:bg-[#240d3e]/86 border border-[#b08aff]/28 hover:border-[#f3ca72]/55 backdrop-blur-md shadow-lg transition-colors"
           >
             <span className="font-display text-base sm:text-xl font-bold text-[#fff6df]">
               {completedAll
@@ -671,7 +671,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                   key={id}
                   type="button"
                   onClick={() => onOpenHeroDetail(id)}
-                  className={`group relative flex flex-col items-center transition-transform hover:-translate-y-1.5 ${
+                  className={`min-w-[44px] min-h-[44px] group relative flex flex-col items-center transition-transform hover:-translate-y-1.5 ${
                     isCenter ? '-translate-y-1 sm:-translate-y-2' : ''
                   }`}
                   title={`${h.name} · Ур.${effLvl} · Нажми, чтобы открыть карточку`}
@@ -734,7 +734,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
             <button
               type="button"
               onClick={handleChestClick}
-              className="group relative flex items-center gap-3 px-4 sm:px-5 py-2 sm:py-2.5 rounded-2xl bg-[#1d1d3e]/90 hover:bg-[#252f56] border border-[#f3ca72]/55 shadow-[0_0_28px_rgba(243,202,114,0.22)] backdrop-blur-md transition-all active:scale-95"
+              className="min-w-[44px] min-h-[44px] group relative flex items-center gap-3 px-4 sm:px-5 py-2 sm:py-2.5 rounded-2xl bg-[#1d1d3e]/90 hover:bg-[#252f56] border border-[#f3ca72]/55 shadow-[0_0_28px_rgba(243,202,114,0.22)] backdrop-blur-md transition-all active:scale-95"
               title="Нажми, чтобы забрать накопленную AFK-добычу"
             >
               <span className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-b from-[#ffe28a] via-[#f2b844] to-[#c47c16] text-[#2b1502] flex items-center justify-center shadow-inner shrink-0 group-hover:scale-105 transition-transform">
@@ -787,7 +787,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                 <button
                   type="button"
                   onClick={() => onClaimChapterChest(activeChapter)}
-                  className="relative min-h-[36px] px-3 py-1 rounded-full btn-gold text-[11px] font-extrabold inline-flex items-center gap-1.5 shadow-lg tabular-nums animate-pulse"
+                  className="min-w-[44px] relative min-h-[44px] px-3 py-1 rounded-full btn-gold text-[11px] font-extrabold inline-flex items-center gap-1.5 shadow-lg tabular-nums animate-pulse"
                 >
                   <Gem className="w-3.5 h-3.5" />
                   <span>
@@ -836,7 +836,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
           <button
             type="button"
             onClick={onOpenSquadBoard}
-            className="h-12 sm:h-[52px] px-3.5 sm:px-4 rounded-full bg-[#1e2244]/90 hover:bg-[#263560] border border-sky-300/35 text-[#dff3fc] text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 backdrop-blur-md transition-colors whitespace-nowrap shadow-lg"
+            className="min-w-[44px] h-12 sm:h-[52px] px-3.5 sm:px-4 rounded-full bg-[#1e2244]/90 hover:bg-[#263560] border border-sky-300/35 text-[#dff3fc] text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 backdrop-blur-md transition-colors whitespace-nowrap shadow-lg"
           >
             <Shield className="w-4 h-4 text-[#f3ca72]" />
             <span>Строй · {prog.format} гер.</span>
@@ -854,7 +854,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                   }, осталось ${instant.remaining}/${INSTANT_REWARD_MAX_DAILY})`
                 : 'Дневной лимит мгновенных наград исчерпан (0/3)'
             }
-            className={`relative h-12 sm:h-[52px] px-3 sm:px-3.5 rounded-full border backdrop-blur-md flex items-center gap-1.5 transition-all whitespace-nowrap shadow-lg ${
+            className={`min-w-[44px] relative h-12 sm:h-[52px] px-3 sm:px-3.5 rounded-full border backdrop-blur-md flex items-center gap-1.5 transition-all whitespace-nowrap shadow-lg ${
               instant.remaining > 0
                 ? 'bg-[#20254a]/92 hover:bg-[#283866] border-[#f3ca72]/55 text-[#ffefc8] active:scale-95'
                 : 'bg-[#1a1532]/70 border-[#b08aff]/22 text-[#7a86a0] cursor-not-allowed'
@@ -881,7 +881,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
           <button
             type="button"
             onClick={completedAll ? onOpenChallenges : onLaunchCampaign}
-            className="flex-1 sm:flex-initial min-w-[138px] sm:min-w-[205px] h-12 sm:h-[54px] px-5 sm:px-9 rounded-full bg-gradient-to-b from-[#ffe79c] via-[#f2be4d] to-[#cc881c] hover:brightness-105 active:scale-[0.98] text-[#281503] border-2 border-[#fff4cc]/80 font-display text-xl sm:text-2xl font-extrabold tracking-wide flex items-center justify-center gap-2 shadow-[0_6px_26px_rgba(242,190,77,0.4)] transition-all whitespace-nowrap"
+            className="min-w-[44px] flex-1 sm:flex-initial min-w-[138px] sm:min-w-[205px] h-12 sm:h-[54px] px-5 sm:px-9 rounded-full bg-gradient-to-b from-[#ffe79c] via-[#f2be4d] to-[#cc881c] hover:brightness-105 active:scale-[0.98] text-[#281503] border-2 border-[#fff4cc]/80 font-display text-xl sm:text-2xl font-extrabold tracking-wide flex items-center justify-center gap-2 shadow-[0_6px_26px_rgba(242,190,77,0.4)] transition-all whitespace-nowrap"
           >
             {completedAll ? (
               <>

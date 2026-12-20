@@ -367,7 +367,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
                 onClick={onToggleRenderMode}
                 aria-label="Режим боя"
                 title={use3d ? 'Переключить на классический 2D' : 'Переключить на 3D-арену'}
-                className="pointer-events-auto h-10 px-2 rounded-2xl flex items-center justify-center bg-[#1f2041]/92 border border-[#f3ca72]/65 text-[#fff3cf] hover:bg-[#293760] active:scale-95 transition-all shrink-0 text-[10px] font-bold tabular-nums"
+                className="min-w-[44px] pointer-events-auto h-11 px-2 rounded-2xl flex items-center justify-center bg-[#1f2041]/92 border border-[#f3ca72]/65 text-[#fff3cf] hover:bg-[#293760] active:scale-95 transition-all shrink-0 text-[10px] font-bold tabular-nums"
               >
                 {use3d ? '3D' : '2D'}
               </button>
@@ -377,7 +377,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
                 type="button"
                 onClick={togglePause}
                 aria-label="Пауза"
-                className="pointer-events-auto w-10 h-10 rounded-2xl flex items-center justify-center bg-[#1f2041]/92 border border-[#f3ca72]/65 text-[#fff3cf] hover:bg-[#293760] active:scale-95 transition-all shrink-0"
+                className="pointer-events-auto w-11 h-11 rounded-2xl flex items-center justify-center bg-[#1f2041]/92 border border-[#f3ca72]/65 text-[#fff3cf] hover:bg-[#293760] active:scale-95 transition-all shrink-0"
               >
                 <Pause className="w-4 h-4" />
               </button>
@@ -565,7 +565,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
                 <button
                   type="button"
                   onClick={onToggleAuto}
-                  className={`px-2.5 sm:px-3 min-h-[38px] rounded-2xl text-xs font-bold whitespace-nowrap ${
+                  className={`min-w-[44px] px-2.5 sm:px-3 min-h-[44px] rounded-2xl text-xs font-bold whitespace-nowrap ${
                     prog.auto ? 'btn-gold' : 'btn-teal'
                   }`}
                 >
@@ -574,7 +574,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
                 <button
                   type="button"
                   onClick={onToggleSpeed}
-                  className={`px-2.5 sm:px-3 min-h-[38px] rounded-2xl text-xs font-bold tabular-nums whitespace-nowrap ${
+                  className={`min-w-[44px] px-2.5 sm:px-3 min-h-[44px] rounded-2xl text-xs font-bold tabular-nums whitespace-nowrap ${
                     effectiveSpeed > 1 ? 'btn-gold' : 'btn-teal'
                   }`}
                   title="Переключить скорость: 1x / 2x / 3x (клавиша S)"
@@ -585,7 +585,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
                   type="button"
                   disabled={readyUltCount === 0}
                   onClick={() => engineRef.current?.castAllReadyUlts()}
-                  className={`px-2.5 sm:px-3 min-h-[38px] rounded-2xl text-xs font-bold tabular-nums whitespace-nowrap flex items-center gap-1 transition-all disabled:opacity-35 ${
+                  className={`min-w-[44px] px-2.5 sm:px-3 min-h-[44px] rounded-2xl text-xs font-bold tabular-nums whitespace-nowrap flex items-center gap-1 transition-all disabled:opacity-35 ${
                     readyUltCount >= 2
                       ? 'btn-gold shadow-[0_0_12px_rgba(243,202,114,0.45)]'
                       : readyUltCount === 1
@@ -604,7 +604,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
                 type="button"
                 onClick={() => engineRef.current?.castBattleSpell()}
                 disabled={(hud?.spellCd ?? 0) > 0}
-                className="rounded-2xl flex items-center gap-2 pr-2.5 pl-1 py-0.5 bg-[#273458] border border-[#f3ca72]/55 hover:bg-[#2d446c] disabled:opacity-65 transition-colors shrink-0"
+                className="min-w-[44px] min-h-[44px] rounded-2xl flex items-center gap-2 pr-2.5 pl-1 py-0.5 bg-[#273458] border border-[#f3ca72]/55 hover:bg-[#2d446c] disabled:opacity-65 transition-colors shrink-0"
                 title={activeSpell.desc}
               >
                 <span className="relative w-9 h-9 rounded-full bg-[#1d1d3b] flex items-center justify-center">
@@ -668,7 +668,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
                       e.preventDefault();
                       engineRef.current?.beginCardAim(card.uid);
                     }}
-                    className={`relative flex-1 min-w-0 max-w-[104px] h-[98px] sm:h-[112px] rounded-2xl p-[2px] text-left transition-transform touch-none ${
+                    className={`min-w-[44px] min-h-[44px] relative flex-1 min-w-0 max-w-[104px] h-[98px] sm:h-[112px] rounded-2xl p-[2px] text-left transition-transform touch-none ${
                       !card.alive ? 'opacity-45 grayscale' : ''
                     } ${
                       card.linked
@@ -799,7 +799,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
                 <button
                   type="button"
                   onClick={togglePause}
-                  className="min-h-[46px] rounded-2xl btn-gold font-bold flex items-center justify-center gap-2 text-sm"
+                  className="min-w-[44px] min-h-[46px] rounded-2xl btn-gold font-bold flex items-center justify-center gap-2 text-sm"
                 >
                   <Play className="w-4 h-4" /> Продолжить
                 </button>
@@ -811,7 +811,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
                       setPaused(false);
                       onRestartBattle();
                     }}
-                    className="min-h-[42px] rounded-2xl btn-emerald text-xs font-bold flex items-center justify-center gap-1.5"
+                    className="min-w-[44px] min-h-[44px] rounded-2xl btn-emerald text-xs font-bold flex items-center justify-center gap-1.5"
                   >
                     <RefreshCw className="w-3.5 h-3.5" /> Переиграть
                   </button>
@@ -823,7 +823,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
                         setPaused(false);
                         onEditFormation();
                       }}
-                      className="min-h-[42px] rounded-2xl btn-teal text-xs font-bold flex items-center justify-center gap-1.5"
+                      className="min-w-[44px] min-h-[44px] rounded-2xl btn-teal text-xs font-bold flex items-center justify-center gap-1.5"
                     >
                       <LayoutGrid className="w-3.5 h-3.5" /> К строю
                     </button>
@@ -834,7 +834,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
                         engineRef.current?.stop();
                         onRetreatToSquad();
                       }}
-                      className="min-h-[42px] rounded-2xl btn-teal text-xs font-bold flex items-center justify-center gap-1.5"
+                      className="min-w-[44px] min-h-[44px] rounded-2xl btn-teal text-xs font-bold flex items-center justify-center gap-1.5"
                     >
                       <RotateCcw className="w-3.5 h-3.5" /> Выйти
                     </button>
@@ -847,7 +847,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
                       engineRef.current?.stop();
                       onRetreatToSquad();
                     }}
-                    className="min-h-[36px] rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-[#b08aff]/22 text-[#cfbaf4] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                    className="min-w-[44px] min-h-[44px] rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-[#b08aff]/22 text-[#cfbaf4] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
                   >
                     <RotateCcw className="w-3.5 h-3.5" /> Выйти в штаб
                   </button>
