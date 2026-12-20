@@ -13,7 +13,10 @@ engine.stop();          // отменяет rAF, гасит бой
 
 - `start(config)` сначала вызывает `stop()` — повторный запуск безопасен.
 - `BattleStartConfig` описывает режим: `training`, `trial`, `leagueMatch`, `towerFloor`,
-  `factionTower`, `worldBoss`, `labyrinthRoom`, `trialHeroId`. Обычная кампания — все флаги пустые.
+  `factionTower`, `worldBoss`, `labyrinthRoom`, `trialHeroId`, `eliteStage`, `difficulty`
+  (`'hard' | 'night'`), `labyrinthBranch`, `labyrinthRelics`, `labyrinthHpPct`,
+  `labyrinthMercenary`. Обычная кампания — все флаги пустые. `towerFloor` не ограничен сверху
+  (бесконечная башня после 40-го яруса).
 - `stop()` отменяет `rafId` и сбрасывает `active`, поэтому `onBattleEnd` не выстрелит дважды.
 
 ## Цикл (`loop`)
@@ -81,13 +84,78 @@ engine.stop();          // отменяет rAF, гасит бой
 | Режим | Флаг в конфиге | Награды |
 |---|---|---|
 | Кампания | — | `getStageRewards(stage)` (0.065 / 0.010 от силы этапа), сундук каждые 4 стадии |
+| Кампания: героик / кошмар | `difficulty: 'hard' \| 'night'` | золото/алмазы ×1.5 / ×2, GP ×2 / ×3, сундук за первую победу |
+| Элита | `eliteStage` | `getEliteRewards` (враги +5 уровней, первое прохождение — осколки/алмазы/×2 золота) |
 | Тренировка | `training` | без наград |
 | Испытания | `trial` / `trialHeroId` | без наград, особая логика победы |
-| Башня | `towerFloor` | из `getTowerFloorDef` |
+| Башня | `towerFloor` | из `getTowerFloorDef`; после 40-го яруса — бесконечное восхождение |
 | Башня фракции | `factionTower` | из `getFactionTowerFloorDef`, +осколки |
 | Мировой босс | `worldBoss` | по нанесённому урону (кап 2500 золота) |
 | Лабиринт | `labyrinthRoom` | из `getLabyrinthRoomDef`, сохраняет HP отряда |
 | Лига | `leagueMatch` | без прямых наград, влияет на прогресс лиги |
+
+## Сложность кампании и бесконечная башня
+
+### Сложность кампании (`difficulty`)
+
+`config.difficulty?: 'hard' | 'night'` включает героическую/кошмарную версию текущего этапа
+кампании (`this.difficulty`, иначе `null`). В `start` для сложности:
+
+- заголовок `Героическая/Кошмарная · <этап>` и уведомление о множителе силы;
+- `runStage = min(MAX_CAMPAIGN_STAGE, this.prog.stage)`;
+- залп (`volley`) этапа 2 и бонус «Развилки» этапа 4 **не** применяются — условия `this.difficulty`
+  исключают их наравне с элитой и режимами.
+
+Спавн врагов (`spawnTeams`) для кампании:
+
+```
+enLvl    = getStageEnemyLevel(stageNum) + (difficulty ? getDifficultyEnemyLevelBonus(difficulty) : 0)
+diffMult = difficulty ? CAMPAIGN_DIFFICULTY_MULT[difficulty] : 1
+applyDiffMult(u): maxHp *= diffMult; hp = min(maxHp, hp * diffMult); atk *= diffMult; def *= diffMult
+```
+
+`getDifficultyEnemyLevelBonus`: героик +2, кошмар +4. Уровень поднимает статы в `createUnit`
+линейно (`1 + (уровень − 1) · 0.14`), затем `applyDiffMult` умножает `maxHp/hp/atk/def` на
+`1.25` (героик) или `1.5` (кошмар). Множитель применяется к обычным врагам, боссу и крыльям
+(крылья создаются уровнем `enLvl − 2`, затем тоже множатся). Превью подготовки считает
+`enemyPower = round(getStageEnemyPower · CAMPAIGN_DIFFICULTY_MULT)` и уровень с прибавкой.
+
+В `finishBattle` ветка `diff` идёт первой (раньше элиты и остальных режимов):
+
+- золото/алмазы — `getStageDifficultyRewards(stage, diff)` (база ×1.5 / ×2);
+- `scrollsEarned = win && stage % 4 === 0 ? 1 : 0`;
+- при победе и отсутствии этапа в `hardCleared`/`nightCleared` — сундук первой победы
+  `getDifficultyFirstClearReward`: алмазы `30 + 10·глава` (героик) / `60 + 10·глава` (кошмар),
+  осколки 3 / 5 героя `SEASON_LEGEND_IDS[(stage − 1) % 11]` в `shardsEarned`;
+- в `BattleResultData` уходит `difficulty`.
+
+Пост-обработку делает `App.tsx`: при победе добавляет этап в `hardCleared`/`nightCleared`
+(если первый раз), зачисляет золото/алмазы/осколки, начисляет GP через
+`getBaseGpForEvent('campaign', { stage, difficulty })` (10 + 2·этап, ×2 героик / ×3 кошмар) и
+двигает миссию `hard_clear`. Открытие: героик — этап обычной кампании пройден
+(`stage < prog.stage`), кошмар — этап есть в `hardCleared`.
+
+### Бесконечная башня (`towerFloor`)
+
+`config.towerFloor` — номер яруса Башни Зари; верхнего капа нет (`TOWER_MAX_FLOOR = 40`
+остаётся только границей «классических» 40 ярусов). `getTowerFloorDef(f)` работает для любого
+`f ≥ 1`: сила `round(8900 · growth^(f − 1) · (f % 5 === 0 ? 1.03 : 1))`
+(`growth = (79500 / 8900)^(1/39) ≈ 1.0577524228`), уровень врагов
+`max(2, round(1 + 0.72·f))`, босс — каждый 5-й ярус. В `spawnTeams` ростер берётся из
+`towerDef` (у босса — все юниты, иначе `slice(0, count)`), юниты создаются с уровнем
+`towerDef.enemyLevel` и тиром `min(4, 1 + floor(floor / 10))`; боссу дополнительно
+`hp × 1.55` (формат 5) / `× 1.15`, `atk × 0.88`, `bossRage = 55`.
+
+В `finishBattle` ветка `towerFloor` переопределяет награды из `getTowerFloorDef`:
+`goldReward = round(power·0.065)`, `diamondReward = round(power·0.01)`,
+`scrollReward` (босс < 20 — 1, босс ≥ 20 — 2, обычный ярус, кратный 3 — 1, иначе 0).
+`BattleResultData` содержит `towerFloor`. Рекорд высоты и награда за него
+(`prog.towerBest`, `getTowerRecordReward`) живут вне движка — в `App.tsx`: при победе, если
+`towerFloor > prev.towerBest`, рекорд обновляется, начисляются золото
+`round(power·0.03)` и осколки `min(10, 1 + floor(floor / 10))` героя
+`SEASON_LEGEND_IDS[floor(floor / 5) % 11]`; GP за ярус начисляется отдельно через
+`addSeasonGp('tower')` (8 + 0.6·floor, с учётом бонуса дня и дневного капа).
+`normalizeProgress` не клампит `towerFloor` сверху.
 
 ## HUD
 
