@@ -49,6 +49,50 @@ src/
     GameModals          модалки: маркет, настройки, импорт/экспорт сейва, бэкапы
 ```
 
+## Ассеты и 3D: Bob (движок для агентов)
+
+[**Bndrwe/bob**](https://github.com/Bndrwe/bob) — 3D-моделирование, свет и фотореалистичный
+рендер одним статическим бинарником (≈1,1 МБ, без зависимостей, MIT, Linux x86-64).
+Сделан под AI-агентов: агент пишет короткий скрипт на языке Bob-Pipe (`.pipe`), а Bob
+возвращает по каждой детали компактные проверки (`watertight`, `genus`, объём, bbox,
+«детали почти соприкасаются») — можно чинить модель без Blender и без картинки.
+Версия на момент проверки — **0.1.9**, установлен в `/root/tools/bob/bob` (хэш сверен с
+`SHA256SUMS`); работает на нашем VPS нативно.
+
+Зачем нам: генерировать собственные GLB-модели (герои/предметы/декор арены), рендеры-иконки
+и анимации (PNG/GIF/Y4M) без художника и без платных ассетов; экспорт GLB открывается в
+Blender и грузится в three.js (наш стек) или конвертируется в PNG-спрайты для 2D-боя.
+
+```bash
+# установка (Linux/macOS; на VPS уже стоит в /root/tools/bob/bob)
+curl -fsSL https://raw.githubusercontent.com/bndrwe/bob/main/tools/install.sh | sh
+# или вручную: бинарник + SHA256SUMS из https://github.com/bndrwe/bob/releases/latest
+
+bob spec                 # язык целиком (~1300 токенов); bob spec materials|scene|anim|cli|all
+bob eval --json f.pipe   # собрать и получить проверки деталей в JSON
+bob eval --preview --render f.png f.pipe     # быстрый предпросмотр (400px, 8 spp)
+bob eval --out f.glb --render f.png f.pipe   # финальный рендер + GLB (STL/OBJ — так же)
+bob eval --scene --out scene.glb f.pipe      # все детали, а не только последнюю
+bob eval --render clip.gif --frames 48 --fps 24 f.pipe   # анимация: t и frame в скрипте
+```
+
+Скрипт — это пайплайн: `plate = box(4, 2, 0.4) | bevel("top_rim", 0.3, segs=6) | cut(cyl(0.5, 0.6))
+| mat("steel")`, дальше `light(...)`, `camera(...)`, `render(size=(1280, 720), spp=64)`.
+Фигуры (box/cyl/cone/sphere/torus/pipe/revolve/extrude2d/tube/sweep/gear/thread/terrain/text3d)
+принимают `at=`, `z0=`, `rot=`; операции (`move/rot/scale/bevel/fillet/cut/add/shell/subsurf/
+smooth/deform/inst/mat/...`) — через `|`. Экспорт: GLB (PBR, свет, камера), STL, OBJ; рендер —
+CPU path tracer с HDRI/небом, DOF, bloom, AgX/ACES, `render(transparent=true)` для RGBA.
+
+Грабли, проверенные на 0.1.9:
+- режимы `bevel` пишутся строкой: `bevel("top_rim", 0.02, segs=3)` — без кавычек синтаксическая ошибка;
+- `at=` работает у фигур, но не у операций пайплайна — после `|` используй `move(x, y, z)`;
+- рендер на CPU медленный: 640×640 при 48 spp ≈ 20 с на 4 vCPU (сборка модели — миллисекунды);
+  для превью — `--preview`, финал — по необходимости;
+- цвета линейные (как в glTF); предупреждение `parts "a" and "b" almost touch` — детали не
+  соединены, добавь `add()` или сдвинь, иначе это не одна твёрдая деталь;
+- скрипты Sculta-Pipe совместимы (652/719), но нет `nurbs/unwrap/remesh/decimate/bisect/group/pivot`;
+- денойзер простой; тяжёлые кадры лучше добивать в Blender, если он есть.
+
 ## Сохранение
 
 - Ключ сейва: `mlbb_mla_25d_save_v2`, бэкапы: `mlbb_mla_25d_backups_v1`.
