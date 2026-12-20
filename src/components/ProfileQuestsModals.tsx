@@ -27,6 +27,10 @@ import {
   getDailyQuests,
   getEffectiveHeroLevel,
   getLeagueBook,
+  getSeasonInfo,
+  getSeasonLevel,
+  getSeasonPassStatus,
+  getSeasonRank,
   getSquadPower,
   getStageLabel,
   getUnlockedHeroIds,
@@ -232,6 +236,37 @@ export const CommanderProfileModalContent: React.FC<CommanderProfileModalProps> 
               <div className="text-xs font-medium text-[#ccb7f2] tabular-nums mt-0.5">
                 БМ {squadPower.toLocaleString('ru-RU')} · Башня: Ярус {prog.towerFloor ?? 1} · Призывов: {prog.totalSummons ?? 0}
               </div>
+              {(() => {
+                const sInfo = getSeasonInfo();
+                const sStatus = getSeasonPassStatus(prog);
+                const sRank = getSeasonRank(sStatus.season.gp);
+                return (
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
+                    <span
+                      className="px-2 py-0.5 rounded-full border"
+                      style={{ color: sRank.color, borderColor: `${sRank.color}88`, backgroundColor: `${sRank.color}1a` }}
+                    >
+                      {sRank.name} Рассвета · {sStatus.season.gp} GP
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full bg-white/[0.05] border border-[#b08aff]/25 text-[#c4b2ea]">
+                      Сезон №{sInfo.number} · ур. {getSeasonLevel(sStatus.season.gp)}/{30}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full bg-white/[0.05] border border-[#b08aff]/25 text-[#c4b2ea]">
+                      Рекорд башни: Ярус {Math.max(prog.towerBest ?? 0, prog.towerFloor ?? 1)}
+                    </span>
+                    {(prog.titles || []).length > 0 && (
+                      <span className="px-2 py-0.5 rounded-full bg-[#f3ca72]/12 border border-[#f3ca72]/40 text-[#f5d58b]">
+                        🏆 {prog.titles!.slice(-1)[0]}
+                      </span>
+                    )}
+                  </div>
+                );
+              })()}
+              {(prog.titles || []).length > 1 && (
+                <div className="mt-1 text-[10px] text-[#b9a7e0] leading-snug">
+                  Титулы: {prog.titles!.join(' · ')}
+                </div>
+              )}
             </div>
           </div>
 

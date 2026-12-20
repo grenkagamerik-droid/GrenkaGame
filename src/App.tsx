@@ -90,6 +90,13 @@ import {
   WORLDS,
   addSeasonGp,
   applySeasonMissionProgress,
+  buySeasonPremium,
+  claimSeasonMission,
+  claimSeasonRanks,
+  claimSeasonRewards,
+  getSeasonInfo,
+  getSeasonRank,
+  getClaimableSeasonCounts,
   buildPreBattleContext,
   createDefaultLabyrinthRun,
   getBaseGpForEvent,
@@ -1651,6 +1658,78 @@ export function App() {
     );
   };
 
+  // === СЕЗОН РАССВЕТА: действия экрана сезона ===
+  const handleBuySeasonPremium = () => {
+    const next = buySeasonPremium(prog);
+    if (!next) {
+      showToast(prog.season?.premium ? 'Премиум сезона уже открыт' : 'Недостаточно алмазов (нужно 500)');
+      return;
+    }
+    SFX.play('victory');
+    updateProg(() => next);
+    showToast('Премиум-ветка Сезона Рассвета открыта!');
+  };
+
+  const applySeasonClaim = (res: ReturnType<typeof claimSeasonRewards>) => {
+    if (!res) return false;
+    SFX.play('victory');
+    updateProg(() => res.prog);
+    const parts = [`+${res.gold} зол.`];
+    if (res.diamonds > 0) parts.push(`+${res.diamonds} алм.`);
+    if (res.scrolls > 0) parts.push(`+${res.scrolls} свит.`);
+    if (res.shardsAdded.length > 0) {
+      parts.push(res.shardsAdded.map((sh) => `+${sh.count} оск. ${HERO_DB[sh.heroId].name}`).join(', '));
+    }
+    showToast(`Сезон-пасс (${res.levels.length} ур.): ${parts.join(' · ')}`);
+    return true;
+  };
+
+  const handleClaimSeasonFree = (levels?: number[]) => {
+    applySeasonClaim(claimSeasonRewards(prog, 'free', levels));
+  };
+
+  const handleClaimSeasonPremium = (levels?: number[]) => {
+    applySeasonClaim(claimSeasonRewards(prog, 'premium', levels));
+  };
+
+  const handleClaimSeasonAll = () => {
+    const a = claimSeasonRewards(prog, 'free');
+    const afterFree = a ? a.prog : prog;
+    const b = claimSeasonRewards(afterFree, 'premium');
+    if (!a && !b) return;
+    SFX.play('victory');
+    const finalProg = b ? b.prog : afterFree;
+    updateProg(() => finalProg);
+    const gold = (a?.gold ?? 0) + (b?.gold ?? 0);
+    const dia = (a?.diamonds ?? 0) + (b?.diamonds ?? 0);
+    const n = (a?.levels.length ?? 0) + (b?.levels.length ?? 0);
+    showToast(`Сезон-пасс: забрано ${n} наград · +${gold} зол. · +${dia} алм.`);
+  };
+
+  const handleClaimWeeklyMission = (id: string) => {
+    const res = claimSeasonMission(prog, id, 'weekly');
+    if (!res) return;
+    SFX.play('victory');
+    updateProg(() => res.prog);
+    showToast(`Недельная миссия выполнена: +${res.gp} GP${res.gold ? ` · +${res.gold} зол.` : ''}`);
+  };
+
+  const handleClaimSeasonMission = (id: string) => {
+    const res = claimSeasonMission(prog, id, 'season');
+    if (!res) return;
+    SFX.play('victory');
+    updateProg(() => res.prog);
+    showToast(`Сезонная миссия выполнена: +${res.gp} GP${res.diamonds ? ` · +${res.diamonds} алм.` : ''}`);
+  };
+
+  const handleClaimSeasonRanks = () => {
+    const res = claimSeasonRanks(prog);
+    if (!res) return;
+    SFX.play('victory');
+    updateProg(() => res.prog);
+    showToast(`Ранг сезона: ${res.titles.map((t) => t.replace('Титул: ', '')).join(', ')} · +${res.diamonds} алм.`);
+  };
+
   const handleClaimQuest = (idx: 0 | 1 | 2) => {
     const q = getDailyQuests(prog);
     const def = DAILY_QUEST_DEFS[idx];
@@ -2154,6 +2233,9 @@ export function App() {
   void artVersion;
   const squadPower = getSquadPower(prog);
   const claimableQuests = getClaimableQuestCount(prog);
+  const seasonInfo = getSeasonInfo();
+  const seasonRank = getSeasonRank(prog.season?.gp ?? 0);
+  const seasonClaimable = getClaimableSeasonCounts(prog).total;
   const claimableAch = getClaimableAchievementCount(prog);
   const claimableRoad = getClaimableRoadCount(prog);
   const scrollsCount = prog.scrolls ?? 0;
@@ -2349,7 +2431,8 @@ export function App() {
                 src={ArtStore.getPortraitSrc(flagshipId)}
                 alt={HERO_DB[flagshipId].name}
                 referrerPolicy="no-referrer"
-                className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl object-cover object-top border-2 border-[#f3ca72]/85 shadow-lg group-hover:scale-105 transition-transform"
+                className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl object-cover object-top border-2 shadow-lg group-hover:scale-105 transition-transform"
+                style={{ borderColor: seasonRank.color }}
               />
               {claimableAch > 0 && (
                 <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-rose-500 border border-white/75 text-white text-[10px] font-black flex items-center justify-center shadow">
@@ -2360,6 +2443,9 @@ export function App() {
             <div className="leading-tight">
               <div className="font-display text-sm sm:text-base font-bold text-white drop-shadow group-hover:text-[#f5d58b] transition-colors whitespace-nowrap">
                 Земли Рассвета
+              </div>
+              <div className="flex items-center gap-1 text-[9px] sm:text-[10px] font-bold leading-none whitespace-nowrap" style={{ color: seasonRank.color }}>
+                <Trophy className="w-2.5 h-2.5" /> {seasonRank.name} · Сезон №{seasonInfo.number}
               </div>
               <div className="relative flex items-center gap-1.5 text-[11px] sm:text-xs font-extrabold text-[#f4c95d] tabular-nums whitespace-nowrap drop-shadow">
                 <span>БМ {squadPower.toLocaleString('ru-RU')}</span>
@@ -2542,6 +2628,7 @@ export function App() {
               onOpenSquadBoard={() => goScreen('team')}
               onLaunchCampaign={() => openCampaignPrep()}
               onOpenElitePrep={openElitePrep}
+              onOpenDifficultyPrep={openDifficultyPrep}
               onOpenChallenges={() => goScreen('arena')}
               onQuickClaimAfk={handleQuickClaimAfk}
               onClaimInstantReward={handleClaimInstantReward}
@@ -3133,6 +3220,13 @@ export function App() {
         onOpenDraft={openDraft}
         onToggleAutoPush={handleToggleAutoPush}
         onTestHero={handleStartHeroTrial}
+        onBuySeasonPremium={handleBuySeasonPremium}
+        onClaimSeasonFree={handleClaimSeasonFree}
+        onClaimSeasonPremium={handleClaimSeasonPremium}
+        onClaimSeasonAll={handleClaimSeasonAll}
+        onClaimWeeklyMission={handleClaimWeeklyMission}
+        onClaimSeasonMission={handleClaimSeasonMission}
+        onClaimSeasonRanks={handleClaimSeasonRanks}
         />
       </Suspense>
 

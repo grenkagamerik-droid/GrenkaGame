@@ -520,8 +520,8 @@ try {
   for (const [key, tabLabel] of [
     ['skills', 'Навыки'],
     ['artifacts', 'Артефакт'],
-    ['power', 'Сила'],
-    ['hero', 'Герой'],
+    ['power', 'Прокачка'],
+    ['hero', 'Обзор'],
   ]) {
     await clickButton(tabLabel, { exact: true, label: 'hero-tab-' + key });
     results.push(await audit('hero-detail-' + key));

@@ -538,6 +538,7 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                   {context.modLabel}
                 </span>
               )}
+
             </div>
             <div className="text-xs text-[#c4b2ea] mt-1">{context.subtitle}</div>
           </div>

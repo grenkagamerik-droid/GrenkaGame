@@ -5,6 +5,7 @@ import {
   ChevronRight,
   Clock,
   Gift,
+  Trophy,
   Hammer,
   MessageCircle,
   ShoppingBag,
@@ -24,12 +25,16 @@ import {
   MLBB_ITEMS,
   PLAYABLE_IDS,
   TRIALS,
+  DAILY_BONUS_LABELS,
   formatCash,
   getActiveSquadIds,
   getAfkRewards,
   getClaimableAchievementCount,
+  getClaimableSeasonCounts,
+  getDailyBonusMode,
   getDailyMarket,
   getFreeSummonRemainingMs,
+  getSeasonInfo,
   getItemUpgradeCost,
   getResonanceLevel,
   getStageLabel,
@@ -102,6 +107,9 @@ export const CityHubView: React.FC<CityHubViewProps> = ({
   }, []);
 
   const cityBg = ArtStore.bundle.scenes[0] || ArtStore.bundle.scenes[3];
+  const seasonClaimable = getClaimableSeasonCounts(prog).total;
+  const seasonInfo = getSeasonInfo();
+  const dailyBonusMode = getDailyBonusMode();
   const activeSquadIds = getActiveSquadIds(prog);
   const unlockedHeroes = getUnlockedHeroIds(prog);
   const flagshipId: PlayableHeroId =
@@ -205,16 +213,30 @@ export const CityHubView: React.FC<CityHubViewProps> = ({
 
 /** Позиции зданий-объектов в % сцены: [мобиле, sm+]. */
 const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, number] }> = {
-  summon: { mobile: [26, 13], desktop: [18, 22] },
-  forge: { mobile: [74, 13], desktop: [48, 14] },
-  market: { mobile: [80, 42], desktop: [78, 22] },
-  training: { mobile: [48, 38], desktop: [50, 48] },
-  hall: { mobile: [17, 44], desktop: [14, 62] },
-  sanctuary: { mobile: [50, 68], desktop: [78, 62] },
+  summon: { mobile: [26, 11], desktop: [18, 20] },
+  forge: { mobile: [74, 11], desktop: [44, 14] },
+  market: { mobile: [84, 38], desktop: [74, 20] },
+  season: { mobile: [50, 37], desktop: [58, 32] },
+  training: { mobile: [16, 40], desktop: [78, 46] },
+  hall: { mobile: [20, 66], desktop: [16, 62] },
+  sanctuary: { mobile: [50, 72], desktop: [46, 66] },
 };
 
   const landmarks = useMemo<CityLandmark[]>(
     () => [
+      {
+        id: 'season',
+        name: 'Трибуна Сезона',
+        sub: seasonClaimable > 0 ? `Наград: ${seasonClaimable}` : `Сезон · ${seasonInfo.number} · день ${seasonInfo.day}/28`,
+        icon: Trophy,
+        accent: '#a78bfa',
+        dot: seasonClaimable > 0,
+        badge: seasonClaimable || undefined,
+        pill: seasonClaimable > 0 ? 'Готово ✓' : `${seasonInfo.daysLeft} дн.`,
+        pillTone: seasonClaimable > 0 ? 'ready' : 'timer',
+        title: seasonClaimable > 0 ? 'Сезон Рассвета: есть награды' : 'Трибуна Сезона Рассвета',
+        onClick: () => onOpenModal({ type: 'season' }),
+      },
       {
         id: 'summon',
         name: 'Храм Призыва',
@@ -286,6 +308,10 @@ const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, num
       medalsEarned,
       marketHasOffer,
       forgeReady,
+      seasonClaimable,
+      seasonInfo.number,
+      seasonInfo.day,
+      seasonInfo.daysLeft,
       onGoScreen,
       onOpenModal,
       onToggleResonance,
@@ -318,6 +344,16 @@ const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, num
           <p className="text-xs text-[#e3e7fa] mt-0.5">
             Выбери здание, чтобы призвать героев, заточить артефакты или открыть лавку
           </p>
+        </div>
+      </div>
+
+      {/* «ДЕНЬ РЕЖИМА ×2» ПЛАШКА */}
+      <div className="relative z-10 w-full max-w-[920px] mx-auto px-3.5 sm:px-6 lg:px-6 -mt-1">
+        <div className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 px-3 py-1.5 rounded-2xl bg-[#2a1350]/90 border border-[#f3ca72]/45 backdrop-blur-md text-[11px] sm:text-xs text-[#ffe8b0] shadow-lg">
+          <Trophy className="w-3.5 h-3.5 text-[#f3ca72] shrink-0" />
+          <span className="font-bold">
+            Сезон №{seasonInfo.number} · день {seasonInfo.day}/28 · ×2 сегодня: {DAILY_BONUS_LABELS[dailyBonusMode]}
+          </span>
         </div>
       </div>
 

@@ -113,16 +113,18 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
     0
   );
 
-  // Tower derived state
-  const currentFloor = Math.min(TOWER_MAX_FLOOR, Math.max(1, prog.towerFloor ?? 1));
-  const towerCompleted = (prog.towerFloor ?? 1) > TOWER_MAX_FLOOR;
+  // Tower derived state (бесконечная башня: после 40-го яруса прогресс не капится)
+  const rawTowerFloor = Math.max(1, prog.towerFloor ?? 1);
+  const currentFloor = rawTowerFloor;
+  const towerCompleted = false;
+  const towerInfinite = currentFloor > TOWER_MAX_FLOOR;
   const floorDef = getTowerFloorDef(currentFloor);
   const floorPower = getTowerFloorPower(currentFloor, prog.format);
   const squadPower = getSquadPower(prog);
   const towerRatio = floorPower > 0 ? squadPower / floorPower : 1.5;
   const towerScene = ArtStore.bundle.scenes[floorDef.chapterSceneIdx];
 
-  const previewStart = Math.max(1, Math.min(TOWER_MAX_FLOOR - 4, currentFloor - 1));
+  const previewStart = Math.max(1, currentFloor - 4);
   const previewFloors = Array.from({ length: 5 }, (_, idx) => previewStart + idx);
 
   // World Boss derived state
@@ -148,7 +150,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
         {(
           [
             ['labyrinth', 'Лабиринт', Compass, hasPendingRelics ? '!' : lab.completed ? `${LABYRINTH_MAX_ROOMS}/${LABYRINTH_MAX_ROOMS}` : `${labRoom}/${LABYRINTH_MAX_ROOMS}`],
-            ['tower', 'Башня Зари', Sparkles, `${Math.min(TOWER_MAX_FLOOR, currentFloor)}/${TOWER_MAX_FLOOR}`],
+            ['tower', 'Башня Зари', Sparkles, currentFloor > TOWER_MAX_FLOOR ? `${currentFloor} · ∞` : `${currentFloor}/${TOWER_MAX_FLOOR}`],
             ['faction', 'Башни фракций', Crown, `${totalFactionFloors}/${FACTION_TOWER_MAX_FLOOR * 4}`],
             ['boss', 'Мировой Лорд', Flame, claimableBossCount > 0 ? `+${claimableBossCount}` : '45 с'],
             ['league', 'Лига ИИ', Trophy, 'Равный'],
@@ -605,7 +607,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
               <div>
                 <div className="text-xs font-semibold text-[#f3ca72]">Бесконечное восхождение</div>
                 <div className="font-display text-2xl font-bold text-white mt-0.5">
-                  Башня Зари · {towerCompleted ? 'Покорена' : `Ярус ${currentFloor}`}
+                  Башня Зари · Ярус {currentFloor}{towerInfinite ? ' · ∞' : ''}
                 </div>
               </div>
 
@@ -665,7 +667,11 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
             <div className="space-y-5">
               <div>
                 <div className="text-xs font-semibold text-[#f3ca72]">
-                  {floorDef.isBoss ? 'Босс-ярус · Каждые 5 этажей' : `Этаж ${currentFloor} из ${TOWER_MAX_FLOOR}`}
+                  {floorDef.isBoss
+                    ? 'Босс-ярус · Каждые 5 этажей'
+                    : towerInfinite
+                      ? `Бесконечная башня · Ярус ${currentFloor} · ∞`
+                      : `Этаж ${currentFloor} из ${TOWER_MAX_FLOOR}`}
                 </div>
                 <h2 className="font-display text-3xl font-bold text-[#fff6e0] mt-1">
                   {floorDef.title}
@@ -712,7 +718,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
               className="w-full min-h-[54px] rounded-2xl btn-gold font-display text-xl font-bold tracking-wide flex items-center justify-center gap-2"
             >
               <Swords className="w-5 h-5" />
-              {towerCompleted ? 'Переиграть 40-й ярус' : `Штурм яруса ${currentFloor}`}
+              {towerInfinite ? `В бесконечную башню → Ярус ${currentFloor}` : `Штурм яруса ${currentFloor}`}
             </button>
           </div>
         </div>

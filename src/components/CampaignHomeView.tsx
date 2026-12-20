@@ -48,7 +48,13 @@ import {
   isChapterChestReady,
   isStageEliteCleared,
   isStageEliteUnlocked,
+  isStageHardCleared,
+  isStageHardUnlocked,
+  isStageNightCleared,
+  isStageNightUnlocked,
+  CAMPAIGN_DIFFICULTY_NAME,
 } from '../game/data';
+import type { CampaignDifficulty } from '../game/data';
 import type { FactionId, GameProgress, PlayableHeroId, UnitId } from '../game/types';
 import type { ActiveModal } from './GameModals';
 
@@ -165,6 +171,7 @@ interface CampaignHomeViewProps {
   onOpenSquadBoard: () => void;
   onLaunchCampaign: () => void;
   onOpenElitePrep: (stageNum: number) => void;
+  onOpenDifficultyPrep: (stageNum: number, difficulty: CampaignDifficulty) => void;
   onOpenChallenges: () => void;
   onQuickClaimAfk: () => { gold: number; dia: number } | null;
   onClaimInstantReward: () => { gold: number; dia: number } | null;
@@ -181,6 +188,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
   onOpenSquadBoard,
   onLaunchCampaign,
   onOpenElitePrep,
+  onOpenDifficultyPrep,
   onOpenChallenges,
   onQuickClaimAfk,
   onClaimInstantReward,
@@ -516,6 +524,48 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                   >
                     <Skull className="w-3 h-3 shrink-0" />
                     Элита{isStageEliteCleared(prog, stNum) ? ' ✓' : ''}
+                  </button>
+                )}
+                {isDone && isStageHardUnlocked(prog, stNum) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      SFX.play('click');
+                      onOpenDifficultyPrep(stNum, isStageNightUnlocked(prog, stNum) && !isStageHardCleared(prog, stNum) ? 'hard' : 'hard');
+                    }}
+                    aria-label={`Героическая сложность ${getStageLabel(stNum)}`}
+                    title={`${CAMPAIGN_DIFFICULTY_NAME.hard} ${getStageLabel(stNum)} · враги ×1.25${
+                      isStageHardCleared(prog, stNum) ? ' · пройдена' : ''
+                    }`}
+                    className={`min-h-[36px] min-w-[36px] px-2 rounded-xl text-[10px] font-extrabold inline-flex items-center justify-center gap-1 border transition-colors whitespace-nowrap ${
+                      isStageHardCleared(prog, stNum)
+                        ? 'bg-amber-500/20 border-amber-400/50 text-amber-200'
+                        : 'bg-amber-950/75 border-amber-400/55 text-[#ffe6a0] hover:bg-amber-900/70'
+                    }`}
+                  >
+                    <Shield className="w-3 h-3 shrink-0" />
+                    Геро{isStageHardCleared(prog, stNum) ? ' ✓' : ''}
+                  </button>
+                )}
+                {isStageHardCleared(prog, stNum) && isStageNightUnlocked(prog, stNum) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      SFX.play('click');
+                      onOpenDifficultyPrep(stNum, 'night');
+                    }}
+                    aria-label={`Кошмарная сложность ${getStageLabel(stNum)}`}
+                    title={`${CAMPAIGN_DIFFICULTY_NAME.night} ${getStageLabel(stNum)} · враги ×1.5${
+                      isStageNightCleared(prog, stNum) ? ' · пройдена' : ''
+                    }`}
+                    className={`min-h-[36px] min-w-[36px] px-2 rounded-xl text-[10px] font-extrabold inline-flex items-center justify-center gap-1 border transition-colors whitespace-nowrap ${
+                      isStageNightCleared(prog, stNum)
+                        ? 'bg-rose-500/25 border-rose-400/60 text-rose-100'
+                        : 'bg-rose-950/80 border-rose-400/60 text-[#ffd9e0] hover:bg-rose-900/70'
+                    }`}
+                  >
+                    <Skull className="w-3 h-3 shrink-0" />
+                    Кошмар{isStageNightCleared(prog, stNum) ? ' ✓' : ''}
                   </button>
                 )}
                 </div>

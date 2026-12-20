@@ -30,6 +30,7 @@ import {
   DailyQuestsModalContent,
 } from './ProfileQuestsModals';
 import { SummonTempleView } from './SummonTempleView';
+import { SeasonPassView } from './SeasonPassView';
 import {
   AI_ORDERS,
   ASSET_SLOTS,
@@ -128,7 +129,8 @@ export type ActiveModal =
   | { type: 'rules' }
   | { type: 'assets' }
   | { type: 'settings' }
-  | { type: 'result'; result: BattleResultData };
+  | { type: 'result'; result: BattleResultData }
+  | { type: 'season'; tab?: 'pass' | 'weekly' | 'missions' };
 
 interface GameModalsProps {
   modal: ActiveModal;
@@ -184,6 +186,13 @@ interface GameModalsProps {
   onOpenDraft: (rivalIdx: number, kind: 'duel' | 'cup' | 'week') => void;
   onToggleAutoPush: () => void;
   onTestHero: (heroId: PlayableHeroId) => void;
+  onBuySeasonPremium: () => void;
+  onClaimSeasonFree: (levels?: number[]) => void;
+  onClaimSeasonPremium: (levels?: number[]) => void;
+  onClaimSeasonAll: () => void;
+  onClaimWeeklyMission: (id: string) => void;
+  onClaimSeasonMission: (id: string) => void;
+  onClaimSeasonRanks: () => void;
 }
 
 export const GameModals: React.FC<GameModalsProps> = ({
@@ -240,6 +249,13 @@ export const GameModals: React.FC<GameModalsProps> = ({
   onOpenDraft,
   onToggleAutoPush,
   onTestHero,
+  onBuySeasonPremium,
+  onClaimSeasonFree,
+  onClaimSeasonPremium,
+  onClaimSeasonAll,
+  onClaimWeeklyMission,
+  onClaimSeasonMission,
+  onClaimSeasonRanks,
 }) => {
   const [practiceStage, setPracticeStage] = useState(4);
   const [stripWhite, setStripWhite] = useState(true);
@@ -263,8 +279,9 @@ export const GameModals: React.FC<GameModalsProps> = ({
     !r.labyrinthRoom &&
     !r.trialHeroId &&
     !r.eliteStage &&
+    !r.difficulty &&
     ((r.factionTower && r.factionTower.floor < FACTION_TOWER_MAX_FLOOR) ||
-      (r.towerFloor && r.towerFloor < TOWER_MAX_FLOOR) ||
+      Boolean(r.towerFloor) ||
       (!r.towerFloor && !r.factionTower && r.stage < MAX_CAMPAIGN_STAGE));
 
   useEffect(() => {
@@ -295,7 +312,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
       setAutoPushCountdown(null);
       if (r.factionTower && r.factionTower.floor < FACTION_TOWER_MAX_FLOOR) {
         cb.onStartFactionTower(r.factionTower.faction, r.factionTower.floor + 1);
-      } else if (r.towerFloor && r.towerFloor < TOWER_MAX_FLOOR) {
+      } else if (r.towerFloor) {
         cb.onStartTower(r.towerFloor + 1);
       } else if (!r.towerFloor && !r.factionTower && r.stage < MAX_CAMPAIGN_STAGE) {
         cb.onNextCampaignBattle();
@@ -327,6 +344,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
     modal.type === 'road' ||
     modal.type === 'forge' ||
     modal.type === 'settings' ||
+    modal.type === 'season' ||
     (modal.type === 'supplies' && (modal.tab === 'summon' || modal.tab === 'shop')) ||
     modal.type === 'result';
 
@@ -369,6 +387,22 @@ export const GameModals: React.FC<GameModalsProps> = ({
             onClaimQuest={onClaimQuest}
             onClaimAllQuests={onClaimAllQuests}
             onClose={onClose}
+          />
+        )}
+
+        {/* СЕЗОН РАССВЕТА: сезон-пасс, ранги, миссии */}
+        {modal.type === 'season' && (
+          <SeasonPassView
+            prog={prog}
+            initialTab={modal.tab || 'pass'}
+            onClose={onClose}
+            onBuyPremium={onBuySeasonPremium}
+            onClaimFree={onClaimSeasonFree}
+            onClaimPremium={onClaimSeasonPremium}
+            onClaimAll={onClaimSeasonAll}
+            onClaimWeekly={onClaimWeeklyMission}
+            onClaimMission={onClaimSeasonMission}
+            onClaimRanks={onClaimSeasonRanks}
           />
         )}
 
@@ -2304,7 +2338,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
 
           const campfire = getCampfireQuote(r);
           const epilogue =
-            r.win && !r.training && !r.towerFloor && !r.worldBoss && !r.eliteStage && r.stage % 4 === 0
+            r.win && !r.training && !r.towerFloor && !r.worldBoss && !r.eliteStage && !r.difficulty && r.stage % 4 === 0
               ? WORLDS[getChapterIndex(r.stage)].epilogue
               : null;
           const summaryBits = [
@@ -2378,11 +2412,26 @@ export const GameModals: React.FC<GameModalsProps> = ({
                                 ? 'Тренировка'
                                 : r.eliteStage
                                   ? `Элита · ${getStageLabel(r.stage)} · ${getStageName(r.stage)}`
-                                  : `${getStageLabel(r.stage)} · ${getStageName(r.stage)}`}
+                                  : r.difficulty
+                                    ? `${r.difficulty === 'night' ? 'Кошмарная' : 'Героическая'} сложность · ${getStageLabel(r.stage)} · ${getStageName(r.stage)}`
+                                    : `${getStageLabel(r.stage)} · ${getStageName(r.stage)}`}
                 </div>
                 {r.eliteStage && (
                   <div className="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-fuchsia-500/15 border border-fuchsia-400/45 text-[11px] font-extrabold text-fuchsia-200">
                     <Skull className="w-3.5 h-3.5" /> Элитный этап{r.win ? ' пройден' : ''}
+                  </div>
+                )}
+                {r.difficulty && (
+                  <div
+                    className={`mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold border ${
+                      r.difficulty === 'night'
+                        ? 'bg-rose-500/20 border-rose-400/50 text-rose-100'
+                        : 'bg-amber-500/20 border-amber-400/50 text-amber-100'
+                    }`}
+                  >
+                    <Skull className="w-3.5 h-3.5" />
+                    {r.difficulty === 'night' ? 'Кошмарная сложность' : 'Героическая сложность'}
+                    {r.win ? ' пройдена' : ''}
                   </div>
                 )}
                 <div className="flex items-center gap-3.5 mt-2">
@@ -2695,8 +2744,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                           : r.factionTower.floor;
                       onStartFactionTower(r.factionTower.faction, nextFloor);
                     } else if (isTower && r.towerFloor) {
-                      const nextFloor =
-                        r.win && r.towerFloor < TOWER_MAX_FLOOR ? r.towerFloor + 1 : r.towerFloor;
+                      const nextFloor = r.win ? r.towerFloor + 1 : r.towerFloor;
                       onStartTower(nextFloor);
                     } else if (r.win && !r.training) {
                       if (r.stage >= MAX_CAMPAIGN_STAGE) onOpenChallengesTab('labyrinth');
@@ -2724,7 +2772,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                             ? `Следующий этаж (${r.factionTower.floor + 1})`
                             : `Повторить этаж ${r.factionTower.floor}`
                           : isTower && r.towerFloor
-                            ? r.win && r.towerFloor < TOWER_MAX_FLOOR
+                            ? r.win
                               ? `Следующий ярус (${r.towerFloor + 1})`
                               : `Повторить ярус ${r.towerFloor}`
                             : r.win && !r.training
