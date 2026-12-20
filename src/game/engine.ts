@@ -1,5 +1,24 @@
 import { ArtStore } from './art';
 import { SFX } from './audio';
+import {
+  ARENA_NX_TO_NY,
+  HIT_REACT_DUR,
+  HITSTOP_CRIT,
+  HITSTOP_MAX,
+  HITSTOP_ULT,
+  KNOCK_CRIT,
+  KNOCK_NORMAL,
+  KNOCK_ULT,
+  SEPARATION_ALLY,
+  SEPARATION_BOSS,
+  SEPARATION_OPPONENT,
+  STRIKE_DELAY,
+  effectiveRange,
+  isMeleeRange,
+  isoVector,
+  lungeLength,
+  lungeProfile,
+} from './combatSpace';
 import { getHeroTile } from './heroSprites';
 import {
   KAEDE_BLEED_DUR,
@@ -210,6 +229,8 @@ export class CombatEngine {
   private duration = 90;
   private hitstop = 0;
   private shake = 0;
+  /** Отложенные удары ближнего боя: урон приходит в вершину замаха. */
+  private strikes: { att: CombatUnit; tgt: CombatUnit; delay: number; isCritAnim: boolean }[] = [];
   private spellCd = 0;
   private inspireBuff = 0;
 
@@ -515,6 +536,11 @@ export class CombatEngine {
         hitTilt: u.hitTilt,
         lungeX: u.lungeX,
         lungeY: u.lungeY,
+        knockX: u.knockX,
+        knockY: u.knockY,
+        hitReact: u.hitReact,
+        faceX: u.faceX,
+        faceY: u.faceY,
         stunTimer: u.stunTimer,
         polyTimer: u.polyTimer,
         bossCasting: u.bossCasting,
@@ -596,6 +622,7 @@ export class CombatEngine {
     this.burns = [];
     this.focus = null;
     this.hitstop = 0;
+    this.strikes = [];
     this.shake = 0;
     this.spellCd = 0;
     this.inspireBuff = 0;
@@ -839,6 +866,11 @@ export class CombatEngine {
         atkPhase: 0,
         lungeX: 0,
         lungeY: 0,
+        knockX: 0,
+        knockY: 0,
+        hitReact: 0,
+        faceX: 0,
+        faceY: 0,
         moving: false,
         didDash: false,
         bossRage: 0,
@@ -1263,6 +1295,18 @@ export class CombatEngine {
     tgt.hp -= dmg;
     tgt.hitFlash = 0.12;
     tgt.hitTilt = (att.nx < tgt.nx ? 1 : -1) * 0.22;
+    if (!pure) {
+      // Реакция на попадание: клип Hit_A, отброс по линии удара и стоп-кадр
+      // на крите/ульте (стоп-кадр реализован в loop(): hitstop > 0 → dt = 0).
+      tgt.hitReact = HIT_REACT_DUR;
+      const kdir = isoVector(tgt.nx - att.nx, tgt.ny - att.ny);
+      const kmag = isUlt ? KNOCK_ULT : crit ? KNOCK_CRIT : KNOCK_NORMAL;
+      tgt.knockX = Math.max(-0.06, Math.min(0.06, tgt.knockX + (kdir.ux * kmag) / ARENA_NX_TO_NY));
+      tgt.knockY = Math.max(-0.06, Math.min(0.06, tgt.knockY + kdir.uy * kmag));
+      if (isUlt || crit) {
+        this.hitstop = Math.max(this.hitstop, Math.min(HITSTOP_MAX, isUlt ? HITSTOP_ULT : HITSTOP_CRIT));
+      }
+    }
     att.dmgDealt += dmg;
     tgt.dmgTaken += dmg;
 
@@ -2820,6 +2864,31 @@ export class CombatEngine {
       }
     }
 
+    // Удары ближнего боя из очереди: урон приходит в вершину замаха, а не в
+    // начале анимации (STRIKE_DELAY от начала фазы).
+    if (this.strikes.length > 0) {
+      for (const s of this.strikes) {
+        s.delay -= dt;
+        if (s.delay > 0) continue;
+        if (s.att.alive && s.tgt.alive) {
+          const dx = s.tgt.nx - s.att.nx;
+          const dy = s.tgt.ny - s.att.ny;
+          SFX.play('slash');
+          this.vfx.push({
+            type: 'slash',
+            x: s.tgt.nx * this.w,
+            y: s.tgt.ny * this.h - 24,
+            ang: Math.atan2(dy, dx),
+            color: s.att.cfg.accent,
+            life: 0.22,
+            maxLife: 0.22,
+          });
+          this.applyDamage(s.att, s.tgt, s.att.atk, false);
+        }
+      }
+      this.strikes = this.strikes.filter((s) => s.delay > 0);
+    }
+
     this.burns = this.burns.filter((b) => {
       if (!b.tgt.alive) return false;
       b.delay -= dt;
@@ -2837,12 +2906,20 @@ export class CombatEngine {
     if (this.spellCd > 0) this.spellCd = Math.max(0, this.spellCd - dt);
     if (this.inspireBuff > 0) this.inspireBuff = Math.max(0, this.inspireBuff - dt);
 
+    const kDecay = Math.exp(-rawDt * 9);
     for (const u of this.units) {
       if (u.hitFlash > 0) u.hitFlash = Math.max(0, u.hitFlash - rawDt);
       if (Math.abs(u.hitTilt) > 0.005) u.hitTilt *= 0.84;
       if (u.atkPhase > 0) u.atkPhase = Math.max(0, u.atkPhase - visualDt);
-      u.lungeX *= 0.82;
-      u.lungeY *= 0.82;
+      if (u.hitReact > 0) u.hitReact = Math.max(0, u.hitReact - rawDt);
+      if (u.knockX !== 0) {
+        u.knockX *= kDecay;
+        if (Math.abs(u.knockX) < 1e-4) u.knockX = 0;
+      }
+      if (u.knockY !== 0) {
+        u.knockY *= kDecay;
+        if (Math.abs(u.knockY) < 1e-4) u.knockY = 0;
+      }
 
       if (!u.alive) {
         if (u.deathTimer > 0) {
@@ -2984,16 +3061,23 @@ export class CombatEngine {
           ? this.focus
           : this.getPriorityTarget(u, enemies) ||
             [...enemies].sort(
-              (a, b) => Math.hypot(a.nx - u.nx, a.ny - u.ny) - Math.hypot(b.nx - u.nx, b.ny - u.ny)
+              (a, b) => isoVector(a.nx - u.nx, a.ny - u.ny).len - isoVector(b.nx - u.nx, b.ny - u.ny).len
             )[0];
 
       u.facing = tgt.nx >= u.nx ? 1 : -1;
-      const dist = Math.hypot(tgt.nx - u.nx, tgt.ny - u.ny);
+      // Изотропная метрика: nx сжимается до масштаба ny, иначе ближний бой
+      // «сходится» втрое ближе по X, чем по Y.
+      const iso = isoVector(tgt.nx - u.nx, tgt.ny - u.ny);
+      u.faceX = iso.ux;
+      u.faceY = iso.uy;
+      const dist = iso.len;
+      const reach = effectiveRange(u.cfg.range);
 
-      if (dist > u.cfg.range) {
+      if (dist > reach) {
         u.moving = true;
-        u.nx += ((tgt.nx - u.nx) / dist) * u.cfg.spd * dt;
-        u.ny += ((tgt.ny - u.ny) / dist) * u.cfg.spd * dt;
+        const step = u.cfg.spd * dt;
+        u.nx += (iso.ux * step) / ARENA_NX_TO_NY;
+        u.ny += iso.uy * step;
         if (!this.prog.lite && Math.random() < 0.2) {
           this.dust.push({
             x: u.nx * this.w,
@@ -3012,23 +3096,13 @@ export class CombatEngine {
         if (u.atkCd <= 0) {
           u.atkCd = u.cfg.atkInt;
           u.atkPhase = 0.3;
-          const dx = tgt.nx - u.nx;
-          const dy = tgt.ny - u.ny;
-          const d = Math.hypot(dx, dy) || 1;
-          u.lungeX = (dx / d) * 14;
-          u.lungeY = (dy / d) * 14;
-          if (u.cfg.range <= 0.22) {
-            SFX.play('slash');
-            this.vfx.push({
-              type: 'slash',
-              x: tgt.nx * this.w,
-              y: tgt.ny * this.h - 24,
-              ang: Math.atan2(dy, dx),
-              color: u.cfg.accent,
-              life: 0.22,
-              maxLife: 0.22,
-            });
-            this.applyDamage(u, tgt, u.atk, false);
+          // Выпад — реальная доля зазора до цели, в нормированных единицах nx/ny.
+          const lung = lungeLength(dist, u.cfg.range, reach);
+          u.lungeX = (iso.ux * lung) / ARENA_NX_TO_NY;
+          u.lungeY = iso.uy * lung;
+          if (isMeleeRange(u.cfg.range)) {
+            // Урон, дуга и звук — в вершину замаха (см. очередь strikes).
+            this.strikes.push({ att: u, tgt, delay: STRIKE_DELAY, isCritAnim: false });
           } else {
             SFX.play('laser');
             this.projs.push({
@@ -3052,16 +3126,16 @@ export class CombatEngine {
       for (let j = i + 1; j < this.units.length; j++) {
         const b = this.units[j];
         if (!b.alive) continue;
-        const minD = a.isBoss || b.isBoss ? 0.138 : a.team === b.team ? 0.133 : 0.108;
-        const dx = b.nx - a.nx;
-        const dy = b.ny - a.ny;
-        const d = Math.hypot(dx, dy) || 0.001;
-        if (d < minD) {
-          const p = (minD - d) * 0.45;
-          a.nx -= (dx / d) * p;
-          a.ny -= (dy / d) * p;
-          b.nx += (dx / d) * p;
-          b.ny += (dy / d) * p;
+        const minD = a.isBoss || b.isBoss ? SEPARATION_BOSS : a.team === b.team ? SEPARATION_ALLY : SEPARATION_OPPONENT;
+        const sep = isoVector(b.nx - a.nx, b.ny - a.ny);
+        if (sep.len < minD) {
+          const p = (minD - sep.len) * 0.45;
+          const pushX = (sep.ux * p) / ARENA_NX_TO_NY;
+          const pushY = sep.uy * p;
+          a.nx -= pushX;
+          a.ny -= pushY;
+          b.nx += pushX;
+          b.ny += pushY;
         }
       }
       a.nx = Math.max(0.16, Math.min(0.84, a.nx));
@@ -3566,8 +3640,9 @@ export class CombatEngine {
 
   private drawUnit(ctx: CanvasRenderingContext2D, u: CombatUnit, elapsed: number) {
     if (!u.alive && u.deathTimer <= 0) return;
-    const x = u.nx * this.w + u.lungeX;
-    const y = u.ny * this.h + u.lungeY;
+    const lp = lungeProfile(u.atkPhase);
+    const x = (u.nx + u.lungeX * lp + u.knockX) * this.w;
+    const y = (u.ny + u.lungeY * lp + u.knockY) * this.h;
     const sc = this.depthScale(u.ny) * (u.isBoss ? 1.48 : this.prog.format === 5 ? 0.84 : 1);
 
     ctx.save();

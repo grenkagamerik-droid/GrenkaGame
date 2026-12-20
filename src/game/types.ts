@@ -378,8 +378,17 @@ export interface CombatUnit {
   atkCd: number;
   skillCd: number;
   atkPhase: number;
+  /** Выпад атаки в нормализованных единицах nx/ny (пик — на кадре удара). */
   lungeX: number;
   lungeY: number;
+  /** Отдача от попадания (норм. единицы nx/ny), гаснет за ~0.25 с. */
+  knockX: number;
+  knockY: number;
+  /** Таймер реакции на удар (клип Hit_A). */
+  hitReact: number;
+  /** Направление на текущую цель в изотропной метрике (для разворота 3D-рига). */
+  faceX: number;
+  faceY: number;
   moving: boolean;
   didDash: boolean;
   bossRage: number;

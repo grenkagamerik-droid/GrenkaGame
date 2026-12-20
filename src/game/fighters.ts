@@ -49,6 +49,11 @@ export interface FighterState {
   facing: 1 | -1;
   team: 'ally' | 'enemy';
   nx: number;
+  /** Таймер реакции на удар (клип Hit_A). */
+  hitReact?: number;
+  /** Направление на цель в изотропной метрике — риг разворачивается лицом к цели. */
+  faceX?: number;
+  faceY?: number;
 }
 
 export interface FighterRig {
@@ -202,22 +207,10 @@ export function buildFighter(opts: FighterOptions): FighterRig {
   const model = kit[def.kit];
   const inner = cloneSkeleton(model.scene) as THREE.Group;
 
-  // --- нормализация: рост ровно 1.0, ступни на y = 0, центр по x/z
-  inner.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(inner);
-  const size = new THREE.Vector3();
-  box.getSize(size);
-  const h = Math.max(0.4, size.y);
-  const s = 1 / h;
-  const cx = (box.min.x + box.max.x) / 2;
-  const cz = (box.min.z + box.max.z) / 2;
-  inner.scale.setScalar(s);
-  inner.position.set(-cx * s, -box.min.y * s, -cz * s);
-
-  const root = new THREE.Group();
-  root.add(inner);
-
-  // --- оружие: показать только выбранное, остальные меши скрыть; материалы клонировать и тонировать
+  // --- оружие: показать только выбранное, остальные узлы скрыть. Делаем это
+  // ДО замера роста: Box3.setFromObject обходит все меши и не смотрит на
+  // visible, поэтому спрятанный 2H-посох/катана раздували габарит, модель
+  // мельчала и съезжала с центра клетки.
   const weapons = WEAPON_NODES[def.kit];
   const weaponSet = new Set([def.right, def.left].filter(Boolean) as string[]);
   const weaponTint = new THREE.Color(opts.accent);
@@ -238,6 +231,54 @@ export function buildFighter(opts: FighterOptions): FighterRig {
       o.visible = keep;
       if (keep && def.weaponScale && weaponName === def.right) o.scale.multiplyScalar(def.weaponScale);
     }
+  });
+
+  // --- нормализация: рост ровно 1.0, ступни на y = 0, центр по x/z.
+  // Габарит считается только по видимым мешам (тело + надетое оружие).
+  inner.updateMatrixWorld(true);
+  const hiddenByAncestor = (o: THREE.Object3D): boolean => {
+    let p: THREE.Object3D | null = o;
+    while (p && p !== inner) {
+      if (!p.visible) return true;
+      p = p.parent;
+    }
+    return false;
+  };
+  const box = new THREE.Box3();
+  const tmpBox = new THREE.Box3();
+  inner.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh || !mesh.geometry || hiddenByAncestor(mesh)) return;
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+    if (!mesh.geometry.boundingBox) return;
+    tmpBox.copy(mesh.geometry.boundingBox).applyMatrix4(mesh.matrixWorld);
+    box.union(tmpBox);
+  });
+  if (box.isEmpty()) box.setFromObject(inner);
+  const size = new THREE.Vector3();
+  box.getSize(size);
+  const h = Math.max(0.4, size.y);
+  const s = 1 / h;
+  const cx = (box.min.x + box.max.x) / 2;
+  const cz = (box.min.z + box.max.z) / 2;
+  inner.scale.setScalar(s);
+  inner.position.set(-cx * s, -box.min.y * s, -cz * s);
+
+  const root = new THREE.Group();
+  root.add(inner);
+
+  // --- материалы: клонируем, тонируем телом (заметнее, чтобы герои
+  // различались) и даём командный «контровой» отсвет в emissive.
+  const rimColor = opts.team === 'ally' ? new THREE.Color('#256b8a') : new THREE.Color('#80202f');
+  inner.traverse((o) => {
+    const nm = o.name || '';
+    let weaponName: string | null = null;
+    for (const w of weapons) {
+      if (nm === w || nm.startsWith(`${w}_`)) {
+        weaponName = w;
+        break;
+      }
+    }
     const mesh = o as THREE.Mesh;
     if (!mesh.isMesh) return;
     mesh.castShadow = true;
@@ -246,11 +287,11 @@ export function buildFighter(opts: FighterOptions): FighterRig {
     if (!srcMat || typeof srcMat.clone !== 'function') return;
     const mat = srcMat.clone() as THREE.MeshStandardMaterial;
     const useWeaponTint = Boolean(def.weaponAccent && weaponName && weaponSet.has(weaponName));
-    mat.color.copy(WHITE).lerp(useWeaponTint ? weaponTint : bodyTint, useWeaponTint ? 0.62 : 0.28);
-    mat.emissive.copy(BLACK);
-    mat.emissiveIntensity = 1;
+    mat.color.copy(WHITE).lerp(useWeaponTint ? weaponTint : bodyTint, useWeaponTint ? 0.62 : 0.42);
+    mat.emissive.copy(rimColor);
+    mat.emissiveIntensity = 0.2;
     mesh.material = mat;
-    mats.push({ mat, baseEmissive: mat.emissive.clone(), baseEmissiveIntensity: 1 });
+    mats.push({ mat, baseEmissive: rimColor.clone(), baseEmissiveIntensity: 0.2 });
   });
 
   // --- анимации
@@ -269,13 +310,23 @@ export function buildFighter(opts: FighterOptions): FighterRig {
     return act;
   };
 
-  const play = (name: string, o: { once?: boolean; fade?: number; timeScale?: number } = {}) => {
-    const { once = false, fade = 0.15, timeScale = 1 } = o;
-    if (curName === name) {
+  const play = (name: string, o: { once?: boolean; fade?: number; timeScale?: number; restart?: boolean } = {}) => {
+    const { once = false, fade = 0.15, timeScale = 1, restart = false } = o;
+    if (curName === name && !restart) {
       cur?.setEffectiveTimeScale(timeScale);
       return;
     }
     const next = getAction(name);
+    if (next && cur === next && restart) {
+      // повторный замах тем же клипом — начинаем с начала, без кроссфейда
+      next.reset();
+      next.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
+      next.clampWhenFinished = once;
+      next.setEffectiveTimeScale(timeScale);
+      next.setEffectiveWeight(1);
+      next.play();
+      return;
+    }
     if (!next) return;
     next.reset();
     next.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
@@ -305,15 +356,16 @@ export function buildFighter(opts: FighterOptions): FighterRig {
 
   let dead = false;
   let deadSince = -1;
+  let prevAtkPhase = 0;
+  let prevHitReact = 0;
+  let yaw = opts.team === 'ally' ? Math.PI : 0;
+  root.rotation.y = yaw;
   const attackName = ATTACK_CLIP[def.attack];
   const attackClip = model.clipMap.get(attackName);
   const attackSpeed =
     attackClip && attackClip.duration > 0 ? Math.max(1.3, Math.min(3.2, attackClip.duration / 0.42)) : 1.8;
 
   const update = (t: number, dt: number, u: FighterState) => {
-    // Враги в дальнем ряду — лицом к камере/союзникам (+Z), союзники — спиной (−Z).
-    root.rotation.y = u.team === 'ally' ? Math.PI : 0;
-
     if (!u.alive) {
       if (!dead) {
         dead = true;
@@ -322,21 +374,47 @@ export function buildFighter(opts: FighterOptions): FighterRig {
       }
       mixer.update(dt);
       applyLook(false, false);
-      if (deadSince >= 0 && t - deadSince > 2.2) root.visible = false;
+      if (deadSince >= 0 && t - deadSince > 2.6) root.visible = false;
       return;
     }
     dead = false;
     deadSince = -1;
     root.visible = true;
 
+    // Разворот лицом к цели: forward модели — локальная +Z, поэтому
+    // yaw = atan2(faceX, faceY); доворачиваем плавно (~14 рад/с).
+    const fx = u.faceX ?? 0;
+    const fy = u.faceY ?? (u.team === 'ally' ? -1 : 1);
+    if (Math.abs(fx) + Math.abs(fy) > 0.001) {
+      const targetYaw = Math.atan2(fx, fy);
+      let dYaw = targetYaw - yaw;
+      while (dYaw > Math.PI) dYaw -= Math.PI * 2;
+      while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+      const maxStep = 14 * dt;
+      yaw += Math.max(-maxStep, Math.min(maxStep, dYaw));
+    }
+    root.rotation.y = yaw;
+
+    const hitReact = u.hitReact ?? 0;
+    const newSwing = u.atkPhase > prevAtkPhase + 0.02;
+    const newHit = hitReact > prevHitReact + 0.02;
+    prevAtkPhase = u.atkPhase;
+    prevHitReact = hitReact;
+
     if (u.bossCasting > 0) {
       if (curName !== 'Spellcast_Raise') play('Spellcast_Raise', { timeScale: 1.1 });
     } else if (u.polyTimer > 0) {
       if (curName !== 'Jump_Full_Short') play('Jump_Full_Short', { timeScale: 1.5 });
     } else if (u.atkPhase > 0) {
-      if (curName !== attackName) play(attackName, { once: true, fade: 0.06, timeScale: attackSpeed });
+      // Каждый новый замах — клип с начала (иначе быстрые атаки шли без анимации).
+      if (newSwing) play(attackName, { once: true, fade: 0.05, timeScale: attackSpeed, restart: true });
+      else if (curName !== attackName) play(attackName, { once: true, fade: 0.06, timeScale: attackSpeed });
+    } else if (hitReact > 0) {
+      // Реакция на попадание держится, пока тикает hitReact.
+      if (newHit) play('Hit_A', { once: true, fade: 0.04, timeScale: 2.2, restart: true });
+      else if (curName !== 'Hit_A') play('Hit_A', { once: true, fade: 0.04, timeScale: 2.2 });
     } else if (u.moving) {
-      if (curName !== 'Walking_A') play('Walking_A', { timeScale: 1.4 });
+      if (curName !== 'Running_A') play('Running_A', { timeScale: 1.35 });
     } else if (curName !== 'Idle') {
       play('Idle', { timeScale: 1 });
     }

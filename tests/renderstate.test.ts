@@ -21,6 +21,7 @@ const UNIT_FIELDS = [
   'moving', 'atkPhase', 'hitFlash', 'hitTilt',
   'lungeX', 'lungeY', 'stunTimer', 'polyTimer',
   'bossCasting', 'levitate',
+  'knockX', 'knockY', 'hitReact', 'faceX', 'faceY',
 ] as const;
 
 const TOP_FIELDS = ['w', 'h', 'format', 'lite', 'shake', 'units'] as const;
@@ -65,6 +66,11 @@ test('render state: снимок юнита содержит все поля, н
     hitTilt: 0,
     lungeX: 0,
     lungeY: 0,
+    knockX: 0,
+    knockY: 0,
+    hitReact: 0,
+    faceX: 0,
+    faceY: 0,
     stunTimer: 0,
     polyTimer: 0,
     bossCasting: false,

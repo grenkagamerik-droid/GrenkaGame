@@ -22,6 +22,7 @@ import * as THREE from 'three';
 import { HERO_DB } from './data';
 import type { HeroConfig } from './types';
 import { buildFighter, fightersStatus, preloadFighters } from './fighters';
+import { lungeProfile } from './combatSpace';
 import type { FighterRig } from './fighters';
 import { Arena3DVfx } from './arena3dVfx';
 import type { Arena3DVfxItem, Arena3DProjItem } from './arena3dVfx';
@@ -46,6 +47,14 @@ export interface Arena3DUnit {
   hitTilt: number;
   lungeX: number;
   lungeY: number;
+  /** Отдача от попадания (норм. nx/ny), гаснет сама. */
+  knockX?: number;
+  knockY?: number;
+  /** Таймер реакции на удар (клип Hit_A). */
+  hitReact?: number;
+  /** Направление на цель (изотропная метрика) — для разворота рига. */
+  faceX?: number;
+  faceY?: number;
   stunTimer: number;
   polyTimer: number;
   bossCasting: number;
@@ -105,11 +114,12 @@ export interface Arena3DOptions {
 // Мир строится от видимой ширины кадра: nx 0..1 (как в 2D) -> X мира, ny 0..1
 // -> Z мира. Реальная боевая сетка — 3×3 (col/row 0..2): nx 0.27..0.73,
 // ny 0.196..0.736 (см. gridToNorm в engine.ts и DEFAULT_SLOTS в data.ts).
-// Камера выше и смотрит круче: ряды 3×3 читаются раздельно, а палуба с
-// бортами, перилами, жаровнями и водой остаётся в кадре на любом экране.
-const CAM_POS = new THREE.Vector3(0, 13.0, 10.0);
-const CAM_LOOK = new THREE.Vector3(0, 0.5, 0.0);
-const CAM_FOV = 42;
+// Камера «за спинами союзников»: ~31° вниз вместо прежних 51° (вид сверху),
+// фигурки ~20% высоты кадра. Палуба с бортами, перилами, жаровнями и водой
+// остаётся в кадре: задник рисуется в makeBackdrop(aspect).
+const CAM_POS = new THREE.Vector3(0, 7.2, 12.6);
+const CAM_LOOK = new THREE.Vector3(0, 1.05, -0.4);
+const CAM_FOV = 37;
 const BATTLE_DEPTH = 17.5;
 const WIDTH_K_NARROW = 0.74;
 const WIDTH_K_WIDE = 0.7;
@@ -1171,10 +1181,15 @@ export class Arena3D {
 
       const { x, z } = this.toWorld(u.nx, u.ny);
       const isBoss = u.isBoss;
-      const baseH = isBoss ? 2.05 : 1.3;
+      // Рост в мировых единицах: камера стала ниже, а фигурки крупнее
+      // (было 1.3/2.05 → ~11% кадра, стало 1.75/2.65).
+      const baseH = isBoss ? 2.65 : 1.75;
       const sizeK = state.format === 5 ? 0.9 : 1;
-      const px = x + u.lungeX / 260;
-      const pz = z + u.lungeY / 260;
+      // Выпад атаки: доля зазора из движка × профиль фазы (пик — кадр удара);
+      // отдача (knock) — отдельный затухающий сдвиг.
+      const lp = lungeProfile(u.atkPhase);
+      const px = x + (u.lungeX * lp + (u.knockX ?? 0)) * this.worldW;
+      const pz = z + (u.lungeY * lp + (u.knockY ?? 0)) * this.worldD;
       const floorY = 0.04 + u.z / 240;
 
       let visW = 0;        // ширина для тени/ауры/полосы
@@ -1263,16 +1278,20 @@ export class Arena3D {
         u.bossCasting > 0 ? '#f97316' : isAwakened ? '#fbbf24' : u.team === 'ally' ? '#38bdf8' : '#f43f5e'
       );
 
-      // Полоса здоровья
+      // Полоса здоровья — только у раненых, боссов и под щитом/станом:
+      // шесть всегда видимых полос засоряли сцену и прятали анимации.
+      const ratio = u.maxHp > 0 ? Math.max(0, Math.min(1, u.hp / u.maxHp)) : 0;
+      const showBar = ratio < 0.999 || u.shield > 0 || isBoss || u.stunTimer > 0;
       const barW = Math.max(0.68, visW * (isBoss ? 0.92 : 0.8));
       const barH = barW * 0.135;
       const barY = barTopY + 0.16;
+      node.barBg.visible = showBar;
       node.barBg.scale.set(barW, barH, 1);
       node.barBg.position.set(px, barY, pz);
-      const ratio = u.maxHp > 0 ? Math.max(0, Math.min(1, u.hp / u.maxHp)) : 0;
+      node.barFill.visible = showBar;
       node.barFill.scale.set(Math.max(0.0001, (barW - 0.12) * ratio), barH * 0.62, 1);
       node.barFill.position.set(px - barW / 2 + 0.06, barY, pz);
-      node.barFill.visible = ratio > 0.004;
+      node.barFill.visible = showBar && ratio > 0.004;
 
       // Статус-индикаторы над полосой здоровья: ряд по центру юнита,
       // слева направо — кровотечение Каэдэ, метка Селесты (с цифрой стаков)
