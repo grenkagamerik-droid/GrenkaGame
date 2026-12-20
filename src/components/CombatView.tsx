@@ -543,11 +543,13 @@ export const CombatView: React.FC<CombatViewProps> = ({
             )}
           </div>
 
+          {/* Bottom Combat Control Deck */}
+          <div className="relative z-20 bg-[#2e1554] border-t border-[#f3ca72]/45 px-2.5 pt-2 pb-[max(10px,env(safe-area-inset-bottom))]">
           {/* Cancel Aim Zone */}
           {hud?.aimActive && (
             <div
               ref={cancelZoneRef}
-              className={`absolute bottom-[176px] left-1/2 -translate-x-1/2 z-30 rounded-2xl px-5 py-2 text-xs font-bold border-2 transition-transform ${
+              className={`absolute bottom-full mb-2 left-1/2 -translate-x-1/2 z-30 rounded-2xl px-5 py-2 text-xs font-bold border-2 transition-transform ${
                 hud.cancelHot
                   ? 'bg-rose-600 border-rose-200 text-white scale-110 shadow-[0_0_24px_rgba(225,29,72,0.85)]'
                   : 'bg-rose-800/95 border-rose-300 text-rose-50 shadow-lg'
@@ -557,8 +559,6 @@ export const CombatView: React.FC<CombatViewProps> = ({
             </div>
           )}
 
-          {/* Bottom Combat Control Deck */}
-          <div className="relative z-20 bg-[#2e1554] border-t border-[#f3ca72]/45 px-2.5 pt-2 pb-[max(10px,env(safe-area-inset-bottom))]">
             {/* Row 1: Auto / Speed / Ult-All / Battle Spell */}
             <div className="flex items-center justify-between gap-1.5 mb-2">
               <div className="flex items-center gap-1.5">

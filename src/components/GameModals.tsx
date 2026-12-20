@@ -2012,7 +2012,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
         {/* SETTINGS & SAVE VAULT */}
         {modal.type === 'settings' && (
           <div className="p-5 space-y-4 overflow-y-auto custom-scroll">
-            <div className="flex items-center justify-between">
+            <div className="sticky top-0 z-10 -mx-5 -mt-5 px-5 pt-4 pb-3 bg-gradient-to-b from-[#3a1f70] via-[#341b66] to-[#31175d] flex items-center justify-between">
               <h2 className="font-display text-2xl font-bold text-[#fbfaff]">Настройки и Сейв-Хранилище</h2>
               <button
                 type="button"

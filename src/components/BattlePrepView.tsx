@@ -1188,10 +1188,10 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                     type="button"
                     onMouseEnter={() => setHoverHeroId(id)}
                     onMouseLeave={() => setHoverHeroId((prev) => (prev === id ? null : prev))}
+                    onPointerDown={() => setHoverHeroId(id)}
                     onFocus={() => setHoverHeroId(id)}
                     onBlur={() => setHoverHeroId((prev) => (prev === id ? null : prev))}
                     onClick={() => {
-                      setHoverHeroId(null);
                       onToggleSquad(id);
                     }}
                     className={`min-w-[44px] min-h-[44px] relative w-[70px] shrink-0 rounded-2xl p-1 border transition-all active:scale-95 ${

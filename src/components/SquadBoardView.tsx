@@ -976,7 +976,8 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
           </button>
         </div>
 
-        {/* Primary Action CTA */}
+        {/* Primary Action CTA — на мобиле закреплена у нижнего края скролла */}
+        <div className="sticky bottom-0 z-20 -mx-2 px-2 pt-3 pb-1 bg-gradient-to-t from-[#150b2c] via-[#150b2c]/92 to-transparent">
         {completedAll ? (
           <button
             type="button"
@@ -994,6 +995,7 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
             <Swords className="w-5 h-5" /> В бой · {getStageLabel(prog.stage)}
           </button>
         )}
+        </div>
       </div>
     </div>
   );
