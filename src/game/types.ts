@@ -85,8 +85,12 @@ export interface LabyrinthRunState {
   mercenaryPool?: PlayableHeroId[];
 }
 
+export type CampaignDifficulty = 'hard' | 'night';
+
 export interface PreBattleContext {
   mode: 'campaign' | 'elite' | 'tower' | 'boss' | 'labyrinth' | 'faction_tower';
+  /** Сложность кампании (героическая/кошмарная) — только для mode 'campaign'. */
+  difficulty?: CampaignDifficulty;
   title: string;
   subtitle: string;
   stageNum?: number;
@@ -265,12 +269,36 @@ export interface GameProgress {
   chapterChestsClaimed?: number[];
   /** Номера этапов кампании (1..MAX_CAMPAIGN_STAGE), чей элитный вариант пройден. */
   eliteCleared?: number[];
+  /** Этапы, пройденные на героической сложности. */
+  hardCleared?: number[];
+  /** Этапы, пройденные на кошмарной сложности. */
+  nightCleared?: number[];
+  /** Рекорд высоты Башни Зари (для бесконечной башни). */
+  towerBest?: number;
+  /** Титулы сезона (сохраняются при смене сезона). */
+  titles?: string[];
+  /** Лучший достигнутый ранг сезона (tier 0..5). */
+  bestSeasonRank?: number;
+  /** Сезон Рассвета: прогресс текущего сезона. */
+  season?: SeasonState;
   instantReward?: { dayKey: string; count: number };
   market?: DailyMarketState;
   stats?: AccountStats;
   history?: BattleHistoryEntry[];
   quests?: DailyQuestState;
   league?: LeagueProgress;
+}
+
+export interface SeasonState {
+  key: number;
+  gp: number;
+  claimedFree: number[];
+  claimedPremium: number[];
+  premium: boolean;
+  weekly: { weekKey: number; progress: Record<string, number>; claimed: string[] };
+  missions: { progress: Record<string, number>; claimed: string[] };
+  dailyGp: { dayKey: string; got: number };
+  ranksClaimed: number[];
 }
 
 export interface SaveBackupEntry {
@@ -474,6 +502,8 @@ export interface BattleResultData {
   labyrinthRoom?: number;
   /** Номер этапа, чей элитный вариант играется (undefined — обычный бой). */
   eliteStage?: number;
+  /** Сложность кампании (героическая/кошмарная). */
+  difficulty?: CampaignDifficulty;
   survivingHpPct?: Partial<Record<PlayableHeroId, number>>;
   trialHeroId?: PlayableHeroId;
   goldEarned: number;

@@ -29,6 +29,16 @@ import {
   writeProgressSync,
 } from './storage.ts';
 import { resolveDmgType } from './combatRules.ts';
+import {
+  CAMPAIGN_DIFFICULTY_GP_MULT,
+  CAMPAIGN_DIFFICULTY_MULT,
+  CAMPAIGN_DIFFICULTY_NAME,
+  createDefaultSeasonState,
+  getDifficultyEnemyLevelBonus,
+  getStageDifficultyRewards,
+  syncSeasonState,
+} from './season.ts';
+import type { CampaignDifficulty } from './season.ts';
 
 export const MAX_CAMPAIGN_STAGE = 20;
 export const MAX_CAMPAIGN_CHAPTERS = 5;
@@ -1368,7 +1378,8 @@ const TOWER_GOLD_PER_POWER = 0.065;
 const TOWER_DIAMOND_PER_POWER = 0.01;
 
 export function getTowerFloorDef(floor: number): TowerFloorDef {
-  const f = Math.min(TOWER_MAX_FLOOR, Math.max(1, floor));
+  // Первые 40 ярусов — классическая Башня Зари, выше — бесконечное восхождение.
+  const f = Math.max(1, Math.floor(floor));
   const isBoss = f % 5 === 0;
   const power = getTowerTargetPower(f);
   const enemyLevel = Math.max(2, Math.round(1 + f * 0.72));
@@ -1410,7 +1421,7 @@ const TOWER_BOSS_MULT = 1.03;
 
 /** Целевая сила яруса: maxDrop 0%, maxJump 1.09, финал/старт 9.20x. */
 export function getTowerTargetPower(floor: number): number {
-  const f = Math.min(TOWER_MAX_FLOOR, Math.max(1, floor));
+  const f = Math.max(1, Math.floor(floor));
   const base = TOWER_START_POWER * Math.pow(TOWER_GROWTH, f - 1);
   return Math.round(base * (f % 5 === 0 ? TOWER_BOSS_MULT : 1));
 }
@@ -2188,7 +2199,8 @@ export function buildPreBattleContext(
   mode: 'campaign' | 'elite' | 'tower' | 'faction_tower' | 'boss' | 'labyrinth',
   prog: GameProgress,
   targetNum?: number,
-  faction?: StandardFactionId
+  faction?: StandardFactionId,
+  difficulty?: CampaignDifficulty
 ): PreBattleContext {
   if (mode === 'elite') {
     const st = Math.min(MAX_CAMPAIGN_STAGE, Math.max(1, targetNum ?? prog.stage));
@@ -2239,7 +2251,7 @@ export function buildPreBattleContext(
     };
   }
   if (mode === 'tower') {
-    const floor = Math.min(TOWER_MAX_FLOOR, Math.max(1, targetNum ?? prog.towerFloor ?? 1));
+    const floor = Math.max(1, Math.floor(targetNum ?? prog.towerFloor ?? 1));
     const def = getTowerFloorDef(floor);
     const enemies = def.isBoss ? def.enemies : def.enemies.slice(0, prog.format);
     return {
@@ -2301,6 +2313,24 @@ export function buildPreBattleContext(
   const st = Math.min(MAX_CAMPAIGN_STAGE, Math.max(1, targetNum ?? prog.stage));
   const enemies = getStageEnemyIds(st, prog.format);
   const enemyLevel = getStageEnemyLevel(st);
+  if (difficulty) {
+    const rw = getStageDifficultyRewards(st, difficulty);
+    const diffName = CAMPAIGN_DIFFICULTY_NAME[difficulty];
+    return {
+      mode: 'campaign',
+      difficulty,
+      title: `${diffName} сложность · Этап ${getStageLabel(st)}`,
+      subtitle: `${getStageName(st)} · ур. врагов ${enemyLevel + getDifficultyEnemyLevelBonus(difficulty)}`,
+      stageNum: st,
+      enemies,
+      enemyLevel: enemyLevel + getDifficultyEnemyLevelBonus(difficulty),
+      enemyPower: Math.round(getStageEnemyPower(st, prog.format) * CAMPAIGN_DIFFICULTY_MULT[difficulty]),
+      enemyLayout: getEnemyDefaultLayout(enemies),
+      threats: analyzeEnemyThreats(enemies, st),
+      tip: `${diffName} сложность: враги ×${CAMPAIGN_DIFFICULTY_MULT[difficulty]} силы. Награда: ${rw.gold} зол., ${rw.diamonds} алм., GP ×${CAMPAIGN_DIFFICULTY_GP_MULT[difficulty]}.`,
+      modLabel: `${diffName} · ×${CAMPAIGN_DIFFICULTY_MULT[difficulty]} сила · ×${CAMPAIGN_DIFFICULTY_GP_MULT[difficulty]} GP`,
+    };
+  }
   return {
     mode: 'campaign',
     title: `Кампания · Этап ${getStageLabel(st)}`,
@@ -2788,6 +2818,14 @@ export function simulateQuickAiMatch(x: number, y: number): number {
 }
 
 export function getBattleAdvice(res: BattleResultData, prog: GameProgress): string {
+  if (res.difficulty) {
+    const dn = CAMPAIGN_DIFFICULTY_NAME[res.difficulty];
+    if (res.win) {
+      const next = res.difficulty === 'hard' ? 'Попробуй кошмарную сложность!' : 'Кошмар покорён — ты легенда Рассвета!';
+      return `${dn} сложность этапа ${getStageLabel(res.stage)} пройдена! ${next}`;
+    }
+    return `${dn} сложность этапа ${getStageLabel(res.stage)}: враги ×${CAMPAIGN_DIFFICULTY_MULT[res.difficulty]} силы. Подтяни уровни и собери синергии.`;
+  }
   if (res.eliteStage) {
     return res.win
       ? `Элитный этап ${getStageLabel(res.eliteStage)} пройден! Проходи элиту других этапов ради осколков легенд.`
@@ -2825,7 +2863,7 @@ export function getBattleAdvice(res: BattleResultData, prog: GameProgress): stri
 }
 
 export function getCampfireQuote(res: BattleResultData): string | null {
-  if (!res.win || res.training || res.towerFloor || res.worldBoss || res.eliteStage || res.stage !== 4)
+  if (!res.win || res.training || res.towerFloor || res.worldBoss || res.eliteStage || res.difficulty || res.stage !== 4)
     return null;
   if (res.interrupts > 0) return 'У костра · «Так вовремя! Я уже зажмурилась», — Лейла.';
   if (res.events.blocks > 0) return 'У костра · «Щит выдержал. А кружка нет», — Тигрил.';
@@ -3225,6 +3263,12 @@ export function createDefaultProgress(): GameProgress {
     worldBossBest: 0,
     worldBossClaimedTier: 0,
     eliteCleared: [],
+    hardCleared: [],
+    nightCleared: [],
+    towerBest: 0,
+    titles: [],
+    bestSeasonRank: 0,
+    season: createDefaultSeasonState(),
     achievementsClaimed: [],
     roadClaimed: [],
     galleryClaimed: [],
@@ -3248,6 +3292,27 @@ export function createDefaultProgress(): GameProgress {
     owned: makeDefaultOwned(),
     squad: ['tigreal', 'saber', 'layla', 'franco', 'estes'],
   };
+}
+
+function sanitizeStageList(v: unknown): number[] {
+  if (!Array.isArray(v)) return [];
+  return Array.from(
+    new Set(
+      v.filter(
+        (n): n is number =>
+          typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= MAX_CAMPAIGN_STAGE
+      )
+    )
+  ).sort((a, b) => a - b);
+}
+
+function sanitizeNonNegInt(v: unknown): number {
+  return typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 0;
+}
+
+function sanitizeTitles(v: unknown): string[] {
+  if (!Array.isArray(v)) return [];
+  return Array.from(new Set(v.filter((t): t is string => typeof t === 'string' && t.length > 0 && t.length <= 64)));
 }
 
 export function normalizeProgress(raw: Partial<GameProgress>): GameProgress {
@@ -3280,7 +3345,7 @@ export function normalizeProgress(raw: Partial<GameProgress>): GameProgress {
     ...def,
     ...raw,
     scrolls: raw.scrolls ?? def.scrolls,
-    towerFloor: raw.towerFloor ?? 1,
+    towerFloor: Math.max(1, typeof raw.towerFloor === 'number' && Number.isFinite(raw.towerFloor) ? Math.floor(raw.towerFloor) : 1),
     factionTowers: {
       light: raw.factionTowers?.light ?? 1,
       tech: raw.factionTowers?.tech ?? 1,
@@ -3294,16 +3359,13 @@ export function normalizeProgress(raw: Partial<GameProgress>): GameProgress {
     autoPush: Boolean(raw.autoPush),
     roadClaimed: [...(raw.roadClaimed || [])],
     chapterChestsClaimed: Array.isArray(raw.chapterChestsClaimed) ? [...raw.chapterChestsClaimed] : [],
-    eliteCleared: Array.isArray(raw.eliteCleared)
-      ? Array.from(
-          new Set(
-            raw.eliteCleared.filter(
-              (n): n is number =>
-                typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= MAX_CAMPAIGN_STAGE
-            )
-          )
-        ).sort((a, b) => a - b)
-      : [],
+    eliteCleared: sanitizeStageList(raw.eliteCleared),
+    hardCleared: sanitizeStageList(raw.hardCleared),
+    nightCleared: sanitizeStageList(raw.nightCleared),
+    towerBest: sanitizeNonNegInt(raw.towerBest),
+    titles: sanitizeTitles(raw.titles),
+    bestSeasonRank: Math.min(5, sanitizeNonNegInt(raw.bestSeasonRank)),
+    season: syncSeasonState(raw.season),
     instantReward: raw.instantReward ? { ...raw.instantReward } : undefined,
     galleryClaimed: [...(raw.galleryClaimed || [])],
     labyrinth: raw.labyrinth
@@ -3389,3 +3451,59 @@ export function validateImportedProgress(raw: unknown): GameProgress {
 
   return normalizeProgress(d as Partial<GameProgress>);
 }
+
+// === СЕЗОН РАССВЕТА — ре-экспорт для UI и тестов ===
+export {
+  addSeasonGp,
+  applySeasonMissionProgress,
+  buySeasonPremium,
+  claimSeasonMission,
+  claimSeasonRanks,
+  claimSeasonRewards,
+  getClaimableSeasonCounts,
+  getDailyBonusMode,
+  getSeasonInfo,
+  getSeasonKey,
+  getSeasonLevel,
+  getSeasonLevelProgress,
+  getSeasonMissionStatus,
+  getSeasonPassReward,
+  getSeasonPassStatus,
+  getSeasonRank,
+  getWeeklyMissionStatus,
+  getWeeklyMissions,
+  isStageHardCleared,
+  isStageHardUnlocked,
+  isStageNightCleared,
+  isStageNightUnlocked,
+  syncSeasonState,
+  DAILY_BONUS_LABELS,
+  DAILY_BONUS_MODES,
+  SEASON_EPOCH,
+  SEASON_LENGTH_MS,
+  SEASON_DAILY_GP_CAP,
+  SEASON_LEVEL_THRESHOLDS,
+  SEASON_MISSIONS,
+  SEASON_PASS_LEVELS,
+  SEASON_PASS_REWARDS,
+  SEASON_PREMIUM_COST,
+  SEASON_RANKS,
+  WEEKLY_MISSION_POOL,
+  CAMPAIGN_DIFFICULTY_GP_MULT,
+  CAMPAIGN_DIFFICULTY_MULT,
+  CAMPAIGN_DIFFICULTY_NAME,
+  getBaseGpForEvent,
+  getDifficultyFirstClearReward,
+  getTowerRecordReward,
+  getStageDifficultyRewards,
+} from './season.ts';
+export type {
+  CampaignDifficulty,
+  DailyBonusMode,
+  SeasonInfo,
+  SeasonMissionDef,
+  SeasonPassLevelReward,
+  SeasonRankDef,
+  SeasonRewardBundle,
+  SeasonState,
+} from './season.ts';

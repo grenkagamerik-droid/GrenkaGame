@@ -61,7 +61,12 @@ import {
   hasEclipseResonance,
   isHeroBlessedToday,
   isHeroUnlocked,
+  CAMPAIGN_DIFFICULTY_MULT,
+  CAMPAIGN_DIFFICULTY_NAME,
+  getDifficultyFirstClearReward,
+  getStageDifficultyRewards,
 } from './data';
+import { getDifficultyEnemyLevelBonus } from './season.ts';
 import type {
   BattleResultData,
   CombatEventsSummary,
@@ -76,6 +81,7 @@ import type {
   StandardFactionId,
   UnitId,
 } from './types';
+import type { CampaignDifficulty } from './season.ts';
 
 interface Projectile {
   x: number;
@@ -149,6 +155,8 @@ export interface BattleStartConfig {
   worldBoss?: boolean;
   /** Номер этапа кампании, чей элитный вариант играем (враги +5 уровней, особые награды). */
   eliteStage?: number;
+  /** Сложность кампании: 'hard' (враги ×1.25, награды ×1.5, GP ×2) | 'night' (×1.5, ×2, GP ×3). */
+  difficulty?: CampaignDifficulty;
   labyrinthRoom?: number;
   labyrinthBranch?: 'standard' | 'elite';
   labyrinthRelics?: LabyrinthRelicId[];
@@ -213,6 +221,7 @@ export class CombatEngine {
   private dailyBlessingLabel = '';
   private worldBoss = false;
   private eliteStageNum: number | null = null;
+  private difficulty: CampaignDifficulty | null = null;
   private labyrinthRoom: number | null = null;
   private labyrinthBranch: 'standard' | 'elite' = 'standard';
   private labyrinthRelics: LabyrinthRelicId[] = [];
@@ -317,6 +326,7 @@ export class CombatEngine {
       config.eliteStage && config.eliteStage >= 1
         ? Math.min(MAX_CAMPAIGN_STAGE, Math.floor(config.eliteStage))
         : null;
+    this.difficulty = config.difficulty ?? null;
     this.labyrinthRoom = config.labyrinthRoom ?? null;
     this.labyrinthBranch = config.labyrinthBranch ?? 'standard';
     this.labyrinthRelics = config.labyrinthRelics ?? [];
@@ -358,6 +368,7 @@ export class CombatEngine {
       !this.worldBoss &&
       !this.labyrinthRoom &&
       !this.trialHeroId &&
+      !this.difficulty &&
       this.runStage === 2;
     this.duration = this.worldBoss ? 45 : this.trial >= 0 ? TRIALS[this.trial].duration : 90;
     this.timer = this.duration;
@@ -392,6 +403,9 @@ export class CombatEngine {
     } else if (this.eliteStageNum !== null) {
       this.stageTitle = `Элита · ${getStageLabel(this.eliteStageNum)}`;
       this.notice(`Элитный этап: враги на ${getStageEliteLevel(this.eliteStageNum) - getStageEnemyLevel(this.eliteStageNum)} уровней сильнее!`);
+    } else if (this.difficulty) {
+      this.stageTitle = `${CAMPAIGN_DIFFICULTY_NAME[this.difficulty]} · ${getStageLabel(this.prog.stage)}`;
+      this.notice(`${CAMPAIGN_DIFFICULTY_NAME[this.difficulty]} сложность: враги ×${CAMPAIGN_DIFFICULTY_MULT[this.difficulty]} силы!`);
     } else if (this.training) {
       this.stageTitle = `Тренировка · ${getStageLabel(this.practice)}`;
     } else {
@@ -407,6 +421,7 @@ export class CombatEngine {
       !this.labyrinthRoom &&
       !this.trialHeroId &&
       this.eliteStageNum === null &&
+      !this.difficulty &&
       this.prog.stage === 4
     ) {
       if (this.prog.forkL === 1) {
@@ -943,6 +958,7 @@ export class CombatEngine {
         !this.worldBoss &&
         !this.labyrinthRoom &&
         this.eliteStageNum === null &&
+        !this.difficulty &&
         stageNum === 1 &&
         (u === this.units[0] || u.id === 'layla')
       ) {
@@ -1034,7 +1050,17 @@ export class CombatEngine {
     }
 
     const enLvl =
-      this.eliteStageNum !== null ? getStageEliteLevel(this.eliteStageNum) : getStageEnemyLevel(stageNum);
+      this.eliteStageNum !== null
+        ? getStageEliteLevel(this.eliteStageNum)
+        : getStageEnemyLevel(stageNum) + (this.difficulty ? getDifficultyEnemyLevelBonus(this.difficulty) : 0);
+    const diffMult = this.difficulty ? CAMPAIGN_DIFFICULTY_MULT[this.difficulty] : 1;
+    const applyDiffMult = (u: CombatUnit) => {
+      if (diffMult === 1) return;
+      u.maxHp = Math.round(u.maxHp * diffMult);
+      u.hp = Math.min(u.maxHp, Math.round(u.hp * diffMult));
+      u.atk = Math.round(u.atk * diffMult);
+      u.def = Math.round(u.def * diffMult);
+    };
     const stageEnemyIds = getStageEnemyIds(stageNum, count as 3 | 5);
 
     if (match) {
@@ -1053,6 +1079,7 @@ export class CombatEngine {
       boss.bossRage = 65;
       boss.hp = boss.maxHp = Math.round(boss.hp * (count === 5 ? 1.5 : 1));
       boss.atk = Math.round(boss.atk * 0.9);
+      applyDiffMult(boss);
       this.getAllies()
         .filter((u) => u.row === 0)
         .forEach((u) => {
@@ -1065,12 +1092,15 @@ export class CombatEngine {
         wing.hp = wing.maxHp = Math.round(wing.maxHp * 0.93);
         wing.shield = stageNum >= 16 ? 1200 : 600;
         wing.ny = 0.32;
+        applyDiffMult(wing);
         this.units.push(wing);
       });
     } else {
       stageEnemyIds.forEach((id, i) => {
         const [ec, er] = enemySlots[i];
-        this.units.push(createUnit(`e_${id}_${i}`, id, 'enemy', ec, er, enLvl, stageNum >= 13 ? 2 : 1, null, false));
+        const eu = createUnit(`e_${id}_${i}`, id, 'enemy', ec, er, enLvl, stageNum >= 13 ? 2 : 1, null, false);
+        applyDiffMult(eu);
+        this.units.push(eu);
       });
     }
   }
@@ -2642,13 +2672,26 @@ export class CombatEngine {
     const totalAllyDmg = alliesSnap.reduce((sum, u) => sum + u.dmgDealt, 0);
     const stageRewards = getStageRewards(stage);
     const isElite = this.eliteStageNum !== null;
+    const diff = this.difficulty;
     let goldEarned = stageRewards.goldReward;
     let diamondsEarned = stageRewards.diamondReward;
     let scrollsEarned =
       !this.training && !this.leagueMatch && !this.trialHeroId && !isElite && win && stage % 4 === 0 ? 2 : 0;
     let shardsEarned: { heroId: PlayableHeroId; count: number } | undefined;
 
-    if (isElite && this.eliteStageNum !== null) {
+    if (diff) {
+      // Сложность кампании: золото/алмазы ×1.5/×2, первая победа — бонусный сундук.
+      const rw = getStageDifficultyRewards(stage, diff);
+      goldEarned = rw.gold;
+      diamondsEarned = rw.diamonds;
+      scrollsEarned = win && stage % 4 === 0 ? 1 : 0;
+      const clearedList = diff === 'night' ? this.prog.nightCleared ?? [] : this.prog.hardCleared ?? [];
+      if (win && !clearedList.includes(stage)) {
+        const first = getDifficultyFirstClearReward(stage, diff);
+        diamondsEarned += first.diamonds;
+        shardsEarned = { heroId: first.heroId, count: first.shards };
+      }
+    } else if (isElite && this.eliteStageNum !== null) {
       // Элита: первое прохождение даёт осколки/алмазы/двойное золото, повтор — золото этапа.
       const firstClear = !(this.prog.eliteCleared ?? []).includes(this.eliteStageNum);
       const rw = getEliteRewards(this.eliteStageNum, firstClear);
@@ -2709,6 +2752,7 @@ export class CombatEngine {
       bossDamageDealt: this.worldBoss ? totalAllyDmg : undefined,
       labyrinthRoom: this.labyrinthRoom ?? undefined,
       eliteStage: this.eliteStageNum ?? undefined,
+      difficulty: diff ?? undefined,
       survivingHpPct: this.labyrinthRoom ? survivingHpPct : undefined,
       trialHeroId: this.trialHeroId ?? undefined,
       goldEarned,

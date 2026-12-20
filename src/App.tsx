@@ -88,8 +88,17 @@ import {
   TRIALS,
   WORLD_BOSS_TIERS,
   WORLDS,
+  addSeasonGp,
+  applySeasonMissionProgress,
   buildPreBattleContext,
   createDefaultLabyrinthRun,
+  getBaseGpForEvent,
+  getTowerRecordReward,
+  isStageHardCleared,
+  isStageHardUnlocked,
+  isStageNightCleared,
+  isStageNightUnlocked,
+  CAMPAIGN_DIFFICULTY_GP_MULT,
   createDefaultProgress,
   createLeagueDraft,
   createSaveBackup,
@@ -408,7 +417,7 @@ export function App() {
     (floor: number) => {
       SFX.play('click');
       setModal(null);
-      setPreBattle(buildPreBattleContext('tower', prog, Math.min(TOWER_MAX_FLOOR, Math.max(1, floor))));
+      setPreBattle(buildPreBattleContext('tower', prog, Math.max(1, floor)));
     },
     [prog]
   );
@@ -422,6 +431,23 @@ export function App() {
       SFX.play('click');
       setModal(null);
       setPreBattle(buildPreBattleContext('elite', prog, stageNum));
+    },
+    [prog, showToast]
+  );
+
+  const openDifficultyPrep = useCallback(
+    (stageNum: number, difficulty: 'hard' | 'night') => {
+      if (difficulty === 'hard' && !isStageHardUnlocked(prog, stageNum)) {
+        showToast('Героическая сложность открывается после прохождения этапа');
+        return;
+      }
+      if (difficulty === 'night' && !isStageNightUnlocked(prog, stageNum)) {
+        showToast('Кошмарная сложность открывается после героической');
+        return;
+      }
+      SFX.play('click');
+      setModal(null);
+      setPreBattle(buildPreBattleContext('campaign', prog, stageNum, undefined, difficulty));
     },
     [prog, showToast]
   );
@@ -475,6 +501,7 @@ export function App() {
         practice: 4,
         trial: -1,
         leagueMatch: null,
+        difficulty: ctx.difficulty,
       });
     } else if (ctx.mode === 'elite') {
       setBattleConfig({
@@ -566,7 +593,7 @@ export function App() {
         practice: 1,
         trial: -1,
         leagueMatch: null,
-        towerFloor: Math.min(TOWER_MAX_FLOOR, Math.max(1, floor)),
+        towerFloor: Math.max(1, floor),
       });
     },
     [prog]
@@ -601,6 +628,10 @@ export function App() {
   const handleOpenPrepFromResult = useCallback(
     (res: BattleResultData) => {
       setModal(null);
+      if (res.difficulty) {
+        setPreBattle(buildPreBattleContext('campaign', prog, res.stage, undefined, res.difficulty));
+        return;
+      }
       if (res.factionTower) {
         openFactionTowerPrep(res.factionTower.faction, res.factionTower.floor);
       } else if (res.towerFloor) {
@@ -611,7 +642,7 @@ export function App() {
         openCampaignPrep();
       }
     },
-    [openFactionTowerPrep, openTowerPrep, openLabyrinthPrep, openCampaignPrep]
+    [openFactionTowerPrep, openTowerPrep, openLabyrinthPrep, openCampaignPrep, prog]
   );
 
   const startWorldBossBattle = useCallback(() => {
@@ -735,7 +766,9 @@ export function App() {
                   ? TRIALS[res.trial].name
                   : res.eliteStage
                     ? `Элита · ${getStageLabel(res.stage)} · ${getStageName(res.stage)}`
-                    : `${getStageLabel(res.stage)} · ${getStageName(res.stage)}`;
+                    : res.difficulty
+                      ? `${res.difficulty === 'night' ? 'Кошмар' : 'Героик'} · ${getStageLabel(res.stage)} · ${getStageName(res.stage)}`
+                      : `${getStageLabel(res.stage)} · ${getStageName(res.stage)}`;
 
       const historyEntry: BattleHistoryEntry = {
         ts: Date.now(),
@@ -778,6 +811,34 @@ export function App() {
         if (res.events.combo > 0) q.upgradesOrCombos += res.events.combo;
         next.quests = q;
 
+        // Сложность кампании (героическая/кошмарная): свои списки пройденных этапов + GP.
+        if (res.difficulty) {
+          if (res.win) {
+            const stNum = res.stage;
+            const listKey = res.difficulty === 'night' ? 'nightCleared' : 'hardCleared';
+            const cleared = prev[listKey] ?? [];
+            const firstClear = !cleared.includes(stNum);
+            next.gold += res.goldEarned;
+            next.diamonds += res.diamondsEarned;
+            if (res.shardsEarned) {
+              const applied = applyHeroShards(next.owned, res.shardsEarned.heroId, res.shardsEarned.count);
+              next.owned = applied.nextOwned;
+              if (applied.unlockedNow) autoBackupLabel = `Открыт герой: ${HERO_DB[res.shardsEarned.heroId].name}`;
+            }
+            if (firstClear) {
+              next[listKey] = [...cleared, stNum].sort((a, b) => a - b);
+              if (!autoBackupLabel && res.difficulty === 'night') {
+                autoBackupLabel = `Кошмарный этап ${getStageLabel(stNum)} пройден`;
+              }
+            }
+            const gp = getBaseGpForEvent('campaign', { stage: stNum, difficulty: res.difficulty });
+            let s = addSeasonGp(next, gp, 'campaign').prog;
+            s = { ...s, season: applySeasonMissionProgress(s.season, 'hard_clear', 1) };
+            next.season = s.season;
+          }
+          return next;
+        }
+
         // Elite Campaign Stage: награды только за победу; первое прохождение отмечает этап.
         if (res.eliteStage) {
           if (res.win) {
@@ -804,6 +865,10 @@ export function App() {
                 autoBackupLabel = `Элитный этап ${getStageLabel(eliteStageNum)} пройден`;
               }
             }
+            // Сезон: GP за элиту + прогресс миссии «элитные этапы».
+            let s = addSeasonGp(next, getBaseGpForEvent('elite', { stage: eliteStageNum }), 'elite').prog;
+            s = { ...s, season: applySeasonMissionProgress(s.season, 'elite_clear', 1) };
+            next.season = s.season;
           }
           return next;
         }
@@ -813,9 +878,16 @@ export function App() {
           const dmg = res.bossDamageDealt ?? totalDmg;
           next.gold += res.goldEarned;
           next.diamonds += res.diamondsEarned;
-          if (dmg > (prev.worldBossBest ?? 0)) {
+          const newBest = dmg > (prev.worldBossBest ?? 0);
+          if (newBest) {
             next.worldBossBest = dmg;
             autoBackupLabel = `Рекорд Мирового Лорда: ${dmg.toLocaleString('ru-RU')}`;
+          }
+          // Сезон: GP за рекорд урона (новый порог / новый максимум).
+          if (newBest) {
+            let s = addSeasonGp(next, getBaseGpForEvent('world_boss'), 'world_boss').prog;
+            s = { ...s, season: applySeasonMissionProgress(s.season, 'world_boss_thresh', 1) };
+            next.season = s.season;
           }
           return next;
         }
@@ -831,6 +903,11 @@ export function App() {
             next.gold += res.goldEarned;
             next.diamonds += res.diamondsEarned;
             next.scrolls = (prev.scrolls ?? 0) + (res.scrollsEarned ?? 0);
+            // Сезон: GP за зал + бонус за закрытый забег.
+            const runComplete = res.labyrinthRoom >= LABYRINTH_MAX_ROOMS;
+            let s = addSeasonGp(next, getBaseGpForEvent('labyrinth') + (runComplete ? 15 : 0), 'labyrinth').prog;
+            s = { ...s, season: applySeasonMissionProgress(s.season, 'labyrinth_run', runComplete ? 1 : 0) };
+            next.season = s.season;
             if (prevLab.relics.includes('moon_blessing')) {
               (Object.keys(nextHpPct) as PlayableHeroId[]).forEach((hid) => {
                 const v = nextHpPct[hid];
@@ -896,22 +973,39 @@ export function App() {
                 autoBackupLabel = `${FACTION_TOWER_META[faction].title} · Страж #${floor}`;
               }
             }
+            let s = addSeasonGp(next, getBaseGpForEvent('faction_tower', { floor }), 'faction_tower').prog;
+            s = { ...s, season: applySeasonMissionProgress(s.season, 'faction_floor', 1) };
+            next.season = s.season;
           }
           setChallengesTab('faction');
           return next;
         }
 
-        // Tower of Dawn Progression
+        // Tower of Dawn Progression (бесконечная после 40-го яруса)
         if (res.towerFloor) {
           if (res.win) {
             next.gold += res.goldEarned;
             next.diamonds += res.diamondsEarned;
             next.scrolls = (prev.scrolls ?? 0) + (res.scrollsEarned ?? 0);
-            if ((prev.towerFloor ?? 1) === res.towerFloor && res.towerFloor <= TOWER_MAX_FLOOR) {
+            const advanced = (prev.towerFloor ?? 1) === res.towerFloor;
+            if (advanced) {
               next.towerFloor = res.towerFloor + 1;
               if (res.towerFloor % 5 === 0) {
                 autoBackupLabel = `Пройден босс Башни · Ярус ${res.towerFloor}`;
               }
+            }
+            // Сезон: GP за ярус + прогресс миссий восхождения.
+            let s = addSeasonGp(next, getBaseGpForEvent('tower', { floor: res.towerFloor }), 'tower').prog;
+            s = { ...s, season: applySeasonMissionProgress(s.season, 'tower_floors', 1) };
+            next.season = s.season;
+            // Рекорд высоты (бесконечная башня): награда за каждый новый рекорд.
+            if (res.towerFloor > (prev.towerBest ?? 0)) {
+              next.towerBest = res.towerFloor;
+              const rec = getTowerRecordReward(res.towerFloor);
+              next.gold += rec.gold;
+              const curShards = next.owned[rec.heroId]?.shards ?? 0;
+              next.owned = { ...next.owned, [rec.heroId]: { ...next.owned[rec.heroId], shards: curShards + rec.shards } };
+              if (!autoBackupLabel) autoBackupLabel = `Новый рекорд Башни: Ярус ${res.towerFloor}`;
             }
           }
           return next;
@@ -968,19 +1062,35 @@ export function App() {
             }
           }
           next.league = b;
+          // Сезон: GP за победу в лиге (кубок даёт +20).
+          if (res.win) {
+            const isCupWin = m.kind === 'cup' && Boolean(m.champion);
+            let s = addSeasonGp(next, isCupWin ? getBaseGpForEvent('league_cup') : getBaseGpForEvent('league'), isCupWin ? 'league_cup' : 'league').prog;
+            s = { ...s, season: applySeasonMissionProgress(s.season, 'league_battles', 1) };
+            next.season = s.season;
+          }
           return next;
         }
 
         // Campaign / Trial Post-Processing
-        if (res.win && !res.training && prev.stage === res.stage) {
+        if (res.win && !res.training && !res.eliteStage && prev.stage === res.stage) {
           next.gold += res.goldEarned;
           next.diamonds += res.diamondsEarned;
           if (res.stage % 4 === 0) {
             next.scrolls = (prev.scrolls ?? 0) + 1;
             autoBackupLabel = `Победа над боссом ${getStageLabel(res.stage)}`;
           }
+          // Сезон: GP за победу в кампании + прогресс миссий.
+          let s = addSeasonGp(next, getBaseGpForEvent('campaign', { stage: res.stage }), 'campaign').prog;
+          s = { ...s, season: applySeasonMissionProgress(s.season, 'campaign_tower_wins', 1) };
+          next.season = s.season;
           next.stage = prev.stage + 1;
           setViewChapter(getChapterIndex(next.stage));
+        }
+        // Сезон: испытание (полигон/испытания) — GP за победу в испытании.
+        if (res.trial >= 0 && res.win && !res.training) {
+          const s = addSeasonGp(next, getBaseGpForEvent('trial'), 'trial').prog;
+          next.season = s.season;
         }
         if (res.trial >= 0 && res.win) {
           const medals: [boolean, boolean, boolean] = prev.medals
@@ -1037,10 +1147,12 @@ export function App() {
     updateProg((prev) => {
       const q = { ...getDailyQuests(prev) };
       q.upgradesOrCombos += 1;
+      const upSeason = applySeasonMissionProgress(prev.season, 'hero_upgrades', 1);
       return {
         ...prev,
         gold: prev.gold - prev.owned[id].level * 180,
         quests: q,
+        season: upSeason,
         owned: {
           ...prev.owned,
           [id]: { ...prev.owned[id], level: prev.owned[id].level + 1 },
@@ -1070,10 +1182,12 @@ export function App() {
     updateProg((prev) => {
       const q = { ...getDailyQuests(prev) };
       q.upgradesOrCombos += 1;
+      const upSeason = applySeasonMissionProgress(prev.season, 'hero_upgrades', 1);
       return {
         ...prev,
         gold: prev.gold - totalCost,
         quests: q,
+        season: upSeason,
         owned: {
           ...prev.owned,
           [id]: { ...prev.owned[id], level: prev.owned[id].level + steps },
@@ -1164,10 +1278,12 @@ export function App() {
     updateProg((prev) => {
       const q = { ...getDailyQuests(prev) };
       q.upgradesOrCombos += 1;
+      const upSeason = applySeasonMissionProgress(prev.season, 'hero_upgrades', 1);
       return {
         ...prev,
         gold: prev.gold - cost,
         quests: q,
+        season: upSeason,
         owned: {
           ...prev.owned,
           [id]: { ...prev.owned[id], soulVessel: cur + 1 },
@@ -1187,10 +1303,12 @@ export function App() {
     updateProg((prev) => {
       const q = { ...getDailyQuests(prev) };
       q.upgradesOrCombos += 1;
+      const awSeason = applySeasonMissionProgress(prev.season, 'awaken_hero', 1);
       return {
         ...prev,
         gold: prev.gold - check.gold,
         quests: q,
+        season: awSeason,
         owned: {
           ...prev.owned,
           [id]: {
@@ -1250,10 +1368,12 @@ export function App() {
     updateProg((prev) => {
       const q = { ...getDailyQuests(prev) };
       q.upgradesOrCombos += 1;
+      const emSeason = applySeasonMissionProgress(prev.season, 'hero_upgrades', 1);
       return {
         ...prev,
         gold: prev.gold - cost,
         quests: q,
+        season: emSeason,
         emblems: { ...(prev.emblems || {}), [roleId]: cur + 1 },
       };
     });
@@ -1371,10 +1491,12 @@ export function App() {
     updateProg((prev) => {
       const q = { ...getDailyQuests(prev) };
       q.upgradesOrCombos += 1;
+      const itSeason = applySeasonMissionProgress(prev.season, 'hero_upgrades', 1);
       return {
         ...prev,
         gold: prev.gold - cost,
         quests: q,
+        season: itSeason,
         itemTiers: { ...(prev.itemTiers || {}), [itemId]: cur + 1 },
       };
     });

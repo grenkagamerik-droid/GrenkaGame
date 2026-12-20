@@ -91,9 +91,13 @@ test('все предметы и заклинания из мап совпада
 
 // ---------- башня ----------
 
-test('getTowerFloorDef: клампится в [1, TOWER_MAX_FLOOR], босс каждые 5 этажей', () => {
+test('getTowerFloorDef: снизу клампится в 1, выше 40 — бесконечная башня, босс каждые 5 этажей', () => {
   assert.equal(getTowerFloorDef(-10).floor, 1);
-  assert.equal(getTowerFloorDef(9999).floor, TOWER_MAX_FLOOR);
+  // Бесконечная башня: ярус 41+ не капится по TOWER_MAX_FLOOR.
+  assert.equal(getTowerFloorDef(41).floor, 41);
+  assert.equal(getTowerFloorDef(9999).floor, 9999);
+  assert.equal(getTowerFloorDef(45).isBoss, true);
+  assert.ok(getTowerFloorDef(41).goldReward > getTowerFloorDef(40).goldReward);
   for (let f = 1; f <= TOWER_MAX_FLOOR; f++) {
     const def = getTowerFloorDef(f);
     assert.equal(def.floor, f);
