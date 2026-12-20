@@ -2,11 +2,11 @@
 // Смоук-проверка боя: открывает игру, чистит сохранение, заходит в бой
 // («Старт» → «НАЧАТЬ БОЙ») и проверяет ключевые инварианты боевого экрана:
 //   - бой открылся, HUD-кнопки «Режим боя» и «Пауза» видны и topmost;
-//   - оба canvas (2D и 3D) имеют ненулевой CSS-размер, атрибутный размер
-//     совпадает с CSS×DPR, у 3D-canvas живой WebGL-контекст;
-//   - переключатель 2D/3D меняет число canvas 2→1→2 и пишет renderMode
-//     '2d'/'3d' в localStorage (ключ mlbb_mla_25d_save_v2);
-//   - дополнительно: после возврата в 3D размеры обоих canvas снова верны
+//   - по умолчанию бой — 2D-«сцена» (battleView='side', один canvas): CSS-размер
+//     ненулевой, атрибутный = CSS×DPR;
+//   - переключатель боя «2D/3D» («Режим боя») меняет число canvas 1→2→1 и пишет
+//     battleView '3d'/'side' в localStorage (ключ mlbb_mla_25d_save_v2); в 3D-режиме
+//     у верхнего canvas живой WebGL-контекст, оба canvas корректного размера
 //     (ловит регрессию, когда Arena3D не пересоздаётся для нового canvas);
 //   - «Пауза» открывает меню с кнопкой «Продолжить»;
 //   - нет console errors / pageerror;
@@ -207,14 +207,14 @@ try {
 
   const clickedStart = await clickByText('^Старт', 1300);
   const clickedBegin = clickedStart && (await clickByText('НАЧАТЬ БОЙ', 1300));
-  // Ждём появления HUD-кнопки «Режим боя» и обоих canvas (3D-режим по умолчанию).
+  // Ждём появления HUD-кнопки «Режим боя» и canvas (по умолчанию — 2D-сцена, 1 canvas).
   const battleReady =
     clickedStart &&
     clickedBegin &&
     (await waitFor(
       () =>
         !!document.querySelector('button[aria-label="Режим боя"]') &&
-        document.querySelectorAll('canvas').length >= 2,
+        document.querySelectorAll('canvas').length >= 1,
       Math.min(TIMEOUT, 15000),
     ));
   await sleep(1500);
@@ -296,7 +296,7 @@ try {
         const raw = localStorage.getItem(saveKey);
         rawPresent = raw !== null;
         const parsed = JSON.parse(raw);
-        mode = parsed && parsed.renderMode !== undefined ? parsed.renderMode : null;
+        mode = parsed && parsed.battleView !== undefined ? parsed.battleView : null;
       } catch {
         mode = null;
       }
@@ -331,7 +331,7 @@ try {
     'battle-opened',
     battleReady && s.hasBattleModeBtn,
     (battleReady && s.hasBattleModeBtn ? 'бой открылся, кнопка «Режим боя» есть и topmost' : 'бой не открылся или кнопка «Режим боя» отсутствует/перекрыта') +
-      ` (Старт=${clickedStart}, НАЧАТЬ БОЙ=${clickedBegin}, canvas: ${s.canvases.length}, renderMode: ${JSON.stringify(s.mode)})`,
+      ` (Старт=${clickedStart}, НАЧАТЬ БОЙ=${clickedBegin}, canvas: ${s.canvases.length}, battleView: ${JSON.stringify(s.mode)})`,
     { battleReady, clickedStart, clickedBegin, canvases: s.canvases.length, renderMode: s.mode },
   );
   record(
@@ -350,41 +350,17 @@ try {
       const okH = c.cssH > 0 && Math.abs(c.attrH - expH) <= 2;
       return { ...c, expW, expH, ok: okW && okH };
     });
-  const sized3d = sizeReport(s.canvases, s.viewport.dpr);
-  const sizesOk = s.canvases.length === 2 && sized3d.every((c) => c.ok);
+  const sized2d = sizeReport(s.canvases, s.viewport.dpr);
+  const sizesOk = s.canvases.length === 1 && sized2d.every((c) => c.ok);
   record(
     'canvas-sizes',
     sizesOk,
-    `оба canvas (2D и 3D) имеют CSS-размер, совпадающий с атрибутным (×DPR=${s.viewport.dpr}): ` +
-      sized3d.map((c) => `#${c.idx} css=${c.cssW}x${c.cssH} attr=${c.attrW}x${c.attrH} ok=${c.ok}`).join('; '),
-    sized3d,
+    `2D-сцена (по умолчанию) — один canvas, CSS-размер совпадает с атрибутным (×DPR=${s.viewport.dpr}): ` +
+      sized2d.map((c) => `#${c.idx} css=${c.cssW}x${c.cssH} attr=${c.attrW}x${c.attrH} ok=${c.ok}`).join('; '),
+    sized2d,
   );
 
-  // 3. У верхнего (3D) canvas живой WebGL-контекст.
-  const glCanvas = s.canvases.find((c) => c.gl);
-  record(
-    'webgl-context',
-    s.canvases.length === 2 && !!glCanvas && s.canvases.some((c) => !c.gl),
-    `3D-canvas имеет WebGL-контекст (2D-canvas — нет): ` +
-      s.canvases.map((c) => `#${c.idx} gl=${c.gl}`).join(', '),
-    s.canvases.map((c) => ({ idx: c.idx, gl: c.gl })),
-  );
-
-  // 4. Переключение 2D/3D: 2→1→2 canvas и renderMode в localStorage.
-  await page.evaluate(() => {
-    document.querySelector('button[aria-label="Режим боя"]')?.click();
-  });
-  await waitFor(() => document.querySelectorAll('canvas').length === 1, 5000);
-  await sleep(800);
-  const s2d = await snapshot();
-  const to2dOk = s2d.canvases.length === 1 && s2d.mode === '2d';
-  record(
-    'toggle-2d',
-    to2dOk,
-    `переключение в 2D: canvas 2→${s2d.canvases.length}, renderMode в localStorage=${JSON.stringify(s2d.mode)} (ожидается '2d')`,
-    { canvases: s2d.canvases.length, renderMode: s2d.mode, rawPresent: s2d.rawPresent },
-  );
-
+  // 3. Переключение в 3D: 1→2 canvas, battleView='3d', у верхнего canvas — WebGL.
   await page.evaluate(() => {
     document.querySelector('button[aria-label="Режим боя"]')?.click();
   });
@@ -396,23 +372,49 @@ try {
   record(
     'toggle-3d',
     to3dOk,
-    `переключение обратно в 3D: canvas 1→${s3d.canvases.length}, renderMode=${JSON.stringify(s3d.mode)} (ожидается '3d'), WebGL=${s3d.canvases.some((c) => c.gl)}`,
-    { canvases: s3d.canvases.length, renderMode: s3d.mode, webgl: s3d.canvases.some((c) => c.gl) },
+    `переключение в 3D: canvas 1→${s3d.canvases.length}, battleView=${JSON.stringify(s3d.mode)} (ожидается '3d'), WebGL=${s3d.canvases.some((c) => c.gl)}`,
+    { canvases: s3d.canvases.length, battleView: s3d.mode, webgl: s3d.canvases.some((c) => c.gl) },
   );
-  // Доп. инвариант: новый 3D-canvas после возврата из 2D должен получить
+
+  // 4. У верхнего (3D) canvas живой WebGL-контекст, 2D-canvas — без него.
+  const glCanvas = s3d.canvases.find((c) => c.gl);
+  record(
+    'webgl-context',
+    s3d.canvases.length === 2 && !!glCanvas && s3d.canvases.some((c) => !c.gl),
+    `3D-canvas имеет WebGL-контекст (2D-canvas — нет): ` +
+      s3d.canvases.map((c) => `#${c.idx} gl=${c.gl}`).join(', '),
+    s3d.canvases.map((c) => ({ idx: c.idx, gl: c.gl })),
+  );
+
+  // Доп. инвариант: новый 3D-canvas после переключения должен получить
   // размер от Arena3D. Если атрибуты остались дефолтными 300×150, значит
   // сцена к нему не привязана и 3D-слой пустой (виден только 2D под ним).
   const resized3d = sizeReport(s3d.canvases, s3d.viewport.dpr);
   record(
     'canvas-sizes-after-toggle',
     s3d.canvases.length === 2 && resized3d.every((c) => c.ok),
-    `после возврата в 3D размеры canvas снова корректны: ` +
+    `после переключения в 3D размеры обоих canvas корректны: ` +
       resized3d.map((c) => `#${c.idx} css=${c.cssW}x${c.cssH} attr=${c.attrW}x${c.attrH} ok=${c.ok}`).join('; '),
     resized3d,
   );
 
+  // 4б. Возврат в 2D-сцену: 2→1 canvas, battleView='side'.
+  await page.evaluate(() => {
+    document.querySelector('button[aria-label="Режим боя"]')?.click();
+  });
+  await waitFor(() => document.querySelectorAll('canvas').length === 1, 5000);
+  await sleep(800);
+  const s2d = await snapshot();
+  const to2dOk = s2d.canvases.length === 1 && s2d.mode === 'side';
+  record(
+    'toggle-2d',
+    to2dOk,
+    `возврат в 2D-сцену: canvas 2→${s2d.canvases.length}, battleView в localStorage=${JSON.stringify(s2d.mode)} (ожидается 'side')`,
+    { canvases: s2d.canvases.length, battleView: s2d.mode, rawPresent: s2d.rawPresent },
+  );
+
   // 5. Кнопки в бою: в пределах вьюпорта и без перекрытий >20%.
-  const layoutBattle = s3d;
+  const layoutBattle = s2d;
   record(
     'layout-battle-buttons',
     layoutBattle.buttons.length > 0 && layoutBattle.outOfView.length === 0 && layoutBattle.overlaps.length === 0,

@@ -244,6 +244,8 @@ export interface GameProgress {
   lite?: boolean;
   /** Режим боя: 3D-арена (WebGL) или классический Canvas 2D. */
   renderMode?: '2d' | '3d';
+  /** Вид боя: 'side' — новая 2D-сцена боком (по умолчанию), '3d' — 3D-арена. */
+  battleView?: 'side' | '3d';
   medals?: [boolean, boolean, boolean];
   savedTeams?: Partial<Record<'A' | 'B', SavedTeamPreset>>;
   forkL?: 1 | 2;

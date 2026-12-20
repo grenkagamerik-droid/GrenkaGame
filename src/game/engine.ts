@@ -208,6 +208,32 @@ const ULTIMATE_GLYPHS: Partial<Record<UnitId, string>> = {
   veil: '⌖',
 };
 
+// === 2D-сцена «боком» (как в Mobile Legends: Adventure) ===
+// Движок живёт в нормализованных nx (поперёк поля) × ny (в глубину).
+// На 2D-полотне оси меняются местами: ny → экранный X (союзники слева,
+// враги справа), nx → экранный Y (колонки отряда = вертикальные позиции).
+// Симуляция не меняется — только отображение.
+const SIDE_SPAN_X = 1.32;
+const SIDE_SPAN_Y = 0.84;
+const SIDE_BASE_Y = 0.45;
+const SIDE_UNIT_SCALE = 1.5;
+
+/** Скруглённый прямоугольник для 2D-полотна (аналог heroSprites.roundRectPath). */
+function rrect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  const rr = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.lineTo(x + w - rr, y);
+  ctx.arcTo(x + w, y, x + w, y + rr, rr);
+  ctx.lineTo(x + w, y + h - rr);
+  ctx.arcTo(x + w, y + h, x + w - rr, y + h, rr);
+  ctx.lineTo(x + rr, y + h);
+  ctx.arcTo(x, y + h, x, y + h - rr, rr);
+  ctx.lineTo(x, y + rr);
+  ctx.arcTo(x, y, x + rr, y, rr);
+  ctx.closePath();
+}
+
 export class CombatEngine {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
@@ -655,6 +681,32 @@ export class CombatEngine {
   private depthScale(ny: number) {
     const t = Math.max(0, Math.min(1, (ny - 0.18) / 0.58));
     return (0.78 + t * 0.34) * Math.min(1.04, Math.max(0.7, this.h / 780));
+  }
+
+  /** Точка 2D-сцены «боком» (nx, ny движка) → экранные px. */
+  private viewPoint(nx: number, ny: number) {
+    return {
+      x: this.w * (0.5 + (0.5 - ny) * SIDE_SPAN_X),
+      y: this.h * (SIDE_BASE_Y + (nx - 0.5) * SIDE_SPAN_Y),
+    };
+  }
+
+  /** Экранные px из координат движка (px в пространстве nx*w × ny*h). */
+  private viewPx(xPx: number, yPx: number) {
+    return this.viewPoint(xPx / (this.w || 1), yPx / (this.h || 1));
+  }
+
+  /** Глубина в боковой сцене — это nx: нижние колонки крупнее. */
+  private viewDepthScale(nx: number) {
+    return 0.88 + Math.max(0, Math.min(1, nx)) * 0.2;
+  }
+
+  /** Экранные px → нормализованные nx/ny движка (обратное к viewPoint). */
+  private viewToNorm(x: number, y: number) {
+    return {
+      nx: 0.5 + (y / (this.h || 1) - SIDE_BASE_Y) / SIDE_SPAN_Y,
+      ny: 0.5 - (x / (this.w || 1) - 0.5) / SIDE_SPAN_X,
+    };
   }
 
   private getAllies() {
@@ -1159,11 +1211,12 @@ export class CombatEngine {
     if (text === 'СТАН' || text === 'СТЯЖКА!' || text === 'ВЗМАХ!' || text === 'КРЮК!') {
       finalColor = '#e2c2ff';
     }
-    const jitterX = (Math.random() - 0.5) * 30;
+    const jitterX = (Math.random() - 0.5) * 26;
+    const jitterNY = (Math.random() - 0.5) * 40;
     const offsetY = (this.floats.length % 3) * 14;
     this.floats.push({
       x: nx * this.w + jitterX,
-      y: ny * this.h - 46 - offsetY,
+      y: ny * this.h - 46 - offsetY + jitterNY,
       text,
       color: finalColor,
       size,
@@ -1282,7 +1335,7 @@ export class CombatEngine {
       const now = performance.now();
       if (now - tgt.lastShieldFloat > 500) {
         tgt.lastShieldFloat = now;
-        this.addFloat(tgt.nx, tgt.ny, 'ЩИТ', '#7dd3fc', 11.5);
+        this.addFloat(tgt.nx, tgt.ny, '🛡', '#7dd3fc', 11.5);
       }
       return 0;
     }
@@ -2557,11 +2610,11 @@ export class CombatEngine {
     const x = clientX - rect.left;
     const y = clientY - rect.top;
 
-    const dist = (u: CombatUnit) =>
-      Math.hypot(
-        u.nx * this.w - x,
-        u.ny * this.h - y - 33 * this.depthScale(u.ny) * (u.isBoss ? 1.48 : this.prog.format === 5 ? 0.82 : 1)
-      );
+    const dist = (u: CombatUnit) => {
+      const vp = this.viewPoint(u.nx, u.ny);
+      const headY = 52 * this.viewDepthScale(u.nx) * SIDE_UNIT_SCALE * (u.isBoss ? 1.48 : this.prog.format === 5 ? 0.82 : 1);
+      return Math.hypot(vp.x - x, vp.y - headY - y);
+    };
 
     const target = this.getEnemies()
       .filter((u) => u.alive && dist(u) < 48)
@@ -2600,11 +2653,10 @@ export class CombatEngine {
   public updateCardAim(clientX: number, clientY: number, cancelRect: DOMRect | null) {
     if (!this.aim.active || !this.aim.unit) return;
     const rect = this.canvas.getBoundingClientRect();
-    const nx = (clientX - rect.left) / this.w;
-    const ny = (clientY - rect.top) / this.h;
+    const v = this.viewToNorm(clientX - rect.left, clientY - rect.top);
     this.aim.moved = true;
-    this.aim.nx = Math.max(0.14, Math.min(0.86, nx));
-    this.aim.ny = Math.max(0.16, Math.min(0.8, ny));
+    this.aim.nx = Math.max(0.14, Math.min(0.86, v.nx));
+    this.aim.ny = Math.max(0.16, Math.min(0.8, v.ny));
     const hot = Boolean(
       cancelRect &&
         clientX >= cancelRect.left - 18 &&
@@ -3468,8 +3520,10 @@ export class CombatEngine {
       ctx.strokeStyle = 'rgba(255, 152, 92, 0.85)';
       ctx.lineWidth = 2;
       ctx.setLineDash([8, 6]);
-      ctx.fillRect(w * 0.62, h * 0.5, w * 0.28, h * 0.3);
-      ctx.strokeRect(w * 0.62, h * 0.5, w * 0.28, h * 0.3);
+      const vzA = this.viewPoint(0.62, 0.84);
+      const vzB = this.viewPoint(0.86, 0.18);
+      ctx.fillRect(vzA.x, vzA.y, vzB.x - vzA.x, vzB.y - vzA.y);
+      ctx.strokeRect(vzA.x, vzA.y, vzB.x - vzA.x, vzB.y - vzA.y);
       ctx.restore();
     }
 
@@ -3480,23 +3534,19 @@ export class CombatEngine {
       ctx.fillStyle = 'rgba(56, 189, 248, 0.26)';
       ctx.strokeStyle = '#7dd3fc';
       ctx.lineWidth = 2.5;
+      const aimFrom = this.viewPoint(u.nx, u.ny);
+      const aimTo = this.viewPoint(this.aim.nx, this.aim.ny);
       if (u.cfg.ultType === 'line') {
-        const ang = Math.atan2((this.aim.ny - u.ny) * h, (this.aim.nx - u.nx) * w);
-        ctx.translate(u.nx * w, u.ny * h);
+        const ang = Math.atan2(aimTo.y - aimFrom.y, aimTo.x - aimFrom.x);
+        const len = Math.max(160, Math.hypot(aimTo.x - aimFrom.x, aimTo.y - aimFrom.y) + 60);
+        ctx.translate(aimFrom.x, aimFrom.y);
         ctx.rotate(ang);
-        ctx.fillRect(0, -18, 280, 36);
-        ctx.strokeRect(0, -18, 280, 36);
+        ctx.fillRect(0, -20, len, 40);
+        ctx.strokeRect(0, -20, len, 40);
       } else {
         ctx.beginPath();
-        ctx.ellipse(
-          this.aim.nx * w,
-          this.aim.ny * h,
-          u.cfg.ultR * w * 0.65,
-          u.cfg.ultR * w * 0.35,
-          0,
-          0,
-          Math.PI * 2
-        );
+        const R = u.cfg.ultR * w * 0.95;
+        ctx.ellipse(aimTo.x, aimTo.y, R, R * 0.68, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
       }
@@ -3505,26 +3555,32 @@ export class CombatEngine {
 
     // 3. Foot Dust
     this.dust.forEach((d) => {
+      const dp = this.viewPx(d.x, d.y);
       ctx.fillStyle = `rgba(226, 232, 240, ${(d.life / d.maxLife) * 0.45})`;
       ctx.beginPath();
-      ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+      ctx.arc(dp.x, dp.y, d.r, 0, Math.PI * 2);
       ctx.fill();
     });
 
-    // 4. Depth-Sorted Units (Y-sort)
-    [...this.units].sort((a, b) => a.ny - b.ny).forEach((u) => this.drawUnit(ctx, u, elapsed));
+    // 4. Depth-Sorted Units: в боковой сцене глубина — nx (нижние колонки поверх)
+    [...this.units].sort((a, b) => a.nx - b.nx).forEach((u) => this.drawUnit(ctx, u, elapsed));
 
     // 5. Projectiles & Additive 2D VFX
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     this.projs.forEach((p) => {
-      ctx.fillStyle = p.color;
+      const pp = this.viewPx(p.x, p.y);
+      // комета снаряда: светящийся хвост + ядро
+      const grd = ctx.createRadialGradient(pp.x, pp.y, 1, pp.x, pp.y, 16);
+      grd.addColorStop(0, p.color);
+      grd.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = grd;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, 6, 0, Math.PI * 2);
+      ctx.arc(pp.x, pp.y, 16, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+      ctx.arc(pp.x, pp.y, 4.5, 0, Math.PI * 2);
       ctx.fill();
     });
 
@@ -3534,8 +3590,9 @@ export class CombatEngine {
       ctx.globalAlpha = Math.max(0, 1 - p);
 
       if (v.type === 'crest' && v.x !== undefined && v.y !== undefined) {
+        const cp = this.viewPx(v.x, v.y);
         ctx.save();
-        ctx.translate(v.x, v.y);
+        ctx.translate(cp.x, cp.y - 30);
         ctx.fillStyle = v.color;
         ctx.strokeStyle = '#25445a';
         ctx.lineWidth = 3;
@@ -3551,67 +3608,107 @@ export class CombatEngine {
         }
         ctx.restore();
       } else if (v.type === 'ring' && v.nx !== undefined && v.ny !== undefined) {
-        const rad = (v.r || 10) + p * (v.maxR || 60);
+        const rad = ((v.r || 10) + p * (v.maxR || 60)) * 1.25;
+        const rp = this.viewPoint(v.nx, v.ny);
         ctx.strokeStyle = v.color;
-        ctx.lineWidth = 4;
+        ctx.lineWidth = 5;
         ctx.beginPath();
-        ctx.ellipse(v.nx * w, v.ny * h, rad, rad * 0.52, 0, 0, Math.PI * 2);
+        ctx.ellipse(rp.x, rp.y, rad, rad * 0.5, 0, 0, Math.PI * 2);
         ctx.stroke();
       } else if (v.type === 'beam') {
-        ctx.strokeStyle = v.color;
-        ctx.lineWidth = (v.width || 10) * (1 - p * 0.4);
+        const b1 = this.viewPx(v.x1 || 0, v.y1 || 0);
+        const b2 = this.viewPx(v.x2 || 0, v.y2 || 0);
         ctx.lineCap = 'round';
+        // широкий полупрозрачный ореол + ядро
+        ctx.strokeStyle = v.color;
+        ctx.globalAlpha = Math.max(0, 0.35 * (1 - p));
+        ctx.lineWidth = (v.width || 10) * 1.9 * (1 - p * 0.4);
         ctx.beginPath();
-        ctx.moveTo(v.x1 || 0, v.y1 || 0);
-        ctx.lineTo(v.x2 || 0, v.y2 || 0);
+        ctx.moveTo(b1.x, b1.y);
+        ctx.lineTo(b2.x, b2.y);
+        ctx.stroke();
+        ctx.globalAlpha = Math.max(0, 1 - p);
+        ctx.lineWidth = (v.width || 10) * (1 - p * 0.4);
+        ctx.beginPath();
+        ctx.moveTo(b1.x, b1.y);
+        ctx.lineTo(b2.x, b2.y);
         ctx.stroke();
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = (v.width || 10) * 0.35;
         ctx.beginPath();
-        ctx.moveTo(v.x1 || 0, v.y1 || 0);
-        ctx.lineTo(v.x2 || 0, v.y2 || 0);
+        ctx.moveTo(b1.x, b1.y);
+        ctx.lineTo(b2.x, b2.y);
         ctx.stroke();
       } else if (v.type === 'hook') {
+        const b1 = this.viewPx(v.x1 || 0, v.y1 || 0);
+        const b2 = this.viewPx(v.x2 || 0, v.y2 || 0);
         ctx.strokeStyle = '#e2e8f0';
         ctx.lineWidth = 4;
         ctx.setLineDash([7, 5]);
         ctx.beginPath();
-        ctx.moveTo(v.x1 || 0, v.y1 || 0);
-        ctx.lineTo(v.x2 || 0, v.y2 || 0);
+        ctx.moveTo(b1.x, b1.y);
+        ctx.lineTo(b2.x, b2.y);
         ctx.stroke();
         ctx.setLineDash([]);
       } else if (v.type === 'slash' && v.x !== undefined && v.y !== undefined) {
+        const sp = this.viewPx(v.x, v.y);
         ctx.save();
-        ctx.translate(v.x, v.y);
-        ctx.rotate(v.ang || 0);
+        ctx.translate(sp.x, sp.y);
+        ctx.rotate((v.ang || 0) + Math.PI / 2);
+        // Сочная дуга удара: широкий цветной ореол + светлая сердцевина.
+        ctx.lineCap = 'round';
         ctx.strokeStyle = v.color;
-        ctx.lineWidth = 5;
+        ctx.globalAlpha = Math.max(0, 0.5 * (1 - p));
+        ctx.lineWidth = 16;
         ctx.beginPath();
-        ctx.arc(0, 0, 28, -1.0, 1.0);
+        ctx.arc(0, 0, 44, -1.15, 1.15);
+        ctx.stroke();
+        ctx.globalAlpha = Math.max(0, 1 - p);
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.arc(0, 0, 44, -1.1, 1.1);
+        ctx.stroke();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 44, -0.95, 0.95);
         ctx.stroke();
         ctx.restore();
       } else if (v.type === 'cross' && v.x !== undefined && v.y !== undefined) {
+        const xp = this.viewPx(v.x, v.y);
         ctx.strokeStyle = v.color;
-        ctx.lineWidth = 5;
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(v.x - 32, v.y - 32);
-        ctx.lineTo(v.x + 32, v.y + 32);
-        ctx.moveTo(v.x + 32, v.y - 32);
-        ctx.lineTo(v.x - 32, v.y + 32);
+        ctx.moveTo(xp.x - 34, xp.y - 34);
+        ctx.lineTo(xp.x + 34, xp.y + 34);
+        ctx.moveTo(xp.x + 34, xp.y - 34);
+        ctx.lineTo(xp.x - 34, xp.y + 34);
         ctx.stroke();
       } else if (v.type === 'lightning' && v.x !== undefined && v.y !== undefined) {
+        const l1 = this.viewPx(v.x, 0);
+        const l2 = this.viewPx(v.x, v.y);
         ctx.strokeStyle = v.color;
-        ctx.lineWidth = 5;
+        ctx.lineWidth = 6;
+        ctx.lineJoin = 'round';
         ctx.beginPath();
-        ctx.moveTo(v.x, 0);
-        ctx.lineTo(v.x - 16, v.y * 0.4);
-        ctx.lineTo(v.x + 14, v.y * 0.7);
-        ctx.lineTo(v.x, v.y);
+        ctx.moveTo(l1.x, l1.y);
+        ctx.lineTo((l1.x + l2.x) / 2 - 16, (l1.y + l2.y) / 2);
+        ctx.lineTo((l1.x + l2.x) / 2 + 14, (l1.y + l2.y) / 2 + 12);
+        ctx.lineTo(l2.x, l2.y);
+        ctx.stroke();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.2;
         ctx.stroke();
       } else if (v.type === 'spark' && v.x !== undefined && v.y !== undefined) {
+        const spk = this.viewPx(v.x, v.y);
         ctx.fillStyle = v.color;
         ctx.beginPath();
-        ctx.arc(v.x, v.y, 3.5, 0, Math.PI * 2);
+        ctx.arc(spk.x, spk.y, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(spk.x, spk.y, 2, 0, Math.PI * 2);
         ctx.fill();
       }
     });
@@ -3623,7 +3720,11 @@ export class CombatEngine {
       const lifeK = Math.max(0, Math.min(1, f.life / f.maxLife));
       ctx.globalAlpha = Math.min(1, lifeK * 1.5);
       const pop = 1 + 0.55 * Math.pow(Math.max(0, (lifeK - 0.72) / 0.28), 2);
-      ctx.translate(f.x, f.y);
+      // Число всплывает над головой цели: viewPx(f.x, f.y + 46) возвращает
+      // точку юнита (addFloat отнимал 46px «вверх» в старой оси), поднимаем
+      // на высоту чиби-фигурки.
+      const fp = this.viewPx(f.x, f.y + 46);
+      ctx.translate(fp.x, fp.y - 188 - (1 - lifeK) * 20);
       ctx.scale(pop, pop);
       ctx.font = `800 ${f.size}px 'Plus Jakarta Sans', sans-serif`;
       ctx.textAlign = 'center';
@@ -3641,25 +3742,34 @@ export class CombatEngine {
   private drawUnit(ctx: CanvasRenderingContext2D, u: CombatUnit, elapsed: number) {
     if (!u.alive && u.deathTimer <= 0) return;
     const lp = lungeProfile(u.atkPhase);
-    const x = (u.nx + u.lungeX * lp + u.knockX) * this.w;
-    const y = (u.ny + u.lungeY * lp + u.knockY) * this.h;
-    const sc = this.depthScale(u.ny) * (u.isBoss ? 1.48 : this.prog.format === 5 ? 0.84 : 1);
+    const vp = this.viewPoint(u.nx + u.lungeX * lp + u.knockX, u.ny + u.lungeY * lp + u.knockY);
+    const x = vp.x;
+    const y = vp.y;
+    const sc = this.viewDepthScale(u.nx) * SIDE_UNIT_SCALE * (u.isBoss ? 1.48 : this.prog.format === 5 ? 0.84 : 1);
+    // В боковой сцене герой смотрит на врага: вправо, если цель правее (ny меньше).
+    const dirX: 1 | -1 = (u.faceY ?? (u.team === 'ally' ? -1 : 1)) < 0 ? 1 : -1;
 
     ctx.save();
     ctx.translate(x, y);
 
     if (u.alive) {
       const shSc = Math.max(0.45, 1 - u.z / 180);
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+      // мягкая контактная тень
+      const sg = ctx.createRadialGradient(0, 2, 2, 0, 2, 34 * sc * shSc);
+      sg.addColorStop(0, 'rgba(0, 0, 0, 0.55)');
+      sg.addColorStop(0.7, 'rgba(0, 0, 0, 0.28)');
+      sg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = sg;
       ctx.beginPath();
-      ctx.ellipse(0, 2, 24 * sc * shSc, 10 * sc * shSc, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 2, 32 * sc * shSc, 12 * sc * shSc, 0, 0, Math.PI * 2);
       ctx.fill();
 
+      // командный обод — тонкий и полупрозрачный, чтобы не мусорить под ногами
       ctx.strokeStyle = u.team === 'ally' ? '#38bdf8' : '#f43f5e';
       ctx.lineWidth = 2;
-      ctx.globalAlpha = 0.78;
+      ctx.globalAlpha = 0.4;
       ctx.beginPath();
-      ctx.ellipse(0, 2, 26 * sc, 11 * sc, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 2, 27 * sc, 11 * sc, 0, 0, Math.PI * 2);
       ctx.stroke();
       ctx.globalAlpha = 1;
     }
@@ -3709,38 +3819,41 @@ export class CombatEngine {
     if (!u.alive) {
       const dp = 1 - u.deathTimer / 0.65;
       ctx.globalAlpha = Math.max(0, 1 - dp);
-      rot = (u.facing > 0 ? -1 : 1) * dp * 1.45;
+      rot = (dirX > 0 ? -1 : 1) * dp * 1.45;
     } else if (u.moving) {
       const hop = Math.abs(Math.sin(elapsed * 13 + u.nx * 10));
-      bobY = -hop * 10;
-      sx = 1 + (0.5 - hop) * 0.08;
-      sy = 1 - (0.5 - hop) * 0.08;
-      rot += u.facing * 0.1;
+      bobY = -hop * 11;
+      sx = 1 + (0.5 - hop) * 0.07;
+      sy = 1 - (0.5 - hop) * 0.07;
+      rot += dirX * 0.1;
     } else {
       const br = Math.sin(elapsed * 4 + u.nx * 8);
-      if (u.cfg.levitate) bobY = -8 + br * 5;
+      if (u.cfg.levitate) bobY = -10 + br * 5;
       else {
-        sx = 1 - br * 0.03;
-        sy = 1 + br * 0.035;
+        // чиби-«дыхание»: лёгкий подскок + сквош
+        const bounce = Math.abs(Math.sin(elapsed * 3.1 + u.nx * 9));
+        bobY = -bounce * 5;
+        sx = 1 - br * 0.025;
+        sy = 1 + br * 0.03;
       }
     }
 
     if (u.atkPhase > 0) {
       const ap = 1 - u.atkPhase / 0.3;
       if (ap < 0.35) {
-        rot -= u.facing * 0.22;
-        sx = 0.94;
-        sy = 1.07;
+        rot -= dirX * 0.2;
+        sx = 0.93;
+        sy = 1.06;
       } else {
-        rot += u.facing * 0.18;
-        sx = 1.1;
-        sy = 0.92;
+        rot += dirX * 0.26;
+        sx = 1.12;
+        sy = 0.9;
       }
     }
 
     const spr = ArtStore.getUnitSprite(u.id);
     const face = ArtStore.getUnitPortraitImage(u.id);
-    const flipX = u.facing * u.cfg.baseFacing < 0 ? -1 : 1;
+    const flipX = dirX * u.cfg.baseFacing < 0 ? -1 : 1;
 
     ctx.save();
     ctx.translate(0, -u.z + bobY);
@@ -3770,7 +3883,7 @@ export class CombatEngine {
         lite: Boolean(this.prog.lite),
         awakened: awTier,
       });
-      const tileH = 98;
+      const tileH = 108;
       const tileW = tileH * (tile.width / tile.height);
       ctx.drawImage(tile, -tileW / 2, -tileH, tileW, tileH);
       if (u.hitFlash > 0) {
@@ -3884,8 +3997,10 @@ export class CombatEngine {
     if (u.alive && u.id === 'angela' && u.linkedAllyUid) {
       const target = this.units.find((a) => a.uid === u.linkedAllyUid && a.alive && a !== u);
       if (target) {
-        const dx = (target.nx - u.nx) * this.w;
-        const dy = (target.ny - u.ny) * this.h;
+        // В боковой сцене связь идёт по экранным координатам цели.
+        const tvp = this.viewPoint(target.nx, target.ny);
+        const dx = tvp.x - x;
+        const dy = tvp.y - y;
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         ctx.strokeStyle = 'rgba(251, 182, 206, 0.72)';
@@ -3952,23 +4067,42 @@ export class CombatEngine {
       ctx.fillText('✦ ✦ ✦', Math.sin(elapsed * 8) * 6, -86 * sc - u.z);
     }
 
-    // World HP & Energy bar
+    // World HP & Energy bar — скруглённая, с тёмной подложкой и запасом
     if (u.alive && !u.isBoss) {
-      const bw = this.prog.format === 5 ? 36 : 42;
+      const bw = this.prog.format === 5 ? 40 : 46;
       const bx = -bw / 2;
       // У чиби-фигурки (без загруженного спрайта) голова выше — полоса над ней.
-      const barLift = face && !spr ? 102 : this.prog.format === 5 ? 78 : 84;
+      const barLift = face && !spr ? 112 : this.prog.format === 5 ? 80 : 86;
       const by = -barLift * sc - u.z;
-      ctx.fillStyle = 'rgba(5, 12, 22, 0.9)';
-      ctx.fillRect(bx - 1, by - 1, bw + 2, 9);
-      ctx.fillStyle = u.team === 'ally' ? '#22c55e' : '#ef4444';
-      ctx.fillRect(bx, by, bw * Math.max(0, u.hp / u.maxHp), 4.5);
-      if (u.shield > 0) {
-        ctx.fillStyle = '#7dd3fc';
-        ctx.fillRect(bx, by, bw * Math.min(1, u.shield / u.maxHp), 2);
+      rrect(ctx, bx - 1.5, by - 1.5, bw + 3, 12, 4);
+      ctx.fillStyle = 'rgba(5, 12, 22, 0.88)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      const ratio = Math.max(0, Math.min(1, u.hp / u.maxHp));
+      if (ratio > 0.002) {
+        rrect(ctx, bx, by, Math.max(2, bw * ratio), 5, 2.5);
+        const hg = ctx.createLinearGradient(0, by, 0, by + 5);
+        if (u.team === 'ally') {
+          hg.addColorStop(0, '#86efac');
+          hg.addColorStop(1, '#16a34a');
+        } else {
+          hg.addColorStop(0, '#fca5a5');
+          hg.addColorStop(1, '#dc2626');
+        }
+        ctx.fillStyle = hg;
+        ctx.fill();
       }
-      ctx.fillStyle = '#f59e0b';
-      ctx.fillRect(bx, by + 5.5, bw * Math.min(1, u.energy / 100), 2);
+      if (u.shield > 0) {
+        const sg2 = Math.min(1, u.shield / u.maxHp);
+        ctx.fillStyle = 'rgba(125, 211, 252, 0.95)';
+        ctx.fillRect(bx, by - 3, bw * sg2, 2);
+      }
+      if (u.energy > 0.5) {
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.95)';
+        ctx.fillRect(bx, by + 6.5, bw * Math.min(1, u.energy / 100), 2);
+      }
     }
 
     ctx.restore();

@@ -2293,7 +2293,7 @@ export function App() {
           onToggleAuto={() => updateProg((p) => ({ ...p, auto: !p.auto }))}
           onToggleSpeed={handleToggleSpeed}
           onToggleRenderMode={() =>
-            updateProg((p) => ({ ...p, renderMode: p.renderMode === '2d' ? '3d' : '2d' }))
+            updateProg((p) => ({ ...p, battleView: p.battleView === '3d' ? 'side' : '3d' }))
           }
           onBattleEnd={handleBattleEnd}
           onRestartBattle={handleRestartBattle}

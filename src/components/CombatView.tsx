@@ -55,7 +55,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const canvas3dRef = useRef<HTMLCanvasElement | null>(null);
   const arenaRef = useRef<Arena3D | null>(null);
-  const use3d = prog.renderMode !== '2d';
+  const use3d = prog.battleView === '3d';
   const cancelZoneRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<CombatEngine | null>(null);
   const [hud, setHud] = useState<CombatHudSnapshot | null>(null);
@@ -475,7 +475,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
             )}
 
             {/* Tactical Signal Banner */}
-            {hud?.signalText && (
+            {hud?.signalText && !(hud.ultCutIn && !hud.signalWarn) && (
               <div
                 className={`mx-auto max-w-[95%] rounded-xl px-3 py-1 text-xs font-semibold text-center transition-colors shadow ${
                   hud.signalWarn
