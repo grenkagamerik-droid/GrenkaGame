@@ -149,6 +149,8 @@ const SIDE_SPAN_X = 1.15;  // разнос по X на единицу ny (дол
 const SIDE_SHIFT_X = 0.04;  // сдвиг составов к центру (доли floorW)
 const SIDE_DEPTH = 0.964;   // глубина колонок на единицу nx (доли floorW)
 const SIDE_MAX_X = 0.34;    // предел |x| в долях floorW — страховка от обрезки
+/** Сдвиг строя к камере (доли floorW): фигуры ниже в кадре и крупнее. */
+const SIDE_Z_SHIFT = 0.12;
 
 const ALLY_RING = '#67e8f9';
 const ENEMY_RING = '#fb7185';
@@ -1330,7 +1332,7 @@ export class Arena3D {
       const fw = this.floorW();
       const raw = -(ny - 0.5) * SIDE_SPAN_X * fw - SIDE_SHIFT_X * fw;
       const x = Math.max(-SIDE_MAX_X * fw, Math.min(SIDE_MAX_X * fw, raw));
-      return { x, z: -(nx - 0.5) * SIDE_DEPTH * fw };
+      return { x, z: -(nx - 0.5) * SIDE_DEPTH * fw + SIDE_Z_SHIFT * fw };
     }
     return { x: (nx - 0.5) * this.worldW, z: (ny - 0.5) * this.worldD };
   }
@@ -1525,7 +1527,7 @@ export class Arena3D {
       // (было 1.3/2.05 → ~11% кадра, стало 1.75/2.65).
       // Сбоку фигурки чуть мельче (0.92), чтобы три бойца в ряд не слипались
       // и крайняя фигура не упиралась в край кадра.
-      const baseH = (isBoss ? 2.65 : 1.75) * (this.sideView() ? 0.92 : 1);
+      const baseH = (isBoss ? 2.65 * 0.84 : 1.75) * (this.sideView() ? 1.0 : 1);
       const sizeK = state.format === 5 ? 0.9 : 1;
       // Выпад атаки: доля зазора из движка × профиль фазы (пик — кадр удара);
       // отдача (knock) — отдельный затухающий сдвиг.
