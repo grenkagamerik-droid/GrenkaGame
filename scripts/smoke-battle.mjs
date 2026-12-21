@@ -350,17 +350,21 @@ try {
       const okH = c.cssH > 0 && Math.abs(c.attrH - expH) <= 2;
       return { ...c, expW, expH, ok: okW && okH };
     });
+  // Оба ракурса боя рисует 3D-слой: 2D-canvas лежит под ним (страховка на
+  // случай падения WebGL) и в кадре не тратится. Поэтому canvas всегда два.
+  const sideCanvases = s.canvases.length === 2 && s.canvases.some((c) => c.gl) && s.canvases.some((c) => !c.gl);
   const sized2d = sizeReport(s.canvases, s.viewport.dpr);
-  const sizesOk = s.canvases.length === 1 && sized2d.every((c) => c.ok);
+  const sizesOk = sideCanvases && sized2d.every((c) => c.ok);
   record(
     'canvas-sizes',
     sizesOk,
-    `2D-сцена (по умолчанию) — один canvas, CSS-размер совпадает с атрибутным (×DPR=${s.viewport.dpr}): ` +
-      sized2d.map((c) => `#${c.idx} css=${c.cssW}x${c.cssH} attr=${c.attrW}x${c.attrH} ok=${c.ok}`).join('; '),
+    `бой сбоку (по умолчанию) — 3D-слой поверх 2D: canvas=${s.canvases.length}, WebGL=${s.canvases.some((c) => c.gl)}, ` +
+      `размеры совпадают с атрибутными (×DPR=${s.viewport.dpr}): ` +
+      sized2d.map((c) => `#${c.idx} css=${c.cssW}x${c.cssH} attr=${c.attrW}x${c.attrH} gl=${c.gl} ok=${c.ok}`).join('; '),
     sized2d,
   );
 
-  // 3. Переключение в 3D: 1→2 canvas, battleView='3d', у верхнего canvas — WebGL.
+  // 3. Переключение в «вид сверху»: battleView='3d', canvases те же два, WebGL сверху.
   await page.evaluate(() => {
     document.querySelector('button[aria-label="Режим боя"]')?.click();
   });
@@ -372,7 +376,7 @@ try {
   record(
     'toggle-3d',
     to3dOk,
-    `переключение в 3D: canvas 1→${s3d.canvases.length}, battleView=${JSON.stringify(s3d.mode)} (ожидается '3d'), WebGL=${s3d.canvases.some((c) => c.gl)}`,
+    `переключение в вид сверху: canvas=${s3d.canvases.length}, battleView=${JSON.stringify(s3d.mode)} (ожидается '3d'), WebGL=${s3d.canvases.some((c) => c.gl)}`,
     { canvases: s3d.canvases.length, battleView: s3d.mode, webgl: s3d.canvases.some((c) => c.gl) },
   );
 
@@ -386,30 +390,30 @@ try {
     s3d.canvases.map((c) => ({ idx: c.idx, gl: c.gl })),
   );
 
-  // Доп. инвариант: новый 3D-canvas после переключения должен получить
-  // размер от Arena3D. Если атрибуты остались дефолтными 300×150, значит
-  // сцена к нему не привязана и 3D-слой пустой (виден только 2D под ним).
+  // Доп. инвариант: 3D-canvas после переключения должен получить размер от
+  // Arena3D. Дефолтные 300×150 означают, что сцена не привязана.
   const resized3d = sizeReport(s3d.canvases, s3d.viewport.dpr);
   record(
     'canvas-sizes-after-toggle',
     s3d.canvases.length === 2 && resized3d.every((c) => c.ok),
-    `после переключения в 3D размеры обоих canvas корректны: ` +
+    `после переключения в вид сверху размеры обоих canvas корректны: ` +
       resized3d.map((c) => `#${c.idx} css=${c.cssW}x${c.cssH} attr=${c.attrW}x${c.attrH} ok=${c.ok}`).join('; '),
     resized3d,
   );
 
-  // 4б. Возврат в 2D-сцену: 2→1 canvas, battleView='side'.
+  // 4б. Возврат в бой сбоку: battleView='side', 3D-слой пересоздан с боковой камерой.
   await page.evaluate(() => {
     document.querySelector('button[aria-label="Режим боя"]')?.click();
   });
-  await waitFor(() => document.querySelectorAll('canvas').length === 1, 5000);
-  await sleep(800);
+  await waitFor(() => document.querySelectorAll('canvas').length === 2, 5000);
+  await sleep(1200);
   const s2d = await snapshot();
-  const to2dOk = s2d.canvases.length === 1 && s2d.mode === 'side';
+  const backSized = sizeReport(s2d.canvases, s2d.viewport.dpr);
+  const to2dOk = s2d.canvases.length === 2 && s2d.mode === 'side' && s2d.canvases.some((c) => c.gl) && backSized.every((c) => c.ok);
   record(
     'toggle-2d',
     to2dOk,
-    `возврат в 2D-сцену: canvas 2→${s2d.canvases.length}, battleView в localStorage=${JSON.stringify(s2d.mode)} (ожидается 'side')`,
+    `возврат в бой сбоку: canvas=${s2d.canvases.length}, battleView в localStorage=${JSON.stringify(s2d.mode)} (ожидается 'side'), WebGL=${s2d.canvases.some((c) => c.gl)}, размеры ok=${backSized.every((c) => c.ok)}`,
     { canvases: s2d.canvases.length, battleView: s2d.mode, rawPresent: s2d.rawPresent },
   );
 

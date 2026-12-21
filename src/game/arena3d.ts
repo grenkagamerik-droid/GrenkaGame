@@ -111,6 +111,11 @@ export interface Arena3DOptions {
   getSprite: (id: string) => HTMLImageElement | HTMLCanvasElement | undefined;
   /** Портрет для медальона (встроенные атласы/загрузки). */
   getPortrait?: (id: string) => HTMLImageElement | HTMLCanvasElement | undefined;
+  /**
+   * Ракурс арены: 'top' — вид из-за спин союзников (классический 3D),
+   * 'side' — бой «сбоку», как в MLA: союзники слева, враги справа, глубина — колонки.
+   */
+  view?: 'top' | 'side';
 }
 
 // --- Кадрирование ------------------------------------------------------------
@@ -135,6 +140,15 @@ const DECK_HALF_K = 0.36;
 const GROUND_WIDTH_K = 2.5;
 const GROUND_FAR_Z = -8.2;
 const GROUND_NEAR_Z = 6.6;
+// Боковой ракурс ('side'): экранный X строится из ny движка, а nx (колонки
+// 3×3) уходит в глубину. Коэффициенты подобраны по проекции камеры так, чтобы
+// три союзника и три врага не обрезались краями кадра (420×651: запас ≥18 px)
+// и почти не перекрывались; глубина колонок даёт вертикальную «лесенку» как
+// в MLA. Всё масштабируется от floorW(), поэтому работает и в широком кадре.
+const SIDE_SPAN_X = 1.15;  // разнос по X на единицу ny (доли floorW)
+const SIDE_SHIFT_X = 0.04;  // сдвиг составов к центру (доли floorW)
+const SIDE_DEPTH = 0.964;   // глубина колонок на единицу nx (доли floorW)
+const SIDE_MAX_X = 0.34;    // предел |x| в долях floorW — страховка от обрезки
 
 const ALLY_RING = '#67e8f9';
 const ENEMY_RING = '#fb7185';
@@ -325,6 +339,14 @@ function heroLook(id: string): { color: string; accent: string; emblem: string; 
  * 3D-сцена арены. Создаётся один раз на бой, обновляется каждый кадр.
  */
 export class Arena3D {
+
+  /** Экранные рамки фигур последнего кадра (для авто-проверок раскладки). */
+  private unitBoxes: { uid: string; team: string; x0: number; x1: number; y0: number; y1: number }[] = [];
+
+  /** Рамки фигур в пикселях кадра — читают QA-скрипты (scripts/smoke-battle.mjs). */
+  public getUnitBoxes() {
+    return this.unitBoxes;
+  }
   private renderer: THREE.WebGLRenderer;
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
@@ -1302,7 +1324,64 @@ export class Arena3D {
 
   /** Нормализованные экранные координаты 2D-слоя -> мировые координаты пола. */
   private toWorld(nx: number, ny: number) {
+    if (this.sideView()) {
+      // Боковой ракурс: экранный X — из ny (союзники левее, враги правее),
+      // nx (колонки 3×3) — в глубину сцены.
+      const fw = this.floorW();
+      const raw = -(ny - 0.5) * SIDE_SPAN_X * fw - SIDE_SHIFT_X * fw;
+      const x = Math.max(-SIDE_MAX_X * fw, Math.min(SIDE_MAX_X * fw, raw));
+      return { x, z: -(nx - 0.5) * SIDE_DEPTH * fw };
+    }
     return { x: (nx - 0.5) * this.worldW, z: (ny - 0.5) * this.worldD };
+  }
+
+  /** Приращение (dnx, dny) в координатах движка -> мировое смещение по полу. */
+  private toWorldDelta(dnx: number, dny: number) {
+    if (this.sideView()) {
+      const fw = this.floorW();
+      return { dx: -dny * SIDE_SPAN_X * fw, dz: -dnx * SIDE_DEPTH * fw };
+    }
+    return { dx: dnx * this.worldW, dz: dny * this.worldD };
+  }
+
+  /** Экранная рамка фигуры (px) по её позиции на полу — для QA-раскладки. */
+  private sideRect(wx: number, wz: number, y0: number, h: number, hw: number) {
+    const v = new THREE.Vector3();
+    let x0 = Infinity, x1 = -Infinity, y0s = Infinity, y1s = -Infinity;
+    for (const sx of [-hw, hw]) for (const sy of [y0, y0 + h]) {
+      v.set(wx + sx, sy, wz).project(this.camera);
+      const px = (v.x * 0.5 + 0.5) * this.canvasW;
+      const py = (1 - (v.y * 0.5 + 0.5)) * this.canvasH;
+      x0 = Math.min(x0, px); x1 = Math.max(x1, px);
+      y0s = Math.min(y0s, py); y1s = Math.max(y1s, py);
+    }
+    return { x0, x1, y0: y0s, y1: y1s, uid: '', team: '' };
+  }
+
+  /** Боковой ракурс («сбоку, как в MLA») — включается опцией view: 'side'. */
+  private sideView(): boolean {
+    return this.opts?.view === 'side';
+  }
+
+  /** Видимая ширина кадра (в мире) на плоскости пола при текущем аспекте. */
+  private floorW(): number {
+    const aspect = this.canvasW / this.canvasH;
+    return this.worldW / (aspect > 0.75 ? WIDTH_K_WIDE : WIDTH_K_NARROW);
+  }
+
+  /** Мировых единиц на пиксель кадра на плоскости z = 0 (для экранных подписей). */
+  private unitsPerPxAtZ0(): number {
+    const fwd = CAM_LOOK.clone().sub(CAM_POS).normalize();
+    const t = -CAM_POS.z / fwd.z;
+    return (2 * Math.tan(THREE.MathUtils.degToRad(CAM_FOV / 2)) * t) / this.canvasH;
+  }
+
+  /** Экранные (0..1) -> точка мира на плоскости z = 0 (всплывающие числа сбоку). */
+  private screenToZ0(nx: number, ny: number): THREE.Vector3 {
+    const p = new THREE.Vector3(nx * 2 - 1, 1 - ny * 2, 0.5).unproject(this.camera);
+    const dir = p.sub(this.camera.position).normalize();
+    const t = -this.camera.position.z / dir.z;
+    return this.camera.position.clone().add(dir.multiplyScalar(t));
   }
 
   resize(w: number, h: number) {
@@ -1324,8 +1403,11 @@ export class Arena3D {
     // Пол: ширина и глубина независимы. Палуба уже мира (края на 0.36*worldW,
     // внешние колонки — на 0.23*worldW), полотно пола в 2.5*worldW шире палубы,
     // поэтому борта, перила и бирюзовая вода видны по бокам на любом экране.
-    const deckWidth = DECK_HALF_K * this.worldW * 2;
-    const groundW = GROUND_WIDTH_K * this.worldW;
+    // В боковом ракурсе палуба тянется на всю видимую ширину кадра (юниты
+    // разнесены по X от ny), а вода/борта уходят за кадр.
+    const side = this.sideView();
+    const deckWidth = side ? this.floorW() * 1.04 : DECK_HALF_K * this.worldW * 2;
+    const groundW = side ? this.floorW() * 1.35 : GROUND_WIDTH_K * this.worldW;
     const groundD = GROUND_NEAR_Z - GROUND_FAR_Z;
     const groundCenterZ = (GROUND_NEAR_Z + GROUND_FAR_Z) / 2;
     this.ground.scale.set(groundW, 1, groundD);
@@ -1346,10 +1428,22 @@ export class Arena3D {
     this.brazierGroups.forEach((g, i) => {
       const slot = this.brazierSlots[i];
       if (!slot) return;
-      g.position.set(slot.x * this.worldW, 0, slot.z);
+      if (side) {
+        // Сбоку: пара жаровен на кромках кадра (дальняя — у задника, ближняя — у воды).
+        const sx = i % 2 === 0 ? -1 : 1;
+        g.position.set(sx * this.floorW() * (i < 2 ? 0.5 : 0.47), 0, i < 2 ? -3.2 : 2.0);
+      } else {
+        g.position.set(slot.x * this.worldW, 0, slot.z);
+      }
     });
     this.fireLights.forEach((light, i) => {
-      light.position.x = (i === 0 ? -0.37 : 0.37) * this.worldW;
+      const sx = i === 0 ? -1 : 1;
+      if (side) {
+        light.position.x = sx * this.floorW() * 0.45;
+        light.position.z = 0.6;
+      } else {
+        light.position.x = sx * 0.37 * this.worldW;
+      }
     });
 
   }
@@ -1399,13 +1493,18 @@ export class Arena3D {
   }
 
   /** Кадр. state — снимок из движка. */
+  /** Счётчик кадров — QA-скрипты проверяют, что 3D-слой реально рисует. */
+  public renderCount = 0;
+
   render(state: Arena3DRenderState, dt: number, opts: Arena3DOptions) {
+    this.renderCount++;
     this.opts = opts;
     this.applyTheme(opts.chapter ?? 0);
     this.elapsed += dt;
     const t = this.elapsed;
 
     const seen = new Set<string>();
+    this.unitBoxes.length = 0;
     for (const u of state.units) {
       seen.add(u.uid);
       const art = this.unitArt(u.id, u.team);
@@ -1424,13 +1523,16 @@ export class Arena3D {
       const isBoss = u.isBoss;
       // Рост в мировых единицах: камера стала ниже, а фигурки крупнее
       // (было 1.3/2.05 → ~11% кадра, стало 1.75/2.65).
-      const baseH = isBoss ? 2.65 : 1.75;
+      // Сбоку фигурки чуть мельче (0.92), чтобы три бойца в ряд не слипались
+      // и крайняя фигура не упиралась в край кадра.
+      const baseH = (isBoss ? 2.65 : 1.75) * (this.sideView() ? 0.92 : 1);
       const sizeK = state.format === 5 ? 0.9 : 1;
       // Выпад атаки: доля зазора из движка × профиль фазы (пик — кадр удара);
       // отдача (knock) — отдельный затухающий сдвиг.
       const lp = lungeProfile(u.atkPhase);
-      const px = x + (u.lungeX * lp + (u.knockX ?? 0)) * this.worldW;
-      const pz = z + (u.lungeY * lp + (u.knockY ?? 0)) * this.worldD;
+      const mv = this.toWorldDelta(u.lungeX * lp + (u.knockX ?? 0), u.lungeY * lp + (u.knockY ?? 0));
+      const px = x + mv.dx;
+      const pz = z + mv.dz;
       const floorY = 0.04 + u.z / 240;
 
       let visW = 0;        // ширина для тени/ауры/полосы
@@ -1444,9 +1546,20 @@ export class Arena3D {
         rig.root.scale.setScalar(rigH);
         rig.root.visible = true;
         // update() сам проиграет Death_A для мёртвых и спрячет модель через ~2 с.
-        rig.update(t, dt, u);
+        // Сбоку бойцы развёрнуты друг к другу по оси X (союзники лицом вправо).
+        rig.update(
+          t,
+          dt,
+          this.sideView() ? { ...u, faceX: u.team === 'ally' ? 1 : -1, faceY: 0 } : u
+        );
         visW = rigH * (isBoss ? 0.66 : 0.6);
         barTopY = floorY + rigH;
+        if (this.sideView() && u.alive) {
+          const box = this.sideRect(px, pz, floorY, rigH, visW * 0.5);
+          box.uid = u.uid;
+          box.team = u.team;
+          this.unitBoxes.push(box);
+        }
       } else if (node.sprite) {
         // Спрайт-ветка: кастомный спрайт пользователя или fallback-медальон.
         // Одушевление: покачивание, выпад, прыжок от poly
@@ -1482,6 +1595,12 @@ export class Arena3D {
         node.sprite.material.rotation = -lean * 0.5;
         visW = spriteW;
         barTopY = cy + spriteH * 0.5;
+        if (this.sideView() && u.alive) {
+          const box = this.sideRect(px, pz, baseY + hover, spriteH, spriteW * 0.5);
+          box.uid = u.uid;
+          box.team = u.team;
+          this.unitBoxes.push(box);
+        }
       }
 
       if (!u.alive) {
@@ -1522,8 +1641,9 @@ export class Arena3D {
       // Полоса здоровья — только у раненых, боссов и под щитом/станом:
       // шесть всегда видимых полос засоряли сцену и прятали анимации.
       const ratio = u.maxHp > 0 ? Math.max(0, Math.min(1, u.hp / u.maxHp)) : 0;
-      const showBar = ratio < 0.999 || u.shield > 0 || isBoss || u.stunTimer > 0;
-      const barW = Math.max(0.68, visW * (isBoss ? 0.92 : 0.8));
+      // Сбоку полосы видны у всех — как в MLA: по ним читается, кто ранен.
+      const showBar = this.sideView() || ratio < 0.999 || u.shield > 0 || isBoss || u.stunTimer > 0;
+      const barW = Math.max(this.sideView() ? 0.86 : 0.68, visW * (isBoss ? 0.92 : 0.8));
       const barH = barW * 0.135;
       const barY = barTopY + 0.16;
       node.barBg.visible = showBar;
@@ -1579,8 +1699,9 @@ export class Arena3D {
     if (caster) {
       const { x, z } = this.toWorld(caster.nx, caster.ny);
       const lp = lungeProfile(caster.atkPhase);
-      const cx = x + (caster.lungeX * lp + (caster.knockX ?? 0)) * this.worldW;
-      const cz = z + (caster.lungeY * lp + (caster.knockY ?? 0)) * this.worldD;
+      const cmv = this.toWorldDelta(caster.lungeX * lp + (caster.knockX ?? 0), caster.lungeY * lp + (caster.knockY ?? 0));
+      const cx = x + cmv.dx;
+      const cz = z + cmv.dz;
       const R = Math.max(1.25, this.worldW * 0.21);
       const remain = Math.max(0, Math.min(BOSS_CAST_TIME, caster.bossCasting));
       const progress = 1 - remain / BOSS_CAST_TIME;
@@ -1613,6 +1734,8 @@ export class Arena3D {
 
     // Плывущие числа урона (пул спрайтов)
     const floats = state.floats ?? [];
+    const side = this.sideView();
+    const upp = side ? this.unitsPerPxAtZ0() : 0;
     for (let i = 0; i < this.floatPool.length; i++) {
       const node = this.floatPool[i];
       const f = floats[i];
@@ -1621,14 +1744,24 @@ export class Arena3D {
         continue;
       }
       this.drawFloatText(node, f.text, f.color);
-      const w = this.toWorld(f.nx, f.ny);
-      const rise = (1 - f.life) * 1.1;
       // «Поп» при появлении: число выскакивает крупнее и оседает.
       const sizeK = Math.max(0.75, Math.min(1.6, (f.size ?? 12.5) / 12.5));
       const pop = 1 + 0.55 * Math.pow(Math.max(0, (f.life - 0.72) / 0.28), 2);
       node.sprite.visible = true;
-      node.sprite.scale.set(1.7 * pop * sizeK, 0.52 * pop * sizeK, 1);
-      node.sprite.position.set(w.x, 2.35 + rise + (f.size && f.size > 15 ? 0.25 : 0), w.z);
+      if (side) {
+        // Сбоку числа — экранные: позиция берётся с плоскости z = 0 под тем же
+        // экранным пикселем, размер — в пикселях движка (f.size).
+        const p = this.screenToZ0(f.nx, f.ny);
+        const hpx = (f.size ?? 12.5) * 1.72 * pop * sizeK;
+        node.sprite.scale.set(hpx * 3.333 * upp, hpx * upp, 1);
+        const rise = (1 - f.life) * 46 + (f.size && f.size > 15 ? 14 : 0);
+        node.sprite.position.set(p.x, p.y + rise * upp, 0);
+      } else {
+        const w = this.toWorld(f.nx, f.ny);
+        const rise = (1 - f.life) * 1.1;
+        node.sprite.scale.set(1.7 * pop * sizeK, 0.52 * pop * sizeK, 1);
+        node.sprite.position.set(w.x, 2.35 + rise + (f.size && f.size > 15 ? 0.25 : 0), w.z);
+      }
       (node.sprite.material as THREE.SpriteMaterial).opacity = Math.min(1, f.life * 1.6);
     }
     // досоздаём узлы под возросшее число чисел
@@ -1638,10 +1771,17 @@ export class Arena3D {
       const f = floats[this.floatPool.length - 1];
       if (f && f.life > 0) {
         this.drawFloatText(node, f.text, f.color);
-        const w = this.toWorld(f.nx, f.ny);
         node.sprite.visible = true;
-        node.sprite.scale.set(1.7, 0.52, 1);
-        node.sprite.position.set(w.x, 2.35 + (1 - f.life) * 1.1, w.z);
+        if (side) {
+          const p = this.screenToZ0(f.nx, f.ny);
+          const hpx = (f.size ?? 12.5) * 1.72;
+          node.sprite.scale.set(hpx * 3.333 * upp, hpx * upp, 1);
+          node.sprite.position.set(p.x, p.y + (1 - f.life) * 46 * upp, 0);
+        } else {
+          const w = this.toWorld(f.nx, f.ny);
+          node.sprite.scale.set(1.7, 0.52, 1);
+          node.sprite.position.set(w.x, 2.35 + (1 - f.life) * 1.1, w.z);
+        }
         (node.sprite.material as THREE.SpriteMaterial).opacity = Math.min(1, f.life * 1.6);
       }
     }
@@ -1676,13 +1816,11 @@ export class Arena3D {
 
     // Зона залпа 2-й стадии
     if (state.volley) {
-      const x1 = (0.62 - 0.5) * this.worldW;
-      const x2 = (0.9 - 0.5) * this.worldW;
-      const z1 = 0;
-      const z2 = 0.3 * this.worldD;
+      const a = this.toWorld(0.62, 0.02);
+      const b = this.toWorld(0.92, 0.3);
       this.volleyMesh.visible = true;
-      this.volleyMesh.position.set((x1 + x2) / 2, 0.05, (z1 + z2) / 2);
-      this.volleyMesh.scale.set(x2 - x1, 1, z2 - z1);
+      this.volleyMesh.position.set((a.x + b.x) / 2, 0.05, (a.z + b.z) / 2);
+      this.volleyMesh.scale.set(Math.abs(b.x - a.x), 1, Math.abs(b.z - a.z));
       this.volleyMat.opacity = 0.16 + Math.sin(t * 10) * 0.07;
     } else {
       this.volleyMesh.visible = false;
@@ -1700,7 +1838,7 @@ export class Arena3D {
     }
     const posAttr = this.dust.geometry.getAttribute('position') as THREE.BufferAttribute;
     posAttr.needsUpdate = true;
-    this.dust.scale.set(this.worldW * 0.8, 1, this.worldD * 0.8);
+    this.dust.scale.set((side ? this.floorW() : this.worldW) * 0.9, 1, (side ? 8.2 : this.worldD) * 0.8);
 
     // Тряска камеры
     this.camera.position.copy(CAM_POS);

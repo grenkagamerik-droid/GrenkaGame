@@ -56,7 +56,10 @@ export const CombatView: React.FC<CombatViewProps> = ({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const canvas3dRef = useRef<HTMLCanvasElement | null>(null);
   const arenaRef = useRef<Arena3D | null>(null);
-  const use3d = prog.battleView === '3d';
+  // 3D-слой — основа боя: персонажи — полноценные 3D-фигурки с анимациями.
+  // battleView 'side' (по умолчанию) — бой сбоку, как в MLA; '3d' — вид сверху.
+  const viewMode: 'side' | 'top' = prog.battleView === '3d' ? 'top' : 'side';
+  const use3d = true;
   const cancelZoneRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<CombatEngine | null>(null);
   const [hud, setHud] = useState<CombatHudSnapshot | null>(null);
@@ -171,10 +174,13 @@ export const CombatView: React.FC<CombatViewProps> = ({
     const art = () => ({
       arenaTexture: ArtStore.getArenaImage(chapter),
       chapter,
+      view: viewMode,
       getSprite: (id: string) => ArtStore.getUnitSprite(id as never),
       getPortrait: (id: string) => ArtStore.getUnitPortraitImage(id as never),
     });
     const arena = Arena3D.create(c3d, art());
+    // QA-хвост: скрипты снимают экранные рамки фигур (раскладка бокового боя).
+    if (typeof window !== 'undefined') (window as unknown as { __arena3d?: unknown }).__arena3d = arena;
     if (!arena) {
       c3d.classList.add('hidden');
       return;
@@ -187,7 +193,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
       arena.dispose();
       arenaRef.current = null;
     };
-  }, [use3d, config]);
+  }, [use3d, viewMode, config]);
 
   // Заставка «VS»: один раз на бой (при рестарте config новый — эффект повторяется).
   useEffect(() => {
@@ -396,10 +402,10 @@ export const CombatView: React.FC<CombatViewProps> = ({
                 type="button"
                 onClick={onToggleRenderMode}
                 aria-label="Режим боя"
-                title={use3d ? 'Переключить на классический 2D' : 'Переключить на 3D-арену'}
+                title={viewMode === 'side' ? 'Переключить на вид сверху' : 'Переключить на бой сбоку'}
                 className="min-w-[44px] pointer-events-auto h-11 px-2 rounded-2xl flex items-center justify-center bg-[#1f2041]/92 border border-[#f3ca72]/65 text-[#fff3cf] hover:bg-[#293760] active:scale-95 transition-all shrink-0 text-[10px] font-bold tabular-nums"
               >
-                {use3d ? '3D' : '2D'}
+                {viewMode === 'side' ? '2.5D' : '3D'}
               </button>
 
               {/* Pause Button */}
