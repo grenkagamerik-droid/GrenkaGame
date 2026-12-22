@@ -338,10 +338,17 @@ function heroLook(id: string): { color: string; accent: string; emblem: string; 
 }
 
 // --- Встроенные полноростовые MLA-спрайты (public/assets/sprites/*.webp) ---
-const BUILTIN_SPRITE_IDS = ['bramor', 'mirel', 'kairo', 'dorgal', 'vespera'] as const;
+const BUILTIN_SPRITE_IDS = [
+  'bramor', 'mirel', 'kairo', 'aurel', 'vespera',
+  'dorgal', 'garvin', 'mirlo', 'karsten', 'zaria',
+  'lumen', 'talia', 'isolda', 'ferren', 'maltheon',
+  'aevira', 'kaede', 'morveyn', 'erida', 'torn',
+  'kaine', 'guardian', 'tide', 'owl',
+] as const;
 const builtinSprites = new Map<string, HTMLImageElement>();
 const builtinFlipped = new Map<string, HTMLCanvasElement>();
 let builtinSpritesPromise: Promise<void> | null = null;
+let builtinSpritesReady = false;
 
 function preloadBuiltinSprites(baseUrl: string): Promise<void> {
   if (builtinSpritesPromise) return builtinSpritesPromise;
@@ -370,7 +377,9 @@ function preloadBuiltinSprites(baseUrl: string): Promise<void> {
           img.src = `${baseUrl}assets/sprites/${id}.webp`;
         })
     )
-  ).then(() => undefined);
+  ).then(() => {
+    builtinSpritesReady = true;
+  });
   return builtinSpritesPromise;
 }
 
@@ -1558,7 +1567,7 @@ export class Arena3D {
       // Модели бойцов ещё грузятся — подождём следующий кадр (юнит появится сразу,
       // как только GLB-киты будут готовы). При ошибке загрузки status = 'failed',
       // тогда makeNode() откатится на медальон-спрайт.
-      if (art.kind === 'token' && fightersStatus() === 'loading') continue;
+      if (art.kind === 'token' && (fightersStatus() === 'loading' || !builtinSpritesReady)) continue;
       let node = this.nodes.get(u.uid);
       if (!node || node.texKey !== art.key || node.aspect !== art.aspect) {
         if (node) this.disposeNode(node);

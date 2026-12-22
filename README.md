@@ -107,6 +107,9 @@ CPU path tracer с HDRI/небом, DOF, bloom, AgX/ACES, `render(transparent=tr
 
 См. [`docs/ENGINE.md`](docs/ENGINE.md).
 
+Спрайты героев (конвейер генерации, вырезка хромакея, подключение в бою) —
+[`docs/SPRITES.md`](docs/SPRITES.md).
+
 ## Деплой
 
 Живая версия: **https://grenkagamerik-droid.github.io/GrenkaGame/**

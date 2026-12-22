@@ -1,0 +1,97 @@
+[
+  {
+    "id": "aurel",
+    "mode": "magenta",
+    "prompt": "Full-body 2D painted anime cel-shaded game sprite of Aurel, a slender male forest healer in flowing emerald and cream druid robes with golden leaf embroidery, long light-brown hair, holding a tall wooden staff topped with a lantern of living green vines, gentle expression, facing right in a relaxed casting stance."
+  },
+  {
+    "id": "garvin",
+    "mode": "green",
+    "prompt": "Full-body 2D painted anime cel-shaded game sprite of Garvin, a broad-shouldered veteran sea-warden tank in heavy steel-and-azure plate armor with a white tabard, short grey beard, a round shield shaped like a ship anchor plate, and a massive barbed steel harpoon with a chain wrapped on his arm, facing right in a braced combat stance."
+  },
+  {
+    "id": "mirlo",
+    "mode": "magenta",
+    "prompt": "Full-body 2D painted anime cel-shaded game sprite of Mirlo, a small mischievous forest mage, knee-high gnome-like imp with big pointed ears, freckles and a wide toothy grin, wearing a moss-green leaf cloak with a hood, holding a crooked twig wand with a sparking seedpod, a pouch of glowing fireflies at his belt, facing right in a playful crouched casting pose."
+  },
+  {
+    "id": "karsten",
+    "mode": "green",
+    "prompt": "Full-body 2D painted anime cel-shaded game sprite of Karsten, a tall warrior knight in polished azure-and-silver plate armor with a white-blue tabard, short dark hair, wielding a huge broad greatsword crackling with pale blue light, determined expression, facing right in a powerful two-handed stance."
+  },
+  {
+    "id": "zaria",
+    "mode": "magenta",
+    "prompt": "Full-body 2D painted anime cel-shaded game sprite of Zaria, a young female storm shaman mage with long black braids and glowing blue eyes, wearing a green-and-gold tribal robe with a feather mantle, holding a curved wooden staff crowned by a caged lightning orb, sparks arcing between her fingers, facing right in a casting stance."
+  },
+  {
+    "id": "lumen",
+    "mode": "green",
+    "prompt": "Full-body 2D painted anime cel-shaded game sprite of Lumen, a young female artificer support in a white-and-cyan techno-robe with brass trim, short silver hair with goggles pushed up on her forehead, holding a glowing clockwork puppet doll floating on a string of light beside her, gentle smile, facing right with one hand raised."
+  },
+  {
+    "id": "talia",
+    "mode": "magenta",
+    "prompt": "Full-body 2D painted anime cel-shaded game sprite of Talia, a lithe female elf huntress in a deep-green hooded cloak with gold embroidery, long silver-blonde hair, drawing a crescent-moon shaped bow with a glowing moonlit arrow, a quiver on her back, facing right in a marksman stance."
+  },
+  {
+    "id": "isolda",
+    "mode": "green",
+    "prompt": "Full-body 2D painted anime cel-shaded game sprite of Isolda, a noble female duelist in white-and-gold paladin armor with a flowing lavender cape, long pale platinum hair, holding an elegant glowing amethyst longsword in a forward lunge stance, facing right."
+  },
+  {
+    "id": "ferren",
+    "mode": "green",
+    "prompt": "Full-body 2D painted anime cel-shaded game sprite of Ferren, a lean male shadow assassin in dark hooded leather armor with a tattered dark scarf, masked lower face, both hands fanning out a spread of throwing daggers with faint purple glow, crouched low, facing right in a poised throwing stance."
+  },
+  {
+    "id": "maltheon",
+    "mode": "green",
+    "prompt": "Full-body 2D painted anime cel-shaded game sprite of Maltheon, a colossal dark armored warlord in black-and-violet plate armor with a horned great helm, a tattered midnight cloak, gripping a huge obsidian greatsword trailing dark smoke, imposing wide stance, facing right."
+  },
+  {
+    "id": "aevira",
+    "mode": "green",
+    "prompt": "Full-body 2D painted anime cel-shaded game sprite of Aevira, an elegant celestial archmage woman in flowing white-and-gold robes, long golden hair, calm wise expression, four small orbiting elemental orbs (fire, water, earth, air) floating around her, bare feet above a swirling golden hem, facing right in a levitating casting stance."
+  },
+  {
+    "id": "kaede",
+    "mode": "green",
+    "prompt": "Full-body 2D painted anime cel-shaded game sprite of Kaede, a female chaos assassin in a short crimson-and-black kimono with maple-leaf motifs, long black hair tied with red ribbons, twin blood-red curved daggers, red eyes, facing right in a low ready stance."
+  },
+  {
+    "id": "morveyn",
+    "mode": "green",
+    "prompt": "Full-body 2D painted anime cel-shaded game sprite of Morveyn, a grim tall executioner in a black hooded robe with a pale bone mask, heavy iron chains on his forearms, carrying a massive notched executioner's greatsword over his shoulder, facing right."
+  },
+  {
+    "id": "erida",
+    "mode": "green",
+    "prompt": "Full-body 2D painted anime cel-shaded game sprite of Erida, a female techno-mage in a sleek white-and-cyan mage suit with holographic panels, dark blue hair in a bun, holding a floating star-map orb with orbiting star sigils, facing right in a casting stance."
+  },
+  {
+    "id": "torn",
+    "mode": "magenta",
+    "prompt": "Full-body 2D painted anime cel-shaded game sprite of Torn, a massive ancient treant guardian made of bark and roots with moss on his shoulders, glowing amber eyes in a wooden face, leaf-and-vine mantle, a hardwood forearm shield and a broad wooden cleaver arm, facing right in a heavy protective stance."
+  },
+  {
+    "id": "kaine",
+    "mode": "green",
+    "prompt": "Full-body 2D painted anime cel-shaded game sprite of Kaine, a calm male holy marksman in a long white coat with gold trim, short dark hair, holding a long ornate rifle with a scope and a glowing golden bayonet, aiming forward, facing right."
+  },
+  {
+    "id": "guardian",
+    "mode": "green",
+    "prompt": "Full-body 2D painted anime cel-shaded game sprite of the Celestial Guardian, a colossal boss knight in white-and-gold ornate armor with radiant golden halo rings behind his head, great feathered light-wings, holding a tall spear of sunlight, crowned helm, imposing grand boss silhouette, facing right."
+  },
+  {
+    "id": "tide",
+    "mode": "magenta",
+    "prompt": "Full-body 2D painted anime cel-shaded game sprite of the Tide Lord, a colossal sea king boss in teal-and-pearl coral armor with a crown of shells, long white beard, wielding a massive glowing trident, wave-patterned cape, barnacles and coral growths on his pauldrons, imposing grand boss silhouette, facing right."
+  },
+  {
+    "id": "owl",
+    "mode": "green",
+    "prompt": "Full-body 2D painted anime cel-shaded game sprite of the Night Keeper, a tall mysterious boss sorceress with a great horned owl headdress of dark-blue feathers, glowing amber eyes, midnight-blue feathered cloak, holding a crescent-moon staff with a floating moonstone above her palm, imposing grand boss silhouette, facing right."
+  }
+]
