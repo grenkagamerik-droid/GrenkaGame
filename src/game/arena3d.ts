@@ -337,6 +337,48 @@ function heroLook(id: string): { color: string; accent: string; emblem: string; 
   return { color: '#31506a', accent: '#a5d8ef', emblem: '⚔', role: '' };
 }
 
+// --- Встроенные полноростовые MLA-спрайты (public/assets/sprites/*.webp) ---
+const BUILTIN_SPRITE_IDS = ['bramor', 'mirel', 'kairo', 'dorgal', 'vespera'] as const;
+const builtinSprites = new Map<string, HTMLImageElement>();
+const builtinFlipped = new Map<string, HTMLCanvasElement>();
+let builtinSpritesPromise: Promise<void> | null = null;
+
+function preloadBuiltinSprites(baseUrl: string): Promise<void> {
+  if (builtinSpritesPromise) return builtinSpritesPromise;
+  builtinSpritesPromise = Promise.allSettled(
+    BUILTIN_SPRITE_IDS.map(
+      (id) =>
+        new Promise<void>((resolve) => {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => {
+            builtinSprites.set(id, img);
+            // Горизонтальный флип для вражеской стороны (спрайты смотрят вправо).
+            const c = document.createElement('canvas');
+            c.width = img.naturalWidth || img.width;
+            c.height = img.naturalHeight || img.height;
+            const g = c.getContext('2d');
+            if (g) {
+              g.translate(c.width, 0);
+              g.scale(-1, 1);
+              g.drawImage(img, 0, 0);
+              builtinFlipped.set(id, c);
+            }
+            resolve();
+          };
+          img.onerror = () => resolve();
+          img.src = `${baseUrl}assets/sprites/${id}.webp`;
+        })
+    )
+  ).then(() => undefined);
+  return builtinSpritesPromise;
+}
+
+function getBuiltinSprite(id: string, team: string): HTMLImageElement | HTMLCanvasElement | undefined {
+  if (team === 'enemy') return builtinFlipped.get(id) ?? builtinSprites.get(id);
+  return builtinSprites.get(id);
+}
+
 /**
  * 3D-сцена арены. Создаётся один раз на бой, обновляется каждый кадр.
  */
@@ -409,6 +451,7 @@ export class Arena3D {
     // Модели бойцов (KayKit, CC0) грузим один раз на модуль; пока не готовы,
     // render() не создаёт юнитов, чтобы не мелькали заглушки-медальоны.
     void preloadFighters(import.meta.env.BASE_URL);
+    void preloadBuiltinSprites(import.meta.env.BASE_URL);
     this.renderer = new THREE.WebGLRenderer({
       canvas,
       antialias: true,
@@ -1151,7 +1194,9 @@ export class Arena3D {
   }
 
   private unitArt(id: string, team: string): TexEntry {
-    const spriteSrc = this.opts.getSprite(id);
+    const customSrc = this.opts.getSprite(id);
+    const builtinSrc = !customSrc ? getBuiltinSprite(id, team) : undefined;
+    const spriteSrc = customSrc ?? builtinSrc;
     const portraitSrc = this.opts.getPortrait?.(id);
     const kind: 'sprite' | 'token' = spriteSrc ? 'sprite' : 'token';
     const key = `${id}|${team}|${kind}`;
@@ -1165,7 +1210,7 @@ export class Arena3D {
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.needsUpdate = true;
       const { w, h } = imgSize(spriteSrc);
-      aspect = Math.min(1.4, Math.max(0.45, w / h));
+      aspect = Math.min(1.5, Math.max(0.45, w / h));
     } else {
       tex = this.makeTokenTexture(id, team, portraitSrc);
       aspect = 1;
@@ -1563,42 +1608,66 @@ export class Arena3D {
           this.unitBoxes.push(box);
         }
       } else if (node.sprite) {
-        // Спрайт-ветка: кастомный спрайт пользователя или fallback-медальон.
-        // Одушевление: покачивание, выпад, прыжок от poly
+        // Спрайт-ветка: встроенные MLA-герои, кастомный спрайт пользователя или fallback-медальон.
+        const faceSign = u.team === 'enemy' ? -1 : 1;
         let bob = 0;
-        let lean = u.hitTilt * 0.3;
-        let sq = 1;
+        let lean = 0;
+        let sxK = 1;
+        let syK = 1;
         if (u.alive) {
           if (u.moving) {
-            bob = Math.abs(Math.sin(t * 11 + u.nx * 9)) * 0.2;
+            const stride = Math.sin(t * 11 + u.nx * 9);
+            bob = Math.abs(stride) * 0.16;
+            lean = 0.08 * faceSign;
+            syK = 1 + Math.abs(stride) * 0.03;
+            sxK = 1 - Math.abs(stride) * 0.02;
           } else if (u.levitate) {
-            bob = 0.16 + Math.sin(t * 3.4 + u.nx * 6) * 0.14;
+            bob = 0.14 + Math.sin(t * 3.1 + u.nx * 6) * 0.1;
+            const br = Math.sin(t * 2.4 + u.nx * 5);
+            syK = 1 + br * 0.018;
+            sxK = 1 - br * 0.012;
           } else {
-            const br = Math.sin(t * 3.2 + u.nx * 7);
-            bob = br * 0.04;
-            sq = 1 + br * 0.018;
+            // Десинхронизированное дыхание с опорой ног на пол.
+            const br = Math.sin(t * 2.9 + u.nx * 9.7);
+            syK = 1 + br * 0.026;
+            sxK = 1 - br * 0.016;
           }
           if (u.atkPhase > 0) {
-            const ap = 1 - u.atkPhase / 0.3;
-            lean += (ap < 0.35 ? -0.12 : 0.2) * u.facing;
+            // atkPhase тикает вниз 0.34 → 0: замах назад, затем резкий выпад вперёд и pop.
+            const ap = Math.max(0, Math.min(1, 1 - u.atkPhase / 0.34));
+            const punch = Math.sin(ap * Math.PI);
+            lean += (ap < 0.3 ? -0.11 : 0.18 * punch) * faceSign;
+            sxK *= 1 + punch * 0.07;
+            syK *= 1 - punch * 0.035;
+          }
+          if (u.hitFlash > 0) {
+            sxK *= 1.04;
+            syK *= 0.94;
+          }
+          if (u.hitTilt !== 0) {
+            lean -= Math.abs(u.hitTilt) * 0.9 * faceSign;
+          }
+          if (u.stunTimer > 0) {
+            lean += Math.sin(t * 14 + u.nx * 5) * 0.06;
           }
           if (u.polyTimer > 0) bob += Math.abs(Math.sin(t * 12)) * 0.32;
         }
 
-        const spriteH = baseH * sizeK * sq;
-        const spriteW = spriteH * (node.kind === 'token' ? 1 : node.aspect);
+        const spriteBaseH = node.kind === 'sprite' ? baseH * 1.24 : baseH;
+        const spriteH = spriteBaseH * sizeK * syK;
+        const spriteW = spriteBaseH * sizeK * (node.kind === 'token' ? 1 : node.aspect) * sxK;
         const baseY = floorY + bob;
-        // Медальон парит над подставкой, полнотелый спрайт стоит ногами на полу
+        // Медальон парит над подставкой, полнотелый спрайт стоит ногами на полу.
         const hover = node.kind === 'token' ? 0.3 : 0;
         const cy = baseY + hover + spriteH * 0.5;
 
         node.sprite.scale.set(spriteW, spriteH, 1);
         node.sprite.position.set(px, cy, pz);
-        node.sprite.material.rotation = -lean * 0.5;
-        visW = spriteW;
-        barTopY = cy + spriteH * 0.5;
+        node.sprite.material.rotation = -lean;
+        visW = Math.min(spriteW, spriteBaseH * sizeK * 0.92);
+        barTopY = cy + spriteH * 0.48;
         if (this.sideView() && u.alive) {
-          const box = this.sideRect(px, pz, baseY + hover, spriteH, spriteW * 0.5);
+          const box = this.sideRect(px, pz, baseY + hover, spriteH, visW * 0.5);
           box.uid = u.uid;
           box.team = u.team;
           this.unitBoxes.push(box);
@@ -1683,7 +1752,7 @@ export class Arena3D {
       // Вспышка при попадании (у 3D-рига хит-флеш/стан красятся в rig.update)
       if (node.sprite) {
         const mat = node.sprite.material as THREE.SpriteMaterial;
-        mat.color.setStyle(u.hitFlash > 0 ? '#ffd0d0' : u.stunTimer > 0 ? '#ffe9a3' : '#ffffff');
+        mat.color.setStyle(u.hitFlash > 0 ? '#ffeaea' : u.stunTimer > 0 ? '#ffefc2' : '#ffffff');
         mat.opacity = 1;
       }
     }
@@ -1751,13 +1820,12 @@ export class Arena3D {
       const pop = 1 + 0.55 * Math.pow(Math.max(0, (f.life - 0.72) / 0.28), 2);
       node.sprite.visible = true;
       if (side) {
-        // Сбоку числа — экранные: позиция берётся с плоскости z = 0 под тем же
-        // экранным пикселем, размер — в пикселях движка (f.size).
-        const p = this.screenToZ0(f.nx, f.ny);
-        const hpx = (f.size ?? 12.5) * 1.72 * pop * sizeK;
+        // Сбоку якорим числа прямо над реальным 3D-бойцом (toWorld), а не screenToZ0.
+        const w = this.toWorld(f.nx, f.ny);
+        const hpx = (f.size ?? 12.5) * 1.55 * pop * sizeK;
         node.sprite.scale.set(hpx * 3.333 * upp, hpx * upp, 1);
-        const rise = (1 - f.life) * 46 + (f.size && f.size > 15 ? 14 : 0);
-        node.sprite.position.set(p.x, p.y + rise * upp, 0);
+        const rise = (1 - f.life) * 34 + (f.size && f.size > 15 ? 10 : 0);
+        node.sprite.position.set(w.x, 2.15 + rise * upp, w.z);
       } else {
         const w = this.toWorld(f.nx, f.ny);
         const rise = (1 - f.life) * 1.1;
@@ -1775,10 +1843,10 @@ export class Arena3D {
         this.drawFloatText(node, f.text, f.color);
         node.sprite.visible = true;
         if (side) {
-          const p = this.screenToZ0(f.nx, f.ny);
-          const hpx = (f.size ?? 12.5) * 1.72;
+          const w = this.toWorld(f.nx, f.ny);
+          const hpx = (f.size ?? 12.5) * 1.55;
           node.sprite.scale.set(hpx * 3.333 * upp, hpx * upp, 1);
-          node.sprite.position.set(p.x, p.y + (1 - f.life) * 46 * upp, 0);
+          node.sprite.position.set(w.x, 2.15 + (1 - f.life) * 34 * upp, w.z);
         } else {
           const w = this.toWorld(f.nx, f.ny);
           node.sprite.scale.set(1.7, 0.52, 1);

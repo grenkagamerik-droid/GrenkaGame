@@ -36,7 +36,7 @@ export interface Arena3DProjItem {
 
 type Lookup = (nx: number, ny: number) => { x: number; z: number };
 
-const SPRITE_POOL = 56;
+const SPRITE_POOL = 96;
 const RING_POOL = 18;
 const BEAM_POOL = 24;
 
@@ -324,22 +324,28 @@ export class Arena3DVfx {
 
       if (v.type === 'slash') {
         const w = map(v.nx ?? 0.5, v.ny ?? 0.5);
-        const sc = worldW * 0.17 * (0.8 + a * 0.5);
-        this.takeSprite(this.texSlash, col, w.x, 1.25, w.z, sc, sc, -(v.ang ?? 0), Math.min(1, fade * 1.4), si);
+        const sc = worldW * 0.21 * (0.8 + a * 0.55);
+        const ang = -(v.ang ?? 0);
+        this.takeSprite(this.texSlash, col, w.x, 1.25, w.z, sc, sc, ang, Math.min(1, fade * 1.45), si);
+        if (a < 0.55) {
+          this.takeSprite(this.texSlash, '#ffffff', w.x, 1.26, w.z, sc * 0.72, sc * 0.72, ang, (1 - a / 0.55) * 0.9, si);
+        }
         continue;
       }
 
       if (v.type === 'cross') {
         const w = map(v.nx ?? 0.5, v.ny ?? 0.5);
-        const sc = worldW * 0.2 * (0.7 + a * 0.7);
-        this.takeSprite(this.texCross, col, w.x, 1.3, w.z, sc, sc, 0, fade, si);
+        const sc = worldW * 0.23 * (0.7 + a * 0.75);
+        this.takeSprite(this.texGlow, col, w.x, 1.3, w.z, sc * 1.1, sc * 1.1, 0, fade * 0.65, si);
+        this.takeSprite(this.texCross, col, w.x, 1.31, w.z, sc, sc, 0, fade, si);
         continue;
       }
 
       if (v.type === 'lightning') {
         const w = map(v.nx ?? 0.5, v.ny ?? 0.5);
-        const hgt = worldW * 0.42;
-        this.takeSprite(this.texBolt, col, w.x, 1.35 + hgt * 0.25, w.z, hgt * 0.45, hgt, 0, Math.min(1, fade * 1.5), si);
+        const hgt = worldW * 0.46;
+        this.takeSprite(this.texGlow, col, w.x, 1.2, w.z, worldW * 0.22, worldW * 0.14, 0, Math.min(1, fade * 1.2), si);
+        this.takeSprite(this.texBolt, col, w.x, 1.35 + hgt * 0.25, w.z, hgt * 0.48, hgt, 0, Math.min(1, fade * 1.55), si);
         continue;
       }
 
@@ -356,12 +362,14 @@ export class Arena3DVfx {
       this.takeSprite(this.texSpark, col, w.x, 1.1 + a * 0.6, w.z, sc, sc, a * 2.2, Math.min(1, fade * 1.6), si);
     }
 
-    // Снаряды (стрелы/заряды): яркая точка цвета выстрела
+    // Снаряды (стрелы/заряды): цветной ореол + белое горячее ядро
     if (!lite) {
       for (const pr of projs) {
         if (si.n >= this.sprites.length) break;
         const w = map(pr.nx, pr.ny);
-        this.takeSprite(this.texGlow, pr.color || '#ffffff', w.x, 1.1, w.z, worldW * 0.09, worldW * 0.09, 0, 1, si);
+        const col = pr.color || '#ffffff';
+        this.takeSprite(this.texGlow, col, w.x, 1.1, w.z, worldW * 0.11, worldW * 0.11, 0, 0.9, si);
+        this.takeSprite(this.texGlow, '#ffffff', w.x, 1.11, w.z, worldW * 0.05, worldW * 0.05, 0, 1, si);
       }
     }
 

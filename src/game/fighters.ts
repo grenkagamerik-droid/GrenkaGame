@@ -191,7 +191,7 @@ function resolveDef(opts: FighterOptions): RigDef {
 
 const WHITE = new THREE.Color('#ffffff');
 const BLACK = new THREE.Color('#000000');
-const FLASH_COLOR = new THREE.Color('#ffb3c1');
+const FLASH_COLOR = new THREE.Color('#fff3eb');
 const STUN_COLOR = new THREE.Color('#ffe08a');
 
 interface MatRec {
@@ -286,12 +286,15 @@ export function buildFighter(opts: FighterOptions): FighterRig {
     const srcMat = mesh.material as THREE.MeshStandardMaterial;
     if (!srcMat || typeof srcMat.clone !== 'function') return;
     const mat = srcMat.clone() as THREE.MeshStandardMaterial;
-    const useWeaponTint = Boolean(def.weaponAccent && weaponName && weaponSet.has(weaponName));
-    mat.color.copy(WHITE).lerp(useWeaponTint ? weaponTint : bodyTint, useWeaponTint ? 0.62 : 0.42);
+    const useWeaponTint = Boolean(weaponName && weaponSet.has(weaponName));
+    mat.color.copy(WHITE).lerp(
+      useWeaponTint ? weaponTint : bodyTint,
+      useWeaponTint ? (def.weaponAccent ? 0.68 : 0.48) : 0.45
+    );
     mat.emissive.copy(rimColor);
-    mat.emissiveIntensity = 0.2;
+    mat.emissiveIntensity = 0.24;
     mesh.material = mat;
-    mats.push({ mat, baseEmissive: rimColor.clone(), baseEmissiveIntensity: 0.2 });
+    mats.push({ mat, baseEmissive: rimColor.clone(), baseEmissiveIntensity: 0.24 });
   });
 
   // --- анимации
@@ -343,10 +346,10 @@ export function buildFighter(opts: FighterOptions): FighterRig {
     for (const rec of mats) {
       if (flash) {
         rec.mat.emissive.copy(FLASH_COLOR);
-        rec.mat.emissiveIntensity = 0.55;
+        rec.mat.emissiveIntensity = 0.28;
       } else if (stun) {
         rec.mat.emissive.copy(STUN_COLOR);
-        rec.mat.emissiveIntensity = 0.4;
+        rec.mat.emissiveIntensity = 0.28;
       } else {
         rec.mat.emissive.copy(rec.baseEmissive);
         rec.mat.emissiveIntensity = rec.baseEmissiveIntensity;
@@ -358,7 +361,13 @@ export function buildFighter(opts: FighterOptions): FighterRig {
   let deadSince = -1;
   let prevAtkPhase = 0;
   let prevHitReact = 0;
+  let idleSeeded = false;
   let yaw = opts.team === 'ally' ? Math.PI : 0;
+  const baseScaleX = 1;
+  const baseScaleY = 1;
+  const baseScaleZ = 1;
+  let punchScale = 0;
+  root.rotation.order = 'YXZ';
   root.rotation.y = yaw;
   const attackName = ATTACK_CLIP[def.attack];
   const attackClip = model.clipMap.get(attackName);
@@ -374,7 +383,14 @@ export function buildFighter(opts: FighterOptions): FighterRig {
       }
       mixer.update(dt);
       applyLook(false, false);
-      if (deadSince >= 0 && t - deadSince > 2.6) root.visible = false;
+      root.rotation.z = 0;
+      root.rotation.x = 0;
+      const age = deadSince >= 0 ? t - deadSince : 0;
+      if (age > 1.6 && age <= 2.6) {
+        const sink = (age - 1.6) / 1.0;
+        root.position.y -= sink * 0.45;
+      }
+      if (deadSince >= 0 && age > 2.6) root.visible = false;
       return;
     }
     dead = false;
@@ -393,7 +409,8 @@ export function buildFighter(opts: FighterOptions): FighterRig {
       const maxStep = 14 * dt;
       yaw += Math.max(-maxStep, Math.min(maxStep, dYaw));
     }
-    root.rotation.y = yaw;
+    root.rotation.order = 'YXZ';
+  root.rotation.y = yaw;
 
     const hitReact = u.hitReact ?? 0;
     const newSwing = u.atkPhase > prevAtkPhase + 0.02;
@@ -417,7 +434,30 @@ export function buildFighter(opts: FighterOptions): FighterRig {
       if (curName !== 'Running_A') play('Running_A', { timeScale: 1.35 });
     } else if (curName !== 'Idle') {
       play('Idle', { timeScale: 1 });
+      if (!idleSeeded && cur) {
+        idleSeeded = true;
+        // Десинхронизация дыхания в отряде, чтобы герои не качались синхронно.
+        const dur = cur.getClip().duration || 1;
+        cur.time = (Math.abs(u.nx * 7.31) % 1) * dur;
+      }
     }
+
+    // Squash & stretch на удар/попадание + наклон корпуса при атаке и откидывание при хите.
+    if (newSwing) punchScale = 0.09;
+    if (newHit) punchScale = -0.07;
+    punchScale *= Math.exp(-12 * dt);
+    const sx = baseScaleX + punchScale * 0.6;
+    const sy = baseScaleY - punchScale * 0.5;
+    const sz = baseScaleZ + punchScale * 0.6;
+    root.scale.set(root.scale.x * sx, root.scale.y * sy, root.scale.z * sz);
+    // Компенсация — арена каждый кадр ставит root.scale.setScalar(baseH),
+    // поэтому просто применяем наклон от атаки/удара.
+    const ap = u.atkPhase > 0 ? Math.max(0, Math.min(1, 1 - u.atkPhase / 0.34)) : 0;
+    const attackLean = u.atkPhase > 0 ? Math.sin(ap * Math.PI) * 0.16 : 0;
+    const hitLean = Math.abs(u.hitTilt ?? 0) * 0.85;
+    const stunWobble = u.stunTimer > 0 ? Math.sin(t * 14 + u.nx * 5) * 0.07 : 0;
+    root.rotation.x = attackLean - hitLean;
+    root.rotation.z = stunWobble;
 
     // Левитация (Эвира): парит над полом
     if (u.levitate) root.position.y += 0.1 + Math.sin(t * 3.2 + u.nx * 6) * 0.05;

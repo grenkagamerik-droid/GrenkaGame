@@ -699,13 +699,13 @@ export const ITEM_MAP = Object.fromEntries(ARTIFACTS.map((i) => [i.id, i])) as R
 
 export const ITEM_GLYPHS: Record<ItemId, { icon: string; short: string }> = {
   ember_core: { icon: '∞', short: 'Ядро' },
-  bastion_shield: { icon: '🛡', short: 'Бастион' },
+  bastion_shield: { icon: '◈', short: 'Бастион' },
   twilight_edge: { icon: '⚔', short: 'Сумерки' },
-  blood_fangs: { icon: '🩸', short: 'Клыки' },
-  astral_prism: { icon: '💎', short: 'Призма' },
-  ironhide_cuirass: { icon: '⛨', short: 'Кираса' },
+  blood_fangs: { icon: '♦', short: 'Клыки' },
+  astral_prism: { icon: '◆', short: 'Призма' },
+  ironhide_cuirass: { icon: '⬡', short: 'Кираса' },
   gilded_scepter: { icon: '⚡', short: 'Скипетр' },
-  sovereign_plume: { icon: '🪽', short: 'Оперение' },
+  sovereign_plume: { icon: '✦', short: 'Оперение' },
 };
 
 export const MAX_ITEM_TIER = 5;
