@@ -22,6 +22,7 @@ import * as THREE from 'three';
 import { HERO_DB } from './data';
 import type { HeroConfig } from './types';
 import { buildFighter, fightersStatus, preloadFighters } from './fighters';
+import { deformSprite, spritePose } from './spriteAnim';
 import { lungeProfile } from './combatSpace';
 import type { FighterRig } from './fighters';
 import { Arena3DVfx } from './arena3dVfx';
@@ -45,6 +46,8 @@ export interface Arena3DUnit {
   atkPhase: number;
   hitFlash: number;
   hitTilt: number;
+  /** Остаток анимации смерти (0.65 → 0); пока > 0, спрайт падает, а не исчезает. */
+  deathTimer?: number;
   lungeX: number;
   lungeY: number;
   /** Отдача от попадания (норм. nx/ny), гаснет сама. */
@@ -299,8 +302,16 @@ interface TexEntry {
 }
 
 interface UnitNode {
-  /** Спрайт-ветка: кастомный спрайт пользователя или fallback-медальон. */
-  sprite?: THREE.Sprite;
+  /** Спрайт-ветка: деформируемый билборд (встроенные/кастомные спрайты, fallback-медальон). */
+  sprite?: THREE.Mesh;
+  /** База вершин плоскости спрайта (x0,y0) — для процедурного изгиба (spriteAnim). */
+  basePos?: Float32Array;
+  /** Рабочий буфер деформации (та же длина, что basePos). */
+  workBuf?: Float32Array;
+  /** Номер последнего касания земли (для пыли из-под ног). */
+  lastStep?: number;
+  /** Прозрачность спрайта из позы (смерть). */
+  fade?: number;
   /** 3D-фигурка для юнитов без пользовательского спрайта (kind === 'token'). */
   rig?: FighterRig;
   shadow: THREE.Mesh;
@@ -449,6 +460,10 @@ export class Arena3D {
   private barFillTex: THREE.CanvasTexture;
   /** Общие спрайт-материалы статус-индикаторов: «вид:стаки» -> материал. */
   private statusMats = new Map<string, THREE.SpriteMaterial>();
+  /** Пыль из-под ног: короткоживущие спрайты (касание земли на шаге). */
+  private puffTex: THREE.Texture | null = null;
+  private puffs: { s: THREE.Sprite; mat: THREE.SpriteMaterial; life: number; max: number; size: number }[] = [];
+  private puffCursor = 0;
   private elapsed = 0;
   private canvasW = 420;
   private canvasH = 760;
@@ -1230,7 +1245,9 @@ export class Arena3D {
   }
 
   private makeNode(u: Arena3DUnit, art: TexEntry): UnitNode {
-    let sprite: THREE.Sprite | undefined;
+    let sprite: THREE.Mesh | undefined;
+    let basePos: Float32Array | undefined;
+    let workBuf: Float32Array | undefined;
     let rig: FighterRig | undefined;
 
     if (art.kind === 'token') {
@@ -1252,17 +1269,31 @@ export class Arena3D {
     }
 
     if (!rig) {
-      const mat = new THREE.SpriteMaterial({
+      // Деформируемый билборд: плоскость с началом координат в ступнях (y 0..1),
+      // 10 сегментов по высоте — вершины гнутся в render() по позе из spriteAnim.ts
+      // (ноги на полу, корпус наклоняется/выгибается, смерть — падение вокруг ступней).
+      const mat = new THREE.MeshBasicMaterial({
         map: art.tex,
         transparent: true,
         depthWrite: false,
         alphaTest: 0.02,
         fog: false,
         toneMapped: false,
+        side: THREE.DoubleSide,
       });
-      sprite = new THREE.Sprite(mat);
-      sprite.center.set(0.5, 0.5);
+      const geo = new THREE.PlaneGeometry(1, 1, 1, 10);
+      geo.translate(0, 0.5, 0);
+      const posAttr = geo.attributes.position as THREE.BufferAttribute;
+      basePos = new Float32Array(posAttr.count * 2);
+      for (let i = 0; i < posAttr.count; i++) {
+        basePos[i * 2] = posAttr.getX(i);
+        basePos[i * 2 + 1] = posAttr.getY(i);
+      }
+      workBuf = new Float32Array(basePos.length);
+      sprite = new THREE.Mesh(geo, mat);
       sprite.renderOrder = 6;
+      sprite.frustumCulled = false;
+      sprite.visible = false;
       this.scene.add(sprite);
     }
 
@@ -1337,6 +1368,8 @@ export class Arena3D {
 
     return {
       sprite,
+      basePos,
+      workBuf,
       rig,
       shadow,
       aura,
@@ -1351,10 +1384,76 @@ export class Arena3D {
     };
   }
 
+  /** Мягкое пятно пыли (radial-gradient) — текстура для пула puffs. */
+  private makePuffTex(): THREE.Texture {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const ctx = c.getContext('2d');
+    if (ctx) {
+      const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 31);
+      g.addColorStop(0, 'rgba(255,255,255,0.9)');
+      g.addColorStop(0.55, 'rgba(255,255,255,0.35)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 64, 64);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  /** Пых пыли из-под ног: переиспользуем спрайты пула, живёт ~0.3 с. */
+  private spawnPuff(x: number, y: number, z: number, size: number, life: number) {
+    if (!this.puffTex) this.puffTex = this.makePuffTex();
+    let p = this.puffs.find((q) => q.life <= 0);
+    if (!p) {
+      if (this.puffs.length >= 24) {
+        p = this.puffs[this.puffCursor++ % this.puffs.length];
+      } else {
+        const mat = new THREE.SpriteMaterial({
+          map: this.puffTex,
+          color: '#e2d8c6',
+          transparent: true,
+          depthWrite: false,
+          fog: false,
+          toneMapped: false,
+          opacity: 0,
+        });
+        const s = new THREE.Sprite(mat);
+        s.renderOrder = 5;
+        s.visible = false;
+        this.scene.add(s);
+        p = { s, mat, life: 0, max: 0.3, size: 0.2 };
+        this.puffs.push(p);
+      }
+    }
+    p.life = p.max = life;
+    p.size = size;
+    p.s.position.set(x, y, z);
+    p.s.visible = true;
+  }
+
+  /** Затухание пыли: разлёт, подъём и растворение. */
+  private updatePuffs(dt: number) {
+    for (const p of this.puffs) {
+      if (p.life <= 0) {
+        if (p.s.visible) p.s.visible = false;
+        continue;
+      }
+      p.life -= dt;
+      const k = 1 - Math.max(0, p.life) / p.max;
+      p.s.scale.setScalar(p.size * (0.55 + k * 1.7));
+      p.s.position.y += dt * 0.28;
+      p.mat.opacity = 0.42 * (1 - k) * (1 - k);
+      if (p.life <= 0) p.s.visible = false;
+    }
+  }
+
   private disposeNode(node: UnitNode) {
     if (node.sprite) {
       this.scene.remove(node.sprite);
-      (node.sprite.material as THREE.SpriteMaterial).dispose();
+      (node.sprite.material as THREE.Material).dispose();
+      node.sprite.geometry.dispose();
     }
     if (node.rig) {
       this.scene.remove(node.rig.root);
@@ -1617,66 +1716,57 @@ export class Arena3D {
           this.unitBoxes.push(box);
         }
       } else if (node.sprite) {
-        // Спрайт-ветка: встроенные MLA-герои, кастомный спрайт пользователя или fallback-медальон.
-        const faceSign = u.team === 'enemy' ? -1 : 1;
-        let bob = 0;
-        let lean = 0;
-        let sxK = 1;
-        let syK = 1;
-        if (u.alive) {
-          if (u.moving) {
-            const stride = Math.sin(t * 11 + u.nx * 9);
-            bob = Math.abs(stride) * 0.16;
-            lean = 0.08 * faceSign;
-            syK = 1 + Math.abs(stride) * 0.03;
-            sxK = 1 - Math.abs(stride) * 0.02;
-          } else if (u.levitate) {
-            bob = 0.14 + Math.sin(t * 3.1 + u.nx * 6) * 0.1;
-            const br = Math.sin(t * 2.4 + u.nx * 5);
-            syK = 1 + br * 0.018;
-            sxK = 1 - br * 0.012;
-          } else {
-            // Десинхронизированное дыхание с опорой ног на пол.
-            const br = Math.sin(t * 2.9 + u.nx * 9.7);
-            syK = 1 + br * 0.026;
-            sxK = 1 - br * 0.016;
-          }
-          if (u.atkPhase > 0) {
-            // atkPhase тикает вниз 0.34 → 0: замах назад, затем резкий выпад вперёд и pop.
-            const ap = Math.max(0, Math.min(1, 1 - u.atkPhase / 0.34));
-            const punch = Math.sin(ap * Math.PI);
-            lean += (ap < 0.3 ? -0.11 : 0.18 * punch) * faceSign;
-            sxK *= 1 + punch * 0.07;
-            syK *= 1 - punch * 0.035;
-          }
-          if (u.hitFlash > 0) {
-            sxK *= 1.04;
-            syK *= 0.94;
-          }
-          if (u.hitTilt !== 0) {
-            lean -= Math.abs(u.hitTilt) * 0.9 * faceSign;
-          }
-          if (u.stunTimer > 0) {
-            lean += Math.sin(t * 14 + u.nx * 5) * 0.06;
-          }
-          if (u.polyTimer > 0) bob += Math.abs(Math.sin(t * 12)) * 0.32;
-        }
-
+        // Спрайт-ветка: встроенные MLA-герои, кастомный спрайт или fallback-медальон.
+        // Поза считается в spriteAnim.ts: ступни на полу, корпус наклоняется/гнётся,
+        // ноги переставляются в противофазе, удар — замах и выпад, смерть — падение.
         const spriteBaseH = node.kind === 'sprite' ? baseH * 1.24 : baseH;
-        const spriteH = spriteBaseH * sizeK * syK;
-        const spriteW = spriteBaseH * sizeK * (node.kind === 'token' ? 1 : node.aspect) * sxK;
-        const baseY = floorY + bob;
         // Медальон парит над подставкой, полнотелый спрайт стоит ногами на полу.
         const hover = node.kind === 'token' ? 0.3 : 0;
-        const cy = baseY + hover + spriteH * 0.5;
-
-        node.sprite.scale.set(spriteW, spriteH, 1);
-        node.sprite.position.set(px, cy, pz);
-        node.sprite.material.rotation = -lean;
-        visW = Math.min(spriteW, spriteBaseH * sizeK * 0.92);
-        barTopY = cy + spriteH * 0.48;
+        const sBase = spriteBaseH * sizeK;
+        const pose = spritePose({
+          alive: u.alive,
+          moving: u.moving,
+          levitate: u.levitate,
+          atkPhase: u.atkPhase,
+          hitFlash: u.hitFlash,
+          hitTilt: u.hitTilt,
+          stunTimer: u.stunTimer,
+          polyTimer: u.polyTimer,
+          deathTimer: u.deathTimer ?? 0,
+          time: t,
+          seed: u.nx * 9.7 + u.ny * 4.3,
+        });
+        const spriteW = sBase * (node.kind === 'token' ? 1 : node.aspect) * pose.sx;
+        const spriteH = sBase * pose.sy;
+        // Ступни: пол + парение медальона + подъём шага − осадка при смерти.
+        const footY = floorY + hover + (pose.bob - pose.sink) * sBase;
+        const mesh = node.sprite;
+        mesh.scale.set(spriteW, spriteH, 1);
+        mesh.position.set(px, footY, pz);
+        // Билборд: плоскость смотрит в камеру, затем доворот вокруг ступней (смерть).
+        mesh.quaternion.copy(this.camera.quaternion);
+        if (pose.rot !== 0) mesh.rotateZ(pose.rot);
+        // Изгиб вершин: ноги на месте, верх корпуса уходит вперёд/назад.
+        const posAttr = mesh.geometry.attributes.position as THREE.BufferAttribute;
+        const arr = posAttr.array as Float32Array;
+        if (node.basePos && node.workBuf) {
+          deformSprite(node.basePos, node.workBuf, spriteW, spriteH, pose);
+          for (let i = 0, j = 0; i < node.workBuf.length; i += 2, j += 3) {
+            arr[j] = node.workBuf[i];
+            arr[j + 1] = node.workBuf[i + 1];
+          }
+          posAttr.needsUpdate = true;
+        }
+        node.fade = pose.alpha;
+        visW = Math.min(spriteW, sBase * 0.92);
+        barTopY = footY + spriteH;
+        // Пыль из-под ног в момент касания земли (на каждом шаге).
+        if (pose.stepping && node.lastStep !== undefined && node.lastStep !== pose.stepIndex) {
+          this.spawnPuff(px, 0.05, pz, sBase * 0.2, 0.34);
+        }
+        node.lastStep = pose.stepIndex;
         if (this.sideView() && u.alive) {
-          const box = this.sideRect(px, pz, baseY + hover, spriteH, visW * 0.5);
+          const box = this.sideRect(px, pz, footY, spriteH, visW * 0.5);
           box.uid = u.uid;
           box.team = u.team;
           this.unitBoxes.push(box);
@@ -1684,7 +1774,13 @@ export class Arena3D {
       }
 
       if (!u.alive) {
-        if (node.sprite) node.sprite.visible = false;
+        if (node.sprite) {
+          // Спрайт-ветка: пока идёт deathTimer, фигура падает (поза-смерть выше);
+          // скрываем только когда таймер истёк. Медальон-фallback гаснет сразу.
+          const dying = node.kind === 'sprite' && (u.deathTimer ?? 0) > 0;
+          node.sprite.visible = dying;
+          (node.sprite.material as THREE.MeshBasicMaterial).opacity = dying ? node.fade ?? 1 : 0;
+        }
         // rig остаётся видимым: внутри него идёт анимация смерти (Death_A)
         node.shadow.visible = false;
         node.aura.visible = false;
@@ -1760,9 +1856,9 @@ export class Arena3D {
 
       // Вспышка при попадании (у 3D-рига хит-флеш/стан красятся в rig.update)
       if (node.sprite) {
-        const mat = node.sprite.material as THREE.SpriteMaterial;
+        const mat = node.sprite.material as THREE.MeshBasicMaterial;
         mat.color.setStyle(u.hitFlash > 0 ? '#ffeaea' : u.stunTimer > 0 ? '#ffefc2' : '#ffffff');
-        mat.opacity = 1;
+        mat.opacity = node.fade ?? 1;
       }
     }
 
@@ -1773,6 +1869,7 @@ export class Arena3D {
         this.nodes.delete(uid);
       }
     }
+    this.updatePuffs(dt);
 
     // Телеграф каста босса: заполняющийся круг под боссом + «ПРЕРВИ!».
     const caster = state.units.find((u) => u.bossCasting > 0 && u.alive);

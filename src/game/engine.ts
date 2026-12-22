@@ -570,6 +570,7 @@ export class CombatEngine {
         atkPhase: u.atkPhase,
         hitFlash: u.hitFlash,
         hitTilt: u.hitTilt,
+        deathTimer: u.alive ? 0 : u.deathTimer,
         lungeX: u.lungeX,
         lungeY: u.lungeY,
         knockX: u.knockX,
