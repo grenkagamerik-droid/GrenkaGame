@@ -1,3 +1,4 @@
+import type { BattleReplay } from './rng';
 export type FactionId = 'light' | 'tech' | 'nature' | 'dark' | 'order' | 'chaos';
 export type StandardFactionId = 'light' | 'tech' | 'nature' | 'dark';
 export type HeroTier = 'SR' | 'SSR' | 'UR';
@@ -557,6 +558,10 @@ export interface BattleResultData {
   legendFirstClear?: boolean;
   /** Сложность кампании (героическая/кошмарная). */
   difficulty?: CampaignDifficulty;
+  /** 6.3: запись боя для «Повтора» (сид ГПСЧ + ввод игрока). */
+  replay?: BattleReplay;
+  /** 6.3: этот результат — просмотр реплея (награды/прогресс не начисляются). */
+  isReplay?: boolean;
   survivingHpPct?: Partial<Record<PlayableHeroId, number>>;
   trialHeroId?: PlayableHeroId;
   goldEarned: number;

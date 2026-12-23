@@ -721,6 +721,16 @@ export function App() {
     setBattleConfig((prev) => (prev ? { ...prev, prog } : null));
   }, [prog]);
 
+  /** 6.3: «Повтор боя» — заново проиграть записанный бой (сид + ввод), без наград. */
+  const handleReplayBattle = useCallback(() => {
+    const base = lastBattleConfigRef.current;
+    const rep = lastResult?.replay;
+    if (!base || !rep) return;
+    setModal((m) => (m && m.type === 'result' ? null : m));
+    setBattleRunId((r) => r + 1);
+    setBattleConfig({ ...base, prog, replay: rep });
+  }, [lastResult, prog]);
+
   const handleToggleSpeed = useCallback(() => {
     SFX.play('click');
     updateProg((p) => {
@@ -730,9 +740,29 @@ export function App() {
     });
   }, [updateProg]);
 
+  const lastBattleConfigRef = useRef<BattleStartConfig | null>(null);
+
   const handleBattleEnd = useCallback(
     (res: BattleResultData) => {
-      setBattleConfig(null);
+      setBattleConfig((prev) => {
+        lastBattleConfigRef.current = prev;
+        return null;
+      });
+
+      // 6.3: просмотр реплея — только результат, без наград и прогресса
+      if (res.isReplay) {
+        const clean: BattleResultData = {
+          ...res,
+          goldEarned: 0,
+          diamondsEarned: 0,
+          scrollsEarned: 0,
+          shardsEarned: undefined,
+          starBonus: 0,
+        };
+        setLastResult(clean);
+        setModal({ type: 'result', result: clean });
+        return;
+      }
 
       // 2.5D Hero Trial Showcase: skip account progression/stats and open result directly
       if (res.trialHeroId) {
@@ -3278,6 +3308,7 @@ export function App() {
         <GameModals
         modal={modal}
         prog={prog}
+        onReplayBattle={handleReplayBattle}
         artVersion={artVersion}
         musicEnabled={musicEnabled}
         backups={backups}

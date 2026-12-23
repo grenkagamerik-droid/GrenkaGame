@@ -185,6 +185,8 @@ interface GameModalsProps {
   onStartLeagueMatch: (draft: LeagueDraft) => void;
   onBeginCupMatch: () => void;
   onNextCampaignBattle: () => void;
+  /** 6.3: запустить бой заново по записи (кнопка «Повтор боя» в результате). */
+  onReplayBattle?: () => void;
   onOpenPrepFromResult: (res: BattleResultData) => void;
   onGoScreen: (screen: HubScreen) => void;
   onOpenChallengesTab: (tab: ChallengesTab) => void;
@@ -253,6 +255,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
   onStartLeagueMatch,
   onBeginCupMatch,
   onNextCampaignBattle,
+  onReplayBattle,
   onOpenPrepFromResult,
   onGoScreen,
   onOpenChallengesTab,
@@ -300,6 +303,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
   autoPushCbRef.current = { onNextCampaignBattle, onStartTower, onStartFactionTower };
 
   const isAutoPushMode = (r: BattleResultData): boolean =>
+    !r.isReplay &&
     !r.training &&
     !r.leagueMatch &&
     !r.worldBoss &&
@@ -2564,6 +2568,11 @@ export const GameModals: React.FC<GameModalsProps> = ({
                 </div>
               )}
 
+              {r.isReplay && (
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-500/15 border border-sky-300/45 text-[11px] font-extrabold text-sky-100">
+                  ▶ Реплей · награды не начисляются
+                </div>
+              )}
               <div>
                 <div className="text-xs font-semibold text-[#f3ca72]">
                   {isHeroDemo && r.trialHeroId
@@ -2899,7 +2908,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                 </div>
               )}
 
-              {r.win && !r.training && !r.improvedHero && !isHeroDemo && allies.length > 0 && (
+              {r.win && !r.training && !r.improvedHero && !r.isReplay && !isHeroDemo && allies.length > 0 && (
                 <div className="flex gap-2">
                   <select
                     value={resultUpgradeHero}
@@ -2933,7 +2942,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
 
               {/* Sticky CTA-футер: главные действия результата всегда в кадре на телефоне */}
               <div className="sticky bottom-0 z-10 -mx-5 -mb-5 mt-1 px-5 pb-4 pt-3 bg-[#0c1428]/95 backdrop-blur-md border-t border-[#b08aff]/22 space-y-2">
-                {!r.win && !isBossTrial && !isHeroDemo && !r.training && (
+                {!r.win && !isBossTrial && !isHeroDemo && !r.isReplay && !r.training && (
                   <button
                     type="button"
                     onClick={() => {
@@ -2946,6 +2955,32 @@ export const GameModals: React.FC<GameModalsProps> = ({
                   </button>
                 )}
 
+                {r.replay && onReplayBattle && (
+                  <button
+                    type="button"
+                    data-replay-btn
+                    onClick={() => {
+                      setAutoPushCountdown(null);
+                      onReplayBattle();
+                    }}
+                    className="min-w-[44px] w-full min-h-[44px] rounded-2xl bg-[#1c2c52] border border-sky-300/35 text-sky-100 text-xs font-bold"
+                  >
+                    ▶ Повтор боя (реплей)
+                  </button>
+                )}
+
+                {r.isReplay ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAutoPushCountdown(null);
+                      onGoScreen('map');
+                    }}
+                    className="min-w-[44px] w-full min-h-[46px] rounded-2xl btn-gold font-bold text-sm"
+                  >
+                    На карту
+                  </button>
+                ) : (
                 <button
                   type="button"
                   onClick={() => {
@@ -3006,6 +3041,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                                   : 'Следующий бой'
                                 : 'Повторить бой'}
                 </button>
+                )}
 
                 <div className="grid grid-cols-2 gap-2">
                   {isHeroDemo && r.trialHeroId ? (

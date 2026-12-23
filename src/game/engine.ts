@@ -1,4 +1,5 @@
 import { ArtStore } from './art';
+import { createRng, normalizeSeed, randomSeed, type BattleReplay, type ReplayEvent, type Rng } from './rng';
 import { SFX } from './audio';
 import {
   ARENA_NX_TO_NY,
@@ -207,6 +208,10 @@ export interface BattleStartConfig {
   labyrinthHpPct?: Partial<Record<PlayableHeroId, number>>;
   labyrinthMercenary?: PlayableHeroId | null;
   trialHeroId?: PlayableHeroId;
+  /** 6.3: сид ГПСЧ боя (без него выбирается случайный; результат несёт его в replay). */
+  seed?: number;
+  /** 6.3: воспроизвести бой по записи (сид + ввод игрока) — «Повтор боя». */
+  replay?: BattleReplay;
 }
 
 const ULTIMATE_GLYPHS: Partial<Record<UnitId, string>> = {
@@ -281,6 +286,18 @@ export class CombatEngine {
   public paused = false;
   public autoUlt = false;
   public speed: 1 | 2 | 3 = 1;
+  /** 6.3: ГПСЧ боя — this.rng() только когда сид не задан (по умолчанию сид есть). */
+  private rng: Rng = Math.random;
+  private battleSeed = 0;
+  /** Игровое время боя (сек) — шкала для событий реплея. */
+  private combatClock = 0;
+  /** Номер кадра updateCombat (целая шкала реплея — не зависит от плавающих секунд). */
+  private combatFrame = 0;
+  private replay: BattleReplay | null = null;
+  private replayMode = false;
+  private applyingReplay = false;
+  private replayCursor = 0;
+  private recordedEvents: ReplayEvent[] = [];
 
   private timer = BATTLE_TIME_LIMIT;
   private duration = BATTLE_TIME_LIMIT;
@@ -419,6 +436,15 @@ export class CombatEngine {
   public start(config: BattleStartConfig) {
     this.stop();
     this.prog = config.prog;
+    this.battleSeed = normalizeSeed(config.replay?.seed) ?? normalizeSeed(config.seed) ?? randomSeed();
+    this.rng = createRng(this.battleSeed);
+    this.replay = config.replay ?? null;
+    this.replayMode = Boolean(config.replay);
+    this.applyingReplay = false;
+    this.replayCursor = 0;
+    this.combatFrame = 0;
+    this.recordedEvents = [];
+    this.combatClock = 0;
     this.training = config.training;
     this.practice = config.practice;
     this.trial = config.trial;
@@ -443,6 +469,7 @@ export class CombatEngine {
     this.weeklyTrialHero = this.trial >= 0 ? getWeeklyTrialHero() : null;
     this.leagueMatch = config.leagueMatch;
     this.autoUlt = Boolean(config.prog.auto);
+    if (config.replay) this.autoUlt = config.replay.autoUlt;
     this.speed = getEffectiveSpeed(config.prog);
     this.paused = false;
     this.active = true;
@@ -561,6 +588,7 @@ export class CombatEngine {
       }
     }
 
+    if (this.replayMode) this.stageTitle += ' · Реплей';
     SFX.play('ult');
     this.pushHud(true);
     this.lastTime = performance.now();
@@ -1040,8 +1068,8 @@ export class CombatEngine {
         polyTimer: 0,
         hitFlash: 0,
         hitTilt: 0,
-        atkCd: 0.4 + Math.random() * 0.3,
-        skillCd: 4.0 + Math.random() * 1.8,
+        atkCd: 0.4 + this.rng() * 0.3,
+        skillCd: 4.0 + this.rng() * 1.8,
         atkPhase: 0,
         lungeX: 0,
         lungeY: 0,
@@ -1412,8 +1440,8 @@ export class CombatEngine {
     if (text === 'СТАН' || text === 'СТЯЖКА!' || text === 'ВЗМАХ!' || text === 'КРЮК!') {
       finalColor = '#e2c2ff';
     }
-    const jitterX = (Math.random() - 0.5) * 22;
-    const jitterNY = (Math.random() - 0.5) * 16;
+    const jitterX = (this.rng() - 0.5) * 22;
+    const jitterNY = (this.rng() - 0.5) * 16;
     const offsetY = (this.floats.length % 3) * 14;
     let fx = nx * this.w + jitterX;
     let fy = ny * this.h - 46 - offsetY + jitterNY;
@@ -1523,7 +1551,7 @@ export class CombatEngine {
       if (tgt.id === 'torn' && tgt.hp > tgt.maxHp * TORN_CORA_THRESHOLD) {
         mult *= 1 - TORN_CORA_DR;
       }
-      crit = Math.random() < (isUlt ? 0.28 : 0.18);
+      crit = this.rng() < (isUlt ? 0.28 : 0.18);
       if (crit) mult *= 1.5;
 
       const baseDef = att.dmgType === 'magic' ? tgt.mdef : tgt.def;
@@ -1680,9 +1708,9 @@ export class CombatEngine {
         // Пыль из-под ног цели: удар «толкает» её по полу.
         for (let i = 0; i < 3; i += 1) {
           this.dust.push({
-            x: (tgt.nx + (Math.random() - 0.5) * 0.06) * this.w,
-            y: (tgt.ny + (Math.random() - 0.5) * 0.02) * this.h,
-            r: 3 + Math.random() * 5,
+            x: (tgt.nx + (this.rng() - 0.5) * 0.06) * this.w,
+            y: (tgt.ny + (this.rng() - 0.5) * 0.02) * this.h,
+            r: 3 + this.rng() * 5,
             life: 0.4,
             maxLife: 0.4,
           });
@@ -1779,8 +1807,8 @@ export class CombatEngine {
             type: 'spark',
             x: tgt.nx * this.w,
             y: tgt.ny * this.h - 20,
-            vx: (Math.random() - 0.5) * 90,
-            vy: -50 - Math.random() * 80,
+            vx: (this.rng() - 0.5) * 90,
+            vy: -50 - this.rng() * 80,
             color: tgt.team === 'ally' ? '#7dd3fc' : '#fb7185',
             life: 0.6,
             maxLife: 0.6,
@@ -2159,7 +2187,7 @@ export class CombatEngine {
         this.applyDamage(u, far, u.atk * 1.45, false);
       }
     } else if (u.id === 'mirlo') {
-      const tgt = enemies[Math.floor(Math.random() * enemies.length)];
+      const tgt = enemies[Math.floor(this.rng() * enemies.length)];
       if (tgt && !tgt.isBoss) {
         tgt.polyTimer = 2.2;
         this.addFloat(tgt.nx, tgt.ny, 'МОЛИНА!', '#f472b6', 12.5);
@@ -2288,9 +2316,25 @@ export class CombatEngine {
 
   public triggerUlt(uid: string, aimPt: { nx: number; ny: number } | null = null) {
     if (!this.active || this.paused) return;
+    if (this.replayMode && !this.applyingReplay) return;
+    this.doTriggerUlt(uid, aimPt, true);
+  }
+
+  /** Внутренний запуск ульты: record=false — авто-касты ИИ (в реплее они повторяются сами). */
+  private doTriggerUlt(uid: string, aimPt: { nx: number; ny: number } | null, record: boolean) {
+    if (!this.active || this.paused) return;
     const u = this.units.find((x) => x.uid === uid);
     if (!u || !u.alive || u.revivingTimer > 0 || u.energy < 100 || u.stunTimer > 0 || u.polyTimer > 0) return;
 
+    if (record && !this.replayMode) {
+      this.recordedEvents.push({
+        t: this.combatClock,
+        frame: this.combatFrame,
+        kind: 'ult',
+        uid,
+        aimPt: aimPt ? { nx: aimPt.nx, ny: aimPt.ny } : null,
+      });
+    }
     u.energy = 0;
     u.holdL = undefined;
     u.atkPhase = 0.34;
@@ -2927,6 +2971,10 @@ export class CombatEngine {
 
   public castBattleSpell() {
     if (!this.active || this.paused || this.spellCd > 0) return;
+    if (this.replayMode && !this.applyingReplay) return;
+    if (!this.replayMode) {
+      this.recordedEvents.push({ t: this.combatClock, frame: this.combatFrame, kind: 'spell' });
+    }
     const sp = SPELL_MAP[this.prog.activeSpell] || BATTLE_SPELLS[0];
     this.spellCd = sp.cd;
     SFX.play('ult');
@@ -2971,6 +3019,7 @@ export class CombatEngine {
 
   public handleCanvasPointerDown(clientX: number, clientY: number) {
     if (!this.active || this.paused || this.aim.active) return;
+    if (this.replayMode && !this.applyingReplay) return;
     const rect = this.canvas.getBoundingClientRect();
     const x = clientX - rect.left;
     const y = clientY - rect.top;
@@ -2984,6 +3033,10 @@ export class CombatEngine {
     const target = this.getEnemies()
       .filter((u) => u.alive && dist(u) < (canTapInterrupt(u) ? BOSS_TAP_RADIUS : 48))
       .sort((a, b) => dist(a) - dist(b))[0];
+
+    if (!this.replayMode) {
+      this.recordedEvents.push({ t: this.combatClock, frame: this.combatFrame, kind: 'tap', uid: target ? target.uid : '' });
+    }
 
     if (target && canTapInterrupt(target)) {
       this.tapInterrupt(target);
@@ -3012,6 +3065,10 @@ export class CombatEngine {
    */
   public handleUnitTap(uid: string) {
     if (!this.active || this.paused || this.aim.active) return;
+    if (this.replayMode && !this.applyingReplay) return;
+    if (!this.replayMode) {
+      this.recordedEvents.push({ t: this.combatClock, frame: this.combatFrame, kind: 'tap', uid });
+    }
     const u = this.units.find((x) => x.uid === uid && x.alive);
     if (!u || u.team !== 'enemy') {
       if (this.focus) {
@@ -3033,6 +3090,7 @@ export class CombatEngine {
 
   public beginCardAim(uid: string) {
     if (!this.active || this.paused) return;
+    if (this.replayMode && !this.applyingReplay) return;
     const u = this.units.find((x) => x.uid === uid);
     if (!u || !u.alive || u.revivingTimer > 0 || u.energy < 100 || u.stunTimer > 0 || u.polyTimer > 0) return;
     this.aim = {
@@ -3294,6 +3352,18 @@ export class CombatEngine {
         healDone: u.healDone,
       })),
       leagueMatch: this.leagueMatch,
+      isReplay: this.replayMode,
+      replay:
+        this.replayMode && this.replay
+          ? this.replay
+          : {
+              seed: this.battleSeed,
+              autoUlt: this.autoUlt,
+              events: this.recordedEvents.map((e) => ({
+                ...e,
+                aimPt: e.aimPt ? { nx: e.aimPt.nx, ny: e.aimPt.ny } : e.aimPt,
+              })),
+            },
     };
 
     this.onBattleEnd(result);
@@ -3306,6 +3376,13 @@ export class CombatEngine {
     const rawDt = Math.max(0, Math.min(0.05, (now - this.lastTime) / 1000));
     this.lastTime = now;
     const elapsed = now / 1000;
+
+    // 6.3: события реплея применяются на границе кадра — до slow-mo/hitstop,
+    // ровно там же, где их применял живой ввод игрока между кадрами.
+    if (!this.paused && !document.hidden) {
+      this.combatFrame += 1;
+      this.applyReplayEvents();
+    }
 
     let dt = rawDt * this.speed;
     this.lastFrameDt = rawDt;
@@ -3333,7 +3410,31 @@ export class CombatEngine {
     }
   };
 
+  private applyReplayEvents() {
+    if (!this.replay || !this.replayMode) return;
+    // Событие записано на границе кадра K (после его механики) и должно примениться
+    // в начале кадра K+1 — по целому номеру кадра, без плавающих секунд.
+    while (this.replayCursor < this.replay.events.length) {
+      const next = this.replay.events[this.replayCursor];
+      const due = next.frame !== undefined ? next.frame < this.combatFrame : next.t < this.combatClock;
+      if (!due) break;
+      const ev = this.replay.events[this.replayCursor++];
+      this.applyingReplay = true;
+      if (ev.kind === 'ult' && ev.uid) this.triggerUlt(ev.uid, ev.aimPt ?? null);
+      else if (ev.kind === 'spell') this.castBattleSpell();
+      else if (ev.kind === 'tap') {
+        if (ev.uid) this.handleUnitTap(ev.uid);
+        else if (this.focus) {
+          this.focus = null;
+          this.pushHud(true);
+        }
+      }
+      this.applyingReplay = false;
+    }
+  }
+
   private updateCombat(dt: number, rawDt: number) {
+    this.combatClock += dt;
     const visualDt = dt || rawDt;
     // Стоп-кадр попадания: пока идёт hitstop (dt = 0), поза удара и реакция цели
     // замирают, а VFX, пыль и тряска продолжают тикать по rawDt.
@@ -3503,7 +3604,7 @@ export class CombatEngine {
         (u.team === 'enemy' || (this.autoUlt && this.timer < this.duration - 1.4)) &&
         !this.aim.active
       ) {
-        this.triggerUlt(u.uid, null);
+        this.doTriggerUlt(u.uid, null, false);
       }
 
       const enemies = this.units.filter((x) => x.team !== u.team && x.alive && x.revivingTimer <= 0);
@@ -3531,7 +3632,7 @@ export class CombatEngine {
 
       u.skillCd -= dt;
       if (!u.isBoss && u.skillCd <= 0) {
-        u.skillCd = 5.4 + Math.random() * 1.5;
+        u.skillCd = 5.4 + this.rng() * 1.5;
         this.castAutoSkill(u);
       }
 
@@ -3561,11 +3662,11 @@ export class CombatEngine {
         const step = u.cfg.spd * dt;
         u.nx += (iso.ux * step) / ARENA_NX_TO_NY;
         u.ny += iso.uy * step;
-        if (!this.prog.lite && Math.random() < 0.2) {
+        if (!this.prog.lite && this.rng() < 0.2) {
           this.dust.push({
             x: u.nx * this.w,
             y: u.ny * this.h,
-            r: 3 + Math.random() * 4,
+            r: 3 + this.rng() * 4,
             life: 0.35,
             maxLife: 0.35,
           });
@@ -3584,7 +3685,7 @@ export class CombatEngine {
             this.dust.push({
               x: u.nx * this.w,
               y: u.ny * this.h,
-              r: 4 + Math.random() * 3,
+              r: 4 + this.rng() * 3,
               life: 0.3,
               maxLife: 0.3,
             });
@@ -3920,7 +4021,7 @@ export class CombatEngine {
     ctx.clearRect(0, 0, w + 1, h + 1);
 
     if (!this.prog.lite && this.shake > 0.2) {
-      ctx.translate((Math.random() - 0.5) * this.shake * 0.35, (Math.random() - 0.5) * this.shake * 0.35);
+      ctx.translate((this.rng() - 0.5) * this.shake * 0.35, (this.rng() - 0.5) * this.shake * 0.35);
     }
 
     // 1. Arena Backdrop
