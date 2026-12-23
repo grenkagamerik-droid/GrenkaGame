@@ -281,6 +281,15 @@ export function App() {
     SFX.enabled = !prog.muted;
   }, [prog.muted]);
 
+  // 5.3: громкость эффектов и «тихий хаб» (в бою звук боя остаётся полным)
+  useEffect(() => {
+    SFX.setVolume(prog.sfxVolume ?? 1);
+  }, [prog.sfxVolume]);
+
+  useEffect(() => {
+    SFX.quietHub = !!(prog.quietHub && !battleConfig);
+  }, [prog.quietHub, battleConfig]);
+
   const currentChapter = getChapterIndex(prog.stage);
 
   useEffect(() => {
@@ -3337,6 +3346,12 @@ export function App() {
           setMusicEnabled((v) => !v);
         }}
         onToggleLite={() => updateProg((p) => ({ ...p, lite: !p.lite }))}
+        onCycleSpeed={handleToggleSpeed}
+        onToggleBattleView={() =>
+          updateProg((p) => ({ ...p, battleView: p.battleView === '3d' ? 'side' : '3d' }))
+        }
+        onChangeSfxVolume={(v) => updateProg((p) => ({ ...p, sfxVolume: Math.max(0, Math.min(1, v)) }))}
+        onToggleQuietHub={() => updateProg((p) => ({ ...p, quietHub: !p.quietHub }))}
         onCreateBackup={() => {
           SFX.play('coin');
           recordBackup(prog, 'Ручной сейв командира');

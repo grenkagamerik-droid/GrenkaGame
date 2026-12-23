@@ -22,9 +22,12 @@ import {
   Trash2,
   Trophy,
   Upload,
+  Volume2,
   X,
 } from 'lucide-react';
 import { ArtStore } from '../game/art';
+import { SFX } from '../game/audio';
+import { getEffectiveSpeed } from '../game/data';
 import type { ChallengesTab } from './ArenaLeagueView';
 import {
   CommanderProfileModalContent,
@@ -184,6 +187,10 @@ interface GameModalsProps {
   onToggleSound: () => void;
   onToggleMusic: () => void;
   onToggleLite: () => void;
+  onChangeSfxVolume: (v: number) => void;
+  onToggleQuietHub: () => void;
+  onCycleSpeed: () => void;
+  onToggleBattleView: () => void;
   onCreateBackup: () => void;
   onRestoreBackup: (backupId: string) => void;
   onExportJson: () => void;
@@ -247,6 +254,10 @@ export const GameModals: React.FC<GameModalsProps> = ({
   onToggleSound,
   onToggleMusic,
   onToggleLite,
+  onChangeSfxVolume,
+  onToggleQuietHub,
+  onCycleSpeed,
+  onToggleBattleView,
   onCreateBackup,
   onRestoreBackup,
   onExportJson,
@@ -2087,6 +2098,40 @@ export const GameModals: React.FC<GameModalsProps> = ({
                     </button>
                   </div>
 
+                  {/* 5.3 Громкость эффектов: общий усилитель SFX, слышно сразу */}
+                  <div className="rounded-2xl bg-white/[0.04] border border-[#b08aff]/22 px-4 py-2.5 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-medium text-[#e6f2f8] flex items-center gap-2">
+                        <Volume2 className="w-4 h-4 text-[#f3ca72]" /> Громкость эффектов
+                      </span>
+                      <span className="text-xs font-bold text-[#f3ca72] tabular-nums">
+                        {Math.round((prog.sfxVolume ?? 1) * 100)}%
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        step={5}
+                        value={Math.round((prog.sfxVolume ?? 1) * 100)}
+                        aria-label="Громкость звуковых эффектов"
+                        onChange={(e) => onChangeSfxVolume(Number(e.target.value) / 100)}
+                        className="flex-1 h-11 min-w-[44px] accent-[#f3ca72]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          SFX.unlock();
+                          SFX.play('coin');
+                        }}
+                        className="min-w-[44px] min-h-[44px] px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-[#b08aff]/22 text-[#e1ccfa] text-xs font-semibold"
+                      >
+                        Звук
+                      </button>
+                    </div>
+                  </div>
+
                   <div className="rounded-2xl flex items-center justify-between bg-white/[0.04] border border-[#b08aff]/22 px-4 py-2.5">
                     <span className="text-sm font-medium text-[#e6f2f8] flex items-center gap-2">
                       <Music className="w-4 h-4 text-[#f3ca72]" /> Фоновая музыка глав
@@ -2116,6 +2161,53 @@ export const GameModals: React.FC<GameModalsProps> = ({
                       }`}
                     >
                       {prog.lite ? 'Вкл' : 'Выкл'}
+                    </button>
+                  </div>
+
+                  {/* 5.3 Тихий хаб: клики/экипировка в меню молчат, бой не затрагивается */}
+                  <div className="rounded-2xl flex items-center justify-between bg-white/[0.04] border border-[#b08aff]/22 px-4 py-2.5">
+                    <span className="text-sm font-medium text-[#e6f2f8]">Тихий хаб (без кликов в меню)</span>
+                    <button
+                      type="button"
+                      onClick={onToggleQuietHub}
+                      className={`min-w-[44px] min-h-[44px] px-4 rounded-xl text-xs font-bold transition-colors ${
+                        prog.quietHub
+                          ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40'
+                          : 'bg-white/[0.06] text-[#c4b2ea]'
+                      }`}
+                    >
+                      {prog.quietHub ? 'Вкл' : 'Выкл'}
+                    </button>
+                  </div>
+
+                  {/* 5.3 Скорость боя и вид — те же переключатели, что в бою, но по умолчанию */}
+                  <div className="rounded-2xl flex items-center justify-between bg-white/[0.04] border border-[#b08aff]/22 px-4 py-2.5">
+                    <span className="text-sm font-medium text-[#e6f2f8]">Скорость боя по умолчанию</span>
+                    <button
+                      type="button"
+                      onClick={onCycleSpeed}
+                      className={`min-w-[44px] min-h-[44px] px-4 rounded-xl text-xs font-bold transition-colors ${
+                        getEffectiveSpeed(prog) > 1
+                          ? 'bg-[#f3ca72] text-[#281604]'
+                          : 'bg-white/[0.06] text-[#c4b2ea]'
+                      }`}
+                    >
+                      {getEffectiveSpeed(prog)}x
+                    </button>
+                  </div>
+
+                  <div className="rounded-2xl flex items-center justify-between bg-white/[0.04] border border-[#b08aff]/22 px-4 py-2.5">
+                    <span className="text-sm font-medium text-[#e6f2f8]">Вид боя</span>
+                    <button
+                      type="button"
+                      onClick={onToggleBattleView}
+                      className={`min-w-[44px] min-h-[44px] px-4 rounded-xl text-xs font-bold transition-colors ${
+                        prog.battleView === '3d'
+                          ? 'bg-[#f3ca72] text-[#281604]'
+                          : 'bg-white/[0.06] text-[#c4b2ea]'
+                      }`}
+                    >
+                      {prog.battleView === '3d' ? '3D' : '2.5D'}
                     </button>
                   </div>
                 </div>

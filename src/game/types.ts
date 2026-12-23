@@ -265,6 +265,10 @@ export interface GameProgress {
   battleView?: 'side' | '3d';
   /** Онбординг (5.1): 0 — карта, 1 — бой, 2 — герои, 3 — призыв, 4 — пройден. */
   tutorialStep?: number;
+  /** 5.3: громкость звуковых эффектов 0..1 (общий усилитель, 1 — как раньше). */
+  sfxVolume?: number;
+  /** 5.3: тихий хаб — без кликов/экипировки/апгрейдов в меню, бой звучит как обычно. */
+  quietHub?: boolean;
   medals?: [boolean, boolean, boolean];
   savedTeams?: Partial<Record<'A' | 'B', SavedTeamPreset>>;
   forkL?: 1 | 2;

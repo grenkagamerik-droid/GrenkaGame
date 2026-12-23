@@ -3503,6 +3503,8 @@ export function createDefaultProgress(): GameProgress {
     speedMode: 1,
     renderMode: '2d',
     battleView: 'side',
+    sfxVolume: 1,
+    quietHub: false,
     tutorialStep: 0,
     summonPity: 0,
     sacredPity: 0,
@@ -4089,6 +4091,11 @@ export function normalizeProgress(rawInput: Partial<GameProgress>): GameProgress
     resonanceEnabled: raw.resonanceEnabled ?? true,
     renderMode: raw.renderMode === '2d' ? '2d' : '3d',
     battleView: raw.battleView === '3d' ? '3d' : 'side',
+    sfxVolume:
+      typeof raw.sfxVolume === 'number' && Number.isFinite(raw.sfxVolume)
+        ? Math.max(0, Math.min(1, Math.round(raw.sfxVolume * 100) / 100))
+        : 1,
+    quietHub: raw.quietHub === true,
     // 5.1: старые сейвы со прогрессом онбординг не показывают (считаем пройденным).
     tutorialStep:
       raw.tutorialStep === undefined

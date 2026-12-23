@@ -41,6 +41,34 @@ class SoundEngine {
 
   public enabled = true;
   public musicEnabled = false;
+  // 5.3: тихий хаб — в меню не щёлкают клики, экипировка и апгрейды (бой не затрагивается)
+  public quietHub = false;
+
+  private master: GainNode | null = null;
+  private volume = 1;
+
+  /** Громкость эффектов 0..1 (общий усилитель, дети живого AudioContext). */
+  public setVolume(v: number) {
+    this.volume = Math.max(0, Math.min(1, Number.isFinite(v) ? v : 1));
+    if (this.master && this.ctx) {
+      try {
+        this.master.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.015);
+      } catch {
+        this.master.gain.value = this.volume;
+      }
+    }
+  }
+
+  /** Общий выход: создаётся лениво и переживает смену громкости на лету. */
+  private out(): AudioNode {
+    const ctx = this.ctx as AudioContext;
+    if (!this.master) {
+      this.master = ctx.createGain();
+      this.master.gain.value = this.volume;
+      this.master.connect(ctx.destination);
+    }
+    return this.master;
+  }
 
   public unlock() {
     if (!this.enabled && !this.musicEnabled) return;
@@ -90,7 +118,7 @@ class SoundEngine {
         gain.gain.linearRampToValueAtTime(0.022, t + 0.45);
         gain.gain.exponentialRampToValueAtTime(0.0008, t + 2.3);
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this.out());
         osc.start(t);
         osc.stop(t + 2.4);
       } catch {
@@ -169,7 +197,7 @@ class SoundEngine {
     g.gain.exponentialRampToValueAtTime(0.0008, t + o.dur);
     src.connect(f);
     f.connect(g);
-    g.connect(this.ctx.destination);
+    g.connect(this.out());
     src.start(t, Math.random() * 0.2);
     src.stop(t + o.dur + 0.03);
   }
@@ -188,7 +216,7 @@ class SoundEngine {
     gn.gain.setValueAtTime(o.gain, t);
     gn.gain.exponentialRampToValueAtTime(0.0008, t + o.dur);
     os.connect(gn);
-    gn.connect(this.ctx.destination);
+    gn.connect(this.out());
     os.start(t);
     this.track(os);
     os.stop(t + o.dur + 0.03);
@@ -196,6 +224,8 @@ class SoundEngine {
 
   public play(type: SoundType) {
     if (!this.enabled) return;
+    if (this.quietHub && (type === 'click' || type === 'equip' || type === 'reset' || type === 'levelup'))
+      return;
     try {
       this.unlock();
       if (!this.ctx || this.ctx.state !== 'running') return;
@@ -209,7 +239,7 @@ class SoundEngine {
           const gn = this.ctx.createGain();
           os.type = 'triangle';
           os.connect(gn);
-          gn.connect(this.ctx.destination);
+          gn.connect(this.out());
           os.frequency.setValueAtTime(freq, t + i * 0.085);
           gn.gain.setValueAtTime(0.07, t + i * 0.085);
           gn.gain.exponentialRampToValueAtTime(0.001, t + i * 0.085 + 0.26);
@@ -227,7 +257,7 @@ class SoundEngine {
           const gn = this.ctx.createGain();
           os.type = 'sine';
           os.connect(gn);
-          gn.connect(this.ctx.destination);
+          gn.connect(this.out());
           os.frequency.setValueAtTime(freq, t + i * 0.06);
           gn.gain.setValueAtTime(0.06, t + i * 0.06);
           gn.gain.exponentialRampToValueAtTime(0.001, t + i * 0.06 + 0.22);
@@ -253,7 +283,7 @@ class SoundEngine {
           const gn = this.ctx.createGain();
           os.type = 'triangle';
           os.connect(gn);
-          gn.connect(this.ctx.destination);
+          gn.connect(this.out());
           os.frequency.setValueAtTime(freq, t + i * 0.045);
           gn.gain.setValueAtTime(0.06, t + i * 0.045);
           gn.gain.exponentialRampToValueAtTime(0.001, t + i * 0.045 + 0.14);
@@ -269,7 +299,7 @@ class SoundEngine {
         const gn = this.ctx.createGain();
         os.type = 'triangle';
         os.connect(gn);
-        gn.connect(this.ctx.destination);
+        gn.connect(this.out());
         os.frequency.setValueAtTime(340, t);
         os.frequency.exponentialRampToValueAtTime(720, t + 0.075);
         gn.gain.setValueAtTime(0.055, t);
@@ -287,7 +317,7 @@ class SoundEngine {
           const gn = this.ctx.createGain();
           os.type = 'sine';
           os.connect(gn);
-          gn.connect(this.ctx.destination);
+          gn.connect(this.out());
           os.frequency.setValueAtTime(freq, t + i * 0.06);
           gn.gain.setValueAtTime(0.05, t + i * 0.06);
           gn.gain.exponentialRampToValueAtTime(0.001, t + i * 0.06 + 0.18);
@@ -329,7 +359,7 @@ class SoundEngine {
       const o = this.ctx.createOscillator();
       const g = this.ctx.createGain();
       o.connect(g);
-      g.connect(this.ctx.destination);
+      g.connect(this.out());
 
       if (type === 'click') {
         o.type = 'triangle';
