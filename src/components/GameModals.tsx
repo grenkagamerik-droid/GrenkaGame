@@ -36,6 +36,7 @@ import {
 import { SummonTempleView } from './SummonTempleView';
 import { SeasonPassView } from './SeasonPassView';
 import { SaveCodeBox } from './SaveCodeBox';
+import { useSwipeClose } from '../hooks/useSwipeClose';
 import {
   AI_ORDERS,
   ASSET_SLOTS,
@@ -353,6 +354,12 @@ export const GameModals: React.FC<GameModalsProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [modal, onClose]);
 
+  // 5.5: свайп вниз за шапку закрывает модалку; результат боя — нельзя (защита от случайного).
+  // Хук обязан вызываться до любого return (правила хуков).
+  const { swipeHandlers, swipeStyle } = useSwipeClose(onClose, {
+    enabled: !!modal && modal.type !== 'result',
+  });
+
   if (!modal) return null;
 
   void artVersion;
@@ -397,6 +404,9 @@ export const GameModals: React.FC<GameModalsProps> = ({
       }}
     >
       <div
+        {...swipeHandlers}
+        style={swipeStyle}
+        data-swipe-close={modal.type !== 'result' ? 'on' : 'off'}
         className={`relative w-full ${
           isWide ? 'max-w-[600px]' : 'max-w-[440px]'
         } max-h-[90dvh] rounded-[1.4rem] flex flex-col bg-gradient-to-b from-[#3a1f70] via-[#31175d] to-[#28104e] text-[#f0eeff] border border-[#a5acff]/22 ring-1 ring-[#f6c667]/25 shadow-[0_24px_70px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.07)] overflow-hidden animate-screen-in`}

@@ -60,6 +60,7 @@ import {
 import type { CampaignDifficulty } from '../game/data';
 import type { FactionId, GameProgress, PlayableHeroId, UnitId } from '../game/types';
 import type { ActiveModal } from './GameModals';
+import { useSwipeClose } from '../hooks/useSwipeClose';
 
 type FactionPair = { from: FactionId; to: FactionId; count: number };
 
@@ -205,6 +206,8 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
   // а не весь App (иначе ломается отсчёт Auto-Push в модалке результата).
   const [, setClock] = useState(0);
   const [tipOpen, setTipOpen] = useState(false);
+  // 5.5: карточку совета дня тоже можно смахнуть вниз за шапку
+  const tipSwipe = useSwipeClose(() => setTipOpen(false), { enabled: tipOpen });
   const dailyTip = useMemo(() => getDailyTip(), [tipOpen]);
   useEffect(() => {
     const id = window.setInterval(() => setClock((t) => t + 1), 1_000);
@@ -947,6 +950,8 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
           onClick={() => setTipOpen(false)}
         >
           <div
+            {...tipSwipe.swipeHandlers}
+            style={tipSwipe.swipeStyle}
             className="w-full max-w-[420px] rounded-3xl bg-gradient-to-b from-[#2c1550] to-[#1b0f33] border border-[#f3ca72]/45 shadow-2xl p-4 sm:p-5"
             onClick={(e) => e.stopPropagation()}
           >

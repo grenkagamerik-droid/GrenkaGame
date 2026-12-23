@@ -25,6 +25,7 @@ import { BATTLE_TIME_LIMIT } from '../game/combatRules';
 import { CombatEngine, type BattleStartConfig } from '../game/engine';
 import UltCutIn from './UltCutIn';
 import type { BattleResultData, BattleSpellId, CombatHudSnapshot, GameProgress } from '../game/types';
+import { useSwipeClose } from '../hooks/useSwipeClose';
 
 interface CombatViewProps {
   config: BattleStartConfig;
@@ -67,6 +68,8 @@ export const CombatView: React.FC<CombatViewProps> = ({
   const engineRef = useRef<CombatEngine | null>(null);
   const [hud, setHud] = useState<CombatHudSnapshot | null>(null);
   const [paused, setPaused] = useState(false);
+  // 5.5: пауза закрывается свайпом вниз за шапку (как и остальные модалки)
+  const pauseSwipe = useSwipeClose(() => setPaused(false), { enabled: paused });
   // Заставка «VS» в начале боя (скрывается через ~1.2 с; в lite-режиме не показывается).
   const [intro, setIntro] = useState(true);
   // 1.3: баннер «ПОБЕДА»/«ПОРАЖЕНИЕ» — 0.8 с поверх боя до модалки результата.
@@ -870,7 +873,11 @@ export const CombatView: React.FC<CombatViewProps> = ({
           {/* Dark Sapphire & Brushed Gold Pause Overlay */}
           {paused && (
             <div role="dialog" aria-modal="true" aria-label="Пауза" className="absolute inset-0 z-40 bg-[#1b0526]/84 backdrop-blur-sm flex items-center justify-center p-4">
-              <div className="w-full max-w-[340px] rounded-2xl bg-[#30175e] text-[#f0eeff] border border-[#f3ca72]/45 p-5 flex flex-col gap-3.5 shadow-2xl animate-screen-in">
+              <div
+                {...pauseSwipe.swipeHandlers}
+                style={pauseSwipe.swipeStyle}
+                className="w-full max-w-[340px] rounded-2xl bg-[#30175e] text-[#f0eeff] border border-[#f3ca72]/45 p-5 flex flex-col gap-3.5 shadow-2xl animate-screen-in"
+              >
                 <div className="text-center">
                   <div className="text-xs font-semibold text-[#f3ca72]">
                     {hud?.stageTitle || 'Бой'}
