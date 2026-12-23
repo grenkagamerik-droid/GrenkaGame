@@ -23,7 +23,7 @@ import { HERO_DB } from './data';
 import type { HeroConfig } from './types';
 import { buildFighter, fightersStatus, preloadFighters } from './fighters';
 import { deformSprite, spritePose, SPRITE_ATK_DUR } from './spriteAnim';
-import { lungeProfile } from './combatSpace';
+import { isMeleeRange, lungeProfile } from './combatSpace';
 import { pickBoxAt, roleBadge } from './combatRules';
 import type { FighterRig } from './fighters';
 import { Arena3DVfx } from './arena3dVfx';
@@ -71,6 +71,12 @@ export interface Arena3DUnit {
   markStacks?: number;
   /** Цель под меткой Кейна: по ней повышенный урон и возврат энергии. */
   veilMarked?: boolean;
+  /** uid цели (для подхода в контакт в боковом виде). */
+  tgtUid?: string;
+  /** Цель в пределах досягаемости — боец стоит вплотную к ней. */
+  engaged?: boolean;
+  /** Дальность атаки героя (для раскладки строя: ближники впереди, стрелки сзади). */
+  range?: number;
 }
 
 export interface Arena3DFloat {
@@ -168,12 +174,18 @@ const SIDE_Z_SHIFT = 0.12;
 // перешагивает юнитов между клетками, и при «сыром» ny враг заходил в тыл
 // союзникам (перекрытие боксов до 70%). Поэтому X бойца берём из его места в
 // строю своей команды: ряд 0 — передний (ближе к центру), дальше к краю.
-const SIDE_LANE0 = 0.085;
-const SIDE_LANE_STEP = 0.1;
+// Передний ряд стоит на ±0.125 floorW — зазор между передними силуэтами ~10 px,
+// чтобы шаг в контакт (sideEngage) был видимым движением; шаг рядов 0.07 —
+// вплотную к размаху 3 фигур (0.125 + 2·0.07 = 0.265 < SIDE_MAX_X 0.34).
+const SIDE_LANE0 = 0.125;
+const SIDE_LANE_STEP = 0.07;
 // Ряды стоят «лесенкой» в глубину: передний ряд ближе к камере (ниже и крупнее),
-// задние — выше и мельче. Так соседи расходятся и по X, и по Y.
+// задние — выше. Шаг 0.12fw = ~28 px по Y (был 0.26fw = 57 px: удар «через ряд»
+// приходился мимо силуэта цели — замер ovY −31 px; 0.07fw давал слипание соседей
+// по ряду). 0.12 — компромисс: три ряда перекрываются по вертикали на ~50 px,
+// и любой контакт по X читается как попадание.
 const SIDE_RANK_Z0 = 0.28;
-const SIDE_RANK_DZ = 0.26;
+const SIDE_RANK_DZ = 0.12;
 // Сбоку фигурки меньше: 3 бойца в ряд на 390 px иначе перекрывались на 50–80%
 // (замер по unitBoxes: ширина 145–155 px при шаге рядов ~50 px).
 const SIDE_UNIT_K = 0.68;
@@ -181,6 +193,27 @@ const SIDE_UNIT_K = 0.68;
 const SIDE_FLOAT_Y = 1.75 * SIDE_UNIT_K * 1.5;
 // Пропорционально мельче полоса ОЗ, иначе она шире самой фигурки.
 const SIDE_BAR_W = 0.86 * SIDE_UNIT_K;
+// Ближний контакт (боковой вид). Полуширина обычного спрайта ≈ 0.74 мира
+// (visW = min(spriteW, sBase*0.92) ≈ 1.48, у босса — в 1.27 раза шире).
+const SIDE_CONTACT_HALF = 0.74;
+const SIDE_BOSS_HW = 1.27;
+// K=0.85: ведущие края тел перекрываются на 15% ((1−K)·(leadA+leadT) ≈ 0.1
+// мира = 7 px). Раньше K считался от квада спрайта (0.8·1.48 = 1.18 мира),
+// и «сведённые» бойцы стояли в 30 px друг от друга — vision видел «удар по
+// воздуху» с зазором 8–12 px между клинком и телом.
+const SIDE_CONTACT_K = 0.85;
+/** Мёртвая зона у контакта (доли floorW): ближе — не дёргаемся. */
+const SIDE_CONTACT_EPS = 0.004;
+/** Предел X центра бойца (доли floorW): 0.285fw = 1.86 мира → центр ≤ 327 px,
+ *  рамка спрайта (53 px) остаётся в кадре 390 px. Раньше шаг в контакт был
+ *  ограничен 0.18fw — ближник, чья цель стояла в дальнем ряду (стрелок),
+ *  не доходил ~100 px и бил воздух; теперь ограничен только край кадра. */
+const SIDE_FIELD_X = 0.285;
+const SIDE_ENGAGE_SPD = 0.45;
+/** Шаг очереди: второй ближник на ту же цель стоит на 0.18 мира (~13 px)
+ *  позади первого — ровно настолько, чтобы силуэты читались раздельно и
+ *  выпад (25 px) всё ещё докрывал зазор. Третий — там же, в своём ряду. */
+const SIDE_CONTACT_QUEUE = 0.18;
 
 const ALLY_RING = '#67e8f9';
 const ENEMY_RING = '#fb7185';
@@ -326,6 +359,12 @@ interface TexEntry {
   kind: 'sprite' | 'token';
   spriteSrc: HTMLImageElement | HTMLCanvasElement | undefined;
   portraitSrc: HTMLImageElement | HTMLCanvasElement | undefined;
+  /** Полуширина «корпуса» спрайта в долях ширины квада (0..0.5).
+   *  Квад заполнен целиком (меч, плащ, ореол), но плотное тело — ~0.2–0.3:
+   *  по нему и сводим бойцов в контакте, иначе клинок не доходит до цели. */
+  coreHalf: number;
+  /** Смещение центра корпуса от центра квада, доли ширины (−0.5..0.5). */
+  coreOff: number;
 }
 
 interface UnitNode {
@@ -370,6 +409,41 @@ interface FloatNode {
   tex: THREE.CanvasTexture;
   text: string;
   color: string;
+}
+
+/**
+ * Полуширина плотного «корпуса» спрайта в долях ширины квада: считаем по
+ * столбцам, где доля непрозрачных пикселей > 35% высоты (тело, а не тонкий
+ * клинок/плащ/ореол). У всех 24 встроенных спрайтов — 0.21..0.30.
+ */
+function measureCore(src: HTMLImageElement | HTMLCanvasElement): { half: number; off: number } {
+  try {
+    const N = 128;
+    const c = document.createElement('canvas');
+    c.width = N;
+    c.height = N;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    if (!g) return { half: 0.25, off: 0 };
+    g.drawImage(src, 0, 0, N, N);
+    const d = g.getImageData(0, 0, N, N).data;
+    let lo = -1;
+    let hi = -1;
+    for (let x = 0; x < N; x++) {
+      let cnt = 0;
+      for (let y = 0; y < N; y++) if (d[(y * N + x) * 4 + 3] > 60) cnt++;
+      if (cnt / N > 0.35) {
+        if (lo < 0) lo = x;
+        hi = x;
+      }
+    }
+    if (hi < 0) return { half: 0.25, off: 0 };
+    return {
+      half: Math.min(0.5, Math.max(0.12, (hi - lo + 1) / (2 * N))),
+      off: (lo + hi + 1) / (2 * N) - 0.5,
+    };
+  } catch {
+    return { half: 0.25, off: 0 };
+  }
 }
 
 function imgSize(src: HTMLImageElement | HTMLCanvasElement): { w: number; h: number } {
@@ -1319,7 +1393,8 @@ export class Arena3D {
       tex = this.makeTokenTexture(id, team, portraitSrc);
       aspect = 1;
     }
-    const entry: TexEntry = { key, tex, aspect, kind, spriteSrc, portraitSrc };
+    const core = kind === 'sprite' && spriteSrc ? measureCore(spriteSrc) : { half: 0.25, off: 0 };
+    const entry: TexEntry = { key, tex, aspect, kind, spriteSrc, portraitSrc, coreHalf: core.half, coreOff: core.off };
     this.texCache.set(key, entry);
     return entry;
   }
@@ -1630,14 +1705,29 @@ export class Arena3D {
    * Слоты строя своей команды для бокового ракурса. Считаются по всем юнитам
    * команды (и павшим) — места не перетасовываются, когда кто-то умирает.
    */
-  private sideSlots: { nx: number; ny: number; x: number; z: number }[] = [];
+  private sideSlots: { uid: string; nx: number; ny: number; x: number; z: number; boss: boolean; half: number }[] = [];
+  /** Слот строя по uid (боец не ищет себя в списке — позиция стабильна). */
+  private slotByUid = new Map<string, { x: number; z: number; boss: boolean; half: number }>();
+  /** Текущее смещение «в контакт» по uid (мировые единицы). */
+  private engageOff = new Map<string, { x: number; z: number }>();
+  /** Смещение «в контакт» этого кадра — им же сдвигаются VFX и числа у юнита. */
+  private slotOff = new Map<string, { x: number; z: number }>();
+  /** Ранг ближника среди атакующих одну цель (0 — вплотную, 1 — на полшага позади). */
+  private queueRank = new Map<string, number>();
 
   private buildSideSlots(units: Arena3DRenderState['units']) {
     const fw = this.floorW();
-    const out: { nx: number; ny: number; x: number; z: number }[] = [];
+    const out: { uid: string; nx: number; ny: number; x: number; z: number; boss: boolean; half: number }[] = [];
+    this.slotByUid.clear();
     for (const team of ['ally', 'enemy'] as const) {
       const list = units.filter((u) => u.team === team).sort((a, b) => {
-        // Передний — ближе к центру: у союзников это меньший ny, у врагов больший.
+        // Ближники — в передние ряды (они шагают в контакт), дальнобойные —
+        // позади: иначе стрелок в переднем слоте слипался с шагнувшим в бой
+        // союзником (замер: bbox-центры в 9 px, vision — «каша силуэтов»).
+        const ma = isMeleeRange(a.range ?? 0) ? 0 : 1;
+        const mb = isMeleeRange(b.range ?? 0) ? 0 : 1;
+        if (ma !== mb) return ma - mb;
+        // Внутри группы передний — ближе к центру: у союзников меньший ny, у врагов больший.
         const da = team === 'ally' ? a.ny : -a.ny;
         const db = team === 'ally' ? b.ny : -b.ny;
         return da - db || (a.uid < b.uid ? -1 : 1);
@@ -1647,15 +1737,77 @@ export class Arena3D {
       const step = n > 1 ? Math.min(SIDE_LANE_STEP, (SIDE_MAX_X - SIDE_LANE0) / (n - 1)) : SIDE_LANE_STEP;
       const sign = team === 'ally' ? -1 : 1;
       list.forEach((u, i) => {
-        out.push({
+        const s = {
+          uid: u.uid,
           nx: u.nx,
           ny: u.ny,
           x: sign * (SIDE_LANE0 + step * i) * fw,
           z: (SIDE_RANK_Z0 - i * SIDE_RANK_DZ) * fw,
-        });
+          boss: u.isBoss,
+          half: this.contactHalf(u),
+        };
+        out.push(s);
+        this.slotByUid.set(u.uid, { x: s.x, z: s.z, boss: s.boss, half: s.half });
       });
     }
     this.sideSlots = out;
+  }
+
+  /**
+   * Полуширина плотного тела бойца в мире (по спрайту): sBase·aspect·coreHalf.
+   * Замер по 24 спрайтам: coreHalf 0.21..0.30 → тело 0.29..0.42 мира (20–30 px)
+   * при кваде 1.4–1.5 мира (100 px). Раньше контакт считался от квада (0.74),
+   * и «сведённые» бойцы на деле стояли в 25–35 px друг от друга — vision видел
+   * зазор между клинком и телом, а удар подменялся вспышкой.
+   */
+  private contactHalf(u: Arena3DUnit): number {
+    const art = this.unitArt(u.id, u.team);
+    const boss = u.isBoss ? SIDE_BOSS_HW : 1;
+    if (art.kind !== 'sprite') return SIDE_CONTACT_HALF * boss;
+    const sBase = (u.isBoss ? 2.65 * 0.84 * 1.24 : 1.75 * 1.24) * SIDE_UNIT_K;
+    // Ведущий край корпуса по ходу взгляда: у врага спрайт отзеркален,
+    // поэтому смещение корпуса меняет знак (у dorgal/karsten тело сдвинуто
+    // назад на ~0.07 ширины квада — без этого контакт расходился на ~7 px).
+    const lead = art.coreHalf + (u.team === 'enemy' ? -art.coreOff : art.coreOff);
+    return Math.max(0.1, sBase * art.aspect * lead * boss);
+  }
+
+  /**
+   * Ближний контакт (боковой вид). Пока цель в пределах досягаемости, боец
+   * шагает из своего слота строя по оси X и встаёт так, чтобы ТЕЛА бойцов
+   * соприкасались: |x_я − x_цели| = (half_я + half_цели)·K, где half —
+   * полуширина плотного силуэта (contactHalf), а не квада спрайта. Глубину (z)
+   * не трогаем — каждый остаётся в своём ряду. Скорость ограничена
+   * SIDE_ENGAGE_SPD: это шаг в бой, а не телепорт; без цели смещение гаснет.
+   */
+  private sideEngage(u: Arena3DUnit, home: { x: number; z: number }, dt: number) {
+    const cur = this.engageOff.get(u.uid) ?? { x: 0, z: 0 };
+    let tx = 0;
+    if (u.alive && u.engaged && u.tgtUid) {
+      const t = this.slotByUid.get(u.tgtUid);
+      if (t) {
+        const fw = this.floorW();
+        const hw = this.contactHalf(u) + t.half;
+        const rank = Math.min(this.queueRank.get(u.uid) ?? 0, 1);
+        const r = hw * SIDE_CONTACT_K + rank * SIDE_CONTACT_QUEUE;
+        // Цель тоже могла шагнуть в контакт — считаем от её текущего X.
+        const to = this.engageOff.get(u.tgtUid);
+        const cx = t.x + (to?.x ?? 0);
+        const side = t.x >= home.x ? 1 : -1; // куда шагать: к цели по X
+        const wantX = cx - side * r - home.x;
+        // Уже в контакте — не дёргаемся.
+        tx = Math.abs(wantX - cur.x) > SIDE_CONTACT_EPS * fw ? wantX : cur.x;
+        // Центр не должен выходить за край кадра (см. SIDE_FIELD_X).
+        const lim = SIDE_FIELD_X * fw;
+        const pos = home.x + tx;
+        if (Math.abs(pos) > lim) tx = Math.sign(pos) * lim - home.x;
+      }
+    }
+    const step = SIDE_ENGAGE_SPD * this.floorW() * dt;
+    const ex = tx - cur.x;
+    const out = { x: cur.x + Math.sign(ex) * Math.min(Math.abs(ex), step), z: 0 };
+    this.engageOff.set(u.uid, out);
+    return out;
   }
 
   private sideSlotFor(nx: number, ny: number) {
@@ -1675,7 +1827,8 @@ export class Arena3D {
       // Точки без юнита (всплывающие числа, телеграфы) прилипают к ближайшему.
       if (this.sideSlots.length) {
         const s = this.sideSlotFor(nx, ny);
-        return { x: s.x, z: s.z };
+        const o = this.slotOff.get(s.uid);
+        return { x: s.x + (o?.x ?? 0), z: s.z + (o?.z ?? 0) };
       }
       // Боковой ракурс: экранный X — из ny (союзники левее, враги правее),
       // nx (колонки 3×3) — в глубину сцены.
@@ -1715,9 +1868,10 @@ export class Arena3D {
       const s = u.team === 'enemy' ? -1 : 1;
       const lungeMag = Math.hypot(lx, ly);
       const knockMag = Math.hypot(kx, ky);
-      // Отброс цели — главный «удар» физики: в изометрии единицы nx/ny мелкие, поэтому
-      // в боковом виде усиливаем его (0.03 → ~20 px, крит/ульта — до 44 px).
-      return { dx: s * (lungeMag * 0.78 - knockMag * 1.35) * SIDE_SPAN_X * fw, dz: 0 };
+      // В боковом виде единицы nx/ny мелкие: масштабируем так, чтобы
+      // выпад был ~25 px (добивает видимый зазор до перекрытия силуэтов),
+      // а отброс от обычного попадания — ~17 px, от крита ~32 px, от ульты ~47 px.
+      return { dx: s * (lungeMag * 0.28 - knockMag * 5.5) * SIDE_SPAN_X * fw, dz: 0 };
     }
     return this.toWorldDelta(lx + kx, ly + ky);
   }
@@ -1883,7 +2037,25 @@ export class Arena3D {
 
     const seen = new Set<string>();
     this.unitBoxes.length = 0;
+    this.slotOff.clear();
     if (this.sideView()) this.buildSideSlots(state.units);
+    // Очередь к цели: если двое ближников бьют одного врага, второй встаёт
+    // на SIDE_CONTACT_QUEUE позади первого — иначе оба шагают в одну точку
+    // и слипаются в один силуэт (vision: «каша из двух тел»).
+    this.queueRank.clear();
+    if (this.sideView()) {
+      const byTgt = new Map<string, string[]>();
+      for (const u of state.units) {
+        if (!u.alive || !u.engaged || !u.tgtUid) continue;
+        const arr = byTgt.get(u.tgtUid);
+        if (arr) arr.push(u.uid);
+        else byTgt.set(u.tgtUid, [u.uid]);
+      }
+      for (const arr of byTgt.values()) {
+        arr.sort();
+        for (let i = 0; i < arr.length; i++) this.queueRank.set(arr[i], i);
+      }
+    }
     for (const u of state.units) {
       seen.add(u.uid);
       const art = this.unitArt(u.id, u.team);
@@ -1898,7 +2070,13 @@ export class Arena3D {
         this.nodes.set(u.uid, node);
       }
 
-      const { x, z } = this.toWorld(u.nx, u.ny);
+      // Боковой вид: боец стоит в своём слоте строя, а в ближнем бою шагает
+      // вплотную к цели (sideEngage). Без слота (другой ракурс) — по nx/ny.
+      const slot = this.sideView() ? this.slotByUid.get(u.uid) : undefined;
+      const x = slot ? slot.x : this.toWorld(u.nx, u.ny).x;
+      const z = slot ? slot.z : this.toWorld(u.nx, u.ny).z;
+      const eng = slot ? this.sideEngage(u, { x, z }, dt) : null;
+      if (slot) this.slotOff.set(u.uid, eng ?? { x: 0, z: 0 });
       const isBoss = u.isBoss;
       // Рост в мировых единицах: камера стала ниже, а фигурки крупнее
       // (было 1.3/2.05 → ~11% кадра, стало 1.75/2.65).
@@ -1910,8 +2088,13 @@ export class Arena3D {
       // отдача (knock) — отдельный затухающий сдвиг.
       const lp = lungeProfile(u.atkPhase);
       const mv = this.combatShift(u, lp);
-      const px = x + mv.dx;
-      const pz = z + mv.dz;
+      let px = x + mv.dx + (eng?.x ?? 0);
+      if (this.sideView()) {
+        // Отброс не должен выносить силуэт за край кадра.
+        const lim = SIDE_FIELD_X * this.floorW();
+        px = px > lim ? lim : px < -lim ? -lim : px;
+      }
+      const pz = z + mv.dz + (eng?.z ?? 0);
       const floorY = 0.04 + u.z / 240;
 
       let visW = 0;        // ширина для тени/ауры/полосы
@@ -2135,7 +2318,14 @@ export class Arena3D {
       // Вспышка при попадании (у 3D-рига хит-флеш/стан красятся в rig.update)
       if (node.sprite) {
         const mat = node.sprite.material as THREE.MeshBasicMaterial;
-        mat.color.setStyle(u.hitFlash > 0 ? '#ffeaea' : u.stunTimer > 0 ? '#ffefc2' : '#ffffff');
+        if (u.hitFlash > 0) {
+          // Вспышка попадания ярче текстуры (умножение >1): при 0.12 с и такте 60 FPS
+          // это ~7 кадров «белым» — глаз ловит удар даже на маленьком спрайте.
+          const k = Math.min(1, u.hitFlash / 0.12);
+          mat.color.setRGB(1 + 1.1 * k, 1 + 0.55 * k, 1 + 0.55 * k);
+        } else {
+          mat.color.setStyle(u.stunTimer > 0 ? '#ffefc2' : '#ffffff');
+        }
         mat.opacity = node.fade ?? 1;
       }
     }
@@ -2145,6 +2335,12 @@ export class Arena3D {
       if (!seen.has(uid)) {
         this.disposeNode(node);
         this.nodes.delete(uid);
+      }
+    }
+    for (const uid of this.engageOff.keys()) {
+      if (!seen.has(uid)) {
+        this.engageOff.delete(uid);
+        this.slotOff.delete(uid);
       }
     }
     this.updatePuffs(dt);

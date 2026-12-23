@@ -37,9 +37,10 @@ export const KNOCK_CRIT = 0.015;
 export const KNOCK_ULT = 0.022;
 
 /** Стоп-кадр на сильном ударе (с). */
-export const HITSTOP_CRIT = 0.045;
-export const HITSTOP_ULT = 0.07;
-export const HITSTOP_MAX = 0.09;
+export const HITSTOP_MELEE = 0.04;
+export const HITSTOP_CRIT = 0.06;
+export const HITSTOP_ULT = 0.085;
+export const HITSTOP_MAX = 0.1;
 
 export function isMeleeRange(range: number): boolean {
   return range <= MELEE_RANGE_LIMIT;

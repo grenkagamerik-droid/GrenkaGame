@@ -443,6 +443,10 @@ export interface CombatUnit {
   tornRegenAt: number;
   /** Кейн: uid помеченной цели. */
   veilTargetId: string;
+  /** uid текущей цели (рендер: к кому боец подходит вплотную). */
+  tgtUid: string;
+  /** Цель в пределах досягаемости (ближний бой) — рендер ставит бойца в контакт. */
+  engaged: boolean;
 }
 
 export interface CombatEventsSummary {

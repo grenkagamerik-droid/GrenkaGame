@@ -4,6 +4,7 @@ import {
   ARENA_NX_TO_NY,
   HIT_REACT_DUR,
   HITSTOP_CRIT,
+  HITSTOP_MELEE,
   HITSTOP_MAX,
   HITSTOP_ULT,
   KNOCK_CRIT,
@@ -617,6 +618,9 @@ export class CombatEngine {
         knockX: u.knockX,
         knockY: u.knockY,
         hitReact: u.hitReact,
+        tgtUid: u.tgtUid,
+        engaged: u.engaged,
+        range: u.cfg.range,
         faceX: u.faceX,
         faceY: u.faceY,
         stunTimer: u.stunTimer,
@@ -977,6 +981,8 @@ export class CombatEngine {
         markUntil: 0,
         tornRegenAt: this.timer - TORN_REGEN_CD,
         veilTargetId: '',
+        tgtUid: '',
+        engaged: false,
         shield: initShield,
         athenaCd: 12,
         itemId: effItem,
@@ -1455,8 +1461,8 @@ export class CombatEngine {
         this.hitstop = Math.max(this.hitstop, Math.min(HITSTOP_MAX, isUlt ? HITSTOP_ULT : HITSTOP_CRIT));
         this.shake = Math.max(this.shake, isUlt ? 6 : 3.5);
       } else if (att.cfg.range <= 0.22) {
-        // Микро-стоп на обычном ближнем попадании: удар «стукает», а не скользит.
-        this.hitstop = Math.max(this.hitstop, 0.022);
+        // Стоп-кадр на каждом ближнем попадании: удар «стукает» в тело цели.
+        this.hitstop = Math.max(this.hitstop, HITSTOP_MELEE);
       }
     }
     att.dmgDealt += dmg;
@@ -3189,6 +3195,9 @@ export class CombatEngine {
 
   private updateCombat(dt: number, rawDt: number) {
     const visualDt = dt || rawDt;
+    // Стоп-кадр попадания: пока идёт hitstop (dt = 0), поза удара и реакция цели
+    // замирают, а VFX, пыль и тряска продолжают тикать по rawDt.
+    const poseDt = this.hitstop > 0 ? 0 : visualDt;
     this.timer = Math.max(0, this.timer - dt);
 
     if (this.volley && this.timer <= 87 && this.getEnemies().some((x) => x.alive)) {
@@ -3239,8 +3248,8 @@ export class CombatEngine {
     for (const u of this.units) {
       if (u.hitFlash > 0) u.hitFlash = Math.max(0, u.hitFlash - rawDt);
       if (Math.abs(u.hitTilt) > 0.005) u.hitTilt *= 0.84;
-      if (u.atkPhase > 0) u.atkPhase = Math.max(0, u.atkPhase - visualDt);
-      if (u.hitReact > 0) u.hitReact = Math.max(0, u.hitReact - rawDt);
+      if (u.atkPhase > 0) u.atkPhase = Math.max(0, u.atkPhase - poseDt);
+      if (u.hitReact > 0) u.hitReact = Math.max(0, u.hitReact - poseDt);
       if (u.knockX !== 0) {
         u.knockX *= kDecay;
         if (Math.abs(u.knockX) < 1e-4) u.knockX = 0;
@@ -3260,6 +3269,7 @@ export class CombatEngine {
       }
 
       if (u.revivingTimer > 0) {
+        u.engaged = false;
         u.revivingTimer -= dt;
         if (u.revivingTimer <= 0) {
           u.hp = Math.round(u.maxHp * (0.4 + u.itemTier * 0.06));
@@ -3401,6 +3411,10 @@ export class CombatEngine {
       u.faceY = iso.uy;
       const dist = iso.len;
       const reach = effectiveRange(u.cfg.range);
+
+      // Рендеру: к кому боец стоит вплотную (цель + в пределах досягаемости).
+      u.tgtUid = tgt.uid;
+      u.engaged = isMeleeRange(u.cfg.range) && dist <= reach * 1.2;
 
       if (dist > reach) {
         u.moving = true;
