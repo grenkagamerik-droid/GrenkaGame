@@ -8,6 +8,7 @@ import {
   Gem,
   Gift,
   Hourglass,
+  Lightbulb,
   ScrollText,
   Shield,
   Skull,
@@ -38,6 +39,7 @@ import {
   getEffectiveHeroLevel,
   getHeroFactions,
   getInstantRewardState,
+  getDailyTip,
   getSquadPower,
   getStageEnemyIds,
   getStageEnemyPower,
@@ -202,6 +204,8 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
   // Локальный секундный тик для AFK-таймера: перерисовывает только экран карты,
   // а не весь App (иначе ломается отсчёт Auto-Push в модалке результата).
   const [, setClock] = useState(0);
+  const [tipOpen, setTipOpen] = useState(false);
+  const dailyTip = useMemo(() => getDailyTip(), [tipOpen]);
   useEffect(() => {
     const id = window.setInterval(() => setClock((t) => t + 1), 1_000);
     return () => window.clearInterval(id);
@@ -365,18 +369,33 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
             })}
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              SFX.play('click');
-              onOpenModal({ type: 'story', chapterIdx: activeChapter });
-            }}
-            className="min-w-[44px] h-11 sm:h-11 px-2.5 rounded-xl bg-[#250d40]/75 hover:bg-[#24294e] border border-[#b08aff]/24 text-[11px] sm:text-xs font-semibold text-[#e3e7fa] flex items-center gap-1.5 backdrop-blur-sm transition-colors shrink-0"
-            aria-label="История главы"
-          >
-            <BookOpen className="w-3.5 h-3.5 text-[#f3ca72]" />
-            <span className="hidden sm:inline">История главы</span>
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                SFX.play('click');
+                setTipOpen(true);
+              }}
+              className="min-w-[44px] h-11 px-2.5 rounded-xl bg-[#250d40]/75 hover:bg-[#24294e] border border-[#f3ca72]/35 text-[11px] sm:text-xs font-semibold text-[#ffe9b8] flex items-center justify-center gap-1.5 backdrop-blur-sm transition-colors shrink-0"
+              aria-label="Совет дня"
+              title="Совет дня"
+            >
+              <Lightbulb className="w-4 h-4 text-[#f3ca72]" />
+              <span className="hidden sm:inline">Совет дня</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                SFX.play('click');
+                onOpenModal({ type: 'story', chapterIdx: activeChapter });
+              }}
+              className="min-w-[44px] h-11 sm:h-11 px-2.5 rounded-xl bg-[#250d40]/75 hover:bg-[#24294e] border border-[#b08aff]/24 text-[11px] sm:text-xs font-semibold text-[#e3e7fa] flex items-center gap-1.5 backdrop-blur-sm transition-colors shrink-0"
+              aria-label="История главы"
+            >
+              <BookOpen className="w-3.5 h-3.5 text-[#f3ca72]" />
+              <span className="hidden sm:inline">История главы</span>
+            </button>
+          </div>
         </div>
 
         {/* 4-этапная тропа флагов */}
@@ -917,6 +936,46 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
           </button>
         </div>
       </div>
+
+      {/* СОВЕТ ДНЯ: смена в полночь по UTC, карточка поверх карты */}
+      {tipOpen && (
+        <div
+          className="absolute inset-0 z-40 bg-[#0b0616]/70 backdrop-blur-sm flex items-center justify-center px-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Совет дня"
+          onClick={() => setTipOpen(false)}
+        >
+          <div
+            className="w-full max-w-[420px] rounded-3xl bg-gradient-to-b from-[#2c1550] to-[#1b0f33] border border-[#f3ca72]/45 shadow-2xl p-4 sm:p-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-2 mb-2">
+              <span className="w-9 h-9 rounded-2xl bg-[#f3ca72]/15 border border-[#f3ca72]/45 flex items-center justify-center shrink-0">
+                <Lightbulb className="w-5 h-5 text-[#f3ca72]" />
+              </span>
+              <div className="min-w-0">
+                <div className="text-sm font-extrabold text-[#ffe9b8]">Совет дня</div>
+                <div className="text-[10px] text-[#b9a6d8]">
+                  № {dailyTip.index + 1} из {dailyTip.total} · новый совет каждый день
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  SFX.play('click');
+                  setTipOpen(false);
+                }}
+                aria-label="Закрыть совет дня"
+                className="ml-auto min-w-[44px] h-11 px-3 rounded-2xl bg-[#3a2166]/80 hover:bg-[#472a7a] border border-[#b08aff]/35 text-[#e9dcff] text-xs font-bold"
+              >
+                Понятно
+              </button>
+            </div>
+            <p className="text-[13px] leading-relaxed text-[#f1e9ff] m-0">{dailyTip.text}</p>
+          </div>
+        </div>
+      )}
     </section>
   );
 };
