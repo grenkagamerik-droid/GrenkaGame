@@ -348,6 +348,23 @@ export const CombatView: React.FC<CombatViewProps> = ({
             </div>
           )}
 
+          {/* Кинематографический акцент ульты: вспышка цвета героя + «письма»-полосы 0.62 с. */}
+          {!prog.lite && hud?.ultCutIn && (
+            <div
+              key={`cine_${hud.ultCutIn.seq}`}
+              className="pointer-events-none absolute inset-0 z-10 overflow-hidden"
+            >
+              <div
+                className="ult-cine-flash absolute inset-0"
+                style={{
+                  background: `radial-gradient(circle at 50% 48%, ${hud.ultCutIn.accent}66, transparent 62%)`,
+                }}
+              />
+              <div className="ult-cine-bar absolute left-0 right-0 top-0" />
+              <div className="ult-cine-bar-b absolute left-0 right-0 bottom-0" />
+            </div>
+          )}
+
           {/* 1.3: баннер исхода боя — 0.8 с, поверх сцены, клики не перехватывает. */}
           {endBanner && (
             <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center overflow-hidden">
@@ -575,6 +592,13 @@ export const CombatView: React.FC<CombatViewProps> = ({
                     {hud.ultCutIn.ultName}
                   </div>
                 </div>
+                {hud.ultCutIn.perfect && (
+                  <div className="ml-1 shrink-0 rounded-lg bg-[#ffe08a] px-2 py-1 text-[9px] font-black uppercase leading-none tracking-wider text-[#3b1d00] shadow-[0_0_14px_rgba(255,224,138,0.85)]">
+                    Идеально
+                    <br />
+                    +30%
+                  </div>
+                )}
               </div>
             )}
           </div>

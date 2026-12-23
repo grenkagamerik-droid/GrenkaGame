@@ -30,6 +30,7 @@ import {
   MORVEYN_KILL_ENERGY,
   MORVEYN_ULT_LOW_BONUS,
   MORVEYN_ULT_LOW_THRESHOLD,
+  PERFECT_ULT_BONUS,
   SELESTA_MARK_DUR,
   SELESTA_MARK_STACKS_STUN,
   SELESTA_MARK_VULN,
@@ -42,6 +43,7 @@ import {
   VEIL_MARK_BONUS,
   counterMult,
   defaultMdef,
+  isPerfectUltWindow,
   resolveDmgType,
 } from './combatRules';
 import {
@@ -300,8 +302,22 @@ export class CombatEngine {
   private extraLink: { from: UnitId; to: UnitId; name: string; until: number } | null = null;
   private comboBanner: { from: UnitId; to: UnitId; name: string; until: number; seq: number } | null = null;
   private comboBannerSeq = 0;
-  private ultCutIn: { id: UnitId; name: string; ultName: string; accent: string; seq: number; until: number } | null = null;
+  // «Идеальная ульта»: босс в телеграфе или цель ниже 30% ОЗ → +30% урона ультимейта.
+  private ultCutIn: {
+    id: UnitId;
+    name: string;
+    ultName: string;
+    accent: string;
+    seq: number;
+    until: number;
+    perfect?: boolean;
+  } | null = null;
   private ultCutInSeq = 0;
+  private ultBonus = 1;
+  // Кинематографическая камера ульты (3D-слой читает через getRenderState().cine).
+  private ultCine: { nx: number; ny: number; team: 'ally' | 'enemy'; start: number; until: number } | null = null;
+  // Короткое slow-mo (реальные секунды) после союзной ульты.
+  private slowmo = 0;
   private lastCastUid: string | null = null;
   private lastCastSeq = 0;
   private lastFrameDt = 0;
@@ -390,6 +406,9 @@ export class CombatEngine {
     this.paused = false;
     this.active = true;
     this.ultCutIn = null;
+    this.ultCine = null;
+    this.ultBonus = 1;
+    this.slowmo = 0;
 
     const blessingApplies =
       !this.leagueMatch &&
@@ -607,6 +626,18 @@ export class CombatEngine {
               ultR: this.aim.unit.cfg.ultR,
             }
           : null,
+      cine:
+        this.ultCine && this.timer <= this.ultCine.start && this.timer > this.ultCine.until
+          ? {
+              nx: this.ultCine.nx,
+              ny: this.ultCine.ny,
+              team: this.ultCine.team,
+              p: Math.max(
+                0,
+                Math.min(1, (this.ultCine.start - this.timer) / (this.ultCine.start - this.ultCine.until))
+              ),
+            }
+          : null,
       volley: Boolean(this.volley),
       // 3D-слой: те же VFX и снаряды, что рисует 2D-канвас, в нормализованных координатах.
       // Раньше 3D-арена их не получала вовсе (удары/лучи/кольца были только в 2D).
@@ -668,6 +699,9 @@ export class CombatEngine {
     this.rayLink = null;
     this.extraLink = null;
     this.comboBanner = null;
+    this.ultCine = null;
+    this.ultBonus = 1;
+    this.slowmo = 0;
     this.noticeText = '';
     this.noticeUntil = 0;
     this.aim = { active: false, unit: null, moved: false, nx: 0.5, ny: 0.5, cancelHot: false };
@@ -1295,6 +1329,7 @@ export class CombatEngine {
       if (isUlt && att.soulVessel > 0) mult *= 1 + att.soulVessel * 0.02;
       if (isUlt && (att.awakened ?? 0) > 0) mult *= getAwakenUltMult(att.awakened ?? 0);
       if (isUlt && att.team === 'ally' && this.eclipseActive) mult *= 1.15;
+      if (isUlt && att.team === 'ally' && this.ultBonus > 1) mult *= this.ultBonus;
       if (tgt.id === 'owl' && this.isOwlLinked()) {
         mult *= 0.18;
         this.events.protected++;
@@ -2052,6 +2087,40 @@ export class CombatEngine {
     const tx = aimPt ? aimPt.nx : near.nx;
     const ty = aimPt ? aimPt.ny : near.ny;
 
+    // «Идеальная ульта»: босс в телеграфе (окно прерывания) или цель ниже 30% ОЗ.
+    if (u.team === 'ally') {
+      const interrupting = Boolean(near.isBoss && near.bossCasting > 0);
+      const perfect = isPerfectUltWindow({
+        hp: near.hp,
+        maxHp: near.maxHp,
+        isBoss: near.isBoss,
+        casting: interrupting,
+      });
+      this.ultBonus = perfect ? 1 + PERFECT_ULT_BONUS : 1;
+      if (this.ultCutIn) this.ultCutIn.perfect = perfect;
+      this.ultCine = { nx: u.nx, ny: u.ny, team: u.team, start: this.timer, until: this.timer - 0.62 };
+      this.slowmo = Math.max(this.slowmo, 0.38);
+      if (perfect) {
+        this.addFloat(
+          near.nx,
+          near.ny - 0.04,
+          interrupting ? 'ИДЕАЛЬНО · ПРЕРВАНЬЕ +30%' : 'ИДЕАЛЬНО +30%',
+          '#ffe08a',
+          16
+        );
+        this.vfx.push({
+          type: 'ring',
+          nx: near.nx,
+          ny: near.ny,
+          r: 10,
+          maxR: 90,
+          color: '#ffe08a',
+          life: 0.42,
+          maxLife: 0.42,
+        });
+      }
+    }
+
     this.handleComboSpecial(u, allies, enemies);
 
     this.vfx.push({
@@ -2589,6 +2658,7 @@ export class CombatEngine {
       }
     }
 
+    this.ultBonus = 1;
     this.pushHud(true);
   }
 
@@ -2937,6 +3007,11 @@ export class CombatEngine {
 
     let dt = rawDt * this.speed;
     this.lastFrameDt = rawDt;
+    if (this.slowmo > 0) {
+      // Короткое slow-mo после ульты (0.5×): тикает по реальному времени.
+      dt *= 0.5;
+      this.slowmo = Math.max(0, this.slowmo - rawDt);
+    }
     if (this.aim.active) dt = rawDt * 0.18;
     if (this.hitstop > 0) {
       this.hitstop -= rawDt;
@@ -3424,6 +3499,7 @@ export class CombatEngine {
               ultName: this.ultCutIn.ultName,
               accent: this.ultCutIn.accent,
               seq: this.ultCutIn.seq,
+              perfect: Boolean(this.ultCutIn.perfect),
             }
           : null,
       enemyLineup: this.getEnemies()

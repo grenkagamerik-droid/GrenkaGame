@@ -103,6 +103,8 @@ export interface Arena3DRenderState {
   /** Боевые эффекты и снаряды из движка (нормализованные координаты). */
   vfx?: Arena3DVfxItem[];
   projs?: Arena3DProjItem[];
+  /** Кинематографический наезд камеры на момент ультимейта (p 0..1). */
+  cine?: { nx: number; ny: number; team: 'ally' | 'enemy'; p: number } | null;
 }
 
 export interface Arena3DOptions {
@@ -2016,8 +2018,34 @@ export class Arena3D {
     posAttr.needsUpdate = true;
     this.dust.scale.set((side ? this.floorW() : this.worldW) * 0.9, 1, (side ? 8.2 : this.worldD) * 0.8);
 
-    // Тряска камеры
+    // Камера: обычный план, либо кинематографический наезд на ульту (0.62 с).
     this.camera.position.copy(CAM_POS);
+    let fovNow = CAM_FOV;
+    const cine = state.cine && !state.lite ? state.cine : null;
+    if (cine) {
+      const p = Math.max(0, Math.min(1, cine.p));
+      const punch = p < 0.20 ? p / 0.20 : p < 0.66 ? 1 : 1 - (p - 0.66) / 0.34;
+      const k = punch * punch * (3 - 2 * punch); // smoothstep
+      if (k > 0.001) {
+        const w = this.toWorld(cine.nx, cine.ny);
+        const fx = w.x * 0.55;
+        const fz = w.z * 0.5 - 0.9;
+        const fy = 1.55;
+        this.camera.position.x += (fx - CAM_POS.x) * 0.24 * k;
+        this.camera.position.y += -1.25 * k;
+        this.camera.position.z += (fz - CAM_POS.z) * 0.18 * k - 1.35 * k;
+        this.camera.lookAt(fx, fy, fz);
+        fovNow = CAM_FOV - 5 * k;
+      } else {
+        this.camera.lookAt(CAM_LOOK);
+      }
+    } else {
+      this.camera.lookAt(CAM_LOOK);
+    }
+    if (Math.abs(this.camera.fov - fovNow) > 0.01) {
+      this.camera.fov = fovNow;
+      this.camera.updateProjectionMatrix();
+    }
     if (state.shake > 0.4) {
       const s = state.shake * 0.012;
       this.camera.position.x += (Math.random() - 0.5) * s;

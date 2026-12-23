@@ -13,6 +13,8 @@ import {
   MORVEYN_KILL_ENERGY,
   MORVEYN_ULT_LOW_BONUS,
   MORVEYN_ULT_LOW_THRESHOLD,
+  PERFECT_ULT_BONUS,
+  PERFECT_ULT_LOW_HP,
   SELESTA_MARK_DUR,
   SELESTA_MARK_STACKS_STUN,
   SELESTA_MARK_VULN,
@@ -26,6 +28,7 @@ import {
   counterMult,
   defaultMdef,
   factionBeats,
+  isPerfectUltWindow,
   resolveDmgType,
 } from '../src/game/combatRules.ts';
 
@@ -128,4 +131,23 @@ test('константы механик положительны и в разу�
 
   assert.ok(VEIL_MARK_BONUS > 0 && VEIL_MARK_BONUS < 1);
   assert.ok(VEIL_ENERGY_PER_HIT > 0 && VEIL_ENERGY_PER_HIT <= 100);
+});
+
+test('идеальная ульта: цель ниже 30% ОЗ даёт окно +30%', () => {
+  assert.equal(PERFECT_ULT_LOW_HP, 0.3);
+  assert.equal(PERFECT_ULT_BONUS, 0.3);
+  assert.equal(isPerfectUltWindow({ hp: 29, maxHp: 100 }), true);
+  // Ровно на пороге — ещё не «идеально» (строгое <).
+  assert.equal(isPerfectUltWindow({ hp: 30, maxHp: 100 }), false);
+  assert.equal(isPerfectUltWindow({ hp: 90, maxHp: 100 }), false);
+});
+
+test('идеальная ульта: босс в телеграфе ловит окно на любом ОЗ', () => {
+  assert.equal(isPerfectUltWindow({ hp: 100, maxHp: 100, isBoss: true, casting: true }), true);
+  // Босс без каста — окно закрыто.
+  assert.equal(isPerfectUltWindow({ hp: 100, maxHp: 100, isBoss: true, casting: false }), false);
+  // Обычный враг «кастует» — это не окно.
+  assert.equal(isPerfectUltWindow({ hp: 100, maxHp: 100, isBoss: false, casting: true }), false);
+  // Защита от нулевого maxHp.
+  assert.equal(isPerfectUltWindow({ hp: 0, maxHp: 0, isBoss: false, casting: false }), false);
 });

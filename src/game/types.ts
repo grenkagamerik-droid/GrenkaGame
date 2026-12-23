@@ -509,6 +509,8 @@ export interface CombatHudSnapshot {
     ultName: string;
     accent: string;
     seq: number;
+    /** «Идеальная ульта»: босс в телеграфе или цель <30% ОЗ (+30% урона). */
+    perfect?: boolean;
   } | null;
   worldBossDmg?: number;
   /** Состав врагов (для заставки «VS» в начале боя). */

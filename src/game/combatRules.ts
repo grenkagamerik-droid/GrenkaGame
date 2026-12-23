@@ -103,3 +103,23 @@ export const TORN_REGEN_CD = 3;
 export const VEIL_MARK_BONUS = 0.25;
 /** Энергия Кейн за каждый удар по помеченной цели. */
 export const VEIL_ENERGY_PER_HIT = 8;
+
+// ── Идеальная ульта (общая для всех союзников) ──────────────────────────────
+/** Бонус урона ультимейта в «идеальное окно» (+30%). */
+export const PERFECT_ULT_BONUS = 0.3;
+/** Порог ОЗ цели для «идеальной ульты» (доля maxHp). */
+export const PERFECT_ULT_LOW_HP = 0.3;
+/**
+ * «Идеальная ульта»: цель добивается (ОЗ < 30%) или босс пойман в телеграфе
+ * (окно прерывания). Возвращает true, если ульта должна получить +30% урона.
+ */
+export function isPerfectUltWindow(target: {
+  hp: number;
+  maxHp: number;
+  isBoss?: boolean;
+  casting?: boolean;
+}): boolean {
+  if (target.maxHp > 0 && target.hp / target.maxHp < PERFECT_ULT_LOW_HP) return true;
+  return Boolean(target.isBoss && target.casting);
+}
+
