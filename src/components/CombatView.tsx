@@ -22,6 +22,7 @@ import {
 import { Arena3D } from '../game/arena3d';
 import { BATTLE_TIME_LIMIT } from '../game/combatRules';
 import { CombatEngine, type BattleStartConfig } from '../game/engine';
+import UltCutIn from './UltCutIn';
 import type { BattleResultData, BattleSpellId, CombatHudSnapshot, GameProgress } from '../game/types';
 
 interface CombatViewProps {
@@ -300,6 +301,10 @@ export const CombatView: React.FC<CombatViewProps> = ({
                 className="absolute inset-0 w-full h-full block touch-none cursor-crosshair pointer-events-auto"
                 style={{ background: 'transparent' }}
               />
+            )}
+            {/* Полноэкранная ульт-катсцена: портрет + название скилла + вспышка */}
+            {hud?.ultCutIn && !hud.comboBanner && !prog.lite && (
+              <UltCutIn key={hud.ultCutIn.seq} cutIn={hud.ultCutIn} />
             )}
           </div>
 

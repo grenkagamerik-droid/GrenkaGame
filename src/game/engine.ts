@@ -3939,7 +3939,9 @@ export class CombatEngine {
         const sp = this.viewPx(v.x, v.y);
         ctx.save();
         ctx.translate(sp.x, sp.y);
-        ctx.rotate((v.ang || 0) + Math.PI / 2);
+        // Дуга «проезжает» по ходу жизни удара — читается как взмах, а не как
+        // статичная скобка.
+        ctx.rotate((v.ang || 0) + Math.PI / 2 + (p - 0.5) * 0.42);
         // Сочная дуга удара: широкий цветной ореол + светлая сердцевина.
         // Радиус/толщина масштабируются полем r (обычный удар 44, ульта 68).
         const rr = v.r || 44;
@@ -3989,15 +3991,29 @@ export class CombatEngine {
         ctx.lineWidth = 2.2;
         ctx.stroke();
       } else if (v.type === 'spark' && v.x !== undefined && v.y !== undefined) {
+        // Искра-звезда: 6 разлетающихся лучей + белая сердцевина.
         const spk = this.viewPx(v.x, v.y);
-        ctx.fillStyle = v.color;
-        ctx.beginPath();
-        ctx.arc(spk.x, spk.y, 5, 0, Math.PI * 2);
-        ctx.fill();
+        const k = Math.max(0, 1 - p);
+        const R = 7 + 17 * (1 - k);
+        ctx.save();
+        ctx.translate(spk.x, spk.y);
+        ctx.globalAlpha = Math.min(1, k * 1.7);
+        ctx.strokeStyle = v.color;
+        ctx.lineWidth = 1.4 + 2.6 * k;
+        ctx.lineCap = 'round';
+        for (let i = 0; i < 6; i += 1) {
+          const a = (i * Math.PI) / 3 + p * 0.9;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * 4, Math.sin(a) * 4);
+          ctx.lineTo(Math.cos(a) * R, Math.sin(a) * R);
+          ctx.stroke();
+        }
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
-        ctx.arc(spk.x, spk.y, 2, 0, Math.PI * 2);
+        ctx.arc(0, 0, 1.6 + 3.4 * k, 0, Math.PI * 2);
         ctx.fill();
+        ctx.restore();
+        ctx.globalAlpha = 1;
       }
     });
     ctx.restore();
@@ -4106,6 +4122,7 @@ export class CombatEngine {
     let sx = 1;
     let sy = 1;
     let rot = u.hitTilt;
+    let atkAp = -1;
 
     if (!u.alive) {
       const dp = 1 - u.deathTimer / 0.65;
@@ -4130,15 +4147,32 @@ export class CombatEngine {
     }
 
     if (u.atkPhase > 0) {
+      // Четыре фазы удара (ap: 0 — начало замаха, 1 — конец): замах с приседом,
+      // рывок с растяжением, проводка с инерцией, возврат в стойку. Читается
+      // как «махнул оружием», а не как лёгкий наклон.
       const ap = 1 - u.atkPhase / 0.3;
-      if (ap < 0.35) {
-        rot -= dirX * 0.2;
-        sx = 0.93;
-        sy = 1.06;
+      atkAp = ap;
+      if (ap < 0.3) {
+        const k = ap / 0.3;
+        rot -= dirX * 0.3 * k;
+        sx = 1 - 0.09 * k;
+        sy = 1 + 0.07 * k;
+        bobY += 2 * k;
+      } else if (ap < 0.46) {
+        const k = (ap - 0.3) / 0.16;
+        rot += dirX * 0.36 * k;
+        sx = 0.91 + 0.29 * k;
+        sy = 1.07 - 0.2 * k;
+        bobY -= 5 * k;
+      } else if (ap < 0.8) {
+        const k = (ap - 0.46) / 0.34;
+        rot += dirX * (0.36 + 0.08 * k) * (1 - k * 0.55);
+        sx = 1.2 - 0.2 * k;
+        sy = 0.87 + 0.13 * k;
+        bobY -= 5 * (1 - k);
       } else {
-        rot += dirX * 0.26;
-        sx = 1.12;
-        sy = 0.9;
+        const k = (ap - 0.8) / 0.2;
+        rot += dirX * 0.16 * (1 - k);
       }
     }
 
@@ -4154,6 +4188,15 @@ export class CombatEngine {
     if (spr) {
       const targetH = 88 * sc;
       const targetW = targetH * (spr.width / spr.height);
+      // Послеобраз рывка: два призрачных силуэта позади на фазе удара.
+      if (atkAp >= 0.28 && atkAp < 0.66) {
+        const g = 1 - (atkAp - 0.28) / 0.38;
+        ctx.globalAlpha = 0.24 * g;
+        ctx.drawImage(spr, -targetW / 2 - 15, -targetH + 6, targetW, targetH);
+        ctx.globalAlpha = 0.12 * g;
+        ctx.drawImage(spr, -targetW / 2 - 30, -targetH + 6, targetW, targetH);
+        ctx.globalAlpha = 1;
+      }
       if (u.hitFlash > 0) ctx.filter = 'brightness(1.75) saturate(1.4)';
       ctx.drawImage(spr, -targetW / 2, -targetH + 6, targetW, targetH);
       ctx.filter = 'none';

@@ -415,6 +415,63 @@
 }
 .animate-vs-pop { animation: vsPop 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.3) both; }
 
+/* ===== Ульт-катсцена (UltCutIn): затемнение, косые полосы, портрет, вспышка =====
+   Длительности короткие (0.2–0.35 с): оверлей живёт ~1.3 с реального времени
+   при 1x и меньше на 2x/3x, поэтому всё появление должно успеть до исчезновения. */
+@keyframes ultDimIn { from { opacity: 0; } to { opacity: 1; } }
+.ult-dim {
+  background:
+    radial-gradient(ellipse 78% 62% at 50% 46%, rgba(8, 5, 22, 0.1) 0%, rgba(8, 5, 22, 0.72) 62%, rgba(5, 3, 14, 0.94) 100%),
+    linear-gradient(180deg, rgba(8, 5, 22, 0.55) 0%, rgba(8, 5, 22, 0.25) 45%, rgba(8, 5, 22, 0.8) 100%);
+  animation: ultDimIn 0.18s ease-out both;
+}
+@keyframes ultBandSweep {
+  from { transform: translateX(-22%) skewX(-14deg); opacity: 0; }
+  60% { opacity: 1; }
+  to { transform: translateX(0) skewX(-14deg); opacity: 1; }
+}
+.ult-band-back {
+  background: linear-gradient(90deg, transparent 0%, var(--ult-accent) 32%, #ffffff 50%, var(--ult-accent) 68%, transparent 100%);
+  opacity: 0.26;
+  animation: ultBandSweep 0.26s cubic-bezier(0.2, 0.9, 0.3, 1.05) both;
+}
+.ult-band-front {
+  background: linear-gradient(90deg, transparent 2%, var(--ult-accent) 30%, #ffffff 50%, var(--ult-accent) 70%, transparent 98%);
+  opacity: 0.92;
+  box-shadow: 0 0 26px var(--ult-accent);
+  animation: ultBandSweep 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.05) both;
+}
+.ult-band-thin {
+  background: linear-gradient(90deg, transparent 8%, var(--ult-accent) 40%, #ffe9b0 50%, var(--ult-accent) 60%, transparent 92%);
+  opacity: 0.7;
+  animation: ultBandSweep 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.05) 0.06s both;
+}
+@keyframes ultPortraitIn {
+  0% { transform: scale(1.42) translateY(26px); opacity: 0; }
+  70% { opacity: 1; }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+.ult-portrait {
+  animation: ultPortraitIn 0.28s cubic-bezier(0.16, 0.95, 0.32, 1.18) both,
+    ultPortraitHold 1.4s ease-out both;
+}
+@keyframes ultPortraitHold {
+  0% { filter: brightness(1.35); }
+  100% { filter: brightness(1); }
+}
+@keyframes ultTitleIn {
+  from { transform: translateY(16px) scale(0.94); opacity: 0; }
+  62% { transform: translateY(0) scale(1.03); opacity: 1; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+.ult-title { animation: ultTitleIn 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.25) 0.05s both; }
+@keyframes ultFlashOut {
+  0% { opacity: 0.68; }
+  28% { opacity: 0.4; }
+  100% { opacity: 0; }
+}
+.ult-flash { animation: ultFlashOut 0.22s ease-out both; }
+
 /* ===== Theme v3 «Midnight Aurora»: общие примитивы ===== */
 .u-aurora {
   background:
