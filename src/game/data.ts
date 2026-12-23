@@ -4058,16 +4058,24 @@ export function normalizeProgress(rawInput: Partial<GameProgress>): GameProgress
     for (const id of PLAYABLE_IDS) {
       if (raw.owned[id]) {
         const isStarter = STARTER_HERO_IDS.includes(id);
+        const srcHero = raw.owned[id] as Partial<OwnedHeroState> & Record<string, unknown>;
+        const base = def.owned[id];
+        // 6.5: чистим поля героя от мусора (уровень/звёзды/осколки/пробуждение),
+        // ранее raw.owned[id] копировался как есть и битые числа жили в сейве.
         mergedOwned[id] = {
-          ...def.owned[id],
-          ...raw.owned[id],
-          awakened: clampAwakenTier(raw.owned[id].awakened),
+          ...base,
+          level: Math.max(1, Math.min(999, Math.floor(Number(srcHero.level) || base.level))),
+          stars: Math.max(1, Math.min(10, Math.floor(Number(srcHero.stars) || base.stars))),
+          item: (srcHero.item ?? base.item) as OwnedHeroState['item'],
           unlocked:
-            raw.owned[id].unlocked !== undefined
-              ? raw.owned[id].unlocked
+            srcHero.unlocked !== undefined
+              ? Boolean(srcHero.unlocked)
               : isStarter
                 ? true
-                : def.owned[id].unlocked,
+                : base.unlocked,
+          shards: Math.max(0, Math.floor(Number(srcHero.shards ?? base.shards ?? 0) || 0)),
+          soulVessel: Math.max(0, Math.floor(Number(srcHero.soulVessel ?? base.soulVessel ?? 0) || 0)),
+          awakened: clampAwakenTier(srcHero.awakened),
         };
       }
     }
@@ -4089,7 +4097,7 @@ export function normalizeProgress(rawInput: Partial<GameProgress>): GameProgress
       dark: raw.factionTowers?.dark ?? 1,
     },
     resonanceEnabled: raw.resonanceEnabled ?? true,
-    renderMode: raw.renderMode === '2d' ? '2d' : '3d',
+    renderMode: raw.renderMode === undefined ? def.renderMode : raw.renderMode === '2d' ? '2d' : '3d',
     battleView: raw.battleView === '3d' ? '3d' : 'side',
     sfxVolume:
       typeof raw.sfxVolume === 'number' && Number.isFinite(raw.sfxVolume)

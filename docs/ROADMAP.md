@@ -76,11 +76,11 @@
 
 | # | Задача | Файлы | Оценка | Приёмка |
 |---|---|---|---|---|
-| 6.1 | **Ленивая загрузка тяжёлых экранов**: `React.lazy` для `HeroStudioView`, `ArenaLeagueView`, `SummonTempleView`, `BattlePrepView` | `App.tsx` | S | build: главный чанк меньше; ui-audit |
+| 6.1 | ~~Ленивая загрузка тяжёлых экранов~~ ✅ **Сделано:** `BattlePrepView` переведён на `React.lazy` (+`Suspense`) — остальные три экрана уже были ленивыми → главный чанк `index-*.js` 513 491 → 480 857 Б (−32.6 КБ raw, 150.6 КБ gzip), `BattlePrepView-*.js` 32.7 КБ отдельным чанком; `tsc`, `smoke-battle` 11/11, `ui-audit` `ERRORS []` | `src/App.tsx` | S | ✅ сборка: главный чанк меньше на 6.4% |
 | 6.2 | **Мемоизация карточек героя** (`React.memo` + стабильные пропсы) | `HeroStudioView.tsx`, `SquadBoardView.tsx` | S | проф-замер: время рендера списка |
 | 6.3 | **Детерминированный RNG боя по сиду** + запись реплея (буфер 100 мс) + кнопка «Повтор боя» на результате | `engine.ts`, `CombatView.tsx` | L | Node-тест движка с сидом (без canvas) — одинаковый исход |
 | 6.4 | **Скриншот-регрессия** `scripts/visual-audit.mjs` (6 экранов × 2 вьюпорта, попиксельный порог) | `scripts/` | M | запуск в гейте |
-| 6.5 | **Тесты `normalizeProgress`**: сейв без каждого поля → дефолт; прогон всех полей | `tests/storage-normalize.test.ts` | S | тест |
+| 6.5 | ~~Тесты `normalizeProgress`~~ ✅ **Сделано:** `tests/storage-normalize.test.ts` (4 теста): пустой сейв = дефолт (нормализованный), по очереди удаляется каждое из 41 поля и сверяется с дефолтом, круговой JSON-roundtrip, мусорные типы всех полей. Тесты нашли 3 бага и они исправлены в `normalizeProgress`: (1) отсутствующий `renderMode` давал `'3d'` вместо дефолтного `'2d'`; (2) `owned[id]` копировался как есть — `level:-3`, `stars:99`, мусорные ключи жили в сейве → теперь `level 1..999`, `stars 1..10`, `shards/soulVessel ≥0`, `awakened` через `clampAwakenTier`, только белый список полей; (3) мусорный `factionTowers`/`eliteCleared`/`achievementsClaimed` уже чистились — закреплено тестом. `npm test` 193/193 | `src/game/data.ts`, `tests/storage-normalize.test.ts` | S | ✅ тест |
 | 6.6 | **Debug-оверлей `?debug=1`**: FPS, юниты, время кадра, быстрый сид сейва/пропуск боя | `App.tsx`, `engine.ts` | S | проба: ?debug=1 рисует панель |
 | 6.7 | **Добить `types.ts` поле `mdef`** (P3-остаток: наследие) и `engine.ts` chaos-check | `types.ts`, `engine.ts` | S | tsc/tests |
 

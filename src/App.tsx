@@ -25,7 +25,6 @@ import {
   Gift,
 } from 'lucide-react';
 import type { ChallengesTab } from './components/ArenaLeagueView';
-import { BattlePrepView } from './components/BattlePrepView';
 import { CampaignHomeView } from './components/CampaignHomeView';
 import { TutorialOverlay } from './components/TutorialOverlay';
 import { getTutorialStepForView, nextTutorialStep } from './game/tutorial';
@@ -56,6 +55,9 @@ const SquadBoardView = lazy(() =>
 );
 const RelicForgeView = lazy(() =>
   import('./components/RelicForgeView').then((m) => ({ default: m.RelicForgeView }))
+);
+const BattlePrepView = lazy(() =>
+  import('./components/BattlePrepView').then((m) => ({ default: m.BattlePrepView }))
 );
 import { ArtStore } from './game/art';
 import { SFX } from './game/audio';
@@ -2514,6 +2516,7 @@ export function App() {
 
       {/* Unified 3x3 vs 3x3 Pre-Battle Formation Screen */}
       {preBattle && !battleConfig && (
+        <Suspense fallback={<BattleFallback />}>
         <BattlePrepView
           prog={prog}
           context={preBattle}
@@ -2554,6 +2557,7 @@ export function App() {
             handleQuickLevelUp(id, 1);
           }}
         />
+        </Suspense>
       )}
 
       {/* Full-Viewport Client Shell */}
