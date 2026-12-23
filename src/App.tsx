@@ -22,6 +22,7 @@ import {
   Users,
   Volume2,
   VolumeX,
+  Gift,
 } from 'lucide-react';
 import type { ChallengesTab } from './components/ArenaLeagueView';
 import { BattlePrepView } from './components/BattlePrepView';
@@ -115,6 +116,7 @@ import {
   getAccountStats,
   getActiveSquadIds,
   getAfkRewards,
+  applyHeroShards,
   getAwakenCheck,
   getChapterIndex,
   getClaimableAchievementCount,
@@ -165,6 +167,7 @@ import {
   saveProgress,
   simulateQuickAiMatch,
 } from './game/data';
+import { claimAllReadyRewards, getClaimAllCount } from './game/claimAll';
 import type { BattleStartConfig } from './game/engine';
 import type {
   BattleHistoryEntry,
@@ -187,52 +190,6 @@ import type {
   SummonRarity,
 } from './game/types';
 
-function applyHeroShards(
-  owned: GameProgress['owned'],
-  heroId: PlayableHeroId,
-  count: number
-): {
-  nextOwned: GameProgress['owned'];
-  unlockedNow: boolean;
-  starsAdded: number;
-  bonusGold: number;
-} {
-  const cur = { ...owned[heroId] };
-  const req = HERO_DB[heroId].unlockShards ?? 30;
-  let unlockedNow = false;
-  let starsAdded = 0;
-  let bonusGold = 0;
-
-  if (cur.unlocked === false) {
-    const total = (cur.shards ?? 0) + count;
-    if (total >= req) {
-      cur.unlocked = true;
-      cur.shards = total - req;
-      unlockedNow = true;
-    } else {
-      cur.shards = total;
-    }
-  } else {
-    let total = (cur.shards ?? 0) + count;
-    while (total >= 20) {
-      total -= 20;
-      if (cur.stars < 10) {
-        cur.stars += 1;
-        starsAdded += 1;
-      } else {
-        bonusGold += 550;
-      }
-    }
-    cur.shards = total;
-  }
-
-  return {
-    nextOwned: { ...owned, [heroId]: cur },
-    unlockedNow,
-    starsAdded,
-    bonusGold,
-  };
-}
 
 function useAnimatedNumber(target: number, durationMs = 420): number {
   const [display, setDisplay] = useState(target);
@@ -2356,6 +2313,25 @@ export function App() {
     showToast(`Откат выполнен: ${found.reason}`);
   };
 
+  // 4.3 «Забрать всё»: одним нажатием собрать все готовые награды хаба.
+  const handleClaimEverything = () => {
+    const res = claimAllReadyRewards(prog);
+    if (!res) return;
+    SFX.play('victory');
+    updateProg(() => res.prog);
+    if (res.unlockedNames.length > 0) {
+      recordBackup(res.prog, `Забрать всё: открыт ${res.unlockedNames.join(', ')}`);
+    }
+    const parts: string[] = [];
+    if (res.gold > 0) parts.push(`+${res.gold.toLocaleString('ru-RU')} зол.`);
+    if (res.diamonds > 0) parts.push(`+${res.diamonds} алм.`);
+    if (res.scrolls > 0) parts.push(`+${res.scrolls} свит.`);
+    if (res.emblems > 0) parts.push(`+${res.emblems} эмбл.`);
+    if (res.forge > 0) parts.push(`+${res.forge} горн`);
+    if (res.unlockedNames.length > 0) parts.push(`герой: ${res.unlockedNames.join(', ')}`);
+    showToast(`Собрано наград: ${res.count} (${res.categories.join(', ')}) · ${parts.join(' · ')}`);
+  };
+
   // Derived Hub Data
   void artVersion;
   const squadPower = getSquadPower(prog);
@@ -2365,6 +2341,7 @@ export function App() {
   const seasonClaimable = getClaimableSeasonCounts(prog).total;
   const claimableAch = getClaimableAchievementCount(prog);
   const claimableRoad = getClaimableRoadCount(prog);
+  const claimAllCount = getClaimAllCount(prog);
   const scrollsCount = prog.scrolls ?? 0;
   const freeSummonReady = getFreeSummonRemainingMs(prog) === 0;
   const unlockedCount = getUnlockedHeroIds(prog).length;
@@ -2641,6 +2618,24 @@ export function App() {
         {isScenicHub && !battleConfig && !preBattle && !modal && (
           <aside className="absolute right-2 sm:right-3.5 top-[64px] sm:top-[72px] z-20 flex flex-col items-center">
             <div className="rounded-2xl bg-[#191433]/76 border border-[#b08aff]/28 backdrop-blur-md shadow-[0_12px_32px_rgba(0,0,0,0.5)] p-1.5 flex flex-col items-center gap-1">
+              {claimAllCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    SFX.play('click');
+                    handleClaimEverything();
+                  }}
+                  className="relative min-h-[44px] w-12 sm:w-14 py-1.5 rounded-2xl bg-gradient-to-b from-[#f3ca72]/30 to-[#a06b1c]/25 hover:from-[#f3ca72]/45 hover:to-[#a06b1c]/35 border border-[#f3ca72]/55 text-[#ffe9b8] flex flex-col items-center justify-center gap-0.5 transition-colors"
+                  title="Забрать все готовые награды"
+                  aria-label={`Забрать всё: готово наград — ${claimAllCount}`}
+                >
+                  <Gift className="w-4 h-4 sm:w-5 sm:h-5 text-[#f3ca72]" />
+                  <span className="text-[9px] sm:text-[10px] font-bold leading-none">Собрать</span>
+                  <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 border border-white/75 text-white text-[10px] font-black flex items-center justify-center shadow tabular-nums">
+                    {claimAllCount}
+                  </span>
+                </button>
+              )}
               {rightDockOpen && (
                 <>
                   <button
@@ -2734,7 +2729,7 @@ export function App() {
                 className="relative w-11 h-11 rounded-2xl bg-white/[0.06] hover:bg-white/15 text-[#9fd8ff] flex items-center justify-center transition-colors"
               >
                 {rightDockOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                {!rightDockOpen && (claimableQuests > 0 || claimableRoad > 0) && (
+                {!rightDockOpen && (claimAllCount > 0 || claimableQuests > 0 || claimableRoad > 0) && (
                   <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-rose-500 border border-[#b08aff]/200" />
                 )}
               </button>

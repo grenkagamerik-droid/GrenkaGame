@@ -4244,6 +4244,48 @@ export type {
   SeasonState,
 } from './season.ts';
 
+/** Выдача осколков герою (общая для Пути Пламени, призыва и «Забрать всё»). */
+export function applyHeroShards(
+  owned: GameProgress['owned'],
+  heroId: PlayableHeroId,
+  count: number
+): {
+  nextOwned: GameProgress['owned'];
+  unlockedNow: boolean;
+  starsAdded: number;
+  bonusGold: number;
+} {
+  const cur = { ...owned[heroId] };
+  const req = HERO_DB[heroId].unlockShards ?? 30;
+  let unlockedNow = false;
+  let starsAdded = 0;
+  let bonusGold = 0;
+
+  if (cur.unlocked === false) {
+    const total = (cur.shards ?? 0) + count;
+    if (total >= req) {
+      cur.unlocked = true;
+      cur.shards = total - req;
+      unlockedNow = true;
+    } else {
+      cur.shards = total;
+    }
+  } else {
+    let total = (cur.shards ?? 0) + count;
+    while (total >= 20) {
+      total -= 20;
+      if (cur.stars < 10) {
+        cur.stars += 1;
+        starsAdded += 1;
+      } else {
+        bonusGold += 550;
+      }
+    }
+    cur.shards = total;
+  }
+  return { nextOwned: { ...owned, [heroId]: cur }, unlockedNow, starsAdded, bonusGold };
+}
+
 // ── Совет дня (5.7) ─────────────────────────────────────────────────────────
 /** 24 практических совета; один на день, смена — в полночь по UTC. */
 export const DAILY_TIPS = [
