@@ -180,12 +180,16 @@ const SIDE_Z_SHIFT = 0.12;
 const SIDE_LANE0 = 0.125;
 const SIDE_LANE_STEP = 0.07;
 // Ряды стоят «лесенкой» в глубину: передний ряд ближе к камере (ниже и крупнее),
-// задние — выше. Шаг 0.12fw = ~28 px по Y (был 0.26fw = 57 px: удар «через ряд»
-// приходился мимо силуэта цели — замер ovY −31 px; 0.07fw давал слипание соседей
-// по ряду). 0.12 — компромисс: три ряда перекрываются по вертикали на ~50 px,
-// и любой контакт по X читается как попадание.
-const SIDE_RANK_Z0 = 0.28;
-const SIDE_RANK_DZ = 0.12;
+// задние — выше. 0.4fw / шаг 0.26fw дают соседям по строю ~32 px по X и ~51 px
+// по Y — диагональ ~60 px при полуширине плотного силуэта ~30 px, поэтому
+// каждый боец читается отдельно (vision sheet_q: 4 отдельных силуэта, 7/10).
+// Обязательное условие: в контакте боец выравнивается по глубине ЦЕЛИ
+// (sideEngage, ось z), иначе удар «через ряд» уходит на 40–80 px по вертикали
+// мимо силуэта (замер overlapYmin падал до −10 px при шаге 0.2fw).
+const SIDE_RANK_Z0 = 0.4;
+// См. выше: было 0.12fw (~23 px по экрану — меньше полуширины силуэта,
+// два мечника сливались), 0.2fw (39 px) — уже читаемо, 0.26fw — уверенно.
+const SIDE_RANK_DZ = 0.26;
 // Сбоку фигурки меньше: 3 бойца в ряд на 390 px иначе перекрывались на 50–80%
 // (замер по unitBoxes: ширина 145–155 px при шаге рядов ~50 px).
 const SIDE_UNIT_K = 0.68;
@@ -210,10 +214,20 @@ const SIDE_CONTACT_EPS = 0.004;
  *  не доходил ~100 px и бил воздух; теперь ограничен только край кадра. */
 const SIDE_FIELD_X = 0.285;
 const SIDE_ENGAGE_SPD = 0.45;
-/** Шаг очереди: второй ближник на ту же цель стоит на 0.18 мира (~13 px)
- *  позади первого — ровно настолько, чтобы силуэты читались раздельно и
- *  выпад (25 px) всё ещё докрывал зазор. Третий — там же, в своём ряду. */
-const SIDE_CONTACT_QUEUE = 0.18;
+/** Шаг очереди: второй ближник на ту же цель стоит на 0.2 мира (~14 px)
+ *  позади первого по X + уходит по глубине на 0.12fw за ранг
+ *  (SIDE_CONTACT_QUEUE_Z). Раньше 0.18 мира без глубины: при 3–4 ближниках
+ *  на одной цели силуэты ложились друг на друга (vision: «кулак, не понять,
+ *  кто бьёт»). Чистый сдвиг по X на 29 px ломал бы контакт (удар второго
+ *  приходился бы в спину первому), поэтому основа разведения — глубина. */
+const SIDE_CONTACT_QUEUE = 0.3;
+/** Предел |z| центра бойца в контакте (доли floorW): не уходим с подмостков. */
+const SIDE_FIELD_Z = 0.5;
+/** Второй ближник — дальше от камеры на 0.2fw (~39 px вверх по экрану),
+ *  третий — ещё на столько же: очередь идёт крутой диагональю «веером», и
+ *  каждый следующий силуэт читается отдельно (при 0.12fw розовая мечница
+ *  ложилась на синего мечника — vision: «слиты в один силуэт»). */
+const SIDE_CONTACT_QUEUE_Z = -0.2;
 
 const ALLY_RING = '#67e8f9';
 const ENEMY_RING = '#fb7185';
@@ -1483,7 +1497,7 @@ export class Arena3D {
     shadow.position.y = 0.015;
     this.scene.add(shadow);
 
-    const auraGeo = new THREE.RingGeometry(0.62, 0.78, 28);
+    const auraGeo = new THREE.RingGeometry(0.82, 1, 28);
     auraGeo.rotateX(-Math.PI / 2);
     const aura = new THREE.Mesh(
       auraGeo,
@@ -1774,23 +1788,27 @@ export class Arena3D {
 
   /**
    * Ближний контакт (боковой вид). Пока цель в пределах досягаемости, боец
-   * шагает из своего слота строя по оси X и встаёт так, чтобы ТЕЛА бойцов
+   * шагает из своего слота строя и встаёт так, чтобы ТЕЛА бойцов
    * соприкасались: |x_я − x_цели| = (half_я + half_цели)·K, где half —
-   * полуширина плотного силуэта (contactHalf), а не квада спрайта. Глубину (z)
-   * не трогаем — каждый остаётся в своём ряду. Скорость ограничена
+   * полуширина плотного силуэта (contactHalf), а не квада спрайта.
+   * Глубину (z) выравниваем по цели: ряды строя разведены на 0.2fw (~39 px
+   * по экрану), и боец из второго ряда, ударивший цель в первом, бил бы на
+   * 39–78 px выше/ниже её — контакт по X был, а по вертикали нет (замер
+   * overlapYmin падал до −10 px). Шаг по обеим осям ограничен
    * SIDE_ENGAGE_SPD: это шаг в бой, а не телепорт; без цели смещение гаснет.
    */
   private sideEngage(u: Arena3DUnit, home: { x: number; z: number }, dt: number) {
     const cur = this.engageOff.get(u.uid) ?? { x: 0, z: 0 };
     let tx = 0;
+    let tz = 0;
     if (u.alive && u.engaged && u.tgtUid) {
       const t = this.slotByUid.get(u.tgtUid);
       if (t) {
         const fw = this.floorW();
         const hw = this.contactHalf(u) + t.half;
-        const rank = Math.min(this.queueRank.get(u.uid) ?? 0, 1);
+        const rank = Math.min(this.queueRank.get(u.uid) ?? 0, 3);
         const r = hw * SIDE_CONTACT_K + rank * SIDE_CONTACT_QUEUE;
-        // Цель тоже могла шагнуть в контакт — считаем от её текущего X.
+        // Цель тоже могла шагнуть в контакт — считаем от её текущих X и Z.
         const to = this.engageOff.get(u.tgtUid);
         const cx = t.x + (to?.x ?? 0);
         const side = t.x >= home.x ? 1 : -1; // куда шагать: к цели по X
@@ -1801,11 +1819,20 @@ export class Arena3D {
         const lim = SIDE_FIELD_X * fw;
         const pos = home.x + tx;
         if (Math.abs(pos) > lim) tx = Math.sign(pos) * lim - home.x;
+        // По глубине — встаём на линию цели (второй ближник — чуть позади).
+        const wantZ = t.z + (to?.z ?? 0) + rank * SIDE_CONTACT_QUEUE_Z - home.z;
+        tz = Math.abs(wantZ - cur.z) > SIDE_CONTACT_EPS * fw ? wantZ : cur.z;
+        const zLim = SIDE_FIELD_Z * fw;
+        if (Math.abs(home.z + tz) > zLim) tz = Math.sign(home.z + tz) * zLim - home.z;
       }
     }
     const step = SIDE_ENGAGE_SPD * this.floorW() * dt;
     const ex = tx - cur.x;
-    const out = { x: cur.x + Math.sign(ex) * Math.min(Math.abs(ex), step), z: 0 };
+    const ez = tz - cur.z;
+    const out = {
+      x: cur.x + Math.sign(ex) * Math.min(Math.abs(ex), step),
+      z: cur.z + Math.sign(ez) * Math.min(Math.abs(ez), step),
+    };
     this.engageOff.set(u.uid, out);
     return out;
   }
@@ -2244,12 +2271,14 @@ export class Arena3D {
       node.shadow.position.set(px, 0.012, pz);
       (node.shadow.material as THREE.MeshBasicMaterial).opacity = 0.44 * sc;
 
-      const auraK = ((visW * 0.64) / 0.78) * ((u.awakened ?? 0) > 0 ? 1.12 : 1);
+      // Радиус кольца = 0.42 ширины спрайта (было 0.64): при 0.64 кольца
+      // диаметром 135 px накладывались друг на друга в «кашу» (vision).
+      const auraK = (visW * 0.42) / 1;
       node.aura.position.set(px, 0.03, pz);
       node.aura.scale.set(auraK * (1 + Math.sin(t * 4 + u.nx * 5) * 0.05), 1, auraK);
       const auraMat = node.aura.material as THREE.MeshBasicMaterial;
       const isAwakened = (u.awakened ?? 0) > 0;
-      auraMat.opacity = u.bossCasting > 0 ? 0.85 : u.stunTimer > 0 ? 0.75 : u.shield > 0 ? 0.6 : isAwakened ? 0.55 : 0.32;
+      auraMat.opacity = u.bossCasting > 0 ? 0.85 : u.stunTimer > 0 ? 0.75 : u.shield > 0 ? 0.6 : isAwakened ? 0.48 : 0.2;
       auraMat.color.set(
         u.bossCasting > 0 ? '#f97316' : isAwakened ? '#fbbf24' : u.team === 'ally' ? '#38bdf8' : '#f43f5e'
       );
@@ -2322,7 +2351,9 @@ export class Arena3D {
           // Вспышка попадания ярче текстуры (умножение >1): при 0.12 с и такте 60 FPS
           // это ~7 кадров «белым» — глаз ловит удар даже на маленьком спрайте.
           const k = Math.min(1, u.hitFlash / 0.12);
-          mat.color.setRGB(1 + 1.1 * k, 1 + 0.55 * k, 1 + 0.55 * k);
+          // Пик 1.75/1.4/1.4 (было 2.1/1.55/1.55): белое ядро вспышки перекрывало
+          // сам клинок в точке удара — контакт снова читался хуже, чем вспышка.
+          mat.color.setRGB(1 + 0.75 * k, 1 + 0.4 * k, 1 + 0.4 * k);
         } else {
           mat.color.setStyle(u.stunTimer > 0 ? '#ffefc2' : '#ffffff');
         }

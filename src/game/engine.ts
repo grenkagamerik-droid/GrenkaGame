@@ -1308,12 +1308,21 @@ export class CombatEngine {
     if (text === 'СТАН' || text === 'СТЯЖКА!' || text === 'ВЗМАХ!' || text === 'КРЮК!') {
       finalColor = '#e2c2ff';
     }
-    const jitterX = (Math.random() - 0.5) * 26;
-    const jitterNY = (Math.random() - 0.5) * 40;
+    const jitterX = (Math.random() - 0.5) * 22;
+    const jitterNY = (Math.random() - 0.5) * 16;
     const offsetY = (this.floats.length % 3) * 14;
+    let fx = nx * this.w + jitterX;
+    let fy = ny * this.h - 46 - offsetY + jitterNY;
+    // Не даём цифрам лечь друг на друга («-57..» и «-416» в одном месте —
+    // vision видел нечитаемую кашу): при совпадении по X и Y поднимаем новую выше.
+    for (let pass = 0; pass < 5; pass++) {
+      const hit = this.floats.find((f) => f.life > 0.3 && Math.abs(f.x - fx) < 46 && Math.abs(f.y - fy) < 19);
+      if (!hit) break;
+      fy = hit.y - 21;
+    }
     this.floats.push({
-      x: nx * this.w + jitterX,
-      y: ny * this.h - 46 - offsetY + jitterNY,
+      x: fx,
+      y: fy,
       text,
       color: finalColor,
       size,

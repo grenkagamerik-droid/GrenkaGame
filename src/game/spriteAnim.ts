@@ -118,12 +118,17 @@ export function spritePose(a: SpriteAnimInput): SpritePose {
     return p;
   }
 
-  // Дыхание и перенос веса: верх покачивается, ступни стоят.
+  // Дыхание, перенос веса и «пружинка» коленей: даже в стойке силуэт живёт
+  // (vision на стоп-кадре без атаки: «фигуры застыли, как иконки»).
   const br = Math.sin(t * 2.3 + seed);
-  p.sy = 1 + br * 0.022;
-  p.sx = 1 - br * 0.014;
-  p.bend = Math.sin(t * 1.15 + seed * 1.7) * 0.009;
-  p.arch = br * 0.006;
+  const sway = Math.sin(t * 1.15 + seed * 1.7);
+  const dip = 0.5 + 0.5 * Math.sin(t * 2.3 + seed + 0.9);
+  p.sy = 1 + br * 0.022 - dip * 0.006;
+  p.sx = 1 - br * 0.014 + dip * 0.005;
+  p.lean = sway * 0.014;
+  p.bend = sway * 0.011 + 0.006;
+  p.arch = br * 0.008;
+  p.bob = dip * 0.006;
 
   if (a.moving) {
     // Шаг: ноги переставляются в противофазе, корпус наклонён вперёд,

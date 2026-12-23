@@ -133,5 +133,7 @@ test('spriteAnim: левитация — единственный режим с 
   const lev = spritePose(inp({ levitate: true, time: 1.1 }));
   const stand = spritePose(inp({ time: 1.1 }));
   assert.ok(lev.bob > 0.01, `висит (${lev.bob})`);
-  assert.ok(stand.bob === 0, 'стоящая фигура на земле');
+  // «Пружинка» коленей в стойке — до 0.6% роста (≤0.012), это не парение.
+  assert.ok(stand.bob >= 0 && stand.bob <= 0.012, `стоящая фигура на земле (${stand.bob})`);
+  assert.ok(lev.bob > stand.bob * 3, 'левитация заметно выше стойки');
 });

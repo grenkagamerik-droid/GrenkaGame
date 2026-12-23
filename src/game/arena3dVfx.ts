@@ -304,7 +304,7 @@ export class Arena3DVfx {
         slot.mesh.position.set(w.x, 0.09, w.z);
         slot.mesh.scale.setScalar(Math.max(0.05, r));
         slot.mat.color.set(col);
-        slot.mat.opacity = fade * 0.9;
+        slot.mat.opacity = fade * (side ? 0.62 : 0.9);
         slot.mesh.visible = true;
         continue;
       }
@@ -329,15 +329,18 @@ export class Arena3DVfx {
 
       if (v.type === 'slash') {
         const w = map(v.nx ?? 0.5, v.ny ?? 0.5);
-        const sc = worldW * 0.21 * (0.8 + a * 0.55);
+        // В боковом ракурсе серп чуть меньше и без «белого ядра» в полную силу:
+        // при 0.21 worldW (97 px) и белой вспышке 0.9 блум на пике удара
+        // перекрывал клинок, и сам контакт переставал читаться.
+        const sc = worldW * (side ? 0.175 : 0.21) * (0.8 + a * 0.55);
         // В боковом ракурсе дуга разворачивается на зрителя: серп «проводит»
         // по диагонали в сторону цели (правая половина — удар союзника, левая —
         // врага), а не по углу из изометрии, где он читался как «крыло» за спиной.
         const dir = side ? (w.x < 0 ? -1 : 1) : 1;
         const ang = side ? (w.x < 0 ? Math.PI : 0) + (-0.5 + a * 1.1) * dir : -(v.ang ?? 0);
-        this.takeSprite(this.texSlash, col, w.x, 1.25, w.z, sc, sc, ang, Math.min(1, fade * 1.45), si);
+        this.takeSprite(this.texSlash, col, w.x, 1.25, w.z, sc, sc, ang, Math.min(0.8, fade * 1.2), si);
         if (a < 0.55) {
-          this.takeSprite(this.texSlash, '#ffffff', w.x, 1.26, w.z, sc * 0.72, sc * 0.72, ang, (1 - a / 0.55) * 0.9, si);
+          this.takeSprite(this.texSlash, '#ffffff', w.x, 1.26, w.z, sc * 0.62, sc * 0.62, ang, (1 - a / 0.55) * 0.55, si);
         }
         continue;
       }
@@ -365,11 +368,14 @@ export class Arena3DVfx {
         continue;
       }
 
-      // spark и всё прочее — маленькие светящиеся искры с ореолом
+      // spark и всё прочее — маленькие светящиеся искры с ореолом.
+      // Раньше ореол был 1.7×0.1 worldW = 0.73 world (52 px) при альфе 0.6 —
+      // на крите три таких пятна сливались в жёлто-белую кляксу поверх
+      // силуэтов. Теперь это колючая звёздочка ~30 px с узким ореолом.
       const w = map(v.nx ?? 0.5, v.ny ?? 0.5);
-      const sc = worldW * (0.1 + a * 0.05);
-      this.takeSprite(this.texGlow, col, w.x, 1.12 + a * 0.2, w.z, sc * 1.7, sc * 1.7, 0, Math.min(1, fade * 0.6), si);
-      this.takeSprite(this.texSpark, col, w.x, 1.12 + a * 0.6, w.z, sc, sc, a * 2.2, Math.min(1, fade * 1.7), si);
+      const sc = worldW * (0.062 + a * 0.034);
+      this.takeSprite(this.texGlow, col, w.x, 1.12 + a * 0.2, w.z, sc * 1.25, sc * 1.25, 0, Math.min(0.5, fade * 0.42), si);
+      this.takeSprite(this.texSpark, col, w.x, 1.12 + a * 0.6, w.z, sc, sc, a * 2.2, Math.min(0.95, fade * 1.5), si);
     }
 
     // Снаряды: форма зависит от вида (роль стрелка) — 2D-паритет.
