@@ -14,8 +14,10 @@
  * процентов роста, а не парение всей фигуры.
  */
 
-/** Длительность фазы удара (совпадает с engine: atkPhase ставится в 0.34). */
-export const SPRITE_ATK_DUR = 0.34;
+import { ATK_PHASE_DUR } from './combatSpace.ts';
+
+/** Длительность фазы удара (совпадает с engine: atkPhase ставится в 0.3 и тикает в секундах). */
+export const SPRITE_ATK_DUR = ATK_PHASE_DUR;
 /** Длительность анимации смерти (совпадает с engine: deathTimer = 0.65). */
 export const SPRITE_DEATH_DUR = 0.65;
 
@@ -25,6 +27,8 @@ export interface SpriteAnimInput {
   levitate: boolean;
   atkPhase: number;
   hitFlash: number;
+  /** Остаток реакции на попадание (HIT_REACT_DUR → 0); необязателен для старых вызовов. */
+  hitReact?: number;
   hitTilt: number;
   stunTimer: number;
   polyTimer: number;
@@ -144,17 +148,30 @@ export function spritePose(a: SpriteAnimInput): SpritePose {
   }
 
   if (a.atkPhase > 0) {
-    // Замах (ap 0..0.30) → удар (0.30..0.44) → возврат.
+    // Замах (ap 0..0.33) → удар (0.33..0.47) → возврат.
+    // Амплитуды подняты под «мультяшный» удар MLA: замах назад всем корпусом,
+    // затем выброс вперёд с растяжением по ходу движения и лёгким сжатием.
     const ap = clamp01(1 - a.atkPhase / SPRITE_ATK_DUR);
-    const wind = ap < 0.3 ? smooth(ap / 0.3) : 1 - smooth((ap - 0.3) / 0.14);
-    const strike = ap <= 0.3 ? 0 : ap <= 0.44 ? smooth((ap - 0.3) / 0.14) : 1 - smooth((ap - 0.44) / 0.56);
-    p.lean += -0.14 * wind + 0.24 * strike;
-    p.bend += -0.08 * wind + 0.15 * strike;
-    p.sx *= 1 - 0.04 * wind + 0.08 * strike;
-    p.sy *= 1 + 0.025 * wind - 0.04 * strike;
-    p.stride += 0.06 * strike;
-    p.bob += 0.02 * strike;
-    p.arch += -0.015 * wind + 0.015 * strike;
+    const wind = ap < 0.33 ? smooth(ap / 0.33) : 1 - smooth((ap - 0.33) / 0.14);
+    const strike = ap <= 0.33 ? 0 : ap <= 0.47 ? smooth((ap - 0.33) / 0.14) : 1 - smooth((ap - 0.47) / 0.53);
+    p.lean += -0.34 * wind + 0.46 * strike;
+    p.bend += -0.22 * wind + 0.3 * strike;
+    p.sx *= 1 - 0.1 * wind + 0.14 * strike;
+    p.sy *= 1 + 0.07 * wind - 0.06 * strike;
+    p.stride += 0.13 * strike;
+    p.bob += 0.03 * strike;
+    p.arch += -0.04 * wind + 0.035 * strike;
+  }
+
+  if ((a.hitReact ?? 0) > 0) {
+    // Реакция на попадание: корпус сминается и откидывается назад, фигура
+    // «садится» (шире и ниже) — удар должно быть видно по цели, а не только по искре.
+    const k = clamp01((a.hitReact ?? 0) / 0.24);
+    p.lean -= 0.2 * k;
+    p.bend -= 0.14 * k;
+    p.sx *= 1 + 0.09 * k;
+    p.sy *= 1 - 0.1 * k;
+    p.stride += 0.055 * k;
   }
 
   if (a.hitFlash > 0) {
@@ -184,10 +201,10 @@ export function spritePose(a: SpriteAnimInput): SpritePose {
     p.rot += Math.sin(t * 9 + seed) * 0.22;
   }
 
-  p.lean = clampAbs(p.lean, 0.4);
-  p.bend = clampAbs(p.bend, 0.3);
-  p.arch = clampAbs(p.arch, 0.12);
-  p.stride = clampAbs(p.stride, 0.14);
+  p.lean = clampAbs(p.lean, 0.65);
+  p.bend = clampAbs(p.bend, 0.45);
+  p.arch = clampAbs(p.arch, 0.14);
+  p.stride = clampAbs(p.stride, 0.22);
   return p;
 }
 

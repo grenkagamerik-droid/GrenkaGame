@@ -285,7 +285,7 @@ export class Arena3DVfx {
   /**
    * Рисует эффекты кадра. Вызывается из Arena3D.render() до renderer.render().
    */
-  render(vfx: Arena3DVfxItem[], projs: Arena3DProjItem[], map: Lookup, worldW: number, lite: boolean): void {
+  render(vfx: Arena3DVfxItem[], projs: Arena3DProjItem[], map: Lookup, worldW: number, lite: boolean, side = false): void {
     let si = { n: 0 };
     let ri = 0;
     let bi = 0;
@@ -330,7 +330,11 @@ export class Arena3DVfx {
       if (v.type === 'slash') {
         const w = map(v.nx ?? 0.5, v.ny ?? 0.5);
         const sc = worldW * 0.21 * (0.8 + a * 0.55);
-        const ang = -(v.ang ?? 0);
+        // В боковом ракурсе дуга разворачивается на зрителя: серп «проводит»
+        // по диагонали в сторону цели (правая половина — удар союзника, левая —
+        // врага), а не по углу из изометрии, где он читался как «крыло» за спиной.
+        const dir = side ? (w.x < 0 ? -1 : 1) : 1;
+        const ang = side ? (w.x < 0 ? Math.PI : 0) + (-0.5 + a * 1.1) * dir : -(v.ang ?? 0);
         this.takeSprite(this.texSlash, col, w.x, 1.25, w.z, sc, sc, ang, Math.min(1, fade * 1.45), si);
         if (a < 0.55) {
           this.takeSprite(this.texSlash, '#ffffff', w.x, 1.26, w.z, sc * 0.72, sc * 0.72, ang, (1 - a / 0.55) * 0.9, si);
@@ -361,10 +365,11 @@ export class Arena3DVfx {
         continue;
       }
 
-      // spark и всё прочее — маленькие светящиеся искры
+      // spark и всё прочее — маленькие светящиеся искры с ореолом
       const w = map(v.nx ?? 0.5, v.ny ?? 0.5);
-      const sc = worldW * (0.07 + a * 0.03);
-      this.takeSprite(this.texSpark, col, w.x, 1.1 + a * 0.6, w.z, sc, sc, a * 2.2, Math.min(1, fade * 1.6), si);
+      const sc = worldW * (0.1 + a * 0.05);
+      this.takeSprite(this.texGlow, col, w.x, 1.12 + a * 0.2, w.z, sc * 1.7, sc * 1.7, 0, Math.min(1, fade * 0.6), si);
+      this.takeSprite(this.texSpark, col, w.x, 1.12 + a * 0.6, w.z, sc, sc, a * 2.2, Math.min(1, fade * 1.7), si);
     }
 
     // Снаряды: форма зависит от вида (роль стрелка) — 2D-паритет.

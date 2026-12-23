@@ -1295,7 +1295,9 @@ export class CombatEngine {
   }
 
   private addFloat(nx: number, ny: number, text: string, color = '#ffffff', size = 13, crit = false) {
-    if (this.floats.length >= 10) this.floats.shift();
+    // Цифры не должны сбиваться в «стену»: держим не больше 7 и живут они короче,
+    // чтобы над головами бойцов оставалось место для анимации.
+    if (this.floats.length >= 7) this.floats.shift();
     let finalColor = color;
     if (text === 'СТАН' || text === 'СТЯЖКА!' || text === 'ВЗМАХ!' || text === 'КРЮК!') {
       finalColor = '#e2c2ff';
@@ -1309,8 +1311,8 @@ export class CombatEngine {
       text,
       color: finalColor,
       size,
-      life: 0.78,
-      maxLife: 0.78,
+      life: 0.66,
+      maxLife: 0.66,
       crit: crit || undefined,
       rawNx: nx,
       rawNy: ny,
@@ -1451,6 +1453,10 @@ export class CombatEngine {
       tgt.knockY = Math.max(-0.06, Math.min(0.06, tgt.knockY + kdir.uy * kmag));
       if (isUlt || crit) {
         this.hitstop = Math.max(this.hitstop, Math.min(HITSTOP_MAX, isUlt ? HITSTOP_ULT : HITSTOP_CRIT));
+        this.shake = Math.max(this.shake, isUlt ? 6 : 3.5);
+      } else if (att.cfg.range <= 0.22) {
+        // Микро-стоп на обычном ближнем попадании: удар «стукает», а не скользит.
+        this.hitstop = Math.max(this.hitstop, 0.022);
       }
     }
     att.dmgDealt += dmg;
@@ -1527,6 +1533,31 @@ export class CombatEngine {
         life,
         maxLife: life,
       });
+      if (!this.prog.lite) {
+        // Вспышка-искра в точке попадания: удар читается даже без цифр.
+        this.vfx.push({
+          type: 'spark',
+          x: tgt.nx * this.w,
+          y: tgt.ny * this.h - 26,
+          vx: 0,
+          vy: 0,
+          color: isUlt ? '#ffe29d' : att.cfg.accent,
+          life: isUlt ? 0.24 : 0.17,
+          maxLife: isUlt ? 0.24 : 0.17,
+        });
+      }
+      if (!this.prog.lite) {
+        // Пыль из-под ног цели: удар «толкает» её по полу.
+        for (let i = 0; i < 3; i += 1) {
+          this.dust.push({
+            x: (tgt.nx + (Math.random() - 0.5) * 0.06) * this.w,
+            y: (tgt.ny + (Math.random() - 0.5) * 0.02) * this.h,
+            r: 3 + Math.random() * 5,
+            life: 0.4,
+            maxLife: 0.4,
+          });
+        }
+      }
     }
 
     // Крит/ульта: короткое ударное кольцо в точке попадания — вспышка
@@ -3394,6 +3425,16 @@ export class CombatEngine {
         if (u.atkCd <= 0) {
           u.atkCd = effectiveAtkInt(u.cfg.atkInt);
           u.atkPhase = 0.3;
+          if (!this.prog.lite) {
+            // Пыль от толчка при старте выпада.
+            this.dust.push({
+              x: u.nx * this.w,
+              y: u.ny * this.h,
+              r: 4 + Math.random() * 3,
+              life: 0.3,
+              maxLife: 0.3,
+            });
+          }
           // Выпад — реальная доля зазора до цели, в нормированных единицах nx/ny.
           const lung = lungeLength(dist, u.cfg.range, reach);
           u.lungeX = (iso.ux * lung) / ARENA_NX_TO_NY;
@@ -4153,27 +4194,39 @@ export class CombatEngine {
       const ap = 1 - u.atkPhase / 0.3;
       atkAp = ap;
       if (ap < 0.3) {
+        // Замах: корпус назад, присед, сжатие — «натягивается пружина».
         const k = ap / 0.3;
-        rot -= dirX * 0.3 * k;
-        sx = 1 - 0.09 * k;
-        sy = 1 + 0.07 * k;
-        bobY += 2 * k;
+        rot -= dirX * 0.46 * k;
+        sx = 1 - 0.14 * k;
+        sy = 1 + 0.11 * k;
+        bobY += 4 * k;
       } else if (ap < 0.46) {
+        // Рывок: сильный наклон вперёд, растяжение силуэта, прыжок к цели.
         const k = (ap - 0.3) / 0.16;
-        rot += dirX * 0.36 * k;
-        sx = 0.91 + 0.29 * k;
-        sy = 1.07 - 0.2 * k;
-        bobY -= 5 * k;
+        rot += dirX * 0.54 * k;
+        sx = 0.86 + 0.46 * k;
+        sy = 1.11 - 0.27 * k;
+        bobY -= 8 * k;
       } else if (ap < 0.8) {
+        // Проводка: инерция ведёт корпус дальше, потом выравнивает.
         const k = (ap - 0.46) / 0.34;
-        rot += dirX * (0.36 + 0.08 * k) * (1 - k * 0.55);
-        sx = 1.2 - 0.2 * k;
-        sy = 0.87 + 0.13 * k;
-        bobY -= 5 * (1 - k);
+        rot += dirX * (0.54 + 0.1 * k) * (1 - k * 0.55);
+        sx = 1.32 - 0.32 * k;
+        sy = 0.84 + 0.16 * k;
+        bobY -= 8 * (1 - k);
       } else {
         const k = (ap - 0.8) / 0.2;
-        rot += dirX * 0.16 * (1 - k);
+        rot += dirX * 0.288 * (1 - k);
       }
+    }
+
+    if (u.hitReact > 0) {
+      // Отдача в момент попадания: короткое сжатие + подскок, чтобы удар
+      // «толкал» цель, а не просто перекрашивал её.
+      const hk = Math.min(1, u.hitReact / HIT_REACT_DUR);
+      sx *= 1 + 0.06 * hk;
+      sy *= 1 - 0.07 * hk;
+      bobY += 2 * hk;
     }
 
     const spr = ArtStore.getUnitSprite(u.id);
@@ -4188,13 +4241,13 @@ export class CombatEngine {
     if (spr) {
       const targetH = 88 * sc;
       const targetW = targetH * (spr.width / spr.height);
-      // Послеобраз рывка: два призрачных силуэта позади на фазе удара.
-      if (atkAp >= 0.28 && atkAp < 0.66) {
-        const g = 1 - (atkAp - 0.28) / 0.38;
-        ctx.globalAlpha = 0.24 * g;
-        ctx.drawImage(spr, -targetW / 2 - 15, -targetH + 6, targetW, targetH);
-        ctx.globalAlpha = 0.12 * g;
-        ctx.drawImage(spr, -targetW / 2 - 30, -targetH + 6, targetW, targetH);
+      // Послеобраз рывка: три призрачных силуэта позади на фазе удара.
+      if (atkAp >= 0.26 && atkAp < 0.7) {
+        const g = 1 - (atkAp - 0.26) / 0.44;
+        for (let gi = 1; gi <= 3; gi += 1) {
+          ctx.globalAlpha = (0.3 - gi * 0.07) * g;
+          ctx.drawImage(spr, -targetW / 2 - gi * 12, -targetH + 6, targetW, targetH);
+        }
         ctx.globalAlpha = 1;
       }
       if (u.hitFlash > 0) ctx.filter = 'brightness(1.75) saturate(1.4)';

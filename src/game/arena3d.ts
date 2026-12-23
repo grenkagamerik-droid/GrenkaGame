@@ -22,7 +22,7 @@ import * as THREE from 'three';
 import { HERO_DB } from './data';
 import type { HeroConfig } from './types';
 import { buildFighter, fightersStatus, preloadFighters } from './fighters';
-import { deformSprite, spritePose } from './spriteAnim';
+import { deformSprite, spritePose, SPRITE_ATK_DUR } from './spriteAnim';
 import { lungeProfile } from './combatSpace';
 import { pickBoxAt, roleBadge } from './combatRules';
 import type { FighterRig } from './fighters';
@@ -331,6 +331,10 @@ interface TexEntry {
 interface UnitNode {
   /** Спрайт-ветка: деформируемый билборд (встроенные/кастомные спрайты, fallback-медальон). */
   sprite?: THREE.Mesh;
+  /** Призрак-шлейф за атакующим в момент выпада (общая геометрия со спрайтом). */
+  ghost?: THREE.Mesh;
+  /** Спрайт-материал призрака-шлейфа (свой, чтобы менять opacity/color). */
+  ghostMat?: THREE.MeshBasicMaterial;
   /** База вершин плоскости спрайта (x0,y0) — для процедурного изгиба (spriteAnim). */
   basePos?: Float32Array;
   /** Рабочий буфер деформации (та же длина, что basePos). */
@@ -1373,6 +1377,28 @@ export class Arena3D {
       this.scene.add(sprite);
     }
 
+    let ghost: THREE.Mesh | undefined;
+    let ghostMat: THREE.MeshBasicMaterial | undefined;
+    if (sprite) {
+      // Призрак-шлейф: та же геометрия, аддитивный материал. В момент выпада
+      // остаётся позади атакующего и гаснет — у удара появляется «смаз».
+      ghostMat = new THREE.MeshBasicMaterial({
+        map: (sprite.material as THREE.MeshBasicMaterial).map,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        fog: false,
+        toneMapped: false,
+        side: THREE.DoubleSide,
+      });
+      ghost = new THREE.Mesh(sprite.geometry, ghostMat);
+      ghost.renderOrder = 5;
+      ghost.frustumCulled = false;
+      ghost.visible = false;
+      this.scene.add(ghost);
+    }
+
     const shadowGeo = new THREE.CircleGeometry(0.62, 20);
     shadowGeo.rotateX(-Math.PI / 2);
     const shadow = new THREE.Mesh(
@@ -1494,6 +1520,8 @@ export class Arena3D {
       texKey: art.key,
       kind: art.kind,
       aspect: art.aspect,
+      ghost,
+      ghostMat,
     };
   }
 
@@ -1563,6 +1591,10 @@ export class Arena3D {
   }
 
   private disposeNode(node: UnitNode) {
+    if (node.ghost) {
+      this.scene.remove(node.ghost);
+      node.ghostMat?.dispose();
+    }
     if (node.sprite) {
       this.scene.remove(node.sprite);
       (node.sprite.material as THREE.Material).dispose();
@@ -1662,6 +1694,30 @@ export class Arena3D {
       return { dx: -dny * SIDE_SPAN_X * fw, dz: -dnx * SIDE_DEPTH * fw };
     }
     return { dx: dnx * this.worldW, dz: dny * this.worldD };
+  }
+
+  /**
+   * Смещение бойца в кадре: выпад атаки (к врагу) минус отдача (от врага).
+   * В боковом ракурсе строго по оси X и по знаку команды: союзники бьют вправо,
+   * враги — влево. Раньше смещение шло из nx/ny движка, и в боковом ракурсе
+   * nx уходил в глубину — выпад выглядел как прыжок вверх-вниз, а не удар.
+   */
+  private combatShift(
+    u: { team?: string; lungeX?: number; lungeY?: number; knockX?: number; knockY?: number },
+    lp: number
+  ) {
+    const lx = (u.lungeX ?? 0) * lp;
+    const ly = (u.lungeY ?? 0) * lp;
+    const kx = u.knockX ?? 0;
+    const ky = u.knockY ?? 0;
+    if (this.sideView()) {
+      const fw = this.floorW();
+      const s = u.team === 'enemy' ? -1 : 1;
+      const lungeMag = Math.hypot(lx, ly);
+      const knockMag = Math.hypot(kx, ky);
+      return { dx: s * (lungeMag * 0.78 - knockMag * 0.55) * SIDE_SPAN_X * fw, dz: 0 };
+    }
+    return this.toWorldDelta(lx + kx, ly + ky);
   }
 
   /** Экранная рамка фигуры (px) по её позиции на полу — для QA-раскладки. */
@@ -1851,7 +1907,7 @@ export class Arena3D {
       // Выпад атаки: доля зазора из движка × профиль фазы (пик — кадр удара);
       // отдача (knock) — отдельный затухающий сдвиг.
       const lp = lungeProfile(u.atkPhase);
-      const mv = this.toWorldDelta(u.lungeX * lp + (u.knockX ?? 0), u.lungeY * lp + (u.knockY ?? 0));
+      const mv = this.combatShift(u, lp);
       const px = x + mv.dx;
       const pz = z + mv.dz;
       const floorY = 0.04 + u.z / 240;
@@ -1895,6 +1951,7 @@ export class Arena3D {
           levitate: u.levitate,
           atkPhase: u.atkPhase,
           hitFlash: u.hitFlash,
+          hitReact: u.hitReact ?? 0,
           hitTilt: u.hitTilt,
           stunTimer: u.stunTimer,
           polyTimer: u.polyTimer,
@@ -1902,6 +1959,16 @@ export class Arena3D {
           time: t,
           seed: u.nx * 9.7 + u.ny * 4.3,
         });
+        // Спрайты не зеркалятся по командам: «вперёд» в локальной системе — это
+        // +x экрана. У врага (он справа и целится влево) наклон/шаг/арку
+        // отражаем, иначе он замахивался бы спиной к цели.
+        if (this.sideView() && u.team === 'enemy') {
+          pose.lean = -pose.lean;
+          pose.bend = -pose.bend;
+          pose.arch = -pose.arch;
+          pose.stride = -pose.stride;
+          pose.rot = -pose.rot;
+        }
         const spriteW = sBase * (node.kind === 'token' ? 1 : node.aspect) * pose.sx;
         const spriteH = sBase * pose.sy;
         // Ступни: пол + парение медальона + подъём шага − осадка при смерти.
@@ -1924,8 +1991,28 @@ export class Arena3D {
           posAttr.needsUpdate = true;
         }
         node.fade = pose.alpha;
+        // Призрак-шлейф: виден только в фазе выпада (ap 0.30..0.82), стоит
+        // позади атакующего и гаснет к концу проводки — у удара есть «смаз».
+        if (node.ghost && node.ghostMat) {
+          const ap = u.atkPhase > 0 ? 1 - u.atkPhase / SPRITE_ATK_DUR : -1;
+          const sh = ap > 0.3 && ap < 0.82 ? Math.sin(((ap - 0.3) / 0.52) * Math.PI) : 0;
+          if (sh > 0.03) {
+            const dirX = u.team === 'enemy' ? -1 : 1;
+            node.ghost.visible = true;
+            node.ghost.position.set(px - dirX * sBase * 0.26 * sh, footY, pz);
+            node.ghost.scale.set(spriteW * 1.02, spriteH * 1.04, 1);
+            node.ghost.quaternion.copy(this.camera.quaternion);
+            if (pose.rot !== 0) node.ghost.rotateZ(pose.rot);
+            node.ghostMat.color.set(u.team === 'enemy' ? '#fb7185' : '#7dd3fc');
+            node.ghostMat.opacity = 0.34 * sh;
+          } else {
+            node.ghost.visible = false;
+          }
+        }
         visW = Math.min(spriteW, sBase * 0.92);
-        barTopY = footY + spriteH;
+        // Полоса крепится к постоянной высоте над головой: если считать её
+        // от деформированного спрайта, она прыгает вместе с позой удара.
+        barTopY = floorY + hover + sBase * 1.09;
         // Пыль из-под ног в момент касания земли (на каждом шаге).
         if (pose.stepping && node.lastStep !== undefined && node.lastStep !== pose.stepIndex) {
           this.spawnPuff(px, 0.05, pz, sBase * 0.2, 0.34);
@@ -1946,6 +2033,7 @@ export class Arena3D {
           const dying = node.kind === 'sprite' && (u.deathTimer ?? 0) > 0;
           node.sprite.visible = dying;
           (node.sprite.material as THREE.MeshBasicMaterial).opacity = dying ? node.fade ?? 1 : 0;
+          if (node.ghost) node.ghost.visible = false;
         }
         // rig остаётся видимым: внутри него идёт анимация смерти (Death_A)
         node.shadow.visible = false;
@@ -2064,7 +2152,7 @@ export class Arena3D {
     if (caster) {
       const { x, z } = this.toWorld(caster.nx, caster.ny);
       const lp = lungeProfile(caster.atkPhase);
-      const cmv = this.toWorldDelta(caster.lungeX * lp + (caster.knockX ?? 0), caster.lungeY * lp + (caster.knockY ?? 0));
+      const cmv = this.combatShift(caster, lp);
       const cx = x + cmv.dx;
       const cz = z + cmv.dz;
       const R = Math.max(1.25, this.worldW * 0.21);
@@ -2247,7 +2335,8 @@ export class Arena3D {
       state.projs ?? [],
       (nx, ny) => this.toWorld(nx, ny),
       this.worldW,
-      Boolean(state.lite)
+      Boolean(state.lite),
+      this.sideView()
     );
 
     this.renderer.render(this.scene, this.camera);
