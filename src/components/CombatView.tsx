@@ -20,6 +20,7 @@ import {
   getTowerFloorDef,
 } from '../game/data';
 import { Arena3D } from '../game/arena3d';
+import { BATTLE_TIME_LIMIT } from '../game/combatRules';
 import { CombatEngine, type BattleStartConfig } from '../game/engine';
 import type { BattleResultData, BattleSpellId, CombatHudSnapshot, GameProgress } from '../game/types';
 
@@ -241,7 +242,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
     setPaused(next);
   };
 
-  const sec = Math.ceil(hud?.timer ?? 90);
+  const sec = Math.ceil(hud?.timer ?? BATTLE_TIME_LIMIT);
   const timeStr = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
   const activeSpell = SPELL_MAP[prog.activeSpell] || BATTLE_SPELLS[0];
   const cdRatio = hud ? hud.spellCd / (hud.spellMaxCd || activeSpell.cd) : 0;

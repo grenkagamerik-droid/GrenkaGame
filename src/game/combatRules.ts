@@ -101,6 +101,15 @@ export const TORN_REGEN_CD = 3;
 // ── Veil: метка цели ─────────────────────────────────────────────────────────
 /** Добавочный урон по помеченной цели (+25%). */
 export const VEIL_MARK_BONUS = 0.25;
+/** Темп боя: интервал автоатак умножается на этот коэффициент (быстрее на 15%). */
+export const TEMPO_ATK = 0.85;
+/** Фактический интервал между автоатаками юнита, сек. */
+export function effectiveAtkInt(base: number): number {
+  return base * TEMPO_ATK;
+}
+/** Лимит времени обычного боя кампании, сек. Цель — разборки за 25–45 с. */
+export const BATTLE_TIME_LIMIT = 60;
+
 /** Энергия Кейн за каждый удар по помеченной цели. */
 export const VEIL_ENERGY_PER_HIT = 8;
 

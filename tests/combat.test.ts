@@ -13,8 +13,11 @@ import {
   MORVEYN_KILL_ENERGY,
   MORVEYN_ULT_LOW_BONUS,
   MORVEYN_ULT_LOW_THRESHOLD,
+  BATTLE_TIME_LIMIT,
   PERFECT_ULT_BONUS,
   PERFECT_ULT_LOW_HP,
+  TEMPO_ATK,
+  effectiveAtkInt,
   SELESTA_MARK_DUR,
   SELESTA_MARK_STACKS_STUN,
   SELESTA_MARK_VULN,
@@ -150,4 +153,13 @@ test('идеальная ульта: босс в телеграфе ловит �
   assert.equal(isPerfectUltWindow({ hp: 100, maxHp: 100, isBoss: false, casting: true }), false);
   // Защита от нулевого maxHp.
   assert.equal(isPerfectUltWindow({ hp: 0, maxHp: 0, isBoss: false, casting: false }), false);
+});
+
+test('темп боя: автоатаки ×0.85 и лимит боя 60 с', () => {
+  assert.equal(TEMPO_ATK, 0.85);
+  assert.equal(BATTLE_TIME_LIMIT, 60);
+  assert.equal(effectiveAtkInt(1.0), 0.85);
+  assert.equal(effectiveAtkInt(3.0), 2.55);
+  // Быстрее не стало меньше нуля и не ломает дробные значения.
+  assert.ok(effectiveAtkInt(0.76) < 0.76);
 });

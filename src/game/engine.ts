@@ -40,9 +40,11 @@ import {
   TORN_REGEN_CD,
   TORN_REGEN_PCT,
   VEIL_ENERGY_PER_HIT,
+  BATTLE_TIME_LIMIT,
   VEIL_MARK_BONUS,
   counterMult,
   defaultMdef,
+  effectiveAtkInt,
   isPerfectUltWindow,
   resolveDmgType,
 } from './combatRules';
@@ -255,8 +257,8 @@ export class CombatEngine {
   public autoUlt = false;
   public speed: 1 | 2 | 3 = 1;
 
-  private timer = 90;
-  private duration = 90;
+  private timer = BATTLE_TIME_LIMIT;
+  private duration = BATTLE_TIME_LIMIT;
   private hitstop = 0;
   private shake = 0;
   /** Отложенные удары ближнего боя: урон приходит в вершину замаха. */
@@ -440,7 +442,7 @@ export class CombatEngine {
       !this.trialHeroId &&
       !this.difficulty &&
       this.runStage === 2;
-    this.duration = this.worldBoss ? 45 : this.trial >= 0 ? TRIALS[this.trial].duration : 90;
+    this.duration = this.worldBoss ? 45 : this.trial >= 0 ? TRIALS[this.trial].duration : BATTLE_TIME_LIMIT;
     this.timer = this.duration;
 
     if (this.trialHeroId) {
@@ -3267,7 +3269,7 @@ export class CombatEngine {
         const aspdM = (u.team === 'ally' && this.inspireBuff > 0 ? 1.5 : 1.0) * staffMult * buffSpd;
         u.atkCd -= dt * aspdM;
         if (u.atkCd <= 0) {
-          u.atkCd = u.cfg.atkInt;
+          u.atkCd = effectiveAtkInt(u.cfg.atkInt);
           u.atkPhase = 0.3;
           // Выпад — реальная доля зазора до цели, в нормированных единицах nx/ny.
           const lung = lungeLength(dist, u.cfg.range, reach);
