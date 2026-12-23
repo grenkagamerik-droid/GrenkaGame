@@ -263,6 +263,8 @@ export interface GameProgress {
   renderMode?: '2d' | '3d';
   /** Вид боя: 'side' — новая 2D-сцена боком (по умолчанию), '3d' — 3D-арена. */
   battleView?: 'side' | '3d';
+  /** Онбординг (5.1): 0 — карта, 1 — бой, 2 — герои, 3 — призыв, 4 — пройден. */
+  tutorialStep?: number;
   medals?: [boolean, boolean, boolean];
   savedTeams?: Partial<Record<'A' | 'B', SavedTeamPreset>>;
   forkL?: 1 | 2;

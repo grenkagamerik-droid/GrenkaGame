@@ -128,6 +128,13 @@ await page.reload({ waitUntil: 'domcontentloaded', timeout: 60000 });
 await new Promise((r) => setTimeout(r, 2500));
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// 5.1: аудит проверяет основной UI, а не онбординг — закрываем карточку обучения «Пропустить».
+await page.evaluate(() => {
+  const b = document.querySelector('button[aria-label="Пропустить обучение"]');
+  if (b) b.click();
+});
+await sleep(500);
 // Возвращает true, если элемент нашли и кликнули; иначе пишет навигационную ошибку.
 const click = async (fn, a, label = '') => {
   const ok = await page.evaluate(fn, a);

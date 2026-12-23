@@ -3503,6 +3503,7 @@ export function createDefaultProgress(): GameProgress {
     speedMode: 1,
     renderMode: '2d',
     battleView: 'side',
+    tutorialStep: 0,
     summonPity: 0,
     sacredPity: 0,
     summonWish: 'aevira',
@@ -4088,6 +4089,13 @@ export function normalizeProgress(rawInput: Partial<GameProgress>): GameProgress
     resonanceEnabled: raw.resonanceEnabled ?? true,
     renderMode: raw.renderMode === '2d' ? '2d' : '3d',
     battleView: raw.battleView === '3d' ? '3d' : 'side',
+    // 5.1: старые сейвы со прогрессом онбординг не показывают (считаем пройденным).
+    tutorialStep:
+      raw.tutorialStep === undefined
+        ? (raw.stage ?? 1) > 1
+          ? 4
+          : 0
+        : Math.min(4, Math.max(0, Math.floor(Number(raw.tutorialStep) || 0))),
     itemTiers: { ...(raw.itemTiers || {}) },
     emblems: { ...(raw.emblems || {}) },
     autoPush: Boolean(raw.autoPush),

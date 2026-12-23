@@ -27,6 +27,8 @@ import {
 import type { ChallengesTab } from './components/ArenaLeagueView';
 import { BattlePrepView } from './components/BattlePrepView';
 import { CampaignHomeView } from './components/CampaignHomeView';
+import { TutorialOverlay } from './components/TutorialOverlay';
+import { getTutorialStepForView, nextTutorialStep } from './game/tutorial';
 import { CityHubView } from './components/CityHubView';
 import type { ActiveModal } from './components/GameModals';
 import { SuburbHubView } from './components/SuburbHubView';
@@ -2385,6 +2387,27 @@ export function App() {
       ? prog.flagshipHero
       : prog.squad[0] || 'bramor';
 
+  // 5.1: если игрок сразу нажал «Старт» с шага 0 — в бою показываем шаг 1 (про ульту).
+  useEffect(() => {
+    if (battleConfig && prog.tutorialStep === 0) {
+      updateProg((p) => (p.tutorialStep === 0 ? { ...p, tutorialStep: 1 } : p));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [battleConfig]);
+
+  // 5.1 Онбординг: «Дальше» ведёт по шагам, крестик закрывает обучение навсегда (step 4).
+  const handleTutorialNext = () => {
+    SFX.play('click');
+    updateProg((p) => ({ ...p, tutorialStep: nextTutorialStep(p.tutorialStep ?? 0) }));
+  };
+  const handleTutorialSkip = () => {
+    SFX.play('click');
+    updateProg((p) => ({ ...p, tutorialStep: 4 }));
+  };
+  const tutorialStep = prog.tutorialStep ?? 4;
+  const tutorialView = battleConfig ? 'battle' : preBattle ? 'prep' : 'hub';
+  const tutorialVisibleStep = getTutorialStepForView(tutorialStep, tutorialView, Boolean(modal));
+
   return (
     <div className="h-dvh w-full u-aurora text-[#f0eeff] flex flex-col overflow-hidden">
       {/* Live 2.5D Combat View */}
@@ -3352,6 +3375,16 @@ export function App() {
         onClaimSeasonRanks={handleClaimSeasonRanks}
         />
       </Suspense>
+
+      {/* 5.1 Онбординг: карточка-подсказка поверх хаба или боя */}
+      {tutorialVisibleStep !== null && (
+        <TutorialOverlay
+          step={tutorialVisibleStep}
+          mode={battleConfig ? 'battle' : 'hub'}
+          onNext={handleTutorialNext}
+          onSkip={handleTutorialSkip}
+        />
+      )}
 
       {/* Floating Toast Notification */}
       {toast && (
