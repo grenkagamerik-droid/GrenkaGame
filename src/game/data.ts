@@ -3974,6 +3974,19 @@ function sanitizeNonNegInt(v: unknown): number {
   return typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 0;
 }
 
+/** Звёзды боя: только ключи вида mode:этап и значения 0..3. */
+function sanitizeBattleStars(v: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (!v || typeof v !== 'object') return out;
+  for (const [key, val] of Object.entries(v as Record<string, unknown>)) {
+    if (!/^(campaign|hard|night|elite):\d{1,4}$/.test(key)) continue;
+    if (typeof val !== 'number' || !Number.isFinite(val)) continue;
+    const stars = Math.max(0, Math.min(3, Math.floor(val)));
+    if (stars > 0) out[key] = stars;
+  }
+  return out;
+}
+
 function sanitizeTitles(v: unknown): string[] {
   if (!Array.isArray(v)) return [];
   return Array.from(new Set(v.filter((t): t is string => typeof t === 'string' && t.length > 0 && t.length <= 64)));
@@ -4065,6 +4078,7 @@ export function normalizeProgress(rawInput: Partial<GameProgress>): GameProgress
     eliteCleared: sanitizeStageList(raw.eliteCleared),
     hardCleared: sanitizeStageList(raw.hardCleared),
     nightCleared: sanitizeStageList(raw.nightCleared),
+    battleStars: sanitizeBattleStars(raw.battleStars),
     towerBest: sanitizeNonNegInt(raw.towerBest),
     titles: sanitizeTitles(raw.titles),
     league: sanitizeLeagueProgress(raw.league),

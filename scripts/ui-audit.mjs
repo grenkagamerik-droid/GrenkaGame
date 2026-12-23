@@ -653,6 +653,14 @@ try {
   if (!resultReady) errs.push('MODAL: не дождались результата боя');
   await requireGameDialog('modal-result');
   results.push(await audit('modal-result'));
+  {
+    const starRow = await page.evaluate(() => {
+      const el = document.querySelector('[aria-label^="Звёзды боя:"]');
+      return el ? el.getAttribute('aria-label') : null;
+    });
+    if (!starRow) errs.push('MODAL: в результате боя нет строки звёзд');
+    else console.log('OK   modal-result-stars ' + JSON.stringify(starRow));
+  }
   await clickInDialog('↑ Улучшить', { exact: true, label: 'result-open-upgrade' });
   await requireGameDialog('modal-upgrade');
   results.push(await audit('modal-upgrade', { topmostLabels: ['Закрыть'] }));

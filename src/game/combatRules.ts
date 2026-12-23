@@ -109,6 +109,38 @@ export function effectiveAtkInt(base: number): number {
 }
 /** Лимит времени обычного боя кампании, сек. Цель — разборки за 25–45 с. */
 export const BATTLE_TIME_LIMIT = 60;
+/** Быстрая победа для третьей звезды: бой уложился в этот лимит, сек. */
+export const BATTLE_STAR_TIME = 35;
+
+/**
+ * Звёзды боя (0..3): победа — 1★, без потерь союзников — +1★,
+ * уложились в BATTLE_STAR_TIME — +1★. Поражение — 0★.
+ */
+export function battleStars(input: { win: boolean; allyDeaths: number; elapsedSec: number }): number {
+  if (!input.win) return 0;
+  let stars = 1;
+  if (input.allyDeaths <= 0) stars++;
+  if (input.elapsedSec <= BATTLE_STAR_TIME) stars++;
+  return stars;
+}
+
+/** Награда GP за первое взятие 3★ на этапе кампании/сложности/элиты. */
+export const BATTLE_STAR3_GP = 30;
+
+/** GP за звёзды: начисляется один раз, когда рекорд этапа впервые доходит до 3★. */
+export function battleStarsReward(prevBest: number, stars: number): number {
+  return prevBest < 3 && stars >= 3 ? BATTLE_STAR3_GP : 0;
+}
+
+/** Ключ рекорда звёзд для этапа кампании/сложности/элиты. */
+export function battleStarKey(r: {
+  stage: number;
+  eliteStage?: number;
+  difficulty?: 'hard' | 'night';
+}): string {
+  const mode = r.eliteStage ? 'elite' : r.difficulty ?? 'campaign';
+  return `${mode}:${r.stage}`;
+}
 
 /** Энергия Кейн за каждый удар по помеченной цели. */
 export const VEIL_ENERGY_PER_HIT = 8;

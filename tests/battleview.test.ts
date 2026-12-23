@@ -26,3 +26,23 @@ test('battleView: явный выбор 3D сохраняется', () => {
   const p = normalizeProgress({ battleView: '3d' });
   assert.equal(p.battleView, '3d');
 });
+
+test('normalizeProgress: battleStars — старый сейв без поля и мусорные значения', () => {
+  // Старый сейв без battleStars не падает и получает пустой объект.
+  const old = normalizeProgress({ stage: 7 } as never);
+  assert.deepEqual(old.battleStars, {});
+  // Ключи 0..3 сохраняются (значения зажимаются), мусор отбрасывается.
+  const raw = normalizeProgress({
+    stage: 7,
+    battleStars: {
+      'campaign:5': 3,
+      'hard:5': 9,
+      'night:12': -2,
+      'elite:3': 2,
+      'evil:1': 3,
+      'campaign:x': 2,
+      'night:7': 'a',
+    },
+  } as never);
+  assert.deepEqual(raw.battleStars, { 'campaign:5': 3, 'hard:5': 3, 'elite:3': 2 });
+});

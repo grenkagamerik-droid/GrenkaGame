@@ -17,6 +17,7 @@ import {
   ShoppingBag,
   Skull,
   Sparkles,
+  Star,
   Swords,
   Trash2,
   Trophy,
@@ -91,6 +92,7 @@ import {
   SELESTA_MARK_STACKS_STUN,
   SELESTA_STUN_DUR,
   TORN_CORA_DR,
+  BATTLE_STAR_TIME,
   VEIL_MARK_BONUS,
 } from '../game/combatRules';
 import type {
@@ -2472,6 +2474,41 @@ export const GameModals: React.FC<GameModalsProps> = ({
                             ? 'Победа!'
                             : 'Попробуем ещё?'}
                     </h2>
+                    {r.stars !== undefined && (
+                      <div
+                        className="flex flex-wrap items-center gap-0.5 mt-1.5"
+                        aria-label={`Звёзды боя: ${r.stars} из 3`}
+                      >
+                        {[0, 1, 2].map((i) => (
+                          <Star
+                            key={i}
+                            className={`w-5 h-5 transition-transform ${
+                              i < (r.stars ?? 0)
+                                ? 'text-[#f3ca72] fill-[#f3ca72] drop-shadow-[0_0_6px_rgba(243,202,114,0.55)]'
+                                : 'text-white/25'
+                            }`}
+                          />
+                        ))}
+                        <span className="text-[11px] font-semibold text-[#c4b2ea] ml-1.5">
+                          {r.stars >= 3
+                            ? 'Идеальный бой!'
+                            : [
+                                ...(r.win ? [] : ['Одержи победу']),
+                                ...(r.win && (r.allyDeaths ?? 0) > 0
+                                  ? ['Без потерь союзников']
+                                  : []),
+                                ...(r.win && (r.elapsedSec ?? 0) > BATTLE_STAR_TIME
+                                  ? [`Уложись в ${BATTLE_STAR_TIME} с`]
+                                  : []),
+                              ].join(' · ')}
+                        </span>
+                        {r.starBonus ? (
+                          <span className="text-[11px] font-extrabold text-[#ffe6a0] ml-1.5">
+                            +{r.starBonus} GP
+                          </span>
+                        ) : null}
+                      </div>
+                    )}
                     <div className="text-xs font-semibold text-emerald-300 tabular-nums mt-1 flex flex-wrap items-center gap-2">
                       {isHeroDemo && r.trialHeroId ? (
                         <span className="text-[#dbe2f5]">

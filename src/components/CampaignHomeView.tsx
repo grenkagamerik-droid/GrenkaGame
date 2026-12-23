@@ -12,6 +12,7 @@ import {
   Shield,
   Skull,
   Sparkles,
+  Star,
   Swords,
 } from 'lucide-react';
 import { ArtStore } from '../game/art';
@@ -447,6 +448,27 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                   >
                     {getStageLabel(stNum)}
                   </span>
+                  {(() => {
+                    const stStars = prog.battleStars?.[`campaign:${stNum}`] ?? 0;
+                    if (stStars <= 0) return null;
+                    return (
+                      <span
+                        className="inline-flex items-center gap-0.5 leading-none"
+                        aria-label={`Звёзды этапа: ${stStars} из 3`}
+                      >
+                        {[0, 1, 2].map((si) => (
+                          <Star
+                            key={si}
+                            className={`w-3 h-3 ${
+                              si < stStars
+                                ? 'text-[#f3ca72] fill-[#f3ca72]'
+                                : 'text-white/20'
+                            }`}
+                          />
+                        ))}
+                      </span>
+                    );
+                  })()}
                   {/* Faction preview of stage enemies with ▲/▼ vs squad */}
                   <span
                     className="flex items-center justify-center gap-x-1 gap-y-0.5 flex-wrap max-w-full"

@@ -41,6 +41,7 @@ import {
   TORN_REGEN_PCT,
   VEIL_ENERGY_PER_HIT,
   BATTLE_TIME_LIMIT,
+  battleStars,
   VEIL_MARK_BONUS,
   counterMult,
   defaultMdef,
@@ -2898,6 +2899,19 @@ export class CombatEngine {
 
   private finishBattle(win: boolean) {
     if (!this.active) return;
+    // Звёзды считаем до stop() и до любых мутаций таймера/юнитов.
+    const elapsedSec = Math.max(0, Math.round(this.duration - this.timer));
+    const allyDeaths = this.getAllies().filter((u) => !u.alive && u.revivingTimer <= 0).length;
+    const isCampaignBattle =
+      !this.training &&
+      !this.trialHeroId &&
+      this.trial < 0 &&
+      !this.labyrinthRoom &&
+      !this.factionTower &&
+      !this.towerFloor &&
+      !this.worldBoss &&
+      !this.leagueMatch;
+    const stars = isCampaignBattle ? battleStars({ win, allyDeaths, elapsedSec }) : undefined;
     this.stop();
     SFX.play(win ? 'victory' : 'defeat');
     const stage = this.runStage;
@@ -3003,6 +3017,9 @@ export class CombatEngine {
       scrollsEarned,
       shardsEarned,
       interrupts: this.interrupts,
+      stars,
+      elapsedSec,
+      allyDeaths,
       events: { ...this.events },
       timerLeft: this.timer,
       allies: alliesSnap,

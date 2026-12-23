@@ -14,6 +14,11 @@ import {
   MORVEYN_ULT_LOW_BONUS,
   MORVEYN_ULT_LOW_THRESHOLD,
   BATTLE_TIME_LIMIT,
+  BATTLE_STAR_TIME,
+  BATTLE_STAR3_GP,
+  battleStarsReward,
+  battleStars,
+  battleStarKey,
   PERFECT_ULT_BONUS,
   PERFECT_ULT_LOW_HP,
   TEMPO_ATK,
@@ -162,4 +167,30 @@ test('темп боя: автоатаки ×0.85 и лимит боя 60 с', ()
   assert.equal(effectiveAtkInt(3.0), 2.55);
   // Быстрее не стало меньше нуля и не ломает дробные значения.
   assert.ok(effectiveAtkInt(0.76) < 0.76);
+});
+
+test('звёзды боя: победа, без потерь и быстрота', () => {
+  assert.equal(battleStars({ win: false, allyDeaths: 0, elapsedSec: 10 }), 0);
+  assert.equal(battleStars({ win: true, allyDeaths: 2, elapsedSec: 50 }), 1);
+  assert.equal(battleStars({ win: true, allyDeaths: 0, elapsedSec: 50 }), 2);
+  assert.equal(battleStars({ win: true, allyDeaths: 2, elapsedSec: BATTLE_STAR_TIME }), 2);
+  assert.equal(battleStars({ win: true, allyDeaths: 0, elapsedSec: BATTLE_STAR_TIME }), 3);
+  assert.equal(battleStars({ win: true, allyDeaths: 0, elapsedSec: 12 }), 3);
+});
+
+test('ключ рекорда звёзд различает режимы', () => {
+  assert.equal(battleStarKey({ stage: 5 }), 'campaign:5');
+  assert.equal(battleStarKey({ stage: 5, difficulty: 'hard' }), 'hard:5');
+  assert.equal(battleStarKey({ stage: 5, difficulty: 'night' }), 'night:5');
+  assert.equal(battleStarKey({ stage: 5, eliteStage: 2 }), 'elite:5');
+});
+
+test('награда за 3★: 30 GP один раз, когда рекорд впервые доходит до трёх звёзд', () => {
+  assert.equal(BATTLE_STAR3_GP, 30);
+  assert.equal(battleStarsReward(0, 3), 30);
+  assert.equal(battleStarsReward(2, 3), 30);
+  // Уже было 3★ или звёзд меньше трёх — бонуса нет.
+  assert.equal(battleStarsReward(3, 3), 0);
+  assert.equal(battleStarsReward(0, 2), 0);
+  assert.equal(battleStarsReward(2, 1), 0);
 });

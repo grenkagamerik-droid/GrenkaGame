@@ -54,6 +54,7 @@ const RelicForgeView = lazy(() =>
 );
 import { ArtStore } from './game/art';
 import { SFX } from './game/audio';
+import { battleStarKey, battleStarsReward } from './game/combatRules';
 import {
   ACHIEVEMENT_DEFS,
   CHAPTER_CHEST_DIAMONDS,
@@ -820,6 +821,21 @@ export function App() {
           heroUsage,
         };
         next.history = [historyEntry, ...(prev.history || [])].slice(0, 20);
+
+        // Рекорд звёзд этапа (кампания/сложности/элита): храним только лучший результат.
+        if (res.win && res.stars !== undefined && res.stars > 0) {
+          const starKey = battleStarKey(res);
+          const prevStars = prev.battleStars ?? {};
+          const bestBefore = prevStars[starKey] ?? 0;
+          if (bestBefore < res.stars) {
+            next.battleStars = { ...prevStars, [starKey]: res.stars };
+          }
+          const starBonus = battleStarsReward(bestBefore, res.stars);
+          if (starBonus > 0) {
+            next.gold += starBonus;
+            res.starBonus = starBonus;
+          }
+        }
 
         // Update Daily Quests
         const q = { ...getDailyQuests(prev) };

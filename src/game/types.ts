@@ -292,6 +292,11 @@ export interface GameProgress {
   hardCleared?: number[];
   /** Этапы, пройденные на кошмарной сложности. */
   nightCleared?: number[];
+  /**
+   * Лучшие звёзды боя по ключу режима (см. battleStarKey): 'campaign:5',
+   * 'hard:5', 'night:5', 'elite:5'. Значение 0..3.
+   */
+  battleStars?: Record<string, number>;
   /** Рекорд высоты Башни Зари (для бесконечной башни). */
   towerBest?: number;
   /** Титулы сезона (сохраняются при смене сезона). */
@@ -541,6 +546,14 @@ export interface BattleResultData {
   scrollsEarned?: number;
   shardsEarned?: { heroId: PlayableHeroId; count: number };
   interrupts: number;
+  /** Звёзды боя 0..3 (только бои кампании/сложностей/элиты; см. battleStars). */
+  stars?: number;
+  /** Длительность боя, сек (для подсказок по звёздам). */
+  elapsedSec?: number;
+  /** Сколько союзников осталось лежать на конец боя (для подсказок по звёздам). */
+  allyDeaths?: number;
+  /** Разовый бонус GP за первое 3★ (проставляется при зачислении результата). */
+  starBonus?: number;
   events: CombatEventsSummary;
   timerLeft: number;
   allies: {
