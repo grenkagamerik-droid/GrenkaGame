@@ -18,6 +18,9 @@ import {
   BATTLE_STAR3_GP,
   BOSS_TAP_RADIUS,
   BOSS_TAP_STUN,
+  pickBoxAt,
+  projKindForRole,
+  roleBadge,
   canTapInterrupt,
   battleStarsReward,
   battleStars,
@@ -208,4 +211,56 @@ test('тап-прерывание замаха босса: правило и п�
   assert.equal(canTapInterrupt({ isBoss: true, id: 'guardian', bossCasting: 2, alive: false }), false);
   assert.equal(canTapInterrupt({ isBoss: true, id: 'tide', bossCasting: 2, alive: true }), false);
   assert.equal(canTapInterrupt({ isBoss: true, id: 'owl', bossCasting: 2, alive: true }), false);
+});
+
+test('3D-паритет: вид снаряда по роли', () => {
+  assert.equal(projKindForRole('Стрелок'), 'arrow');
+  assert.equal(projKindForRole('Маг'), 'orb');
+  assert.equal(projKindForRole('Поддержка'), 'orb');
+  assert.equal(projKindForRole('Танк'), 'bolt');
+  assert.equal(projKindForRole('Убийца'), 'bolt');
+  assert.equal(projKindForRole('Боец'), 'bolt');
+  assert.equal(projKindForRole('Босс'), 'bolt');
+});
+
+test('3D-паритет: эмблема роли (буква и цвет)', () => {
+  assert.deepEqual(roleBadge('Танк'), { letter: 'Т', color: '#60a5fa' });
+  assert.deepEqual(roleBadge('Стрелок'), { letter: 'С', color: '#f59e0b' });
+  assert.deepEqual(roleBadge('Убийца'), { letter: 'У', color: '#ef4444' });
+  assert.deepEqual(roleBadge('Маг'), { letter: 'М', color: '#a78bfa' });
+  assert.deepEqual(roleBadge('Поддержка'), { letter: 'П', color: '#34d399' });
+  assert.deepEqual(roleBadge('Боец'), { letter: 'Б', color: '#fb923c' });
+  assert.deepEqual(roleBadge('Босс'), { letter: '★', color: '#fbbf24' });
+  assert.equal(roleBadge('Неизвестно').letter, '?');
+});
+
+test('3D-паритет: пик юнита по экранным прямоугольникам', () => {
+  const boxes = [
+    { uid: 'big', x0: 0, x1: 200, y0: 0, y1: 200 },
+    { uid: 'small', x0: 50, x1: 90, y0: 50, y1: 120 },
+    { uid: 'left', x0: 10, x1: 40, y0: 10, y1: 40 },
+  ];
+  // Внутри пересечения побеждает ближайший по центру (в долях полурамки):
+  // (68,80) ближе к центру small (70,85), а (60,60) — к центру big (100,100).
+  assert.equal(pickBoxAt(boxes, 68, 80), 'small');
+  assert.equal(pickBoxAt(boxes, 60, 60), 'big');
+  // Центр small → small, даже если по площади он меньше/больше.
+  assert.equal(pickBoxAt(boxes, 70, 85), 'small');
+  // Внутри большого, но вне малых.
+  assert.equal(pickBoxAt(boxes, 150, 150), 'big');
+  // Вне всех.
+  assert.equal(pickBoxAt(boxes, -5, 20), null);
+  assert.equal(pickBoxAt(boxes, 60, 130), 'big');
+  assert.equal(pickBoxAt([], 10, 10), null);
+  // Перекрытие рамок как в 3D: тап в центр bramor не должен уходить в mirel.
+  const overlap = [
+    { uid: 'bramor', x0: 43, x1: 189, y0: 258, y1: 396 },
+    { uid: 'mirel', x0: -3, x1: 119, y0: 246, y1: 374 },
+    { uid: 'dorgal', x0: 215, x1: 358, y0: 275, y1: 419 },
+    { uid: 'kairo', x0: 241, x1: 385, y0: 253, y1: 391 },
+  ];
+  assert.equal(pickBoxAt(overlap, 116, 327), 'bramor');
+  assert.equal(pickBoxAt(overlap, 58, 311), 'mirel');
+  assert.equal(pickBoxAt(overlap, 287, 347), 'dorgal');
+  assert.equal(pickBoxAt(overlap, 313, 323), 'kairo');
 });

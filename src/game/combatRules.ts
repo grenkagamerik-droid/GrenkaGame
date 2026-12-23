@@ -176,3 +176,70 @@ export function canTapInterrupt(target: { isBoss?: boolean; bossCasting?: number
   if (!target.isBoss || target.alive === false || (target.bossCasting ?? 0) <= 0) return false;
   return target.id === 'guardian';
 }
+
+// ── 3D-паритет: вид снаряда, эмблема роли и пик по экранному прямоугольнику ──
+/** Визуальный вид снаряда по роли стрелка (2D и 3D рисуют одинаково). */
+export type ProjKind = 'arrow' | 'orb' | 'bolt';
+
+/** Роль героя → вид снаряда: Стрелок — стрела, Маг/Поддержка — сфера, прочие — болт. */
+export function projKindForRole(role: string): ProjKind {
+  if (role === 'Стрелок') return 'arrow';
+  if (role === 'Маг' || role === 'Поддержка') return 'orb';
+  return 'bolt';
+}
+
+/** Эмблема роли над полосой здоровья: буква и цвет. */
+export function roleBadge(role: string): { letter: string; color: string } {
+  switch (role) {
+    case 'Танк':
+      return { letter: 'Т', color: '#60a5fa' };
+    case 'Стрелок':
+      return { letter: 'С', color: '#f59e0b' };
+    case 'Убийца':
+      return { letter: 'У', color: '#ef4444' };
+    case 'Маг':
+      return { letter: 'М', color: '#a78bfa' };
+    case 'Поддержка':
+      return { letter: 'П', color: '#34d399' };
+    case 'Боец':
+      return { letter: 'Б', color: '#fb923c' };
+    case 'Босс':
+      return { letter: '★', color: '#fbbf24' };
+    default:
+      return { letter: '?', color: '#94a3b8' };
+  }
+}
+
+/** Экранный прямоугольник юнита для тап-пика в 3D. */
+export interface PickBox {
+  uid: string;
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+}
+
+/**
+ * uid юнита под точкой (x, y) среди экранных прямоугольников 3D-сцены.
+ * Рамки юнитов часто перекрываются (перспектива), поэтому выбираем не
+ * «верхнюю по площади», а ближайшую по центру: минимум (dx/halfW)² + (dy/halfH)².
+ */
+export function pickBoxAt<T extends PickBox>(boxes: T[], x: number, y: number): string | null {
+  let best: T | null = null;
+  let bestScore = Infinity;
+  for (const b of boxes) {
+    if (x < b.x0 || x > b.x1 || y < b.y0 || y > b.y1) continue;
+    const hw = Math.max(1, (b.x1 - b.x0) / 2);
+    const hh = Math.max(1, (b.y1 - b.y0) / 2);
+    const cx = (b.x0 + b.x1) / 2;
+    const cy = (b.y0 + b.y1) / 2;
+    const dx = (x - cx) / hw;
+    const dy = (y - cy) / hh;
+    const score = dx * dx + dy * dy;
+    if (score < bestScore) {
+      best = b;
+      bestScore = score;
+    }
+  }
+  return best ? best.uid : null;
+}

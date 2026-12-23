@@ -15,7 +15,7 @@ import assert from 'node:assert/strict';
 // Ровно те поля, которые 3D-слой обязан уметь читать.
 // Добавлять сюда — осознанно; удалять нельзя без правки arena3d.ts.
 const UNIT_FIELDS = [
-  'uid', 'id', 'team', 'isBoss',
+  'uid', 'id', 'team', 'isBoss', 'role',
   'nx', 'ny', 'z', 'facing',
   'alive', 'hp', 'maxHp', 'shield',
   'moving', 'atkPhase', 'hitFlash', 'hitTilt',
@@ -52,6 +52,7 @@ test('render state: снимок юнита содержит все поля, н
     id: '',
     team: 0,
     isBoss: false,
+    role: '',
     nx: 0,
     ny: 0,
     z: 0,

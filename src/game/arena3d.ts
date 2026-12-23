@@ -24,6 +24,7 @@ import type { HeroConfig } from './types';
 import { buildFighter, fightersStatus, preloadFighters } from './fighters';
 import { deformSprite, spritePose } from './spriteAnim';
 import { lungeProfile } from './combatSpace';
+import { pickBoxAt, roleBadge } from './combatRules';
 import type { FighterRig } from './fighters';
 import { Arena3DVfx } from './arena3dVfx';
 import type { Arena3DVfxItem, Arena3DProjItem } from './arena3dVfx';
@@ -33,6 +34,8 @@ export interface Arena3DUnit {
   id: string;
   team: 'ally' | 'enemy';
   isBoss: boolean;
+  /** Роль героя (для эмблемы над полосой ОЗ). */
+  role?: string;
   awakened?: number;
   nx: number;
   ny: number;
@@ -324,6 +327,10 @@ interface UnitNode {
   barFill: THREE.Sprite;
   /** Голубая надстройка щита поверх полосы ОЗ (2D-паритет). */
   barShield: THREE.Sprite;
+  /** Эмблема роли слева от полосы ОЗ (буква в цвете роли, 2D-паритет). */
+  roleBadge: THREE.Sprite;
+  /** Текущая роль, для которой собран спрайт эмблемы. */
+  roleKey?: string;
   /** Статус-индикаторы над полосой здоровья (общие материалы из statusMats). */
   statusBleed: THREE.Sprite;
   statusMark: THREE.Sprite;
@@ -417,6 +424,20 @@ export class Arena3D {
   public getUnitBoxes() {
     return this.unitBoxes;
   }
+
+  /**
+   * Тап по юниту в 3D: точка окна (clientX/clientY) переводится в пиксели кадра
+   * и сравнивается с экранными рамками юнитов последнего кадра.
+   * Возвращает uid верхнего (наименьшего по площади) юнита под точкой или null.
+   */
+  public pickUnit(clientX: number, clientY: number): string | null {
+    const el = this.renderer.domElement;
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+    const x = ((clientX - rect.left) / rect.width) * this.canvasW;
+    const y = ((clientY - rect.top) / rect.height) * this.canvasH;
+    return pickBoxAt(this.unitBoxes, x, y);
+  }
   private renderer: THREE.WebGLRenderer;
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
@@ -463,6 +484,8 @@ export class Arena3D {
   private floatPool: FloatNode[] = [];
   private vfxLayer: Arena3DVfx;
   private barBgTex: THREE.CanvasTexture;
+  /** Кэш текстур эмблем ролей: «буква|цвет» → CanvasTexture. */
+  private roleTexCache = new Map<string, THREE.CanvasTexture>();
   private barFillTex: THREE.CanvasTexture;
   /** Общие спрайт-материалы статус-индикаторов: «вид:стаки» -> материал. */
   private statusMats = new Map<string, THREE.SpriteMaterial>();
@@ -740,6 +763,33 @@ export class Arena3D {
     } catch {
       return null;
     }
+  }
+
+  /** Текстура эмблемы роли (64×64, круг цвета роли + белая буква); кэшируется до dispose(). */
+  private roleTex(letter: string, color: string): THREE.CanvasTexture {
+    const key = `${letter}|${color}`;
+    const hit = this.roleTexCache.get(key);
+    if (hit) return hit;
+    const c = document.createElement('canvas');
+    c.width = 64;
+    c.height = 64;
+    const g = c.getContext('2d')!;
+    g.beginPath();
+    g.arc(32, 32, 28, 0, Math.PI * 2);
+    g.fillStyle = color;
+    g.fill();
+    g.lineWidth = 5;
+    g.strokeStyle = 'rgba(5, 12, 22, 0.92)';
+    g.stroke();
+    g.fillStyle = '#ffffff';
+    g.font = '700 34px system-ui, sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(letter, 32, 35);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    this.roleTexCache.set(key, tex);
+    return tex;
   }
 
   private makeRoundRectTexture(w: number, h: number, fill: string, stroke: string | null): THREE.CanvasTexture {
@@ -1374,6 +1424,23 @@ export class Arena3D {
     barShield.visible = false;
     this.scene.add(barShield);
 
+    // Эмблема роли слева от полосы ОЗ (2D-паритет).
+    const rb0 = roleBadge(u.role ?? '');
+    const roleSprite = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: this.roleTex(rb0.letter, rb0.color),
+        transparent: true,
+        depthWrite: false,
+        depthTest: false,
+        fog: false,
+        toneMapped: false,
+      })
+    );
+    roleSprite.center.set(0.5, 0.5);
+    roleSprite.renderOrder = 22.5;
+    roleSprite.visible = false;
+    this.scene.add(roleSprite);
+
     // Статус-индикаторы (кровотечение / метка Эриды / метка Кейна).
     // Материал подменяется в render() из общего кэша statusMats, поэтому
     // здесь — стартовый и видимость выключена до появления эффекта.
@@ -1399,6 +1466,8 @@ export class Arena3D {
       barBg,
       barFill,
       barShield,
+      roleBadge: roleSprite,
+      roleKey: u.role ?? '',
       statusBleed,
       statusMark,
       statusVeil,
@@ -1489,6 +1558,7 @@ export class Arena3D {
       node.barBg,
       node.barFill,
       node.barShield,
+      node.roleBadge,
       node.statusBleed,
       node.statusMark,
       node.statusVeil
@@ -1500,6 +1570,7 @@ export class Arena3D {
     (node.barBg.material as THREE.Material).dispose();
     (node.barFill.material as THREE.Material).dispose();
     (node.barShield.material as THREE.Material).dispose();
+    (node.roleBadge.material as THREE.Material).dispose();
     // Материалы статус-индикаторов общие (statusMats) — их гасит dispose().
   }
 
@@ -1735,7 +1806,7 @@ export class Arena3D {
         );
         visW = rigH * (isBoss ? 0.66 : 0.6);
         barTopY = floorY + rigH;
-        if (this.sideView() && u.alive) {
+        if (u.alive) {
           const box = this.sideRect(px, pz, floorY, rigH, visW * 0.5);
           box.uid = u.uid;
           box.team = u.team;
@@ -1791,7 +1862,7 @@ export class Arena3D {
           this.spawnPuff(px, 0.05, pz, sBase * 0.2, 0.34);
         }
         node.lastStep = pose.stepIndex;
-        if (this.sideView() && u.alive) {
+        if (u.alive) {
           const box = this.sideRect(px, pz, footY, spriteH, visW * 0.5);
           box.uid = u.uid;
           box.team = u.team;
@@ -1812,6 +1883,7 @@ export class Arena3D {
         node.aura.visible = false;
         node.barBg.visible = false;
         node.barFill.visible = false;
+        node.roleBadge.visible = false;
         node.statusBleed.visible = false;
         node.statusMark.visible = false;
         node.statusVeil.visible = false;
@@ -1861,6 +1933,20 @@ export class Arena3D {
       if (showShield) {
         node.barShield.scale.set(Math.max(0.0001, (barW - 0.12) * shieldRatio), barH * 0.3, 1);
         node.barShield.position.set(px - barW / 2 + 0.06, barY + barH * 0.36, pz);
+      }
+      // Эмблема роли: у всех, кроме босса (у босса своя плашка), при видимой полосе.
+      const rb = roleBadge(u.role ?? '');
+      if (node.roleKey !== (u.role ?? '')) {
+        const rm = node.roleBadge.material as THREE.SpriteMaterial;
+        rm.map = this.roleTex(rb.letter, rb.color);
+        rm.needsUpdate = true;
+        node.roleKey = u.role ?? '';
+      }
+      node.roleBadge.visible = showBar && !isBoss;
+      if (node.roleBadge.visible) {
+        const badgeS = barH * 2.5;
+        node.roleBadge.scale.set(badgeS, badgeS, 1);
+        node.roleBadge.position.set(px - barW / 2 - badgeS * 0.62, barY, pz);
       }
 
       // Статус-индикаторы над полосой здоровья: ряд по центру юнита,
@@ -2113,6 +2199,8 @@ export class Arena3D {
     this.backdropTex?.dispose();
     this.barBgTex.dispose();
     this.barFillTex.dispose();
+    for (const t of this.roleTexCache.values()) t.dispose();
+    this.roleTexCache.clear();
     for (const mat of this.statusMats.values()) {
       mat.map?.dispose();
       mat.dispose();

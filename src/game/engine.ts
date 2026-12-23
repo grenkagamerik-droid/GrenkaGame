@@ -50,7 +50,10 @@ import {
   defaultMdef,
   effectiveAtkInt,
   isPerfectUltWindow,
+  projKindForRole,
   resolveDmgType,
+  roleBadge,
+  type ProjKind,
 } from './combatRules';
 import {
   BATTLE_SPELLS,
@@ -120,6 +123,7 @@ interface Projectile {
   dmg: number;
   color: string;
   spd: number;
+  kind: ProjKind;
 }
 
 interface VfxItem {
@@ -584,6 +588,7 @@ export class CombatEngine {
         id: u.id,
         team: u.team,
         isBoss: u.isBoss,
+        role: u.cfg.role,
         awakened: u.awakened ?? 0,
         nx: u.nx,
         ny: u.ny,
@@ -687,7 +692,14 @@ export class CombatEngine {
         }
         return out;
       }),
-      projs: this.projs.map((p) => ({ nx: p.x / (this.w || 1), ny: p.y / (this.h || 1), color: p.color })),
+      projs: this.projs.map((p) => ({
+        nx: p.x / (this.w || 1),
+        ny: p.y / (this.h || 1),
+        color: p.color,
+        kind: p.kind,
+        tx: p.tgt.nx,
+        ty: p.tgt.ny,
+      })),
     };
   }
 
@@ -2052,6 +2064,7 @@ export class CombatEngine {
           dmg: Math.round(u.atk * 0.95),
           color: '#7dd3fc',
           spd: 620,
+          kind: 'orb',
         });
       });
     } else if (u.id === 'isolda') {
@@ -2813,6 +2826,32 @@ export class CombatEngine {
     this.pushHud(true);
   }
 
+  /**
+   * Тап по юниту в 3D-режиме: uid уже определён экранным пиком (Arena3D.pickUnit),
+   * поэтому проекция 2D-сцены (viewPoint) здесь не используется.
+   * Правила те же: босс в замахе — прерывание, враг — фокус, союзник/пусто — сброс фокуса.
+   */
+  public handleUnitTap(uid: string) {
+    if (!this.active || this.paused || this.aim.active) return;
+    const u = this.units.find((x) => x.uid === uid && x.alive);
+    if (!u || u.team !== 'enemy') {
+      if (this.focus) {
+        this.focus = null;
+        this.notice('Свободная атака');
+        this.pushHud(true);
+      }
+      return;
+    }
+    if (canTapInterrupt(u)) {
+      this.tapInterrupt(u);
+      return;
+    }
+    this.focus = u === this.focus ? null : u;
+    SFX.play('click');
+    this.notice(this.focus ? `Цель · ${u.cfg.name}` : 'Свободная атака');
+    this.pushHud(true);
+  }
+
   public beginCardAim(uid: string) {
     if (!this.active || this.paused) return;
     const u = this.units.find((x) => x.uid === uid);
@@ -3354,6 +3393,7 @@ export class CombatEngine {
               dmg: u.atk,
               color: u.cfg.accent,
               spd: 520,
+              kind: projKindForRole(u.cfg.role),
             });
           }
         }
@@ -3760,18 +3800,55 @@ export class CombatEngine {
     ctx.globalCompositeOperation = 'lighter';
     this.projs.forEach((p) => {
       const pp = this.viewPx(p.x, p.y);
-      // комета снаряда: светящийся хвост + ядро
-      const grd = ctx.createRadialGradient(pp.x, pp.y, 1, pp.x, pp.y, 16);
+      const tp = this.viewPx(p.tgt.nx * this.w, p.tgt.ny * this.h - 26);
+      const ang = Math.atan2(tp.y - pp.y, tp.x - pp.x);
+      // Концы отрезка следа вдоль направления полёта: ax..bx (сзади → впереди).
+      const along = (back: number, ahead: number) => ({
+        ax: pp.x - Math.cos(ang) * back,
+        ay: pp.y - Math.sin(ang) * back,
+        bx: pp.x + Math.cos(ang) * ahead,
+        by: pp.y + Math.sin(ang) * ahead,
+      });
+      // комета снаряда: светящийся хвост + ядро; форма зависит от kind (роль стрелка)
+      const grd = ctx.createRadialGradient(pp.x, pp.y, 1, pp.x, pp.y, p.kind === 'orb' ? 16 : 12);
       grd.addColorStop(0, p.color);
       grd.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = grd;
       ctx.beginPath();
-      ctx.arc(pp.x, pp.y, 16, 0, Math.PI * 2);
+      ctx.arc(pp.x, pp.y, p.kind === 'orb' ? 16 : 12, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(pp.x, pp.y, 4.5, 0, Math.PI * 2);
-      ctx.fill();
+      if (p.kind === 'arrow') {
+        const l = along(22, 7);
+        ctx.strokeStyle = p.color;
+        ctx.lineWidth = 4.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(l.ax, l.ay);
+        ctx.lineTo(l.bx, l.by);
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(pp.x + Math.cos(ang) * 5, pp.y + Math.sin(ang) * 5, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (p.kind === 'bolt') {
+        const l = along(13, 5);
+        ctx.strokeStyle = p.color;
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(l.ax, l.ay);
+        ctx.lineTo(l.bx, l.by);
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.ellipse(pp.x, pp.y, 4.2, 2.6, ang, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(pp.x, pp.y, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
     });
 
     this.vfx.forEach((v) => {
@@ -4302,6 +4379,23 @@ export class CombatEngine {
         ctx.fillStyle = 'rgba(245, 158, 11, 0.95)';
         ctx.fillRect(bx, by + 6.5, bw * Math.min(1, u.energy / 100), 2);
       }
+      // Эмблема роли слева от полосы (3D-паритет: та же буква и цвет в 3D-спрайте).
+      const rb = roleBadge(u.cfg.role);
+      const ex = bx - 8.5;
+      const ey = by + 2.5;
+      ctx.beginPath();
+      ctx.arc(ex, ey, 6.4, 0, Math.PI * 2);
+      ctx.fillStyle = rb.color;
+      ctx.fill();
+      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = 'rgba(5, 12, 22, 0.9)';
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 8px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(rb.letter, ex, ey + 0.5);
+      ctx.textBaseline = 'alphabetic';
     }
 
     ctx.restore();

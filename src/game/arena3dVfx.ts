@@ -32,6 +32,11 @@ export interface Arena3DProjItem {
   nx: number;
   ny: number;
   color: string;
+  /** Вид снаряда по роли стрелка: 'arrow' | 'orb' | 'bolt' (по умолчанию 'orb'). */
+  kind?: string;
+  /** Нормированные координаты цели — нужны, чтобы ориентировать след по полёту. */
+  tx?: number;
+  ty?: number;
 }
 
 type Lookup = (nx: number, ny: number) => { x: number; z: number };
@@ -362,14 +367,31 @@ export class Arena3DVfx {
       this.takeSprite(this.texSpark, col, w.x, 1.1 + a * 0.6, w.z, sc, sc, a * 2.2, Math.min(1, fade * 1.6), si);
     }
 
-    // Снаряды (стрелы/заряды): цветной ореол + белое горячее ядро
+    // Снаряды: форма зависит от вида (роль стрелка) — 2D-паритет.
+    // orb — цветной ореол + белое ядро; bolt — вытянутое ядро; arrow — длинный
+    // цветной след + короткое белое жало.
     if (!lite) {
       for (const pr of projs) {
         if (si.n >= this.sprites.length) break;
         const w = map(pr.nx, pr.ny);
         const col = pr.color || '#ffffff';
-        this.takeSprite(this.texGlow, col, w.x, 1.1, w.z, worldW * 0.11, worldW * 0.11, 0, 0.9, si);
-        this.takeSprite(this.texGlow, '#ffffff', w.x, 1.11, w.z, worldW * 0.05, worldW * 0.05, 0, 1, si);
+        const kind = pr.kind ?? 'orb';
+        // Направление следа в экранной плоскости: +x вправо, «вверх» — к -z.
+        let rot = 0;
+        if (kind !== 'orb' && pr.tx != null && pr.ty != null) {
+          const w1 = map(pr.tx, pr.ty);
+          rot = Math.atan2(-(w1.z - w.z), w1.x - w.x);
+        }
+        if (kind === 'arrow') {
+          this.takeSprite(this.texGlow, col, w.x, 1.1, w.z, worldW * 0.25, worldW * 0.06, rot, 0.85, si);
+          this.takeSprite(this.texGlow, '#ffffff', w.x, 1.11, w.z, worldW * 0.09, worldW * 0.03, rot, 1, si);
+        } else if (kind === 'bolt') {
+          this.takeSprite(this.texGlow, col, w.x, 1.1, w.z, worldW * 0.14, worldW * 0.1, rot, 0.9, si);
+          this.takeSprite(this.texGlow, '#ffffff', w.x, 1.11, w.z, worldW * 0.12, worldW * 0.042, rot, 1, si);
+        } else {
+          this.takeSprite(this.texGlow, col, w.x, 1.1, w.z, worldW * 0.11, worldW * 0.11, 0, 0.9, si);
+          this.takeSprite(this.texGlow, '#ffffff', w.x, 1.11, w.z, worldW * 0.05, worldW * 0.05, 0, 1, si);
+        }
       }
     }
 

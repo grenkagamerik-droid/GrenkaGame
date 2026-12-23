@@ -88,6 +88,8 @@ export const CombatView: React.FC<CombatViewProps> = ({
       }
     );
     engineRef.current = engine;
+    // QA-хвост: скрипты проверяют боевое состояние (фокус цели, тап-пик 3D).
+    if (typeof window !== 'undefined') (window as unknown as { __combatEngine?: unknown }).__combatEngine = engine;
     engine.start(config);
 
     const onResize = () => engine.resize();
@@ -290,7 +292,11 @@ export const CombatView: React.FC<CombatViewProps> = ({
             {use3d && (
               <canvas
                 ref={canvas3dRef}
-                onPointerDown={(e) => engineRef.current?.handleCanvasPointerDown(e.clientX, e.clientY)}
+                onPointerDown={(e) => {
+                  const uid = arenaRef.current?.pickUnit(e.clientX, e.clientY) ?? null;
+                  if (uid) engineRef.current?.handleUnitTap(uid);
+                  else engineRef.current?.handleCanvasPointerDown(e.clientX, e.clientY);
+                }}
                 className="absolute inset-0 w-full h-full block touch-none cursor-crosshair pointer-events-auto"
                 style={{ background: 'transparent' }}
               />
