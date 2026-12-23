@@ -1480,6 +1480,24 @@ export const WORLD_BOSS_TIERS = [
   { tier: 4, name: 'Мифический сундук', threshold: 260_000, gold: 5500, diamonds: 900, scrolls: 5 },
 ] as const;
 
+/** Мировой босс: пороги фаз по суммарному урону отряда за бой (45 с). */
+export const WORLD_BOSS_PHASE_DMG = [70_000, 150_000, 230_000] as const;
+
+/** Названия и эффекты фаз мирового босса (индекс = фаза, 0 — базовая). */
+export const WORLD_BOSS_PHASES = [
+  { name: 'Натиск', effect: 'Босс бьёт в полную силу' },
+  { name: 'Призыв наёмников', effect: 'На арену выходят два наёмника бездны' },
+  { name: 'Щит бездны', effect: 'Босс получает щит на 26 000' },
+  { name: 'Ярость бездны', effect: 'Атака босса ×1.28 до конца боя' },
+] as const;
+
+/** Фаза мирового босса по накопленному урону отряда: 0..3. */
+export function getWorldBossPhase(dmg: number): number {
+  let ph = 0;
+  for (const th of WORLD_BOSS_PHASE_DMG) if (dmg >= th) ph++;
+  return ph;
+}
+
 export interface WorldBossClaimSummary {
   /** Максимальный взятый tier после получения (worldBossClaimedTier). */
   tier: number;

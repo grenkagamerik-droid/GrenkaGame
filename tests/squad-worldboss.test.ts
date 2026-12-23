@@ -6,6 +6,9 @@ import assert from 'node:assert/strict';
 import {
   PLAYABLE_IDS,
   WORLD_BOSS_TIERS,
+  WORLD_BOSS_PHASE_DMG,
+  WORLD_BOSS_PHASES,
+  getWorldBossPhase,
   createDefaultProgress,
   getActiveSynergies,
   getClaimedWorldBossTiers,
@@ -189,4 +192,24 @@ test('getWorldBossClaimSummary: недостигнутый/несуществу�
   assert.equal(getWorldBossClaimSummary(prog, 2), null);
   assert.equal(getWorldBossClaimSummary(prog, 99), null);
   assert.equal(getWorldBossClaimSummary({ ...prog, worldBossBest: 0 }, 1), null);
+});
+
+test('мировой босс: 3 фазы по урону отряда (пороги 70k/150k/230k) и метаданные фаз', () => {
+  const [t1, t2, t3] = WORLD_BOSS_PHASE_DMG;
+  assert.equal(WORLD_BOSS_PHASE_DMG.length, 3);
+  assert.equal(WORLD_BOSS_PHASES.length, 4);
+  // До первого порога — базовая фаза «Натиск».
+  assert.equal(getWorldBossPhase(0), 0);
+  assert.equal(getWorldBossPhase(t1 - 1), 0);
+  // Порог включительный: ровно на пороге фаза уже следующая.
+  assert.equal(getWorldBossPhase(t1), 1);
+  assert.equal(getWorldBossPhase(t2 - 1), 1);
+  assert.equal(getWorldBossPhase(t2), 2);
+  assert.equal(getWorldBossPhase(t3), 3);
+  // Выше последнего порога фаза не растёт.
+  assert.equal(getWorldBossPhase(9_999_999), 3);
+  // Названия фаз заданы (1 — призыв, 2 — щит, 3 — ярость).
+  assert.match(WORLD_BOSS_PHASES[1].name, /наёмник/i);
+  assert.match(WORLD_BOSS_PHASES[2].name, /щит/i);
+  assert.match(WORLD_BOSS_PHASES[3].name, /ярость/i);
 });

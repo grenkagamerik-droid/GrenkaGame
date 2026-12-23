@@ -98,6 +98,8 @@ import {
   CAMPAIGN_DIFFICULTY_NAME,
   getDifficultyFirstClearReward,
   getStageDifficultyRewards,
+  getWorldBossPhase,
+  WORLD_BOSS_PHASES,
 } from './data';
 import { getDifficultyEnemyLevelBonus } from './season.ts';
 import type {
@@ -284,6 +286,12 @@ export class CombatEngine {
   /** Метка времени (performance.now) последнего звука попадания: не даём
    *  многократным ударам за кадр слиться в треск (≥38 мс между щелчками). */
   private lastHitSfx = 0;
+  /** Мировой босс: текущая фаза (0..3), см. WORLD_BOSS_PHASES. */
+  private wbPhase = 0;
+  /** Фабрика юнитов из spawnTeams — нужна для призыва наёмников по ходу боя. */
+  private addFactory:
+    | ((uid: string, id: UnitId, team: 'ally' | 'enemy', col: number, row: number, lvl: number, stars: number, isBoss?: boolean) => CombatUnit)
+    | null = null;
   /** Отложенные удары ближнего боя: урон приходит в вершину замаха. */
   private strikes: { att: CombatUnit; tgt: CombatUnit; delay: number; isCritAnim: boolean }[] = [];
   private spellCd = 0;
@@ -1033,6 +1041,10 @@ export class CombatEngine {
       };
     };
 
+    // Фабрика юнитов для призывов по ходу боя (мировой босс, фаза 1).
+    this.addFactory = (uid, id, team, col, row, lvl, stars, isBoss = false) =>
+      createUnit(uid, id, team, col, row, lvl, stars, null, isBoss);
+
     // 2.5D Legend Trial Showcase Mode (from Summon Temple "Тест героя")
     if (this.trialHeroId) {
       const heroId = this.trialHeroId;
@@ -1287,6 +1299,43 @@ export class CombatEngine {
     }
   }
 
+  /**
+   * Мировой босс, 3 фазы по накопленному урону отряда (WORLD_BOSS_PHASE_DMG):
+   * 1) призыв двух наёмников бездны, 2) щит на 26 000, 3) атака ×1.28.
+   * Каждая фаза срабатывает ровно один раз, с подписью в HUD.
+   */
+  private updateWorldBossPhase() {
+    const dmg = this.getAllies().reduce((s, u) => s + u.dmgDealt, 0);
+    const ph = getWorldBossPhase(dmg);
+    if (ph <= this.wbPhase) return;
+    const boss = this.units.find((u) => u.isBoss && u.alive);
+    while (this.wbPhase < ph) {
+      this.wbPhase++;
+      if (this.wbPhase === 1) {
+        const factory = this.addFactory;
+        if (factory) {
+          const adds: [string, UnitId, number, number][] = [
+            ['wb_add_0', 'dorgal', 0.3, 0.26],
+            ['wb_add_1', 'zaria', 0.7, 0.26],
+          ];
+          adds.forEach(([uid, id, nx, ny], i) => {
+            const a = factory(uid, id, 'enemy', i * 2, 2, 8, 2, false);
+            a.nx = nx;
+            a.ny = ny;
+            a.atkCd = 1.2 + i * 0.5;
+            this.units.push(a);
+          });
+        }
+      } else if (this.wbPhase === 2) {
+        if (boss) boss.shield = Math.max(boss.shield, 26_000);
+      } else if (boss) {
+        boss.atk = Math.round(boss.atk * 1.28);
+      }
+      const meta = WORLD_BOSS_PHASES[this.wbPhase];
+      if (meta) this.notice(`Фаза ${this.wbPhase + 1}: ${meta.name}`);
+    }
+  }
+
   private notice(msg: string) {
     this.noticeText = msg;
     this.noticeUntil = this.timer - 1.45;
@@ -1489,6 +1538,7 @@ export class CombatEngine {
     }
     att.dmgDealt += dmg;
     tgt.dmgTaken += dmg;
+    if (this.worldBoss && att.team === 'ally') this.updateWorldBossPhase();
 
     const ls = pure
       ? 0
@@ -3711,6 +3761,7 @@ export class CombatEngine {
       worldBossDmg: this.worldBoss
         ? this.getAllies().reduce((sum, u) => sum + u.dmgDealt, 0)
         : undefined,
+      worldBossPhase: this.worldBoss ? this.wbPhase : undefined,
       labyrinthRelics: this.labyrinthRoom ? [...this.labyrinthRelics] : undefined,
       dailyBlessingLabel: this.dailyBlessingLabel || undefined,
     };

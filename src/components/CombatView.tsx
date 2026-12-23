@@ -13,6 +13,7 @@ import {
   SPELL_MAP,
   TRIALS,
   WORLD_BOSS_TIERS,
+  WORLD_BOSS_PHASES,
   getEffectiveSpeed,
   getChapterIndex,
   getLabyrinthRoomDef,
@@ -469,6 +470,20 @@ export const CombatView: React.FC<CombatViewProps> = ({
                         Сундуки: {clearedChests}/{WORLD_BOSS_TIERS.length}
                       </span>
                     </div>
+                    {/* Фаза мирового босса (3.3): 1/4 Натиск → 2/4 Призыв → 3/4 Щит → 4/4 Ярость. */}
+                    {(() => {
+                      const ph = hud.worldBossPhase ?? 0;
+                      const meta = WORLD_BOSS_PHASES[Math.max(0, Math.min(WORLD_BOSS_PHASES.length - 1, ph))];
+                      return (
+                        <div
+                          className="w-full rounded-lg bg-[#3a1030]/80 border border-[#fb7185]/40 px-2 py-0.5 text-[10px] font-bold text-rose-100 flex items-center justify-between gap-1 overflow-hidden"
+                          title={meta?.effect}
+                        >
+                          <span className="truncate">Фаза {ph + 1}/4 · {meta?.name}</span>
+                          <span className="text-[#f3ca72] truncate">{meta?.effect}</span>
+                        </div>
+                      );
+                    })()}
                     <div className="w-full h-2 rounded-full bg-[#090712] mt-1 overflow-hidden">
                       <div
                         className="h-full bg-gradient-to-r from-amber-500 via-yellow-300 to-emerald-400 transition-[width] duration-150"

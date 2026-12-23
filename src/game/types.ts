@@ -522,6 +522,8 @@ export interface CombatHudSnapshot {
     perfect?: boolean;
   } | null;
   worldBossDmg?: number;
+  /** Фаза мирового босса 0..3 (см. WORLD_BOSS_PHASES). */
+  worldBossPhase?: number;
   /** Состав врагов (для заставки «VS» в начале боя). */
   enemyLineup?: { id: UnitId; name: string; isBoss: boolean }[];
   labyrinthRelics?: LabyrinthRelicId[];
