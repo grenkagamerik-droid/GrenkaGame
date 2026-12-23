@@ -79,6 +79,8 @@ export interface Arena3DFloat {
   size?: number;
   /** 1 — только что появилось, 0 — погасло. */
   life: number;
+  /** Крит: число крупнее и вспрыгивает сильнее. */
+  crit?: boolean;
 }
 
 export interface Arena3DAim {
@@ -320,6 +322,8 @@ interface UnitNode {
   aura: THREE.Mesh;
   barBg: THREE.Sprite;
   barFill: THREE.Sprite;
+  /** Голубая надстройка щита поверх полосы ОЗ (2D-паритет). */
+  barShield: THREE.Sprite;
   /** Статус-индикаторы над полосой здоровья (общие материалы из statusMats). */
   statusBleed: THREE.Sprite;
   statusMark: THREE.Sprite;
@@ -1353,6 +1357,23 @@ export class Arena3D {
     barFill.renderOrder = 21;
     this.scene.add(barFill);
 
+    // Щит: голубая полоса поверх ОЗ, ширина — доля щита от maxHp.
+    const barShield = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: this.barFillTex,
+        color: '#7dd3fc',
+        transparent: true,
+        depthWrite: false,
+        depthTest: false,
+        fog: false,
+        toneMapped: false,
+      })
+    );
+    barShield.center.set(0, 0.5);
+    barShield.renderOrder = 21.5;
+    barShield.visible = false;
+    this.scene.add(barShield);
+
     // Статус-индикаторы (кровотечение / метка Эриды / метка Кейна).
     // Материал подменяется в render() из общего кэша statusMats, поэтому
     // здесь — стартовый и видимость выключена до появления эффекта.
@@ -1377,6 +1398,7 @@ export class Arena3D {
       aura,
       barBg,
       barFill,
+      barShield,
       statusBleed,
       statusMark,
       statusVeil,
@@ -1466,6 +1488,7 @@ export class Arena3D {
       node.aura,
       node.barBg,
       node.barFill,
+      node.barShield,
       node.statusBleed,
       node.statusMark,
       node.statusVeil
@@ -1476,6 +1499,7 @@ export class Arena3D {
     (node.aura.material as THREE.Material).dispose();
     (node.barBg.material as THREE.Material).dispose();
     (node.barFill.material as THREE.Material).dispose();
+    (node.barShield.material as THREE.Material).dispose();
     // Материалы статус-индикаторов общие (statusMats) — их гасит dispose().
   }
 
@@ -1831,6 +1855,13 @@ export class Arena3D {
       node.barFill.scale.set(Math.max(0.0001, (barW - 0.12) * ratio), barH * 0.62, 1);
       node.barFill.position.set(px - barW / 2 + 0.06, barY, pz);
       node.barFill.visible = showBar && ratio > 0.004;
+      const shieldRatio = u.maxHp > 0 ? Math.max(0, Math.min(1, u.shield / u.maxHp)) : 0;
+      const showShield = showBar && u.shield > 0.5 && shieldRatio > 0.004;
+      node.barShield.visible = showShield;
+      if (showShield) {
+        node.barShield.scale.set(Math.max(0.0001, (barW - 0.12) * shieldRatio), barH * 0.3, 1);
+        node.barShield.position.set(px - barW / 2 + 0.06, barY + barH * 0.36, pz);
+      }
 
       // Статус-индикаторы над полосой здоровья: ряд по центру юнита,
       // слева направо — кровотечение Каэдэ, метка Эриды (с цифрой стаков)
@@ -1925,20 +1956,20 @@ export class Arena3D {
       this.drawFloatText(node, f.text, f.color);
       // «Поп» при появлении: число выскакивает крупнее и оседает.
       const sizeK = Math.max(0.75, Math.min(1.6, (f.size ?? 12.5) / 12.5));
-      const pop = 1 + 0.55 * Math.pow(Math.max(0, (f.life - 0.72) / 0.28), 2);
+      const pop = (1 + 0.55 * Math.pow(Math.max(0, (f.life - 0.72) / 0.28), 2)) * (f.crit ? 1.16 : 1);
       node.sprite.visible = true;
       if (side) {
         // Сбоку якорим числа прямо над реальным 3D-бойцом (toWorld), а не screenToZ0.
         const w = this.toWorld(f.nx, f.ny);
         const hpx = (f.size ?? 12.5) * 1.55 * pop * sizeK;
         node.sprite.scale.set(hpx * 3.333 * upp, hpx * upp, 1);
-        const rise = (1 - f.life) * 34 + (f.size && f.size > 15 ? 10 : 0);
+        const rise = (1 - f.life) * 34 + (f.size && f.size > 15 ? 10 : 0) + (f.crit ? 8 : 0);
         node.sprite.position.set(w.x, 2.15 + rise * upp, w.z);
       } else {
         const w = this.toWorld(f.nx, f.ny);
         const rise = (1 - f.life) * 1.1;
         node.sprite.scale.set(1.7 * pop * sizeK, 0.52 * pop * sizeK, 1);
-        node.sprite.position.set(w.x, 2.35 + rise + (f.size && f.size > 15 ? 0.25 : 0), w.z);
+        node.sprite.position.set(w.x, 2.35 + rise + (f.size && f.size > 15 ? 0.25 : 0) + (f.crit ? 0.18 : 0), w.z);
       }
       (node.sprite.material as THREE.SpriteMaterial).opacity = Math.min(1, f.life * 1.6);
     }

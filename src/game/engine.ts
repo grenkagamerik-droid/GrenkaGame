@@ -148,6 +148,8 @@ interface FloatText {
   size: number;
   life: number;
   maxLife: number;
+  /** Крит: рендер делает число крупнее и заметнее. */
+  crit?: boolean;
 }
 
 interface DustPuff {
@@ -616,6 +618,7 @@ export class CombatEngine {
         color: f.color,
         size: f.size,
         life: Math.max(0, Math.min(1, f.life / f.maxLife)),
+        crit: Boolean(f.crit),
       })),
       aim:
         this.aim.active && this.aim.unit
@@ -1259,7 +1262,7 @@ export class CombatEngine {
     });
   }
 
-  private addFloat(nx: number, ny: number, text: string, color = '#ffffff', size = 13) {
+  private addFloat(nx: number, ny: number, text: string, color = '#ffffff', size = 13, crit = false) {
     if (this.floats.length >= 10) this.floats.shift();
     let finalColor = color;
     if (text === 'СТАН' || text === 'СТЯЖКА!' || text === 'ВЗМАХ!' || text === 'КРЮК!') {
@@ -1276,6 +1279,7 @@ export class CombatEngine {
       size,
       life: 0.78,
       maxLife: 0.78,
+      crit: crit || undefined,
     });
   }
 
@@ -1470,7 +1474,7 @@ export class CombatEngine {
               ? '#d8b4fe'
               : '#fff2dc';
     const dmgSize = pure ? 12.5 : isUlt && crit ? 19 : crit ? 16.5 : isUlt ? 14.5 : 12.5;
-    this.addFloat(tgt.nx, tgt.ny, dmgText, dmgColor, dmgSize);
+    this.addFloat(tgt.nx, tgt.ny, dmgText, dmgColor, dmgSize, !pure && crit);
 
     // 1.5: ударная дуга для любого ближнего попадания (танк/боец/убийца),
     // а не только для обычной атаки из очереди strikes.
@@ -1488,6 +1492,21 @@ export class CombatEngine {
         color: isUlt ? '#fbbf24' : att.cfg.accent,
         life,
         maxLife: life,
+      });
+    }
+
+    // Крит/ульта: короткое ударное кольцо в точке попадания — вспышка
+    // читается даже без цифр, в 2D и 3D (кольцо рисуют оба слоя).
+    if (!pure && att !== tgt && (crit || isUlt)) {
+      this.vfx.push({
+        type: 'ring',
+        nx: tgt.nx,
+        ny: tgt.ny,
+        r: 8,
+        maxR: isUlt ? 66 : 46,
+        color: isUlt ? '#fbbf24' : '#ffe29d',
+        life: 0.26,
+        maxLife: 0.26,
       });
     }
 
@@ -3846,17 +3865,17 @@ export class CombatEngine {
       ctx.save();
       const lifeK = Math.max(0, Math.min(1, f.life / f.maxLife));
       ctx.globalAlpha = Math.min(1, lifeK * 1.5);
-      const pop = 1 + 0.55 * Math.pow(Math.max(0, (lifeK - 0.72) / 0.28), 2);
+      const pop = (1 + 0.55 * Math.pow(Math.max(0, (lifeK - 0.72) / 0.28), 2)) * (f.crit ? 1.14 : 1);
       // Число всплывает над головой цели: viewPx(f.x, f.y + 46) возвращает
       // точку юнита (addFloat отнимал 46px «вверх» в старой оси), поднимаем
       // на высоту чиби-фигурки.
       const fp = this.viewPx(f.x, f.y + 46);
-      ctx.translate(fp.x, fp.y - 188 - (1 - lifeK) * 20);
+      ctx.translate(fp.x, fp.y - 188 - (1 - lifeK) * (f.crit ? 28 : 20));
       ctx.scale(pop, pop);
       ctx.font = `800 ${f.size}px 'Plus Jakarta Sans', sans-serif`;
       ctx.textAlign = 'center';
-      ctx.lineWidth = 3.2;
-      ctx.strokeStyle = '#06101c';
+      ctx.lineWidth = f.crit ? 4 : 3.2;
+      ctx.strokeStyle = f.crit ? '#3b1d02' : '#06101c';
       ctx.strokeText(f.text, 0, 0);
       ctx.fillStyle = f.color;
       ctx.fillText(f.text, 0, 0);
