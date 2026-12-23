@@ -191,3 +191,17 @@ applyDiffMult(u): maxHp *= diffMult; hp = min(maxHp, hp * diffMult); atk *= diff
 
 - Логика завязана на состояние `units`; удобнее всего временно включить `speed = 3` и `autoUlt`.
 - Тайминг боя — `timer` (90 с по умолчанию), `duration` — для UI-прогресса.
+
+### Тап-прерывание замаха босса
+
+Замах Стражa (`bossCasting > 0`, id `guardian`) сбивается не только станом, но и **тапом по боссу**:
+`handleCanvasPointerDown` проверяет `canTapInterrupt(u)` (`combatRules.ts`: босс, жив, в замахе,
+id === 'guardian'); радиус тапа по такому боссу `BOSS_TAP_RADIUS = 68 px` вместо обычных 48 px.
+Успешный тап (`tapInterrupt` в `engine.ts`): `bossCasting = 0`, `bossRage = 0`,
+`stunTimer = max(stunTimer, BOSS_TAP_STUN = 2.4)`, `interrupts++`, флоат «ПРЕРВАНО!», ring-VFX,
+`notice('Замах прерван тапом')`. Тап по боссу в замахе не меняет `focus`.
+
+Волна (`tide`) и затмение (`owl`) тапом **не** сбиваются — их снимают щитом; 2D-подсказка
+«ПРЕРВИ!» рисуется над Стражем в `engine.ts` (прогресс-дуга), 3D-телеграф — в `arena3d.ts`.
+Полоска-подсказка HUD: «Замах X с · Тапни босса или оглуши». Проверка: `tests/combat.test.ts`
+(«тап-прерывание замаха босса…»).

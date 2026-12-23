@@ -42,6 +42,9 @@ import {
   VEIL_ENERGY_PER_HIT,
   BATTLE_TIME_LIMIT,
   battleStars,
+  BOSS_TAP_RADIUS,
+  BOSS_TAP_STUN,
+  canTapInterrupt,
   VEIL_MARK_BONUS,
   counterMult,
   defaultMdef,
@@ -1637,6 +1640,28 @@ export class CombatEngine {
     }
   }
 
+  /** Тап по боссу в замахе: срыв каста, оглушение и сброс ярости. */
+  private tapInterrupt(tgt: CombatUnit) {
+    tgt.bossCasting = 0;
+    tgt.bossRage = 0;
+    tgt.stunTimer = Math.max(tgt.stunTimer, BOSS_TAP_STUN);
+    this.interrupts++;
+    this.notice('Замах прерван тапом');
+    this.addFloat(tgt.nx, tgt.ny, 'ПРЕРВАНО!', '#38bdf8', 15);
+    this.vfx.push({
+      type: 'ring',
+      nx: tgt.nx,
+      ny: tgt.ny,
+      r: 8,
+      maxR: 72,
+      color: '#38bdf8',
+      life: 0.36,
+      maxLife: 0.36,
+    });
+    SFX.play('boom');
+    this.pushHud(true);
+  }
+
   private applyStun(tgt: CombatUnit, dur: number, lbl = 'СТАН') {
     if (!tgt.alive || tgt.revivingTimer > 0) return;
     if (tgt.isBoss && tgt.id !== 'guardian') {
@@ -2765,8 +2790,13 @@ export class CombatEngine {
     };
 
     const target = this.getEnemies()
-      .filter((u) => u.alive && dist(u) < 48)
+      .filter((u) => u.alive && dist(u) < (canTapInterrupt(u) ? BOSS_TAP_RADIUS : 48))
       .sort((a, b) => dist(a) - dist(b))[0];
+
+    if (target && canTapInterrupt(target)) {
+      this.tapInterrupt(target);
+      return;
+    }
 
     if (!target) {
       if (this.focus) {
@@ -3420,7 +3450,7 @@ export class CombatEngine {
       } else if (b.id === 'owl') {
         msg = `Затмение · ${sec} · Нужен щит!`;
       } else {
-        msg = `Замах ${sec} · Оглуши или включи щит`;
+        msg = `Замах ${sec} · Тапни босса или оглуши`;
       }
     } else if (this.extraLink && this.timer > this.extraLink.until) {
       msg = `${HERO_DB[this.extraLink.to].name} · ${this.extraLink.name} · ${(
@@ -4115,6 +4145,12 @@ export class CombatEngine {
       ctx.beginPath();
       ctx.arc(0, -33 * sc, 38 * sc, -Math.PI / 2, Math.PI * (1.5 - (u.bossCasting * 2) / 3));
       ctx.stroke();
+      if (canTapInterrupt({ isBoss: u.isBoss, bossCasting: u.bossCasting, alive: u.alive, id: u.id })) {
+        ctx.fillStyle = '#ffd28a';
+        ctx.font = `800 ${Math.round(13 * sc)}px system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText('ПРЕРВИ!', 0, -80 * sc);
+      }
       ctx.restore();
     }
 

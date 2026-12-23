@@ -16,6 +16,9 @@ import {
   BATTLE_TIME_LIMIT,
   BATTLE_STAR_TIME,
   BATTLE_STAR3_GP,
+  BOSS_TAP_RADIUS,
+  BOSS_TAP_STUN,
+  canTapInterrupt,
   battleStarsReward,
   battleStars,
   battleStarKey,
@@ -193,4 +196,16 @@ test('награда за 3★: 30 GP один раз, когда рекорд �
   assert.equal(battleStarsReward(3, 3), 0);
   assert.equal(battleStarsReward(0, 2), 0);
   assert.equal(battleStarsReward(2, 1), 0);
+});
+
+test('тап-прерывание замаха босса: правило и параметры', () => {
+  assert.equal(BOSS_TAP_STUN, 2.4);
+  assert.equal(BOSS_TAP_RADIUS, 68);
+  assert.equal(canTapInterrupt({ isBoss: true, id: 'guardian', bossCasting: 1.2, alive: true }), true);
+  // Не босс, не в замахе, уже мёртв или замах снимается щитом (tide/owl) — тап не прерывает.
+  assert.equal(canTapInterrupt({ isBoss: false, id: 'guardian', bossCasting: 1.2, alive: true }), false);
+  assert.equal(canTapInterrupt({ isBoss: true, id: 'guardian', bossCasting: 0, alive: true }), false);
+  assert.equal(canTapInterrupt({ isBoss: true, id: 'guardian', bossCasting: 2, alive: false }), false);
+  assert.equal(canTapInterrupt({ isBoss: true, id: 'tide', bossCasting: 2, alive: true }), false);
+  assert.equal(canTapInterrupt({ isBoss: true, id: 'owl', bossCasting: 2, alive: true }), false);
 });

@@ -164,3 +164,15 @@ export function isPerfectUltWindow(target: {
   return Boolean(target.isBoss && target.casting);
 }
 
+
+// ── Тап-прерывание замаха босса ─────────────────────────────────────────────
+/** Оглушение босса после успешного тап-прерывания замаха, сек. */
+export const BOSS_TAP_STUN = 2.4;
+/** Радиус тапа по боссу в замахе, px (обычная цель — 48). */
+export const BOSS_TAP_RADIUS = 68;
+
+/** Боссы, чей замах можно сбить тапом (как станом): только Страж; волну/затмение снимают щитом. */
+export function canTapInterrupt(target: { isBoss?: boolean; bossCasting?: number; alive?: boolean; id?: string }): boolean {
+  if (!target.isBoss || target.alive === false || (target.bossCasting ?? 0) <= 0) return false;
+  return target.id === 'guardian';
+}
