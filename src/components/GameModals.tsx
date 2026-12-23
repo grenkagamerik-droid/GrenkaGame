@@ -32,6 +32,7 @@ import {
 } from './ProfileQuestsModals';
 import { SummonTempleView } from './SummonTempleView';
 import { SeasonPassView } from './SeasonPassView';
+import { SaveCodeBox } from './SaveCodeBox';
 import {
   AI_ORDERS,
   ASSET_SLOTS,
@@ -266,7 +267,11 @@ export const GameModals: React.FC<GameModalsProps> = ({
   const [stripWhite, setStripWhite] = useState(true);
   const [confirmReset, setConfirmReset] = useState(false);
   const [confirmRestoreId, setConfirmRestoreId] = useState<string | null>(null);
-  const [pendingImport, setPendingImport] = useState<{ prog: GameProgress; date: string } | null>(null);
+  const [pendingImport, setPendingImport] = useState<{
+    prog: GameProgress;
+    date: string;
+    source?: 'file' | 'code';
+  } | null>(null);
   const [resultUpgradeHero, setResultUpgradeHero] = useState<PlayableHeroId>('bramor');
   const [resultStatMode, setResultStatMode] = useState<'dmg' | 'tank' | 'heal'>('dmg');
   const [autoPushCountdown, setAutoPushCountdown] = useState<number | null>(null);
@@ -365,7 +370,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
         throw new Error('Bad format');
       }
       const valid = validateImportedProgress(raw.progress);
-      setPendingImport({ prog: valid, date: d.toLocaleString('ru-RU') });
+      setPendingImport({ prog: valid, date: d.toLocaleString('ru-RU'), source: 'file' });
     } catch {
       onToast('Файл повреждён или не поддерживается');
     }
@@ -2039,7 +2044,8 @@ export const GameModals: React.FC<GameModalsProps> = ({
               <div className="rounded-2xl bg-white/[0.04] border border-[#f3ca72]/45 p-4 space-y-3">
                 <div className="font-bold text-sm text-[#f3f1ff]">Заменить текущий прогресс?</div>
                 <p className="text-xs text-[#ccb7f2] leading-relaxed">
-                  Из файла: Этап {getStageLabel(pendingImport.prog.stage)} · {pendingImport.date}. Текущий
+                  {pendingImport.source === 'code' ? 'Из кода сохранения' : 'Из файла'}: Этап{' '}
+                  {getStageLabel(pendingImport.prog.stage)} · {pendingImport.date}. Текущий
                   прогресс будет предварительно сохранён в Сейв-Хранилище.
                 </p>
                 <div className="grid grid-cols-2 gap-2">
@@ -2189,6 +2195,13 @@ export const GameModals: React.FC<GameModalsProps> = ({
                     </div>
                   )}
                 </div>
+
+                {/* 5.2 Код сохранения: одна строка вместо файла */}
+                <SaveCodeBox
+                  prog={prog}
+                  onPendingImport={(p, when) => setPendingImport({ prog: p, date: when, source: 'code' })}
+                  onToast={onToast}
+                />
 
                 {/* JSON Export / Import */}
                 <div className="grid grid-cols-2 gap-2">
