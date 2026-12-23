@@ -158,6 +158,9 @@ interface FloatText {
   maxLife: number;
   /** Крит: рендер делает число крупнее и заметнее. */
   crit?: boolean;
+  /** Исходные nx/ny юнита — якорь для 3D-слоя без 2D-смещения текста. */
+  rawNx?: number;
+  rawNy?: number;
 }
 
 interface DustPuff {
@@ -229,10 +232,16 @@ const ULTIMATE_GLYPHS: Partial<Record<UnitId, string>> = {
 // На 2D-полотне оси меняются местами: ny → экранный X (союзники слева,
 // враги справа), nx → экранный Y (колонки отряда = вертикальные позиции).
 // Симуляция не меняется — только отображение.
-const SIDE_SPAN_X = 1.32;
+const SIDE_SPAN_X = 1.45;
 const SIDE_SPAN_Y = 0.84;
 const SIDE_BASE_Y = 0.45;
-const SIDE_UNIT_SCALE = 1.5;
+const SIDE_UNIT_SCALE = 1.15;
+// Середина диапазона ny (ряды 0.196…0.736): относительно неё центрируем строй,
+// иначе отряд союзников съезжал к левому краю и обрезался.
+const SIDE_CENTER_NY = 0.466;
+// Задние ряды (дальше от центра строя) поднимаются на экране — силуэты
+// соседей перестают сливаться в одно пятно.
+const SIDE_ROW_TILT = 0.3;
 
 /** Скруглённый прямоугольник для 2D-полотна (аналог heroSprites.roundRectPath). */
 function rrect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
@@ -628,6 +637,8 @@ export class CombatEngine {
         size: f.size,
         life: Math.max(0, Math.min(1, f.life / f.maxLife)),
         crit: Boolean(f.crit),
+        rnx: f.rawNx,
+        rny: f.rawNy,
       })),
       aim:
         this.aim.active && this.aim.unit
@@ -753,8 +764,12 @@ export class CombatEngine {
   /** Точка 2D-сцены «боком» (nx, ny движка) → экранные px. */
   private viewPoint(nx: number, ny: number) {
     return {
-      x: this.w * (0.5 + (0.5 - ny) * SIDE_SPAN_X),
-      y: this.h * (SIDE_BASE_Y + (nx - 0.5) * SIDE_SPAN_Y),
+      x: this.w * (0.5 + (SIDE_CENTER_NY - ny) * SIDE_SPAN_X),
+      y: this.h * (
+        SIDE_BASE_Y +
+        (nx - 0.5) * SIDE_SPAN_Y -
+        Math.abs(ny - SIDE_CENTER_NY) * SIDE_ROW_TILT
+      ),
     };
   }
 
@@ -770,9 +785,10 @@ export class CombatEngine {
 
   /** Экранные px → нормализованные nx/ny движка (обратное к viewPoint). */
   private viewToNorm(x: number, y: number) {
+    const ny = SIDE_CENTER_NY - (x / (this.w || 1) - 0.5) / SIDE_SPAN_X;
     return {
-      nx: 0.5 + (y / (this.h || 1) - SIDE_BASE_Y) / SIDE_SPAN_Y,
-      ny: 0.5 - (x / (this.w || 1) - 0.5) / SIDE_SPAN_X,
+      nx: 0.5 + (y / (this.h || 1) - SIDE_BASE_Y + Math.abs(ny - SIDE_CENTER_NY) * SIDE_ROW_TILT) / SIDE_SPAN_Y,
+      ny,
     };
   }
 
@@ -1296,6 +1312,8 @@ export class CombatEngine {
       life: 0.78,
       maxLife: 0.78,
       crit: crit || undefined,
+      rawNx: nx,
+      rawNy: ny,
     });
   }
 
@@ -3994,7 +4012,10 @@ export class CombatEngine {
       // точку юнита (addFloat отнимал 46px «вверх» в старой оси), поднимаем
       // на высоту чиби-фигурки.
       const fp = this.viewPx(f.x, f.y + 46);
-      ctx.translate(fp.x, fp.y - 188 - (1 - lifeK) * (f.crit ? 28 : 20));
+      // Высота всплытия привязана к масштабу фигурки и полосе ОЗ: при
+      // уменьшенном строе фиксированные 188 px улетали под потолок экрана.
+      const fsc = this.viewDepthScale(this.viewToNorm(fp.x, fp.y).nx) * SIDE_UNIT_SCALE;
+      ctx.translate(fp.x, fp.y - (98 * fsc + 24) - (1 - lifeK) * (f.crit ? 28 : 20));
       ctx.scale(pop, pop);
       ctx.font = `800 ${f.size}px 'Plus Jakarta Sans', sans-serif`;
       ctx.textAlign = 'center';
@@ -4348,7 +4369,8 @@ export class CombatEngine {
       const bw = this.prog.format === 5 ? 40 : 46;
       const bx = -bw / 2;
       // У чиби-фигурки (без загруженного спрайта) голова выше — полоса над ней.
-      const barLift = face && !spr ? 112 : this.prog.format === 5 ? 80 : 86;
+      // Для спрайта 98: верх фигурки на 88*sc, полоса встаёт с зазором над головой.
+      const barLift = face && !spr ? 112 : this.prog.format === 5 ? 92 : 98;
       const by = -barLift * sc - u.z;
       rrect(ctx, bx - 1.5, by - 1.5, bw + 3, 12, 4);
       ctx.fillStyle = 'rgba(5, 12, 22, 0.88)';

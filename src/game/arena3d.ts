@@ -84,6 +84,9 @@ export interface Arena3DFloat {
   life: number;
   /** Крит: число крупнее и вспрыгивает сильнее. */
   crit?: boolean;
+  /** Исходные nx/ny юнита (без 2D-смещения и джиттера) — якорь для 3D-слоя. */
+  rnx?: number;
+  rny?: number;
 }
 
 export interface Arena3DAim {
@@ -157,10 +160,27 @@ const GROUND_NEAR_Z = 6.6;
 // в MLA. Всё масштабируется от floorW(), поэтому работает и в широком кадре.
 const SIDE_SPAN_X = 1.15;  // разнос по X на единицу ny (доли floorW)
 const SIDE_SHIFT_X = 0.04;  // сдвиг составов к центру (доли floorW)
-const SIDE_DEPTH = 0.964;   // глубина колонок на единицу nx (доли floorW)
+const SIDE_DEPTH = 1.25;    // глубина колонок на единицу nx (доли floorW)
 const SIDE_MAX_X = 0.34;    // предел |x| в долях floorW — страховка от обрезки
 /** Сдвиг строя к камере (доли floorW): фигуры ниже в кадре и крупнее. */
 const SIDE_Z_SHIFT = 0.12;
+// Слоты строя в боковом ракурсе (доли floorW от центра): движок в бою
+// перешагивает юнитов между клетками, и при «сыром» ny враг заходил в тыл
+// союзникам (перекрытие боксов до 70%). Поэтому X бойца берём из его места в
+// строю своей команды: ряд 0 — передний (ближе к центру), дальше к краю.
+const SIDE_LANE0 = 0.085;
+const SIDE_LANE_STEP = 0.1;
+// Ряды стоят «лесенкой» в глубину: передний ряд ближе к камере (ниже и крупнее),
+// задние — выше и мельче. Так соседи расходятся и по X, и по Y.
+const SIDE_RANK_Z0 = 0.28;
+const SIDE_RANK_DZ = 0.26;
+// Сбоку фигурки меньше: 3 бойца в ряд на 390 px иначе перекрывались на 50–80%
+// (замер по unitBoxes: ширина 145–155 px при шаге рядов ~50 px).
+const SIDE_UNIT_K = 0.68;
+/** Высота всплытия чисел урона сбоку (мировые единицы): над головой уменьшенной фигурки. */
+const SIDE_FLOAT_Y = 1.75 * SIDE_UNIT_K * 1.5;
+// Пропорционально мельче полоса ОЗ, иначе она шире самой фигурки.
+const SIDE_BAR_W = 0.86 * SIDE_UNIT_K;
 
 const ALLY_RING = '#67e8f9';
 const ENEMY_RING = '#fb7185';
@@ -1574,9 +1594,57 @@ export class Arena3D {
     // Материалы статус-индикаторов общие (statusMats) — их гасит dispose().
   }
 
+  /**
+   * Слоты строя своей команды для бокового ракурса. Считаются по всем юнитам
+   * команды (и павшим) — места не перетасовываются, когда кто-то умирает.
+   */
+  private sideSlots: { nx: number; ny: number; x: number; z: number }[] = [];
+
+  private buildSideSlots(units: Arena3DRenderState['units']) {
+    const fw = this.floorW();
+    const out: { nx: number; ny: number; x: number; z: number }[] = [];
+    for (const team of ['ally', 'enemy'] as const) {
+      const list = units.filter((u) => u.team === team).sort((a, b) => {
+        // Передний — ближе к центру: у союзников это меньший ny, у врагов больший.
+        const da = team === 'ally' ? a.ny : -a.ny;
+        const db = team === 'ally' ? b.ny : -b.ny;
+        return da - db || (a.uid < b.uid ? -1 : 1);
+      });
+      const n = list.length;
+      if (!n) continue;
+      const step = n > 1 ? Math.min(SIDE_LANE_STEP, (SIDE_MAX_X - SIDE_LANE0) / (n - 1)) : SIDE_LANE_STEP;
+      const sign = team === 'ally' ? -1 : 1;
+      list.forEach((u, i) => {
+        out.push({
+          nx: u.nx,
+          ny: u.ny,
+          x: sign * (SIDE_LANE0 + step * i) * fw,
+          z: (SIDE_RANK_Z0 - i * SIDE_RANK_DZ) * fw,
+        });
+      });
+    }
+    this.sideSlots = out;
+  }
+
+  private sideSlotFor(nx: number, ny: number) {
+    let best = this.sideSlots[0];
+    let bd = Infinity;
+    for (const s of this.sideSlots) {
+      const d = Math.abs(s.nx - nx) + Math.abs(s.ny - ny);
+      if (d < bd) { bd = d; best = s; }
+    }
+    return best;
+  }
+
   /** Нормализованные экранные координаты 2D-слоя -> мировые координаты пола. */
   private toWorld(nx: number, ny: number) {
     if (this.sideView()) {
+      // Боковой ракурс: боец стоит в своём слоте строя (см. buildSideSlots).
+      // Точки без юнита (всплывающие числа, телеграфы) прилипают к ближайшему.
+      if (this.sideSlots.length) {
+        const s = this.sideSlotFor(nx, ny);
+        return { x: s.x, z: s.z };
+      }
       // Боковой ракурс: экранный X — из ny (союзники левее, враги правее),
       // nx (колонки 3×3) — в глубину сцены.
       const fw = this.floorW();
@@ -1757,6 +1825,7 @@ export class Arena3D {
 
     const seen = new Set<string>();
     this.unitBoxes.length = 0;
+    if (this.sideView()) this.buildSideSlots(state.units);
     for (const u of state.units) {
       seen.add(u.uid);
       const art = this.unitArt(u.id, u.team);
@@ -1777,7 +1846,7 @@ export class Arena3D {
       // (было 1.3/2.05 → ~11% кадра, стало 1.75/2.65).
       // Сбоку фигурки чуть мельче (0.92), чтобы три бойца в ряд не слипались
       // и крайняя фигура не упиралась в край кадра.
-      const baseH = (isBoss ? 2.65 * 0.84 : 1.75) * (this.sideView() ? 1.0 : 1);
+      const baseH = (isBoss ? 2.65 * 0.84 : 1.75) * (this.sideView() ? SIDE_UNIT_K : 1);
       const sizeK = state.format === 5 ? 0.9 : 1;
       // Выпад атаки: доля зазора из движка × профиль фазы (пик — кадр удара);
       // отдача (knock) — отдельный затухающий сдвиг.
@@ -1917,7 +1986,7 @@ export class Arena3D {
       const ratio = u.maxHp > 0 ? Math.max(0, Math.min(1, u.hp / u.maxHp)) : 0;
       // Сбоку полосы видны у всех — как в MLA: по ним читается, кто ранен.
       const showBar = this.sideView() || ratio < 0.999 || u.shield > 0 || isBoss || u.stunTimer > 0;
-      const barW = Math.max(this.sideView() ? 0.86 : 0.68, visW * (isBoss ? 0.92 : 0.8));
+      const barW = Math.max(this.sideView() ? SIDE_BAR_W : 0.68, visW * (isBoss ? 0.92 : 0.8));
       const barH = barW * 0.135;
       const barY = barTopY + 0.16;
       node.barBg.visible = showBar;
@@ -2045,12 +2114,15 @@ export class Arena3D {
       const pop = (1 + 0.55 * Math.pow(Math.max(0, (f.life - 0.72) / 0.28), 2)) * (f.crit ? 1.16 : 1);
       node.sprite.visible = true;
       if (side) {
-        // Сбоку якорим числа прямо над реальным 3D-бойцом (toWorld), а не screenToZ0.
-        const w = this.toWorld(f.nx, f.ny);
+        // Сбоку якорим числа по исходным nx/ny бойца (без 2D-сдвига текста):
+        // иначе ближайший слот выбирался неверно и числа всплывали над чужими.
+        const w = this.toWorld(f.rnx ?? f.nx, f.rny ?? f.ny);
         const hpx = (f.size ?? 12.5) * 1.55 * pop * sizeK;
         node.sprite.scale.set(hpx * 3.333 * upp, hpx * upp, 1);
         const rise = (1 - f.life) * 34 + (f.size && f.size > 15 ? 10 : 0) + (f.crit ? 8 : 0);
-        node.sprite.position.set(w.x, 2.15 + rise * upp, w.z);
+        // Разводим одновременные числа по X, иначе они ложатся друг на друга.
+        const stag = ((i % 3) - 1) * 0.34;
+        node.sprite.position.set(w.x + stag, SIDE_FLOAT_Y + rise * upp + (i % 2) * 0.12, w.z);
       } else {
         const w = this.toWorld(f.nx, f.ny);
         const rise = (1 - f.life) * 1.1;
@@ -2068,10 +2140,10 @@ export class Arena3D {
         this.drawFloatText(node, f.text, f.color);
         node.sprite.visible = true;
         if (side) {
-          const w = this.toWorld(f.nx, f.ny);
+          const w = this.toWorld(f.rnx ?? f.nx, f.rny ?? f.ny);
           const hpx = (f.size ?? 12.5) * 1.55;
           node.sprite.scale.set(hpx * 3.333 * upp, hpx * upp, 1);
-          node.sprite.position.set(w.x, 2.15 + (1 - f.life) * 34 * upp, w.z);
+          node.sprite.position.set(w.x + ((this.floatPool.length % 3) - 1) * 0.34, SIDE_FLOAT_Y + (1 - f.life) * 34 * upp, w.z);
         } else {
           const w = this.toWorld(f.nx, f.ny);
           node.sprite.scale.set(1.7, 0.52, 1);
