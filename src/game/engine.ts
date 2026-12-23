@@ -578,6 +578,11 @@ export class CombatEngine {
     this.autoUlt = v;
   }
 
+  /** 6.6 Отладка (?debug=1): мгновенно завершить бой (победа/поражение) обычным путём. */
+  public skipBattle(win = true) {
+    this.finishBattle(win);
+  }
+
   public setSpeed(s: 1 | 2 | 3) {
     this.speed = s;
   }

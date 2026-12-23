@@ -174,6 +174,8 @@ import {
   simulateQuickAiMatch,
 } from './game/data';
 import { claimAllReadyRewards, getClaimAllCount } from './game/claimAll';
+import { debugSeedProgress, isDebugEnabled } from './game/debug';
+import { DebugOverlay } from './components/DebugOverlay';
 import type { BattleStartConfig } from './game/engine';
 import type {
   BattleHistoryEntry,
@@ -2424,6 +2426,7 @@ export function App() {
   // 5.6 «Что нового»: service worker обновился (controllerchange из main.tsx) —
   // показываем модалку со списком изменений новой версии.
   const [swRelease, setSwRelease] = useState<Release | null>(null);
+  const debugOn = isDebugEnabled(typeof window !== 'undefined' ? window.location.search : '');
   useEffect(() => {
     const onSwUpdated = (ev: Event) => {
       const detail = (ev as CustomEvent).detail;
@@ -3416,6 +3419,16 @@ export function App() {
           mode={battleConfig ? 'battle' : 'hub'}
           onNext={handleTutorialNext}
           onSkip={handleTutorialSkip}
+        />
+      )}
+
+      {/* 6.6 Debug-оверлей: только при ?debug=1 в адресе */}
+      {debugOn && (
+        <DebugOverlay
+          onSeedSave={() => {
+            updateProg(debugSeedProgress);
+            showToast('Отладка: сейв усилен (золото, алмазы, герои)');
+          }}
         />
       )}
 
