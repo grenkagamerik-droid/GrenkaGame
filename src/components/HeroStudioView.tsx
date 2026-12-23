@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDownWideNarrow,
   ArrowLeft,
@@ -206,6 +206,230 @@ const DmgTypeBadge: React.FC<{
     </span>
   );
 };
+
+/** 6.2: карточка героя вынесена в мемоизированный компонент — при фильтрах/поиске/вводе
+ *  перерисовываются только изменившиеся карточки (пропсы — примитивы + стабильные колбэки). */
+interface HeroCardProps {
+  id: PlayableHeroId;
+  isOpen: boolean;
+  stars: number;
+  lvl: number;
+  curSh: number;
+  shardTarget: number;
+  shardPct: number;
+  quickCost: number;
+  canQuickLevel: boolean;
+  resBoosted: boolean;
+  inActiveMain: boolean;
+  inReserve: boolean;
+  readyToCraft: boolean;
+  unclaimedDia: boolean;
+  showAlert: boolean;
+  galleryMode: boolean;
+  onOpen: (id: PlayableHeroId) => void;
+  onQuickLevel: (id: PlayableHeroId) => void;
+  onClaimGallery: (id: PlayableHeroId) => void;
+}
+
+const HeroCard = React.memo(function HeroCard({
+  id,
+  isOpen,
+  stars,
+  lvl,
+  curSh,
+  shardTarget,
+  shardPct,
+  quickCost,
+  canQuickLevel,
+  resBoosted,
+  inActiveMain,
+  inReserve,
+  readyToCraft,
+  unclaimedDia,
+  showAlert,
+  galleryMode,
+  onOpen,
+  onQuickLevel,
+  onClaimGallery,
+}: HeroCardProps) {
+  const h = HERO_DB[id];
+  const frameGrad = getTierCardFrame(h.tier, isOpen);
+
+  return (
+      <div
+        key={id}
+        className={`group relative aspect-[3/4] rounded-2xl p-[2px] bg-gradient-to-b ${frameGrad} shadow-lg transition-transform hover:-translate-y-0.5`}
+      >
+        <button
+          type="button"
+          onClick={() => onOpen(id)}
+          className="min-w-[44px] min-h-[44px] relative w-full h-full rounded-[14px] overflow-hidden bg-[#1c1634] text-left block"
+        >
+          <img
+            src={ArtStore.getPortraitSrc(id)}
+            alt={h.name}
+            loading="lazy"
+            decoding="async"
+            referrerPolicy="no-referrer"
+            className={`w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-105 ${
+              !isOpen ? 'grayscale-[70%] opacity-65' : ''
+            }`}
+          />
+
+          {/* Top-left Tier + Faction Badge + Role Badge */}
+          <div className="absolute top-1.5 left-1.5 flex flex-col items-start gap-1 pointer-events-none">
+            <div
+              className="flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#220b3a]/85 border border-[#b08aff]/28 backdrop-blur-xs"
+              title={heroFactionLabel(id)}
+            >
+              {getHeroFactions(id).map((f) => (
+                <span
+                  key={f}
+                  className="w-2 h-2 rounded-full shrink-0"
+                  style={{ backgroundColor: FACTIONS[f].color }}
+                />
+              ))}
+              <span
+                className={`text-[10px] font-black leading-none ${
+                  h.tier === 'UR'
+                    ? 'text-[#f4c95d]'
+                    : h.tier === 'SSR'
+                      ? 'text-[#fda4af]'
+                      : 'text-[#93c5fd]'
+                }`}
+              >
+                {h.tier}
+              </span>
+            </div>
+            <span className="px-1.5 py-0.5 rounded-md bg-[#220b3a]/85 border border-[#b08aff]/28 backdrop-blur-xs text-[10px] font-bold leading-none text-[#cfe6f5] whitespace-nowrap">
+              {h.role}
+            </span>
+            <DmgTypeBadge cfg={h} />
+            {NEW_HERO_SET.has(id) && <NewHeroBadge />}
+          </div>
+
+          {/* Squad Indicator */}
+          {(inActiveMain || inReserve) && (
+            <span
+              className={`absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-md text-[10px] font-black leading-none shadow whitespace-nowrap ${
+                inActiveMain
+                  ? 'bg-[#f3ca72] text-[#281502]'
+                  : 'bg-[#20284a] border border-sky-300/45 text-[#d5eaff]'
+              }`}
+            >
+              В отряде
+            </span>
+          )}
+
+          {/* Locked Center Padlock */}
+          {!isOpen && (
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+              <span className="w-9 h-9 rounded-full bg-[#19112d]/80 border border-[#b08aff]/32 flex items-center justify-center text-[#dde2f6]">
+                <Lock className="w-4 h-4" />
+              </span>
+            </div>
+          )}
+
+          {/* Bottom Dark Gradient Overlay with Stars, Green Level & Name */}
+          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#160a22] via-[#18102c]/92 to-transparent pt-8 pb-2 px-2">
+            <div className="flex items-center justify-between gap-1">
+              {isOpen ? (
+                <span className="inline-flex items-center gap-0.5 text-[10px] font-extrabold text-[#f4c95d] tabular-nums">
+                  <Star className="w-3 h-3 fill-[#f4c95d] text-[#f4c95d]" />
+                  {stars}
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#cfbaf4]">
+                  <Lock className="w-2.5 h-2.5" /> Осколки
+                </span>
+              )}
+
+              {isOpen ? (
+                <span
+                  className={`text-xs font-black tabular-nums ${
+                    resBoosted ? 'text-[#4ade80]' : 'text-[#fff3d2]'
+                  }`}
+                >
+                  Ур.{lvl}
+                </span>
+              ) : readyToCraft ? (
+                <span className="text-[10px] font-black text-[#f4c95d]">СОБРАТЬ</span>
+              ) : null}
+            </div>
+
+            <div className="text-xs font-bold text-white truncate mt-0.5 leading-tight drop-shadow">
+              {h.name}
+            </div>
+
+            {/* Shard progress to next star / unlock */}
+            <div className="mt-1 flex items-center gap-1">
+              <div className="flex-1 min-w-0 h-1 rounded-full bg-white/15 overflow-hidden">
+                <div
+                  className={`h-full ${
+                    isOpen
+                      ? 'bg-gradient-to-r from-[#38bdf8] to-[#7dd3fc]'
+                      : 'bg-gradient-to-r from-[#e6a432] to-[#fde047]'
+                  }`}
+                  style={{ width: `${shardPct}%` }}
+                />
+              </div>
+              <span className="text-[9px] font-bold leading-none text-[#cfe6f5] tabular-nums shrink-0">
+                {curSh}/{shardTarget}
+              </span>
+            </div>
+          </div>
+        </button>
+
+        {/* Quick +1 Level Button */}
+        {isOpen && (
+          <button
+            type="button"
+            disabled={!canQuickLevel}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (!canQuickLevel) return;
+              SFX.play('click');
+              onQuickLevel(id);
+            }}
+            aria-label={`Повысить уровень ${h.name} на 1`}
+            title={
+              canQuickLevel
+                ? `Повысить уровень на 1 (${quickCost.toLocaleString('ru-RU')} зол.)`
+                : `Недостаточно золота (${quickCost.toLocaleString('ru-RU')})`
+            }
+            className={`min-w-[44px] absolute top-9 right-1.5 z-20 min-h-[44px] min-w-[32px] rounded-xl flex items-center justify-center border shadow transition-colors ${
+              canQuickLevel
+                ? 'bg-[#22264b]/92 hover:bg-[#3f2282] border-sky-300/50 text-[#d5eaff]'
+                : 'bg-[#220b3a]/80 border-[#b08aff]/28 text-[#75839d] opacity-70 cursor-not-allowed'
+            }`}
+          >
+            <Plus className="w-3.5 h-3.5" />
+          </button>
+        )}
+
+        {/* Top-Right Red Exclamation Badge */}
+        {showAlert && !inActiveMain && (
+          <span className="pointer-events-none absolute -top-1 -right-1 w-5 h-5 rounded-full bg-rose-500 border border-white/70 text-white text-[11px] font-black flex items-center justify-center shadow-md z-10">
+            !
+          </span>
+        )}
+
+        {/* Quick Gallery +100 Diamonds Claim Pill */}
+        {galleryMode && unclaimedDia && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onClaimGallery(id);
+            }}
+            className="min-w-[44px] absolute bottom-11 left-1/2 -translate-x-1/2 z-20 min-h-[44px] px-2.5 py-1 rounded-full btn-gold text-[10px] font-black flex items-center gap-1 whitespace-nowrap shadow-xl tabular-nums"
+          >
+            <Gem className="w-3 h-3" /> +{GALLERY_REWARD_DIAMONDS}
+          </button>
+        )}
+      </div>
+  );
+});
 
 export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
   prog,
@@ -448,6 +672,27 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
     setDetailTab('hero');
     onViewModeChange('detail');
   };
+
+  const handleCardOpen = useCallback(
+    (id: PlayableHeroId) => {
+      openDetailForHero(id);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [onSelectHero, onViewModeChange]
+  );
+  const handleCardQuickLevel = useCallback(
+    (id: PlayableHeroId) => {
+      SFX.play('click');
+      onQuickLevelUp(id, 1);
+    },
+    [onQuickLevelUp]
+  );
+  const handleCardClaimGallery = useCallback(
+    (id: PlayableHeroId) => {
+      onClaimGalleryReward(id);
+    },
+    [onClaimGalleryReward]
+  );
 
   const handleQuickEquipHero = () => {
     if (!unlocked) return;
@@ -760,13 +1005,10 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
               const curSh = o.shards ?? 0;
               const readyToCraft = !isOpen && curSh >= reqSh;
               const unclaimedDia = isOpen && !galleryClaimedSet.has(id);
-              const svUpgradable =
-                isOpen && o.stars >= 3 && (o.soulVessel ?? 0) < MAX_SOUL_VESSEL && prog.gold >= getSoulVesselCost(o.soulVessel ?? 0);
               const showAlert =
                 listMode === 'gallery'
                   ? unclaimedDia
-                  : readyToCraft || unclaimedDia || svUpgradable;
-              const frameGrad = getTierCardFrame(h.tier, isOpen);
+                  : readyToCraft || unclaimedDia;
               const shardTarget = isOpen ? HERO_STAR_SHARD_COST : reqSh;
               const shardPct = Math.min(100, Math.round((curSh / Math.max(1, shardTarget)) * 100));
               const quickCost = computeUpgradeCost(o.level, 1);
@@ -774,176 +1016,28 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
               const inReserve = isOpen && sqPos >= 0 && !inActiveMain;
 
               return (
-                <div
+                <HeroCard
                   key={id}
-                  className={`group relative aspect-[3/4] rounded-2xl p-[2px] bg-gradient-to-b ${frameGrad} shadow-lg transition-transform hover:-translate-y-0.5`}
-                >
-                  <button
-                    type="button"
-                    onClick={() => openDetailForHero(id)}
-                    className="min-w-[44px] min-h-[44px] relative w-full h-full rounded-[14px] overflow-hidden bg-[#1c1634] text-left block"
-                  >
-                    <img
-                      src={ArtStore.getPortraitSrc(id)}
-                      alt={h.name}
-                      referrerPolicy="no-referrer"
-                      className={`w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-105 ${
-                        !isOpen ? 'grayscale-[70%] opacity-65' : ''
-                      }`}
-                    />
-
-                    {/* Top-left Tier + Faction Badge + Role Badge */}
-                    <div className="absolute top-1.5 left-1.5 flex flex-col items-start gap-1 pointer-events-none">
-                      <div
-                        className="flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#220b3a]/85 border border-[#b08aff]/28 backdrop-blur-xs"
-                        title={heroFactionLabel(id)}
-                      >
-                        {getHeroFactions(id).map((f) => (
-                          <span
-                            key={f}
-                            className="w-2 h-2 rounded-full shrink-0"
-                            style={{ backgroundColor: FACTIONS[f].color }}
-                          />
-                        ))}
-                        <span
-                          className={`text-[10px] font-black leading-none ${
-                            h.tier === 'UR'
-                              ? 'text-[#f4c95d]'
-                              : h.tier === 'SSR'
-                                ? 'text-[#fda4af]'
-                                : 'text-[#93c5fd]'
-                          }`}
-                        >
-                          {h.tier}
-                        </span>
-                      </div>
-                      <span className="px-1.5 py-0.5 rounded-md bg-[#220b3a]/85 border border-[#b08aff]/28 backdrop-blur-xs text-[10px] font-bold leading-none text-[#cfe6f5] whitespace-nowrap">
-                        {h.role}
-                      </span>
-                      <DmgTypeBadge cfg={h} />
-                      {NEW_HERO_SET.has(id) && <NewHeroBadge />}
-                    </div>
-
-                    {/* Squad Indicator */}
-                    {(inActiveMain || inReserve) && (
-                      <span
-                        className={`absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-md text-[10px] font-black leading-none shadow whitespace-nowrap ${
-                          inActiveMain
-                            ? 'bg-[#f3ca72] text-[#281502]'
-                            : 'bg-[#20284a] border border-sky-300/45 text-[#d5eaff]'
-                        }`}
-                      >
-                        В отряде
-                      </span>
-                    )}
-
-                    {/* Locked Center Padlock */}
-                    {!isOpen && (
-                      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                        <span className="w-9 h-9 rounded-full bg-[#19112d]/80 border border-[#b08aff]/32 flex items-center justify-center text-[#dde2f6]">
-                          <Lock className="w-4 h-4" />
-                        </span>
-                      </div>
-                    )}
-
-                    {/* Bottom Dark Gradient Overlay with Stars, Green Level & Name */}
-                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#160a22] via-[#18102c]/92 to-transparent pt-8 pb-2 px-2">
-                      <div className="flex items-center justify-between gap-1">
-                        {isOpen ? (
-                          <span className="inline-flex items-center gap-0.5 text-[10px] font-extrabold text-[#f4c95d] tabular-nums">
-                            <Star className="w-3 h-3 fill-[#f4c95d] text-[#f4c95d]" />
-                            {o.stars}
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#cfbaf4]">
-                            <Lock className="w-2.5 h-2.5" /> Осколки
-                          </span>
-                        )}
-
-                        {isOpen ? (
-                          <span
-                            className={`text-xs font-black tabular-nums ${
-                              resBoosted ? 'text-[#4ade80]' : 'text-[#fff3d2]'
-                            }`}
-                          >
-                            Ур.{lvl}
-                          </span>
-                        ) : readyToCraft ? (
-                          <span className="text-[10px] font-black text-[#f4c95d]">СОБРАТЬ</span>
-                        ) : null}
-                      </div>
-
-                      <div className="text-xs font-bold text-white truncate mt-0.5 leading-tight drop-shadow">
-                        {h.name}
-                      </div>
-
-                      {/* Shard progress to next star / unlock */}
-                      <div className="mt-1 flex items-center gap-1">
-                        <div className="flex-1 min-w-0 h-1 rounded-full bg-white/15 overflow-hidden">
-                          <div
-                            className={`h-full ${
-                              isOpen
-                                ? 'bg-gradient-to-r from-[#38bdf8] to-[#7dd3fc]'
-                                : 'bg-gradient-to-r from-[#e6a432] to-[#fde047]'
-                            }`}
-                            style={{ width: `${shardPct}%` }}
-                          />
-                        </div>
-                        <span className="text-[9px] font-bold leading-none text-[#cfe6f5] tabular-nums shrink-0">
-                          {curSh}/{shardTarget}
-                        </span>
-                      </div>
-                    </div>
-                  </button>
-
-                  {/* Quick +1 Level Button */}
-                  {isOpen && (
-                    <button
-                      type="button"
-                      disabled={!canQuickLevel}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (!canQuickLevel) return;
-                        SFX.play('click');
-                        onQuickLevelUp(id, 1);
-                      }}
-                      aria-label={`Повысить уровень ${h.name} на 1`}
-                      title={
-                        canQuickLevel
-                          ? `Повысить уровень на 1 (${quickCost.toLocaleString('ru-RU')} зол.)`
-                          : `Недостаточно золота (${quickCost.toLocaleString('ru-RU')})`
-                      }
-                      className={`min-w-[44px] absolute top-9 right-1.5 z-20 min-h-[44px] min-w-[32px] rounded-xl flex items-center justify-center border shadow transition-colors ${
-                        canQuickLevel
-                          ? 'bg-[#22264b]/92 hover:bg-[#3f2282] border-sky-300/50 text-[#d5eaff]'
-                          : 'bg-[#220b3a]/80 border-[#b08aff]/28 text-[#75839d] opacity-70 cursor-not-allowed'
-                      }`}
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-
-                  {/* Top-Right Red Exclamation Badge */}
-                  {showAlert && !inActiveMain && (
-                    <span className="pointer-events-none absolute -top-1 -right-1 w-5 h-5 rounded-full bg-rose-500 border border-white/70 text-white text-[11px] font-black flex items-center justify-center shadow-md z-10">
-                      !
-                    </span>
-                  )}
-
-                  {/* Quick Gallery +100 Diamonds Claim Pill */}
-                  {listMode === 'gallery' && unclaimedDia && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onClaimGalleryReward(id);
-                      }}
-                      className="min-w-[44px] absolute bottom-11 left-1/2 -translate-x-1/2 z-20 min-h-[44px] px-2.5 py-1 rounded-full btn-gold text-[10px] font-black flex items-center gap-1 whitespace-nowrap shadow-xl tabular-nums"
-                    >
-                      <Gem className="w-3 h-3" /> +{GALLERY_REWARD_DIAMONDS}
-                    </button>
-                  )}
-                </div>
+                  id={id}
+                  isOpen={isOpen}
+                  stars={o.stars}
+                  lvl={lvl}
+                  curSh={curSh}
+                  shardTarget={shardTarget}
+                  shardPct={shardPct}
+                  quickCost={quickCost}
+                  canQuickLevel={canQuickLevel}
+                  resBoosted={resBoosted}
+                  inActiveMain={inActiveMain}
+                  inReserve={inReserve}
+                  readyToCraft={readyToCraft}
+                  unclaimedDia={unclaimedDia}
+                  showAlert={showAlert}
+                  galleryMode={listMode === 'gallery'}
+                  onOpen={handleCardOpen}
+                  onQuickLevel={handleCardQuickLevel}
+                  onClaimGallery={handleCardClaimGallery}
+                />
               );
             })}
           </div>
