@@ -229,13 +229,24 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      // Esc во время перетаскивания отменяет drag, а не закрывает экран.
-      if (dragSlot !== null) {
-        cancelDrag();
+      const t = e.target as HTMLElement | null;
+      if (e.key === 'Escape') {
+        // Esc во время перетаскивания отменяет drag, а не закрывает экран.
+        if (dragSlot !== null) {
+          cancelDrag();
+          return;
+        }
+        onClose();
         return;
       }
-      onClose();
+      // 5.4: Enter на десктопе = «Начать бой». Не мешаем полям ввода и кнопкам
+      // (у них Enter уже генерирует клик — иначе старт сработал бы дважды).
+      if (e.key === 'Enter' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.tagName === 'BUTTON' || t.tagName === 'A' || t.isContentEditable)) return;
+        e.preventDefault();
+        SFX.play('ult');
+        onStartBattle();
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -1292,7 +1303,12 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
       {/* Sticky CTA Footer — всегда видна кнопка старта боя */}
       <div className="fixed inset-x-0 bottom-0 z-50 pointer-events-none">
         <div className="bg-gradient-to-t from-[#1b0526] via-[#1b0526]/90 to-transparent pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <div className="mx-auto w-full max-w-[1120px] px-2.5 sm:px-5 flex justify-end">
+          <div className="mx-auto w-full max-w-[1120px] px-2.5 sm:px-5 flex items-center justify-end gap-3">
+            <span className="hidden md:flex items-center gap-1.5 text-xs font-semibold text-[#e9dcff]/90 whitespace-nowrap drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
+              <kbd className="px-1.5 py-0.5 rounded-md bg-white/15 border border-white/35 text-[11px] font-bold text-white">Enter</kbd> начать бой
+              <span className="opacity-60">·</span>
+              <kbd className="px-1.5 py-0.5 rounded-md bg-white/15 border border-white/35 text-[11px] font-bold text-white">Esc</kbd> назад
+            </span>
             <button
               type="button"
               onClick={() => {
