@@ -253,11 +253,17 @@ interface ArenaTheme {
   floorEmissiveIntensity: number;
   dustColor: string;
   dustOpacity: number;
+  /** Размер частиц пыли (world-единицы): угли мельче, листва крупнее. */
+  dustSize: number;
+  /** Боковой снос частиц: амплитуда синуса (world/с) — «ветер» темы. */
+  dustSway: number;
+  /** Множитель скорости подъёма: искры взлетают быстрее, пепел почти висит. */
+  dustRise: number;
   /** Основной акцент темы (дуги/частицы). */
   accent: string;
 }
 
-/** 5 палитр арены под главы кампании (см. CHAPTER_THEMES в data.ts). */
+/** 6 палитр арены под главы кампании (см. CHAPTER_THEMES в data.ts). */
 const ARENA_THEMES: ArenaTheme[] = [
   {
     // 0. Солнечный перевал — тёплый закат.
@@ -278,6 +284,9 @@ const ARENA_THEMES: ArenaTheme[] = [
     floorEmissiveIntensity: 0.16,
     dustColor: '#ffe9c4',
     dustOpacity: 0.4,
+    dustSize: 0.085,
+    dustSway: 0.05,
+    dustRise: 1.05,
     accent: '#fbbf24',
   },
   {
@@ -299,6 +308,9 @@ const ARENA_THEMES: ArenaTheme[] = [
     floorEmissiveIntensity: 0.12,
     dustColor: '#dff3ff',
     dustOpacity: 0.34,
+    dustSize: 0.07,
+    dustSway: 0.09,
+    dustRise: 0.8,
     accent: '#38bdf8',
   },
   {
@@ -320,6 +332,9 @@ const ARENA_THEMES: ArenaTheme[] = [
     floorEmissiveIntensity: 0.14,
     dustColor: '#e8ffe0',
     dustOpacity: 0.36,
+    dustSize: 0.1,
+    dustSway: 0.16,
+    dustRise: 0.72,
     accent: '#34d399',
   },
   {
@@ -341,6 +356,9 @@ const ARENA_THEMES: ArenaTheme[] = [
     floorEmissiveIntensity: 0.18,
     dustColor: '#d9c2ff',
     dustOpacity: 0.4,
+    dustSize: 0.09,
+    dustSway: 0.04,
+    dustRise: 0.52,
     accent: '#f472b6',
   },
   {
@@ -362,7 +380,36 @@ const ARENA_THEMES: ArenaTheme[] = [
     floorEmissiveIntensity: 0.2,
     dustColor: '#ffe9a8',
     dustOpacity: 0.42,
+    dustSize: 0.095,
+    dustSway: 0.09,
+    dustRise: 1.25,
     accent: '#a78bfa',
+  },
+  {
+    // 5. Тёмные земли — угольная ночь, багровый контровой свет, пепел в воздухе.
+    // Раньше шестая глава брала палитру «Трона Вечности» (clamp по длине массива),
+    // и финальная глава выглядела так же, как предыдущая.
+    fog: '#170d16',
+    hemiSky: '#c9a9b8',
+    hemiGround: '#1c1218',
+    hemiIntensity: 0.66,
+    keyColor: '#ffc4a8',
+    keyIntensity: 1.7,
+    rimColor: '#e0457b',
+    rimIntensity: 0.62,
+    fireColor: '#ff5d3a',
+    fireIntensity: 3.9,
+    bowlColor: '#b06a5a',
+    bowlEmissive: '#ff4a2a',
+    bowlEmissiveIntensity: 2.2,
+    floorEmissive: '#2a0c12',
+    floorEmissiveIntensity: 0.16,
+    dustColor: '#ffb0a0',
+    dustOpacity: 0.42,
+    dustSize: 0.09,
+    dustSway: 0.07,
+    dustRise: 1.1,
+    accent: '#fb7185',
   },
 ];
 
@@ -726,7 +773,9 @@ export class Arena3D {
     dustGeo.setAttribute('position', new THREE.BufferAttribute(this.dustData, 3));
     const dustMat = new THREE.PointsMaterial({
       color: '#ffe9c4',
-      size: 0.05,
+      size: 0.085,
+      map: this.softDotTex(),
+      alphaTest: 0.01,
       transparent: true,
       opacity: 0.36,
       depthWrite: false,
@@ -864,6 +913,7 @@ export class Arena3D {
     });
     this.dustMat.color.set(th.dustColor);
     this.dustMat.opacity = th.dustOpacity;
+    this.dustMat.size = th.dustSize;
   }
 
   /** Создаёт сцену; null, если WebGL недоступен. */
@@ -875,6 +925,26 @@ export class Arena3D {
     } catch {
       return null;
     }
+  }
+
+  /** Круглая мягкая точка для частиц (32×32, радиальный градиент); живёт до dispose(). */
+  private softDot: THREE.CanvasTexture | null = null;
+  private softDotTex(): THREE.CanvasTexture {
+    if (this.softDot) return this.softDot;
+    const c = document.createElement('canvas');
+    c.width = 32;
+    c.height = 32;
+    const g = c.getContext('2d')!;
+    const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    gr.addColorStop(0, 'rgba(255,255,255,1)');
+    gr.addColorStop(0.45, 'rgba(255,255,255,0.55)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 32, 32);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    this.softDot = tex;
+    return tex;
   }
 
   /** Текстура эмблемы роли (64×64, круг цвета роли + белая буква); кэшируется до dispose(). */
@@ -2391,7 +2461,7 @@ export class Arena3D {
       // Заполняющийся диск растёт от центра к внешнему радиусу.
       this.castDisc.visible = true;
       this.castDiscMat.color.set(urgent ? '#ef4444' : '#f97316');
-      this.castDiscMat.opacity = 0.18 + 0.18 * progress + (urgent ? 0.08 * (0.5 + 0.5 * Math.sin(t * 18)) : 0);
+      this.castDiscMat.opacity = 0.1 + 0.13 * progress + (urgent ? 0.06 * (0.5 + 0.5 * Math.sin(t * 18)) : 0);
       this.castDisc.position.set(cx, 0.085, cz);
       this.castDisc.scale.setScalar(R * Math.max(0.04, progress));
       // Внешнее кольцо — граница зоны, пульсирует к моменту каста.
@@ -2510,22 +2580,33 @@ export class Arena3D {
       this.volleyMesh.visible = false;
     }
 
-    // Пыль (dustData хранит нормированные x/z)
+    // Частицы темы (dustData хранит нормированные x/z): подъём со скоростью темы,
+    // боковой снос-«ветер» синусом с индивидуальной фазой и мерцание яркости.
+    // Раньше пыль просто ползла вверх квадратиками — воздух выглядел мёртвым.
+    const dth = ARENA_THEMES[Math.max(0, this.themeIndex)] ?? ARENA_THEMES[0];
     for (let i = 0; i < this.dustSpeed.length; i++) {
       const idx = i * 3;
-      this.dustData[idx + 1] += this.dustSpeed[i] * dt;
+      this.dustData[idx + 1] += this.dustSpeed[i] * dth.dustRise * dt;
+      this.dustData[idx] += Math.sin(t * (0.5 + (i % 7) * 0.11) + i * 1.7) * dth.dustSway * dt;
       if (this.dustData[idx + 1] > 5.6) {
         this.dustData[idx + 1] = 0;
         this.dustData[idx] = (Math.random() - 0.5) * 2;
         this.dustData[idx + 2] = (Math.random() - 0.5) * 2;
       }
+      if (this.dustData[idx] > 1.12) this.dustData[idx] -= 2.24;
+      else if (this.dustData[idx] < -1.12) this.dustData[idx] += 2.24;
     }
+    this.dustMat.opacity = dth.dustOpacity * (0.84 + 0.16 * Math.sin(t * 1.7));
     const posAttr = this.dust.geometry.getAttribute('position') as THREE.BufferAttribute;
     posAttr.needsUpdate = true;
     this.dust.scale.set((side ? this.floorW() : this.worldW) * 0.9, 1, (side ? 8.2 : this.worldD) * 0.8);
 
     // Камера: обычный план, либо кинематографический наезд на ульту (0.62 с).
     this.camera.position.copy(CAM_POS);
+    // «Дыхание» камеры: медленный сдвиг на ±0.05 world — фон и передний план
+    // сдвигаются с разной скоростью, появляется параллакс, кадр перестаёт быть статичным.
+    this.camera.position.x += Math.sin(t * 0.27) * 0.05;
+    this.camera.position.y += Math.sin(t * 0.19 + 1.3) * 0.02;
     let fovNow = CAM_FOV;
     const cine = state.cine && !state.lite ? state.cine : null;
     if (cine) {
@@ -2587,6 +2668,7 @@ export class Arena3D {
     this.floorMat.dispose();
     this.ground.geometry.dispose();
     this.backdropTex?.dispose();
+    this.softDot?.dispose();
     this.barBgTex.dispose();
     this.barFillTex.dispose();
     for (const t of this.roleTexCache.values()) t.dispose();

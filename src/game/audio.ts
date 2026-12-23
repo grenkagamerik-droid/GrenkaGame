@@ -12,7 +12,10 @@ export type SoundType =
   | 'coin'
   | 'levelup'
   | 'equip'
-  | 'reset';
+  | 'reset'
+  | 'impact'
+  | 'clang'
+  | 'shoot';
 
 const CHAPTER_SCALES: number[][] = [
   // Chapter 1: Sunlit Ember (warm D major pentatonic)
@@ -131,6 +134,66 @@ class SoundEngine {
     o.onended = () => this.activeOsc.delete(o);
   }
 
+  /** Белый шум (буфер 0.4 с), создаётся один раз и переиспользуется. */
+  private noiseBuf: AudioBuffer | null = null;
+  private noise(): AudioBuffer | null {
+    if (!this.ctx) return null;
+    if (!this.noiseBuf) {
+      const len = Math.max(1, Math.floor(this.ctx.sampleRate * 0.4));
+      const b = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const d = b.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      this.noiseBuf = b;
+    }
+    return this.noiseBuf;
+  }
+
+  /** Всплеск шума через фильтр: «тело» удара, щелчок атаки, лязг. */
+  private burst(
+    t: number,
+    o: { dur: number; gain: number; type: BiquadFilterType; freq: number; q?: number; to?: number },
+  ) {
+    if (!this.ctx) return;
+    const buf = this.noise();
+    if (!buf) return;
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    const f = this.ctx.createBiquadFilter();
+    f.type = o.type;
+    f.frequency.setValueAtTime(o.freq, t);
+    if (o.to) f.frequency.exponentialRampToValueAtTime(Math.max(30, o.to), t + o.dur);
+    if (o.q) f.Q.setValueAtTime(o.q, t);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(o.gain, t);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + o.dur);
+    src.connect(f);
+    f.connect(g);
+    g.connect(this.ctx.destination);
+    src.start(t, Math.random() * 0.2);
+    src.stop(t + o.dur + 0.03);
+  }
+
+  /** Тон с экспоненциальным затуханием: низ «удара» или призвук металла. */
+  private tone(
+    t: number,
+    o: { type: OscillatorType; f0: number; f1?: number; dur: number; gain: number },
+  ) {
+    if (!this.ctx) return;
+    const os = this.ctx.createOscillator();
+    const gn = this.ctx.createGain();
+    os.type = o.type;
+    os.frequency.setValueAtTime(o.f0, t);
+    if (o.f1) os.frequency.exponentialRampToValueAtTime(Math.max(20, o.f1), t + o.dur);
+    gn.gain.setValueAtTime(o.gain, t);
+    gn.gain.exponentialRampToValueAtTime(0.0008, t + o.dur);
+    os.connect(gn);
+    gn.connect(this.ctx.destination);
+    os.start(t);
+    this.track(os);
+    os.stop(t + o.dur + 0.03);
+  }
+
   public play(type: SoundType) {
     if (!this.enabled) return;
     try {
@@ -232,6 +295,34 @@ class SoundEngine {
           this.track(os);
           os.stop(t + i * 0.06 + 0.2);
         });
+        return;
+      }
+
+      if (type === 'impact' || type === 'clang') {
+        // Слоёный удар (2026-12): «тело» (шум + падающий синус), щелчок начала
+        // и, для крита, металлические призвуки. Раньше попадание звучало одним
+        // `slash` — свист клинка без удара; теперь слышно, что клинок ВОШЁЛ.
+        const det = 0.92 + Math.random() * 0.16;
+        this.burst(t, {
+          dur: 0.11,
+          gain: type === 'clang' ? 0.09 : 0.15,
+          type: 'lowpass',
+          freq: 520 * det,
+          to: 180,
+        });
+        this.tone(t, { type: 'sine', f0: 170 * det, f1: 52, dur: 0.13, gain: type === 'clang' ? 0.09 : 0.14 });
+        this.burst(t, { dur: 0.018, gain: 0.07, type: 'highpass', freq: 1600 });
+        if (type === 'clang') {
+          this.tone(t, { type: 'triangle', f0: 1180 * det, dur: 0.26, gain: 0.05 });
+          this.tone(t, { type: 'triangle', f0: 1790 * det, dur: 0.18, gain: 0.04 });
+          this.tone(t, { type: 'sine', f0: 2630 * det, dur: 0.11, gain: 0.035 });
+        }
+        return;
+      }
+
+      if (type === 'shoot') {
+        this.tone(t, { type: 'triangle', f0: 880, f1: 260, dur: 0.09, gain: 0.05 });
+        this.burst(t, { dur: 0.07, gain: 0.06, type: 'bandpass', freq: 1700, q: 1.4 });
         return;
       }
 

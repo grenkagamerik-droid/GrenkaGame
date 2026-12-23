@@ -281,6 +281,9 @@ export class CombatEngine {
   private duration = BATTLE_TIME_LIMIT;
   private hitstop = 0;
   private shake = 0;
+  /** Метка времени (performance.now) последнего звука попадания: не даём
+   *  многократным ударам за кадр слиться в треск (≥38 мс между щелчками). */
+  private lastHitSfx = 0;
   /** Отложенные удары ближнего боя: урон приходит в вершину замаха. */
   private strikes: { att: CombatUnit; tgt: CombatUnit; delay: number; isCritAnim: boolean }[] = [];
   private spellCd = 0;
@@ -1458,6 +1461,16 @@ export class CombatEngine {
     tgt.hp -= dmg;
     tgt.hitFlash = 0.12;
     tgt.hitTilt = (att.nx < tgt.nx ? 1 : -1) * 0.22;
+    // Звук попадания: обычный — глухой «impact», крит — «clang» с металлом.
+    // Только для не-DoT и не по себе; троттлинг, чтобы группа из 4 бойцов,
+    // бьющая в один такт, не превращалась в треск.
+    if (!pure && att !== tgt) {
+      const nowMs = performance.now();
+      if (nowMs - this.lastHitSfx > 38) {
+        this.lastHitSfx = nowMs;
+        SFX.play(crit ? 'clang' : 'impact');
+      }
+    }
     if (!pure) {
       // Реакция на попадание: клип Hit_A, отброс по линии удара и стоп-кадр
       // на крите/ульте (стоп-кадр реализован в loop(): hitstop > 0 → dt = 0).
@@ -3466,7 +3479,7 @@ export class CombatEngine {
             // Урон, дуга и звук — в вершину замаха (см. очередь strikes).
             this.strikes.push({ att: u, tgt, delay: STRIKE_DELAY, isCritAnim: false });
           } else {
-            SFX.play('laser');
+            SFX.play('shoot');
             this.projs.push({
               x: u.nx * this.w,
               y: u.ny * this.h - 28,
