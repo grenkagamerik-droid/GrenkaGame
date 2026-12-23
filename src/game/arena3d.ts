@@ -1715,7 +1715,9 @@ export class Arena3D {
       const s = u.team === 'enemy' ? -1 : 1;
       const lungeMag = Math.hypot(lx, ly);
       const knockMag = Math.hypot(kx, ky);
-      return { dx: s * (lungeMag * 0.78 - knockMag * 0.55) * SIDE_SPAN_X * fw, dz: 0 };
+      // Отброс цели — главный «удар» физики: в изометрии единицы nx/ny мелкие, поэтому
+      // в боковом виде усиливаем его (0.03 → ~20 px, крит/ульта — до 44 px).
+      return { dx: s * (lungeMag * 0.78 - knockMag * 1.35) * SIDE_SPAN_X * fw, dz: 0 };
     }
     return this.toWorldDelta(lx + kx, ly + ky);
   }

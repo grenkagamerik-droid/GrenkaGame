@@ -167,11 +167,11 @@ export function spritePose(a: SpriteAnimInput): SpritePose {
     // Реакция на попадание: корпус сминается и откидывается назад, фигура
     // «садится» (шире и ниже) — удар должно быть видно по цели, а не только по искре.
     const k = clamp01((a.hitReact ?? 0) / 0.24);
-    p.lean -= 0.2 * k;
-    p.bend -= 0.14 * k;
-    p.sx *= 1 + 0.09 * k;
-    p.sy *= 1 - 0.1 * k;
-    p.stride += 0.055 * k;
+    p.lean -= 0.3 * k;
+    p.bend -= 0.19 * k;
+    p.sx *= 1 + 0.11 * k;
+    p.sy *= 1 - 0.11 * k;
+    p.stride += 0.06 * k;
   }
 
   if (a.hitFlash > 0) {
