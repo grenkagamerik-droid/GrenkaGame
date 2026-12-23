@@ -4,8 +4,22 @@
    - ассеты (js/css/webp/png/svg/шрифты): cache-first, т.к. имена файлов хэшированные;
    - всё остальное: просто сеть.
    При обновлении билда меняется CACHE_VERSION — старые кэши вычищаются. */
-const CACHE_VERSION = 'grenka-v2';
+const CACHE_VERSION = 'grenka-v3';
 const RUNTIME = `${CACHE_VERSION}-runtime`;
+
+// 5.6 «Что нового»: список изменений этой версии. Страница получает его от свежего
+// service worker после controllerchange (MessageChannel) — так старая вкладка узнаёт
+// о том, что именно поменялось в новой версии, не скачивая новый бандл заранее.
+const RELEASE = {
+  version: CACHE_VERSION,
+  title: 'Обновление игры',
+  items: [
+    'Свайп вниз за шапку закрывает окна — настройки, совет дня и паузу боя',
+    'Настройки звука: громкость эффектов, тихий хаб, скорость боя и вид 2.5D/3D',
+    'Код сохранения: перенести прогресс на другое устройство одной строкой',
+    'Обучение из 4 шагов на первом запуске и кнопка «Пропустить»',
+  ],
+};
 
 const PRECACHE = [
   './',
@@ -23,6 +37,13 @@ self.addEventListener('install', (event) => {
       Promise.allSettled(PRECACHE.map((url) => cache.add(url)))
     ).then(() => self.skipWaiting())
   );
+});
+
+self.addEventListener('message', (event) => {
+  const port = event.ports && event.ports[0];
+  if (event.data && event.data.type === 'get-release' && port) {
+    port.postMessage(RELEASE);
+  }
 });
 
 self.addEventListener('activate', (event) => {

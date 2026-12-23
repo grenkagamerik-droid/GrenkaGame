@@ -29,6 +29,8 @@ import { BattlePrepView } from './components/BattlePrepView';
 import { CampaignHomeView } from './components/CampaignHomeView';
 import { TutorialOverlay } from './components/TutorialOverlay';
 import { getTutorialStepForView, nextTutorialStep } from './game/tutorial';
+import { FALLBACK_RELEASE, parseRelease, type Release } from './game/changelog';
+import { WhatsNewModal } from './components/WhatsNewModal';
 import { CityHubView } from './components/CityHubView';
 import type { ActiveModal } from './components/GameModals';
 import { SuburbHubView } from './components/SuburbHubView';
@@ -2417,6 +2419,18 @@ export function App() {
   const tutorialView = battleConfig ? 'battle' : preBattle ? 'prep' : 'hub';
   const tutorialVisibleStep = getTutorialStepForView(tutorialStep, tutorialView, Boolean(modal));
 
+  // 5.6 «Что нового»: service worker обновился (controllerchange из main.tsx) —
+  // показываем модалку со списком изменений новой версии.
+  const [swRelease, setSwRelease] = useState<Release | null>(null);
+  useEffect(() => {
+    const onSwUpdated = (ev: Event) => {
+      const detail = (ev as CustomEvent).detail;
+      setSwRelease(parseRelease(detail) ?? FALLBACK_RELEASE);
+    };
+    window.addEventListener('grenka:sw-updated', onSwUpdated);
+    return () => window.removeEventListener('grenka:sw-updated', onSwUpdated);
+  }, []);
+
   return (
     <div className="h-dvh w-full u-aurora text-[#f0eeff] flex flex-col overflow-hidden">
       {/* Live 2.5D Combat View */}
@@ -3398,6 +3412,15 @@ export function App() {
           mode={battleConfig ? 'battle' : 'hub'}
           onNext={handleTutorialNext}
           onSkip={handleTutorialSkip}
+        />
+      )}
+
+      {/* 5.6 «Что нового» после обновления service worker */}
+      {swRelease && (
+        <WhatsNewModal
+          release={swRelease}
+          onReload={() => window.location.reload()}
+          onClose={() => setSwRelease(null)}
         />
       )}
 
