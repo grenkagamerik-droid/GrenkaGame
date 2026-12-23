@@ -294,6 +294,8 @@ export interface GameProgress {
   chapterChestsClaimed?: number[];
   /** Номера этапов кампании (1..MAX_CAMPAIGN_STAGE), чей элитный вариант пройден. */
   eliteCleared?: number[];
+  /** Индексы побеждённых боссов-легенд (0..LEGEND_BOSSES.length-1). */
+  legendCleared?: number[];
   /** Этапы, пройденные на героической сложности. */
   hardCleared?: number[];
   /** Этапы, пройденные на кошмарной сложности. */
@@ -549,6 +551,10 @@ export interface BattleResultData {
   labyrinthRoom?: number;
   /** Номер этапа, чей элитный вариант играется (undefined — обычный бой). */
   eliteStage?: number;
+  /** Индекс босса-легенды (3.4; undefined — обычный бой). */
+  legendBoss?: number;
+  /** Босс-легенда побеждён впервые (для бейджа «Новый титул» в результате). */
+  legendFirstClear?: boolean;
   /** Сложность кампании (героическая/кошмарная). */
   difficulty?: CampaignDifficulty;
   survivingHpPct?: Partial<Record<PlayableHeroId, number>>;

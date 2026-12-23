@@ -158,6 +158,8 @@ import {
   applyLeagueSeasonResult,
   getWeeklyTrialHero,
   WEEKLY_TRIAL_REWARD,
+  LEGEND_BOSSES,
+  isLegendBossUnlocked,
   getUnlockedHeroIds,
   getWeekNumber,
   getWorldBossClaimSummary,
@@ -616,6 +618,29 @@ export function App() {
     [prog, showToast]
   );
 
+  const startLegendBossBattle = useCallback(
+    (idx: number) => {
+      const def = LEGEND_BOSSES[idx];
+      if (!def) return;
+      if (!isLegendBossUnlocked(prog, idx)) {
+        showToast(`Босс-легенда откроется после главы ${def.chapter + 1}`);
+        return;
+      }
+      SFX.play('click');
+      setModal(null);
+      setBattleRunId((r) => r + 1);
+      setBattleConfig({
+        prog,
+        training: false,
+        practice: def.stage,
+        trial: -1,
+        leagueMatch: null,
+        legendBoss: idx,
+      });
+    },
+    [prog, showToast]
+  );
+
   const handleOpenPrepFromResult = useCallback(
     (res: BattleResultData) => {
       setModal(null);
@@ -741,7 +766,9 @@ export function App() {
                     ? 'training'
                     : res.eliteStage
                       ? 'elite'
-                      : 'campaign';
+                      : res.legendBoss !== undefined
+                        ? 'elite'
+                        : 'campaign';
 
       const title = res.worldBoss
         ? 'Мировой Лорд'
@@ -755,9 +782,11 @@ export function App() {
                 ? res.leagueMatch.name
                 : res.trial >= 0
                   ? TRIALS[res.trial].name
-                  : res.eliteStage
-                    ? `Элита · ${getStageLabel(res.stage)} · ${getStageName(res.stage)}`
-                    : res.difficulty
+                  : res.legendBoss !== undefined
+                    ? `Легенда · ${LEGEND_BOSSES[res.legendBoss].name}`
+                    : res.eliteStage
+                      ? `Элита · ${getStageLabel(res.stage)} · ${getStageName(res.stage)}`
+                      : res.difficulty
                       ? `${res.difficulty === 'night' ? 'Кошмар' : 'Героик'} · ${getStageLabel(res.stage)} · ${getStageName(res.stage)}`
                       : `${getStageLabel(res.stage)} · ${getStageName(res.stage)}`;
 
@@ -841,6 +870,30 @@ export function App() {
             let s = addSeasonGp(next, gp, 'campaign').prog;
             s = { ...s, season: applySeasonMissionProgress(s.season, 'hard_clear', 1) };
             next.season = s.season;
+          }
+          return next;
+        }
+
+        // Босс-легенда (3.4): золото за каждую победу; алмазы, свиток, осколки и титул — за первое прохождение.
+        if (res.legendBoss !== undefined) {
+          const def = LEGEND_BOSSES[res.legendBoss];
+          if (res.win && def) {
+            const cleared = prev.legendCleared ?? [];
+            const firstClear = !cleared.includes(res.legendBoss);
+            next.gold += res.goldEarned;
+            next.diamonds += res.diamondsEarned;
+            if (res.scrollsEarned) next.scrolls = (prev.scrolls ?? 0) + res.scrollsEarned;
+            if (res.shardsEarned) {
+              const applied = applyHeroShards(next.owned, res.shardsEarned.heroId, res.shardsEarned.count);
+              next.owned = applied.nextOwned;
+              next.gold += applied.bonusGold;
+              if (applied.unlockedNow) autoBackupLabel = `Открыт герой: ${HERO_DB[res.shardsEarned.heroId].name}`;
+            }
+            if (firstClear) {
+              next.legendCleared = [...cleared, res.legendBoss].sort((a, b) => a - b);
+              next.titles = Array.from(new Set([...(next.titles || []), def.title]));
+              if (!autoBackupLabel) autoBackupLabel = `Титул получен: ${def.title}`;
+            }
           }
           return next;
         }
@@ -3344,6 +3397,7 @@ export function App() {
         onClaimRoadMilestone={handleClaimRoadMilestone}
         onClaimAllRoadMilestones={handleClaimAllRoadMilestones}
         onStartTraining={startTrainingBattle}
+        onStartLegendBoss={startLegendBossBattle}
         onStartTower={startTowerBattle}
         onStartFactionTower={startFactionTowerBattle}
         onStartWorldBoss={startWorldBossBattle}

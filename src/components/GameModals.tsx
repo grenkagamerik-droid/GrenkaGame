@@ -48,6 +48,9 @@ import {
   HERO_DB,
   HERO_TACTICS,
   LABYRINTH_MAX_ROOMS,
+  LEGEND_BOSSES,
+  isLegendBossCleared,
+  isLegendBossUnlocked,
   MARKET_MAX_REFRESHES,
   MARKET_REFRESH_COST,
   MAX_CAMPAIGN_STAGE,
@@ -175,6 +178,7 @@ interface GameModalsProps {
   onClaimRoadMilestone: (id: string) => void;
   onClaimAllRoadMilestones: () => void;
   onStartTraining: (stageNum: number, trialIdx: number) => void;
+  onStartLegendBoss?: (idx: number) => void;
   onStartTower: (floor: number) => void;
   onStartFactionTower: (faction: StandardFactionId, floor: number) => void;
   onStartWorldBoss: () => void;
@@ -242,6 +246,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
   onClaimRoadMilestone,
   onClaimAllRoadMilestones,
   onStartTraining,
+  onStartLegendBoss,
   onStartTower,
   onStartFactionTower,
   onStartWorldBoss,
@@ -300,6 +305,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
     !r.worldBoss &&
     !r.labyrinthRoom &&
     !r.trialHeroId &&
+    r.legendBoss === undefined &&
     !r.eliteStage &&
     !r.difficulty &&
     ((r.factionTower && r.factionTower.floor < FACTION_TOWER_MAX_FLOOR) ||
@@ -1418,6 +1424,44 @@ export const GameModals: React.FC<GameModalsProps> = ({
                 </button>
               ))}
             </div>
+
+            {onStartLegendBoss && (
+              <div className="space-y-2 pt-3 border-t border-[#b08aff]/22">
+                <div className="text-xs font-bold text-[#f3ca72]">Боссы-легенды</div>
+                <div className="text-[11px] text-[#cfbaf4] leading-snug">
+                  5 хард-боёв за осколки легенд и титул. Открываются после полного прохождения своей главы; награды первого прохождения выдаются один раз.
+                </div>
+                {LEGEND_BOSSES.map((lb, i) => {
+                  const unlocked = isLegendBossUnlocked(prog, i);
+                  const cleared = isLegendBossCleared(prog, i);
+                  return (
+                    <button
+                      key={lb.id}
+                      type="button"
+                      disabled={!unlocked}
+                      onClick={() => onStartLegendBoss(i)}
+                      className={`min-w-[44px] min-h-[44px] w-full p-3.5 rounded-2xl text-left ${unlocked ? 'btn-teal' : 'bg-[#261248] border border-[#b08aff]/16 opacity-60'}`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="text-sm font-bold text-[#f5d58b]">
+                          {cleared ? '🏆 ' : unlocked ? '⚔ ' : '🔒 '}
+                          {lb.name}
+                        </div>
+                        <div className="text-[10px] font-bold text-[#cbd8ee] whitespace-nowrap">ур. {lb.enemyLevel}</div>
+                      </div>
+                      <div className="text-xs text-[#cbd8ee] mt-0.5">{lb.epithet}</div>
+                      <div className="text-[11px] text-[#cfbaf4] mt-1 leading-snug">
+                        {cleared
+                          ? `Пройден · титул «${lb.title}» · повтор: +${lb.gold.toLocaleString('ru-RU')} зол.`
+                          : unlocked
+                            ? `Награда: +${lb.gold.toLocaleString('ru-RU')} зол. · +${lb.diamonds} алм. · +${lb.scrolls} свит. · ${lb.shards} осколков ${HERO_DB[lb.shardHeroId].name} · титул «${lb.title}»`
+                            : `Откроется после главы ${lb.chapter + 1}`}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
 
@@ -2464,7 +2508,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
 
           const campfire = getCampfireQuote(r);
           const epilogue =
-            r.win && !r.training && !r.towerFloor && !r.worldBoss && !r.eliteStage && !r.difficulty && r.stage % 4 === 0
+            r.win && !r.training && !r.towerFloor && !r.worldBoss && !r.eliteStage && !r.difficulty && r.legendBoss === undefined && r.stage % 4 === 0
               ? WORLDS[getChapterIndex(r.stage)].epilogue
               : null;
           const summaryBits = [
@@ -2536,12 +2580,26 @@ export const GameModals: React.FC<GameModalsProps> = ({
                               ? TRIALS[r.trial].name
                               : r.training
                                 ? 'Тренировка'
+                                : r.legendBoss !== undefined
+                                ? `Легенда · ${LEGEND_BOSSES[r.legendBoss]?.name ?? ''}`
                                 : r.eliteStage
                                   ? `Элита · ${getStageLabel(r.stage)} · ${getStageName(r.stage)}`
                                   : r.difficulty
                                     ? `${r.difficulty === 'night' ? 'Кошмарная' : 'Героическая'} сложность · ${getStageLabel(r.stage)} · ${getStageName(r.stage)}`
                                     : `${getStageLabel(r.stage)} · ${getStageName(r.stage)}`}
                 </div>
+                {r.legendBoss !== undefined && (
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/45 text-[11px] font-extrabold text-amber-100">
+                      <Skull className="w-3.5 h-3.5" /> Босс-легенда{r.win ? ' повержен' : ''}
+                    </div>
+                    {r.win && r.legendFirstClear && LEGEND_BOSSES[r.legendBoss] && (
+                      <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#f3ca72]/20 border border-[#f3ca72]/55 text-[11px] font-extrabold text-[#ffe6a0]">
+                        🏆 Новый титул: {LEGEND_BOSSES[r.legendBoss].title}
+                      </div>
+                    )}
+                  </div>
+                )}
                 {r.eliteStage && (
                   <div className="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-fuchsia-500/15 border border-fuchsia-400/45 text-[11px] font-extrabold text-fuchsia-200">
                     <Skull className="w-3.5 h-3.5" /> Элитный этап{r.win ? ' пройден' : ''}
@@ -2907,6 +2965,8 @@ export const GameModals: React.FC<GameModalsProps> = ({
                     } else if (isTower && r.towerFloor) {
                       const nextFloor = r.win ? r.towerFloor + 1 : r.towerFloor;
                       onStartTower(nextFloor);
+                    } else if (r.legendBoss !== undefined && onStartLegendBoss) {
+                      onStartLegendBoss(r.legendBoss);
                     } else if (r.win && !r.training) {
                       if (r.stage >= MAX_CAMPAIGN_STAGE) onOpenChallengesTab('labyrinth');
                       else onNextCampaignBattle();
@@ -2936,11 +2996,15 @@ export const GameModals: React.FC<GameModalsProps> = ({
                             ? r.win
                               ? `Следующий ярус (${r.towerFloor + 1})`
                               : `Повторить ярус ${r.towerFloor}`
-                            : r.win && !r.training
-                              ? r.stage >= MAX_CAMPAIGN_STAGE
-                                ? 'В Лабиринт и Башню'
-                                : 'Следующий бой'
-                              : 'Повторить бой'}
+                            : r.legendBoss !== undefined
+                              ? r.win
+                                ? 'Повторить легенду'
+                                : 'Ещё раз в бой'
+                              : r.win && !r.training
+                                ? r.stage >= MAX_CAMPAIGN_STAGE
+                                  ? 'В Лабиринт и Башню'
+                                  : 'Следующий бой'
+                                : 'Повторить бой'}
                 </button>
 
                 <div className="grid grid-cols-2 gap-2">

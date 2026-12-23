@@ -2659,6 +2659,129 @@ export const WEEKLY_TRIAL_BONUS = 0.3;
 /** Дополнительные награды за победу в испытании с героем недели (за первое получение медали). */
 export const WEEKLY_TRIAL_REWARD = { gold: 1500, diamonds: 80 } as const;
 
+// ── 3.4 Боссы-легенды: 5 уникальных хард-боёв за осколки легенд и титул ──────
+export interface LegendBossDef {
+  /** Стабильный id для ключей/логов. */
+  id: string;
+  /** Имя боя в списке Испытаний. */
+  name: string;
+  /** Подзаголовок: откуда босс и какой главой открывается. */
+  epithet: string;
+  /** Глава (0-based), после полного прохождения которой открывается босс. */
+  chapter: number;
+  /** Этап кампании, чей фон/музыка/палитра используются. */
+  stage: number;
+  /** Уровень врагов (заметно выше элиты соответствующей главы). */
+  enemyLevel: number;
+  /** Состав врагов: босс + крылья. */
+  roster: UnitId[];
+  /** Герой, чьи осколки падают за первое прохождение. */
+  shardHeroId: PlayableHeroId;
+  shards: number;
+  /** Титул в профиль за первое прохождение. */
+  title: string;
+  gold: number;
+  diamonds: number;
+  scrolls: number;
+}
+
+export const LEGEND_BOSSES: LegendBossDef[] = [
+  {
+    id: 'first_light',
+    name: 'Страж Первого Света',
+    epithet: 'Небесный Страж · Глава 1',
+    chapter: 0,
+    stage: 4,
+    enemyLevel: 10,
+    roster: ['guardian', 'vespera', 'zaria'],
+    shardHeroId: 'lumen',
+    shards: 20,
+    title: 'Страж Первого Света',
+    gold: 2500,
+    diamonds: 200,
+    scrolls: 1,
+  },
+  {
+    id: 'nine_tides',
+    name: 'Укротитель Девяти Приливов',
+    epithet: 'Хозяин прилива · Глава 2',
+    chapter: 1,
+    stage: 8,
+    enemyLevel: 14,
+    roster: ['tide', 'mirlo', 'aurel'],
+    shardHeroId: 'talia',
+    shards: 20,
+    title: 'Укротитель Приливов',
+    gold: 3200,
+    diamonds: 280,
+    scrolls: 1,
+  },
+  {
+    id: 'midnight',
+    name: 'Хранитель Полуночи',
+    epithet: 'Хранительница ночи · Глава 3',
+    chapter: 2,
+    stage: 12,
+    enemyLevel: 18,
+    roster: ['owl', 'karsten', 'vespera'],
+    shardHeroId: 'isolda',
+    shards: 20,
+    title: 'Хранитель Полуночи',
+    gold: 3900,
+    diamonds: 360,
+    scrolls: 1,
+  },
+  {
+    id: 'ash_lord',
+    name: 'Повелитель Пепла',
+    epithet: 'Владыка Пепла · Глава 4',
+    chapter: 3,
+    stage: 16,
+    enemyLevel: 22,
+    roster: ['guardian', 'maltheon', 'vespera'],
+    shardHeroId: 'ferren',
+    shards: 20,
+    title: 'Повелитель Пепла',
+    gold: 4600,
+    diamonds: 440,
+    scrolls: 1,
+  },
+  {
+    id: 'eternity_heir',
+    name: 'Наследник Вечности',
+    epithet: 'Трон Вечности · Глава 5',
+    chapter: 4,
+    stage: 20,
+    enemyLevel: 26,
+    roster: ['owl', 'aevira', 'lumen'],
+    shardHeroId: 'maltheon',
+    shards: 20,
+    title: 'Наследник Вечности',
+    gold: 5300,
+    diamonds: 520,
+    scrolls: 1,
+  },
+];
+
+/** Босс-легенда открыт, если его глава пройдена целиком (этап > (глава+1)×4). */
+export function isLegendBossUnlocked(prog: GameProgress, idx: number): boolean {
+  const def = LEGEND_BOSSES[idx];
+  if (!def) return false;
+  return prog.stage > (def.chapter + 1) * 4;
+}
+
+export function isLegendBossCleared(prog: GameProgress, idx: number): boolean {
+  return (prog.legendCleared ?? []).includes(idx);
+}
+
+/** Ближайший открытый, но ещё не побеждённый босс-легенда (для подсказки в хабе). */
+export function getNextLegendBoss(prog: GameProgress): number | null {
+  for (let i = 0; i < LEGEND_BOSSES.length; i++) {
+    if (isLegendBossUnlocked(prog, i) && !isLegendBossCleared(prog, i)) return i;
+  }
+  return null;
+}
+
 export function getWeeklyTrialHero(now: number = Date.now()): PlayableHeroId {
   const week = getWeekNumber(now);
   const idx = ((week % WEEKLY_TRIAL_HERO_POOL.length) + WEEKLY_TRIAL_HERO_POOL.length) % WEEKLY_TRIAL_HERO_POOL.length;
@@ -3077,6 +3200,13 @@ export function getBattleAdvice(res: BattleResultData, prog: GameProgress): stri
       return `${dn} сложность этапа ${getStageLabel(res.stage)} пройдена! ${next}`;
     }
     return `${dn} сложность этапа ${getStageLabel(res.stage)}: враги ×${CAMPAIGN_DIFFICULTY_MULT[res.difficulty]} силы. Подтяни уровни и собери синергии.`;
+  }
+  if (res.legendBoss !== undefined) {
+    const lb = LEGEND_BOSSES[res.legendBoss];
+    if (!lb) return 'Бой с боссом-легендой завершён.';
+    return res.win
+      ? `${lb.name} повержен! ${res.legendFirstClear ? 'Титул и осколки легенды твои — проверь профиль.' : 'Повторная победа: золото начислено.'}`
+      : `${lb.name} (${lb.enemyLevel} ур.) сильнее элиты своей главы. Прокачай героев, собери синергии и возвращайся.`;
   }
   if (res.eliteStage) {
     return res.win
@@ -3519,6 +3649,7 @@ export function createDefaultProgress(): GameProgress {
     worldBossBest: 0,
     worldBossClaimedTier: 0,
     eliteCleared: [],
+    legendCleared: [],
     hardCleared: [],
     nightCleared: [],
     towerBest: 0,
@@ -4117,6 +4248,15 @@ export function normalizeProgress(rawInput: Partial<GameProgress>): GameProgress
     roadClaimed: [...(raw.roadClaimed || [])],
     chapterChestsClaimed: Array.isArray(raw.chapterChestsClaimed) ? [...raw.chapterChestsClaimed] : [],
     eliteCleared: sanitizeStageList(raw.eliteCleared),
+    legendCleared: Array.isArray(raw.legendCleared)
+      ? Array.from(
+          new Set(
+            raw.legendCleared.filter(
+              (v): v is number => Number.isInteger(v) && v >= 0 && v < LEGEND_BOSSES.length
+            )
+          )
+        ).sort((a, b) => a - b)
+      : [],
     hardCleared: sanitizeStageList(raw.hardCleared),
     nightCleared: sanitizeStageList(raw.nightCleared),
     battleStars: sanitizeBattleStars(raw.battleStars),

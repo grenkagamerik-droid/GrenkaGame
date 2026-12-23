@@ -1,0 +1,18 @@
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import puppeteer from 'puppeteer-core';
+const DIST='/root/projects/GrenkaGame/dist'; const CHROME='/root/.cache/chrome/chrome/linux-159.0.8154.112/chrome-linux64/chrome';
+const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
+const MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.json':'application/json'};
+const root=path.resolve(DIST);
+const server=http.createServer((req,res)=>{let rel;try{rel=decodeURIComponent(new URL(req.url,'http://x').pathname);}catch{rel='/';}let fp=path.join(root,rel==='/'?'index.html':rel);if(!fp.startsWith(root)||!fs.existsSync(fp)||fs.statSync(fp).isDirectory())fp=path.join(root,'index.html');res.writeHead(200,{'Content-Type':MIME[path.extname(fp)]||'application/octet-stream'});fs.createReadStream(fp).pipe(res);});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const b=await puppeteer.launch({executablePath:CHROME,headless:'new',args:['--no-sandbox','--use-gl=swiftshader','--enable-unsafe-swiftshader']});
+const page=await b.newPage(); await page.setViewport({width:390,height:844});
+await page.goto(`http://127.0.0.1:${server.address().port}/`,{waitUntil:'networkidle2',timeout:60000}); await sleep(2400);
+await page.evaluate(()=>{const x=document.querySelector('button[aria-label="Пропустить обучение"]'); if(x)x.click();}); await sleep(400);
+console.log('settingsBtns', await page.evaluate(()=>[...document.querySelectorAll('button')].filter(x=>/Настрой|сохран/i.test(x.getAttribute('aria-label')||x.textContent||'')).map(x=>({l:x.getAttribute('aria-label'),t:(x.textContent||'').trim().slice(0,20),w:Math.round(x.getBoundingClientRect().width)}))));
+await page.evaluate(()=>{const x=document.querySelector('button[aria-label="Настройки и сохранения"]'); if(x)x.click();}); await sleep(800);
+console.log('dialogs', await page.evaluate(()=>[...document.querySelectorAll('[role="dialog"]')].map(d=>({aria:d.getAttribute('aria-label'),t:(d.textContent||'').slice(0,60)}))));
+console.log('btns', await page.evaluate(()=>[...document.querySelectorAll('button')].filter(x=>/код/i.test(x.textContent||'')).map(x=>(x.textContent||'').trim())));
+console.log('hasKey', await page.evaluate(()=>!!document.body.textContent.match(/Код сохранения/)));
+await page.screenshot({path:'/root/.hermes/cache/scratch/savecode-dbg.png'});
+await b.close(); server.close();

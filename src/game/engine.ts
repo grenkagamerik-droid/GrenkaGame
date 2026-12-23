@@ -100,6 +100,7 @@ import {
   getStageDifficultyRewards,
   getWorldBossPhase,
   WORLD_BOSS_PHASES,
+  LEGEND_BOSSES,
 } from './data';
 import { getDifficultyEnemyLevelBonus } from './season.ts';
 import type {
@@ -196,6 +197,8 @@ export interface BattleStartConfig {
   worldBoss?: boolean;
   /** Номер этапа кампании, чей элитный вариант играем (враги +5 уровней, особые награды). */
   eliteStage?: number;
+  /** Индекс босса-легенды из LEGEND_BOSSES (3.4). */
+  legendBoss?: number;
   /** Сложность кампании: 'hard' (враги ×1.25, награды ×1.5, GP ×2) | 'night' (×1.5, ×2, GP ×3). */
   difficulty?: CampaignDifficulty;
   labyrinthRoom?: number;
@@ -305,6 +308,7 @@ export class CombatEngine {
   private dailyBlessingLabel = '';
   private worldBoss = false;
   private eliteStageNum: number | null = null;
+  private legendBossIdx: number | null = null;
   private difficulty: CampaignDifficulty | null = null;
   private labyrinthRoom: number | null = null;
   private labyrinthBranch: 'standard' | 'elite' = 'standard';
@@ -426,6 +430,10 @@ export class CombatEngine {
         ? Math.min(MAX_CAMPAIGN_STAGE, Math.floor(config.eliteStage))
         : null;
     this.difficulty = config.difficulty ?? null;
+    this.legendBossIdx =
+      typeof config.legendBoss === 'number' && LEGEND_BOSSES[config.legendBoss]
+        ? config.legendBoss
+        : null;
     this.labyrinthRoom = config.labyrinthRoom ?? null;
     this.labyrinthBranch = config.labyrinthBranch ?? 'standard';
     this.labyrinthRelics = config.labyrinthRelics ?? [];
@@ -459,11 +467,13 @@ export class CombatEngine {
     this.spawnTeams();
     this.hasGuardian = this.units.some((u) => u.isBoss);
     this.runStage =
-      this.training
-        ? this.practice
-        : this.eliteStageNum !== null
-          ? this.eliteStageNum
-          : Math.min(MAX_CAMPAIGN_STAGE, this.prog.stage);
+      this.legendBossIdx !== null
+        ? LEGEND_BOSSES[this.legendBossIdx].stage
+        : this.training
+          ? this.practice
+          : this.eliteStageNum !== null
+            ? this.eliteStageNum
+            : Math.min(MAX_CAMPAIGN_STAGE, this.prog.stage);
     this.volley =
       !this.leagueMatch &&
       !this.towerFloor &&
@@ -472,6 +482,7 @@ export class CombatEngine {
       !this.labyrinthRoom &&
       !this.trialHeroId &&
       !this.difficulty &&
+      this.legendBossIdx === null &&
       this.runStage === 2;
     this.duration = this.worldBoss ? 45 : this.trial >= 0 ? TRIALS[this.trial].duration : BATTLE_TIME_LIMIT;
     this.timer = this.duration;
@@ -509,6 +520,10 @@ export class CombatEngine {
           this.notice(`Герой недели ${HERO_DB[this.weeklyTrialHero].name}: +${Math.round(WEEKLY_TRIAL_BONUS * 100)}% БМ`);
         }
       }
+    } else if (this.legendBossIdx !== null) {
+      const def = LEGEND_BOSSES[this.legendBossIdx];
+      this.stageTitle = `Легенда · ${def.name}`;
+      this.notice(`${def.epithet} · враги ${def.enemyLevel} ур. · награда: осколки и титул`);
     } else if (this.eliteStageNum !== null) {
       this.stageTitle = `Элита · ${getStageLabel(this.eliteStageNum)}`;
       this.notice(`Элитный этап: враги на ${getStageEliteLevel(this.eliteStageNum) - getStageEnemyLevel(this.eliteStageNum)} уровней сильнее!`);
@@ -531,6 +546,7 @@ export class CombatEngine {
       !this.trialHeroId &&
       this.eliteStageNum === null &&
       !this.difficulty &&
+      this.legendBossIdx === null &&
       this.prog.stage === 4
     ) {
       if (this.prog.forkL === 1) {
@@ -1158,6 +1174,7 @@ export class CombatEngine {
         !this.labyrinthRoom &&
         this.eliteStageNum === null &&
         !this.difficulty &&
+        this.legendBossIdx === null &&
         stageNum === 1 &&
         (u === this.units[0] || u.id === 'mirel')
       ) {
@@ -1173,6 +1190,36 @@ export class CombatEngine {
       boss.def = 48;
       boss.bossRage = 35;
       this.units.push(boss);
+      return;
+    }
+
+    if (this.legendBossIdx !== null) {
+      const ldef = LEGEND_BOSSES[this.legendBossIdx];
+      const roster = ldef.roster.slice(0, Math.max(3, count));
+      roster.forEach((id, i) => {
+        const isB = Boolean(HERO_DB[id].isBoss);
+        const [ec, er] = enemySlots[i % enemySlots.length];
+        const e = createUnit(
+          `lg_${ldef.id}_${id}_${i}`,
+          id,
+          'enemy',
+          ec,
+          er,
+          ldef.enemyLevel,
+          3,
+          null,
+          isB
+        );
+        if (isB) {
+          e.ny = 0.35;
+          e.bossRage = 55;
+          e.hp = e.maxHp = Math.round(e.hp * (count === 5 ? 1.55 : 1.15));
+          e.atk = Math.round(e.atk * 0.9);
+        } else {
+          e.hp = e.maxHp = Math.round(e.hp * 0.95);
+        }
+        this.units.push(e);
+      });
       return;
     }
 
@@ -3111,7 +3158,8 @@ export class CombatEngine {
       !this.factionTower &&
       !this.towerFloor &&
       !this.worldBoss &&
-      !this.leagueMatch;
+      !this.leagueMatch &&
+      this.legendBossIdx === null;
     const stars = isCampaignBattle ? battleStars({ win, allyDeaths, elapsedSec }) : undefined;
     this.stop();
     SFX.play(win ? 'victory' : 'defeat');
@@ -3137,7 +3185,17 @@ export class CombatEngine {
       !this.training && !this.leagueMatch && !this.trialHeroId && !isElite && win && stage % 4 === 0 ? 2 : 0;
     let shardsEarned: { heroId: PlayableHeroId; count: number } | undefined;
 
-    if (diff) {
+    if (this.legendBossIdx !== null) {
+      // Босс-легенда (3.4): золото всегда, алмазы/свиток/осколки — только за первое прохождение.
+      const ldef = LEGEND_BOSSES[this.legendBossIdx];
+      const firstClear = !(this.prog.legendCleared ?? []).includes(this.legendBossIdx);
+      goldEarned = ldef.gold;
+      diamondsEarned = firstClear ? ldef.diamonds : 0;
+      scrollsEarned = firstClear ? ldef.scrolls : 0;
+      if (win && firstClear && ldef.shards > 0) {
+        shardsEarned = { heroId: ldef.shardHeroId, count: ldef.shards };
+      }
+    } else if (diff) {
       // Сложность кампании: золото/алмазы ×1.5/×2, первая победа — бонусный сундук.
       const rw = getStageDifficultyRewards(stage, diff);
       goldEarned = rw.gold;
@@ -3210,6 +3268,11 @@ export class CombatEngine {
       bossDamageDealt: this.worldBoss ? totalAllyDmg : undefined,
       labyrinthRoom: this.labyrinthRoom ?? undefined,
       eliteStage: this.eliteStageNum ?? undefined,
+      legendBoss: this.legendBossIdx ?? undefined,
+      legendFirstClear:
+        this.legendBossIdx !== null && win
+          ? !(this.prog.legendCleared ?? []).includes(this.legendBossIdx)
+          : undefined,
       difficulty: diff ?? undefined,
       survivingHpPct: this.labyrinthRoom ? survivingHpPct : undefined,
       trialHeroId: this.trialHeroId ?? undefined,
