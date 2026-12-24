@@ -158,6 +158,7 @@ export const CityHubView: React.FC<CityHubViewProps> = ({
   const recommendation = (() => {
     if (afk.gold > 0 || afk.dia > 0) {
       return {
+        kind: 'afk' as const,
         title: 'Забрать AFK-добычу',
         sub: `+${formatCash(afk.gold)} зол.${afk.dia > 0 ? ` · +${formatCash(afk.dia)} алм.` : ''} уже накоплено`,
         cta: 'Забрать',
@@ -360,7 +361,15 @@ const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, num
       {/* CENTERED CONTENT: RECOMMENDATION + AFK INCOME + 2/3-COL LANDMARK GRID */}
       <div className="relative z-10 flex-1 min-h-0 w-full max-w-[920px] mx-auto px-3.5 sm:px-6 lg:px-6 overflow-y-auto custom-scroll">
         <div className="min-h-full flex flex-col justify-center gap-2.5 py-2">
-          {/* RECOMMENDED ACTION BANNER */}
+          {/* RECOMMENDED ACTION: for AFK a thin hint, since the card below has the same action */}
+          {recommendation.kind === 'afk' ? (
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-[#2c1354]/80 border border-[#f3ca72]/30 backdrop-blur-md text-[11px] text-[#ffe8b0]">
+              <Gift className="w-3.5 h-3.5 text-[#f3ca72] shrink-0" />
+              <span className="min-w-0 leading-snug">
+                <span className="font-bold">AFK-добыча ждёт</span> — забери в карточке ниже.
+              </span>
+            </div>
+          ) : (
           <button
             type="button"
             onClick={() => {
@@ -391,6 +400,7 @@ const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, num
               <ChevronRight className="w-3.5 h-3.5" />
             </span>
           </button>
+          )}
 
           {/* COMPACT AFK INCOME CARD */}
           <button
