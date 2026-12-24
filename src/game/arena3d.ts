@@ -1816,6 +1816,10 @@ export class Arena3D {
   private slotOff = new Map<string, { x: number; z: number }>();
   /** Ранг ближника среди атакующих одну цель (0 — вплотную, 1 — на полшага позади). */
   private queueRank = new Map<string, number>();
+  private slotOrder = new Map<string, number>();
+  private targets = new Map<string, string>();
+  /** С какой стороны боец подошёл к цели — чтобы не метался туда-обратно. */
+  private side = new Map<string, { tgt: string; dir: number }>();
 
   private buildSideSlots(units: Arena3DRenderState['units']) {
     const fw = this.floorW();
@@ -1834,6 +1838,10 @@ export class Arena3D {
         const db = team === 'ally' ? b.ny : -b.ny;
         return da - db || (a.uid < b.uid ? -1 : 1);
       });
+      // Место в строю закрепляется при первом появлении: иначе движок двигает
+      // бойцов, порядок сортировки меняется и они перескакивают между местами.
+      for (const u of list) if (!this.slotOrder.has(u.uid)) this.slotOrder.set(u.uid, this.slotOrder.size);
+      list.sort((a, b) => this.slotOrder.get(a.uid)! - this.slotOrder.get(b.uid)!);
       const n = list.length;
       if (!n) continue;
       const step = n > 1 ? Math.min(SIDE_LANE_STEP, (SIDE_MAX_X - SIDE_LANE0) / (n - 1)) : SIDE_LANE_STEP;
@@ -1887,8 +1895,8 @@ export class Arena3D {
    */
   private sideEngage(u: Arena3DUnit, home: { x: number; z: number }, dt: number) {
     const cur = this.engageOff.get(u.uid) ?? { x: 0, z: 0 };
-    let tx = 0;
-    let tz = 0;
+    let tx = cur.x;
+    let tz = cur.z;
     if (u.alive && u.engaged && u.tgtUid) {
       const t = this.slotByUid.get(u.tgtUid);
       if (t) {
@@ -1915,15 +1923,23 @@ export class Arena3D {
           }
           return true;
         };
-        const dir = isFree(ownDir) ? ownDir : isFree(-ownDir) ? -ownDir : ownDir;
-        const wantX = cx + dir * r - home.x;
+        let kept = this.side.get(u.uid);
+        if (!kept || kept.tgt !== u.tgtUid) {
+          kept = { tgt: u.tgtUid, dir: isFree(ownDir) ? ownDir : isFree(-ownDir) ? -ownDir : ownDir };
+          this.side.set(u.uid, kept);
+        }
+        const dir = kept.dir;
+        // Двое бьют друг друга: сходятся в общей точке между своими местами.
+        // Если считать от текущей позиции цели, пара уползает к краю кадра.
+        const mutual = this.targets.get(u.tgtUid) === u.uid;
+        const wantX = (mutual ? (home.x + t.x) / 2 + (ownDir * r) / 2 : cx + dir * r) - home.x;
         // Уже в контакте — не дёргаемся.
         tx = Math.abs(wantX - cur.x) > SIDE_CONTACT_EPS * fw ? wantX : cur.x;
         // Центр не должен выходить за край кадра (см. SIDE_FIELD_X).
         const pos = home.x + tx;
         if (Math.abs(pos) > lim) tx = Math.sign(pos) * lim - home.x;
         // По глубине — встаём на линию цели (второй ближник — чуть позади).
-        const wantZ = cz + rank * SIDE_CONTACT_QUEUE_Z - home.z;
+        const wantZ = (mutual ? (home.z + t.z) / 2 : cz + rank * SIDE_CONTACT_QUEUE_Z) - home.z;
         tz = Math.abs(wantZ - cur.z) > SIDE_CONTACT_EPS * fw ? wantZ : cur.z;
         const zLim = SIDE_FIELD_Z * fw;
         if (Math.abs(home.z + tz) > zLim) tz = Math.sign(home.z + tz) * zLim - home.z;
@@ -2186,6 +2202,8 @@ export class Arena3D {
         for (let i = 0; i < arr.length; i++) this.queueRank.set(arr[i], i);
       }
     }
+    this.targets.clear();
+    for (const u of state.units) if (u.alive && u.engaged && u.tgtUid) this.targets.set(u.uid, u.tgtUid);
     for (const u of state.units) {
       seen.add(u.uid);
       const art = this.unitArt(u.id, u.team);
@@ -2217,7 +2235,8 @@ export class Arena3D {
       // Выпад атаки: доля зазора из движка × профиль фазы (пик — кадр удара);
       // отдача (knock) — отдельный затухающий сдвиг.
       const lp = lungeProfile(u.atkPhase);
-      const mv = this.combatShift(u, lp);
+      const raw = this.combatShift(u, lp);
+      const mv = { dx: raw.dx * 0.45, dz: raw.dz * 0.45 };
       let px = x + mv.dx + (eng?.x ?? 0);
       if (this.sideView()) {
         // Отброс не должен выносить силуэт за край кадра.
@@ -2277,13 +2296,15 @@ export class Arena3D {
         // Цельную картинку сильно гнуть нельзя: фигура «ложится набок».
         // Живым оставляем четверть изгиба и растяжения; падение при смерти не трогаем.
         if (u.alive) {
-          const K = 0.25;
+          const fight = u.atkPhase > 0 || (u.hitReact ?? 0) > 0;
+          const K = fight ? 0.15 : 0;
           pose.lean *= K;
           pose.bend *= K;
-          pose.arch *= K;
-          pose.stride *= 0.5;
+          pose.arch = pose.stride = 0;
           pose.sx = 1 + (pose.sx - 1) * K;
           pose.sy = 1 + (pose.sy - 1) * K;
+          pose.push *= 0.3;
+          if (!u.levitate && u.polyTimer <= 0) pose.bob = 0;
         }
         // Спрайты не зеркалятся по командам: «вперёд» в локальной системе — это
         // +x экрана. У врага (он справа и целится влево) наклон/шаг/арку
@@ -2353,7 +2374,7 @@ export class Arena3D {
         // позади атакующего и гаснет к концу проводки — у удара есть «смаз».
         if (node.ghost && node.ghostMat) {
           const ap = u.atkPhase > 0 ? 1 - u.atkPhase / SPRITE_ATK_DUR : -1;
-          const sh = !attacking && ap > 0.3 && ap < 0.82 ? Math.sin(((ap - 0.3) / 0.52) * Math.PI) : 0;
+          const sh = !attacking && !this.sideView() && ap > 0.3 && ap < 0.82 ? Math.sin(((ap - 0.3) / 0.52) * Math.PI) : 0;
           if (sh > 0.03) {
             const dirX = u.team === 'enemy' ? -1 : 1;
             node.ghost.visible = true;
@@ -2681,8 +2702,6 @@ export class Arena3D {
     this.camera.position.copy(CAM_POS);
     // «Дыхание» камеры: медленный сдвиг на ±0.05 world — фон и передний план
     // сдвигаются с разной скоростью, появляется параллакс, кадр перестаёт быть статичным.
-    this.camera.position.x += Math.sin(t * 0.27) * 0.05;
-    this.camera.position.y += Math.sin(t * 0.19 + 1.3) * 0.02;
     let fovNow = CAM_FOV;
     const cine = state.cine && !state.lite ? state.cine : null;
     if (cine) {
@@ -2709,8 +2728,8 @@ export class Arena3D {
       this.camera.fov = fovNow;
       this.camera.updateProjectionMatrix();
     }
-    if (state.shake > 0.4) {
-      const s = state.shake * 0.012;
+    if (state.shake > 6) {
+      const s = state.shake * 0.004;
       this.camera.position.x += (Math.random() - 0.5) * s;
       this.camera.position.y += (Math.random() - 0.5) * s;
     }

@@ -2253,21 +2253,6 @@ export const GameModals: React.FC<GameModalsProps> = ({
                       {getEffectiveSpeed(prog)}x
                     </button>
                   </div>
-
-                  <div className="rounded-2xl flex items-center justify-between bg-white/[0.04] border border-[#b08aff]/22 px-4 py-2.5">
-                    <span className="text-sm font-medium text-[#e6f2f8]">Вид боя</span>
-                    <button
-                      type="button"
-                      onClick={onToggleBattleView}
-                      className={`min-w-[44px] min-h-[44px] px-4 rounded-xl text-xs font-bold transition-colors ${
-                        prog.battleView === '3d'
-                          ? 'bg-[#f3ca72] text-[#281604]'
-                          : 'bg-white/[0.06] text-[#c4b2ea]'
-                      }`}
-                    >
-                      {prog.battleView === '3d' ? '3D' : '2.5D'}
-                    </button>
-                  </div>
                 </div>
 
                 {/* SAVE VAULT */}

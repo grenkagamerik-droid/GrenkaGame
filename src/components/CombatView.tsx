@@ -64,8 +64,8 @@ export const CombatView: React.FC<CombatViewProps> = ({
   const canvas3dRef = useRef<HTMLCanvasElement | null>(null);
   const arenaRef = useRef<Arena3D | null>(null);
   // 3D-слой — основа боя: персонажи — полноценные 3D-фигурки с анимациями.
-  // battleView 'side' (по умолчанию) — бой сбоку, как в MLA; '3d' — вид сверху.
-  const viewMode: 'side' | 'top' = prog.battleView === '3d' ? 'top' : 'side';
+  // Бой всегда сбоку (2.5D); сохранённое значение battleView больше не учитывается.
+  const viewMode = 'side' as 'side' | 'top';
   const use3d = true;
   const cancelZoneRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<CombatEngine | null>(null);
@@ -453,17 +453,6 @@ export const CombatView: React.FC<CombatViewProps> = ({
                   </div>
                 </div>
               </div>
-
-              {/* Переключатель режима боя: 2D / 3D */}
-              <button
-                type="button"
-                onClick={onToggleRenderMode}
-                aria-label="Режим боя"
-                title={viewMode === 'side' ? 'Переключить на вид сверху' : 'Переключить на бой сбоку'}
-                className="min-w-[44px] pointer-events-auto h-11 px-2 rounded-2xl flex items-center justify-center bg-[#1f2041]/92 border border-[#f3ca72]/65 text-[#fff3cf] hover:bg-[#293760] active:scale-95 transition-all shrink-0 text-[10px] font-bold tabular-nums"
-              >
-                {viewMode === 'side' ? '2.5D' : '3D'}
-              </button>
 
               {/* Pause Button */}
               <button
