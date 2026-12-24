@@ -39,7 +39,7 @@ const SCREENS = [
   { name: 'heroes', go: async (c) => c.click(/Герои/) },
   { name: 'city', go: async (c) => c.click(/Город/) },
   { name: 'suburb', go: async (c) => c.click(/Пригород/) },
-  { name: 'league', go: async (c) => { await c.click(/Пригород/); await c.sleep(500); await c.click(/Арена · Лига ИИ/); } },
+  { name: 'league', scrollTo: 'Сезон лиги', go: async (c) => { await c.click(/Пригород/); await c.sleep(500); await c.click(/Арена · Лига ИИ/); await c.sleep(600); await c.waitClick(/^Лига ИИ/); await c.sleep(400); } },
   { name: 'prep', go: async (c) => { await c.click(/Кампания/); await c.sleep(400); await c.click(/^Старт/); } },
 ];
 
@@ -218,12 +218,33 @@ for (const vp of VIEWPORTS) {
     }
     const ctx = {
       click: (re) => clickText(page, re),
+      waitClick: async (re, timeout = 6000) => {
+        const t0 = Date.now();
+        while (Date.now() - t0 < timeout) {
+          if (await clickText(page, re)) return true;
+          await sleep(150);
+        }
+        return false;
+      },
       sleep,
     };
     await screen.go(ctx);
     await sleep(700);
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await sleep(150);
+    if (screen.scrollTo) {
+      await page.evaluate((needle) => {
+        let best = null;
+        for (const el of document.querySelectorAll('div, section, h3, span')) {
+          const t = (el.textContent || '').trim();
+          if (!t.startsWith(needle)) continue;
+          if (best === null || t.length < (best.textContent || '').trim().length) best = el;
+        }
+        if (best) best.scrollIntoView({ block: 'center' });
+      }, screen.scrollTo);
+      await sleep(300);
+    } else {
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await sleep(150);
+    }
     const file = path.join(dir, `${screen.name}.png`);
     const shot = Buffer.from(await page.screenshot({ type: 'png' }));
     if (UPDATE || !fs.existsSync(file)) {

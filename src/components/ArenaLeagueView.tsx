@@ -1201,11 +1201,11 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
                     style={{ width: `${Math.round((leagueSeason.tour / LEAGUE_TOURS) * 100)}%` }}
                   />
                 </div>
-                <div className="flex items-center justify-between text-[11px] text-[#a4b5cf]">
-                  <span>
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[11px] text-[#a4b5cf]">
+                  <span className="whitespace-nowrap">
                     Туры: {leagueSeason.tour}/{LEAGUE_TOURS} · побед {leagueSeason.wins} · поражений {leagueSeason.losses}
                   </span>
-                  <span>Плей-офф с {LEAGUE_PLAYOFF_MIN_WINS} побед</span>
+                  <span className="whitespace-nowrap">Плей-офф с {LEAGUE_PLAYOFF_MIN_WINS} побед</span>
                 </div>
                 {seasonOpponent !== null && leagueSeason.status === 'active' && (
                   <button

@@ -659,7 +659,7 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                     Перетяни героя в клетку или коснись двух клеток
                   </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                <div className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full">
                   {quickUpgradeTarget && (
                     <button
                       type="button"
