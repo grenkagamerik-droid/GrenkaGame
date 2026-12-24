@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   Check,
@@ -218,6 +218,19 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
   const currentChapter = getChapterIndex(prog.stage);
   const completedAll = prog.stage > MAX_CAMPAIGN_STAGE;
   const activeChapter = Math.min(MAX_CAMPAIGN_CHAPTERS - 1, Math.max(0, viewChapter));
+  // На узких экранах ряд глав прокручивается: активную главу доскролливаем в видимую
+  // часть полосы, чтобы выделенный чип не оставался за правым краем (360 px).
+  const chapterStripRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = chapterStripRef.current;
+    if (!box) return;
+    const el = box.querySelector<HTMLElement>('[data-chapter-active="true"]');
+    if (!el) return;
+    const br = box.getBoundingClientRect();
+    const er = el.getBoundingClientRect();
+    if (er.right > br.right) box.scrollLeft += er.right - br.right + 6;
+    else if (er.left < br.left) box.scrollLeft -= br.left - er.left + 6;
+  }, [activeChapter]);
   const chapterStartStage = activeChapter * 4 + 1;
   const theme = CHAPTER_THEMES[activeChapter];
   const sceneSrc =
@@ -324,10 +337,10 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#1f0934]/82 via-[#19132f]/28 to-[#1f0934]/92" />
 
       {/* TOP STAGE TRAIL & CHAPTER SWITCHER (UPPER PATH WITH FLAGS) */}
-      <div className="relative z-10 w-full max-w-[1160px] mx-auto pl-3.5 pr-[58px] sm:pl-6 sm:pr-[82px] lg:px-10 pt-16 sm:pt-[70px] space-y-2.5 sm:space-y-3">
+      <div className="relative z-10 w-full max-w-[1160px] mx-auto pl-3.5 pr-[76px] sm:pl-6 sm:pr-[98px] lg:pl-10 lg:pr-[98px] pt-16 sm:pt-[70px] space-y-2.5 sm:space-y-3">
         {/* Compact Chapter Selector Strip */}
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5">
+          <div ref={chapterStripRef} className="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5 min-w-0">
             {WORLDS.map((w, idx) => {
               const unlocked = idx <= currentChapter || completedAll;
               const active = idx === activeChapter;
@@ -338,12 +351,13 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                   key={w.place}
                   type="button"
                   disabled={!unlocked}
+                  data-chapter-active={active ? 'true' : undefined}
                   onClick={() => {
                     SFX.play('click');
                     onChangeChapter(idx);
                   }}
                   title={`Глава ${idx + 1} · ${w.place}: пройдено ${cleared}/4`}
-                  className={`min-w-[44px] h-11 sm:h-11 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold transition-all whitespace-nowrap border ${
+                  className={`shrink-0 min-w-[44px] h-11 sm:h-11 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold transition-all whitespace-nowrap border ${
                     active
                       ? 'bg-[#f3ca72]/20 border-[#f3ca72]/70 text-[#ffefc8] shadow-sm'
                       : unlocked

@@ -2774,7 +2774,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                           key={k}
                           type="button"
                           onClick={() => setResultStatMode(k)}
-                          className={`min-w-[44px] min-h-[44px] min-w-[34px] px-2.5 py-1 rounded-md text-xs font-bold inline-flex items-center justify-center transition-colors ${
+                          className={`min-w-[44px] min-h-[45px] px-2.5 py-1 rounded-md text-xs font-bold inline-flex items-center justify-center transition-colors ${
                             resultStatMode === k
                               ? 'bg-[#f3ca72] text-[#281604]'
                               : 'text-[#b5c4dc] hover:text-white'

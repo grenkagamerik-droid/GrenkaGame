@@ -159,7 +159,7 @@ export const SuburbHubView: React.FC<SuburbHubViewProps> = ({
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#1f0934]/75 via-[#1a1337]/30 to-[#1f0934]/90" />
 
       {/* TOP TITLE STRIP */}
-      <div className="relative z-10 w-full max-w-[1200px] mx-auto pl-4 pr-[58px] sm:pl-6 sm:pr-[82px] lg:px-8 pt-16 sm:pt-[70px] flex flex-wrap items-center justify-between gap-2">
+      <div className="relative z-10 w-full max-w-[1200px] mx-auto pl-4 pr-[76px] sm:pl-6 sm:pr-[98px] lg:pl-8 lg:pr-[98px] pt-16 sm:pt-[70px] flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="text-[11px] font-bold text-[#7dd3fc] uppercase tracking-wider">
             Пригород · Земли Испытаний

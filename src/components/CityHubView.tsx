@@ -337,7 +337,7 @@ const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, num
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#1f0934]/75 via-[#191532]/25 to-[#1f0934]/88" />
 
       {/* TOP TITLE STRIP */}
-      <div className="relative z-10 w-full max-w-[920px] mx-auto pl-4 pr-[58px] sm:pl-6 sm:pr-[82px] lg:px-6 pt-16 sm:pt-[70px] flex items-center justify-between">
+      <div className="relative z-10 w-full max-w-[920px] mx-auto pl-4 pr-[76px] sm:pl-6 sm:pr-[98px] lg:pl-6 lg:pr-[98px] pt-16 sm:pt-[70px] flex items-center justify-between">
         <div>
           <div className="text-[11px] font-bold text-[#f3ca72] uppercase tracking-wider">
             Город · Цитадель Астреи

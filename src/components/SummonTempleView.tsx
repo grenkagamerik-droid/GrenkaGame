@@ -272,7 +272,7 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
                   SFX.play('click');
                   setBanner(m);
                 }}
-                className={`min-w-[44px] min-h-[44px] px-2 rounded-2xl text-xs font-semibold border transition-colors ${
+                className={`min-w-[44px] min-h-[45px] px-2 rounded-2xl text-xs font-semibold border transition-colors ${
                   active
                     ? 'bg-[#2c3c65] text-[#ffefc9] border-[#f2c864]/75'
                     : 'bg-white/[0.04] text-[#b5c5de] border-[#b08aff]/22 hover:text-white'
