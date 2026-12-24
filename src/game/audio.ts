@@ -28,6 +28,8 @@ const CHAPTER_SCALES: number[][] = [
   [164.81, 174.61, 220.0, 246.94, 261.63, 329.63],
   // Chapter 5: Altar of Aeons (celestial D Dorian / Order-Chaos duality)
   [293.66, 329.63, 349.23, 440.0, 493.88, 523.25],
+  // Chapter 6: Dark Lands (low F# minor/Phrygian — ominous final march)
+  [185.0, 196.0, 220.0, 246.94, 277.18, 329.63],
 ];
 
 class SoundEngine {

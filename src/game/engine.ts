@@ -1802,6 +1802,17 @@ export class CombatEngine {
       });
 
       if (!this.prog.lite) {
+        // Пыльный всплеск от падения тела: 5 клубов вокруг ног, живут дольше
+        // шаговой пыли (0.45 с), чтобы смерть «ударяла» по земле.
+        for (let i = 0; i < 5; i++) {
+          this.dust.push({
+            x: tgt.nx * this.w + (this.rng() - 0.5) * 22,
+            y: tgt.ny * this.h + (this.rng() - 0.5) * 10,
+            r: 5 + this.rng() * 5,
+            life: 0.45,
+            maxLife: 0.45,
+          });
+        }
         for (let i = 0; i < 8; i++) {
           this.vfx.push({
             type: 'spark',
