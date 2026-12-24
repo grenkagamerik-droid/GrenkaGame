@@ -48,6 +48,7 @@ import {
   getStageName,
   getStageTip,
   isChapterChestClaimed,
+  getChapterEliteClearedCount,
   isChapterChestReady,
   isStageEliteCleared,
   isStageEliteUnlocked,
@@ -262,6 +263,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
   const chapterClearedCount = Math.max(0, Math.min(4, prog.stage - chapterStartStage));
   const remainingInChapter = Math.max(0, 4 - chapterClearedCount);
   const chapterChestReady = isChapterChestReady(prog, activeChapter);
+  const chapterElites = getChapterEliteClearedCount(prog, activeChapter);
   const chapterChestClaimed = isChapterChestClaimed(prog, activeChapter);
 
   const afkMinStr = `${String(Math.floor(afk.sec / 60)).padStart(2, '0')}:${String(
@@ -831,6 +833,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                 <button
                   type="button"
                   onClick={() => onClaimChapterChest(activeChapter)}
+                  title="Сундук главы: 4/4 этапов и 4/4 чистых элит"
                   className="min-w-[44px] relative min-h-[44px] px-3 py-1 rounded-full btn-gold text-[11px] font-extrabold inline-flex items-center gap-1.5 shadow-lg tabular-nums animate-pulse"
                 >
                   <Gem className="w-3.5 h-3.5" />
@@ -850,7 +853,9 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                   <Gem className="w-3 h-3 text-[#eeb8ff]" />
                   <span>+{CHAPTER_CHEST_DIAMONDS}</span>
                   <ScrollText className="w-3 h-3 text-[#f3ca72]" />
-                  <span className="text-[#cfbaf4] font-semibold">· ост. {remainingInChapter}</span>
+                  <span className="text-[#cfbaf4] font-semibold">
+                    {remainingInChapter > 0 ? `· ост. ${remainingInChapter}` : `· элит ${chapterElites}/4`}
+                  </span>
                 </span>
               )}
             </div>

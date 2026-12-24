@@ -293,6 +293,8 @@ export interface GameProgress {
   factionTowers?: Partial<Record<StandardFactionId, number>>;
   roadClaimed?: string[];
   chapterChestsClaimed?: number[];
+  /** 4.4: сезоны лиги, за сундук которых награда уже забрана (seasonKey). */
+  leagueChestsClaimed?: number[];
   /** Номера этапов кампании (1..MAX_CAMPAIGN_STAGE), чей элитный вариант пройден. */
   eliteCleared?: number[];
   /** Индексы побеждённых боссов-легенд (0..LEGEND_BOSSES.length-1). */

@@ -46,6 +46,10 @@ import {
   getLeagueSeason,
   getLeagueSeasonOpponent,
   getLeagueTier,
+  isLeagueChestReady,
+  isLeagueChestClaimed,
+  LEAGUE_CHEST_DIAMONDS,
+  LEAGUE_CHEST_SCROLLS,
   LEAGUE_PLAYOFF_MIN_WINS,
   LEAGUE_TOURS,
   getSquadPower,
@@ -70,6 +74,8 @@ interface ArenaLeagueViewProps {
   onStartFactionTower: (faction: StandardFactionId, floor: number) => void;
   onStartWorldBoss: () => void;
   onClaimBossChest: (tier: number) => void;
+  /** 4.4: забрать сундук лиги (все 10 туров сезона отыграны). */
+  onClaimLeagueChest: () => void;
   onStartLabyrinthRoom: (room: number) => void;
   onPickLabyrinthRelic: (relicId: LabyrinthRelicId) => void;
   onSelectLabyrinthBranch: (branch: 'standard' | 'elite') => void;
@@ -92,6 +98,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
   onStartFactionTower,
   onStartWorldBoss,
   onClaimBossChest,
+  onClaimLeagueChest,
   onStartLabyrinthRoom,
   onPickLabyrinthRelic,
   onSelectLabyrinthBranch,
@@ -1219,6 +1226,19 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
                     <Crown className="w-4 h-4 shrink-0" />
                     Плей-офф: {RIVALS[seasonOpponent].name} · за титул «{leagueTier.title}»
                   </button>
+                )}
+                {isLeagueChestReady(prog) && (
+                  <button
+                    type="button"
+                    onClick={() => onClaimLeagueChest()}
+                    className="w-full min-h-[44px] rounded-xl btn-gold text-xs font-extrabold flex items-center justify-center gap-2 tabular-nums animate-pulse"
+                  >
+                    <Gift className="w-4 h-4 shrink-0" />
+                    Сундук лиги: +{LEAGUE_CHEST_DIAMONDS} алм. · +{LEAGUE_CHEST_SCROLLS} свит.
+                  </button>
+                )}
+                {isLeagueChestClaimed(prog, leagueSeason.seasonKey) && (
+                  <div className="text-[11px] font-bold text-emerald-300">Сундук лиги получен ✓</div>
                 )}
                 {(leagueSeason.status === 'promoted' ||
                   leagueSeason.status === 'champion' ||

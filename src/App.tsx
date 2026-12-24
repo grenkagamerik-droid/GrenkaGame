@@ -66,6 +66,10 @@ import {
   ACHIEVEMENT_DEFS,
   CHAPTER_CHEST_DIAMONDS,
   CHAPTER_CHEST_SCROLLS,
+  LEAGUE_CHEST_DIAMONDS,
+  LEAGUE_CHEST_SCROLLS,
+  getLeagueSeason,
+  isLeagueChestReady,
   COMBO_PAIRS,
   DAILY_QUEST_DEFS,
   EMBLEM_MAP,
@@ -1842,6 +1846,24 @@ export function App() {
     );
   };
 
+  // 4.4: Сундук лиги — после всех 10 туров сезона (один раз за seasonKey).
+  const handleClaimLeagueChest = () => {
+    if (!isLeagueChestReady(prog)) return;
+    const seasonKey = getLeagueSeason(prog).seasonKey;
+    SFX.play('victory');
+    const next: GameProgress = {
+      ...prog,
+      diamonds: prog.diamonds + LEAGUE_CHEST_DIAMONDS,
+      scrolls: (prog.scrolls ?? 0) + LEAGUE_CHEST_SCROLLS,
+      leagueChestsClaimed: Array.from(new Set([...(prog.leagueChestsClaimed || []), seasonKey])),
+    };
+    updateProg(() => next);
+    recordBackup(next, 'Сундук лиги');
+    showToast(
+      `Сундук лиги: +${LEAGUE_CHEST_DIAMONDS} алм. · +${LEAGUE_CHEST_SCROLLS} свитка!`
+    );
+  };
+
   // === СЕЗОН ПЛАМЕНИ: действия экрана сезона ===
   const handleBuySeasonPremium = () => {
     const next = buySeasonPremium(prog);
@@ -3066,6 +3088,7 @@ export function App() {
                   onStartFactionTower={openFactionTowerPrep}
                   onStartWorldBoss={openWorldBossPrep}
                   onClaimBossChest={handleClaimWorldBossChest}
+                  onClaimLeagueChest={handleClaimLeagueChest}
                   onStartLabyrinthRoom={openLabyrinthPrep}
                   onPickLabyrinthRelic={handlePickLabyrinthRelic}
                   onSelectLabyrinthBranch={handleSelectLabyrinthBranch}

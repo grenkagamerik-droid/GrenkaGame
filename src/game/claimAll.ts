@@ -7,6 +7,8 @@ import {
   CHAPTER_CHEST_SCROLLS,
   DAILY_QUEST_DEFS,
   GALLERY_REWARD_DIAMONDS,
+  LEAGUE_CHEST_DIAMONDS,
+  LEAGUE_CHEST_SCROLLS,
   HERO_DB,
   MAX_CAMPAIGN_CHAPTERS,
   ROAD_OF_EMBERS_MILESTONES,
@@ -20,6 +22,8 @@ import {
   getUnlockedHeroIds,
   getWorldBossClaimSummary,
   isChapterChestReady,
+  isLeagueChestReady,
+  getLeagueSeason,
 } from './data.ts';
 import { claimSeasonRewards } from './season.ts';
 import type { GameProgress } from './types.ts';
@@ -47,6 +51,10 @@ function countChapterChests(prog: GameProgress): number {
   return n;
 }
 
+function countLeagueChest(prog: GameProgress): number {
+  return isLeagueChestReady(prog) ? 1 : 0;
+}
+
 function countGalleryPending(prog: GameProgress): number {
   const claimed = prog.galleryClaimed || [];
   return getUnlockedHeroIds(prog).filter((id) => !claimed.includes(id)).length;
@@ -67,13 +75,14 @@ export function getClaimAllCount(prog: GameProgress): number {
   const road = getClaimableRoadCount(prog);
   const gallery = countGalleryPending(prog);
   const chapters = countChapterChests(prog);
+  const leagueChest = countLeagueChest(prog);
   const wb = countWorldBossPending(prog);
   let pass = 0;
   const free = claimSeasonRewards(prog, 'free');
   if (free) pass += free.levels.length;
   const prem = claimSeasonRewards(free ? free.prog : prog, 'premium');
   if (prem) pass += prem.levels.length;
-  return quests + ach + road + gallery + chapters + wb + pass;
+  return quests + ach + road + gallery + chapters + leagueChest + wb + pass;
 }
 
 /**
@@ -230,6 +239,23 @@ export function claimAllReadyRewards(prog: GameProgress, now: number = Date.now(
       };
       count += readyIdx.length;
       categories.push(`Сундуки глав ×${readyIdx.length}`);
+    }
+  }
+
+  // 5b. 4.4: Сундук лиги — после всех 10 туров сезона, один раз за seasonKey.
+  {
+    const season = getLeagueSeason(next, now);
+    if (isLeagueChestReady(next, now)) {
+      diamonds += LEAGUE_CHEST_DIAMONDS;
+      scrolls += LEAGUE_CHEST_SCROLLS;
+      next = {
+        ...next,
+        diamonds: next.diamonds + LEAGUE_CHEST_DIAMONDS,
+        scrolls: (next.scrolls ?? 0) + LEAGUE_CHEST_SCROLLS,
+        leagueChestsClaimed: Array.from(new Set([...(next.leagueChestsClaimed || []), season.seasonKey])),
+      };
+      count += 1;
+      categories.push('Сундук лиги ×1');
     }
   }
 

@@ -19,6 +19,7 @@ function richProgress(): GameProgress {
   return {
     ...base,
     stage: 6,
+    eliteCleared: [1, 2, 3, 4],
     quests: { ...q, battlesWon: 9, summonsDone: 9, upgradesOrCombos: 9, claimed: [false, false, false] },
     worldBossBest: 80_000,
     worldBossClaimedTier: 0,

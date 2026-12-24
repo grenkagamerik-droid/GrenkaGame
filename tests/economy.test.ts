@@ -239,20 +239,25 @@ test('getInstantRewardState: 3 бесплатные/платные попытк�
   assert.equal(getInstantRewardState(prog).count, 0);
 });
 
-test('сундуки глав: готов к выдаче только после прохождения главы', () => {
+test('сундуки глав (4.4): нужна пройденная глава И 4/4 чистых элит', () => {
   const prog = createDefaultProgress();
   prog.stage = 1;
   assert.equal(isChapterChestReady(prog, 0), false);
-  prog.stage = 5; // глава 1 (этапы 1-4) пройдена
-  assert.equal(isChapterChestReady(prog, 0), true);
+  prog.stage = 5; // глава 1 (этапы 1-4) пройдена, но элиты нет
+  assert.equal(isChapterChestReady(prog, 0), false, 'без элит сундук не открывается');
+  prog.eliteCleared = [1, 2, 3];
+  assert.equal(isChapterChestReady(prog, 0), false, '3/4 элит мало');
+  prog.eliteCleared = [1, 2, 3, 4];
+  assert.equal(isChapterChestReady(prog, 0), true, '4/4 чистых элит открывают сундук');
   assert.equal(isChapterChestReady(prog, 1), false);
   assert.equal(isChapterChestReady(prog, -1), false);
   assert.equal(isChapterChestReady(prog, 99), false);
   prog.chapterChestsClaimed = [0];
   assert.equal(isChapterChestClaimed(prog, 0), true);
   assert.equal(isChapterChestReady(prog, 0), false);
-  // Глава 6: сундук открывается только после этапа 24 (stage = 25).
+  // Глава 6: нужны этапы 21-24 и элиты 21-24, stage = 25.
   prog.stage = MAX_CAMPAIGN_STAGE;
+  prog.eliteCleared = [21, 22, 23, 24];
   assert.equal(isChapterChestReady(prog, 5), false);
   assert.equal(isChapterChestReady(prog, 6), false);
   prog.stage = MAX_CAMPAIGN_STAGE + 1;

@@ -2947,6 +2947,9 @@ export const INSTANT_REWARD_COSTS = [0, 50, 100] as const;
 export const INSTANT_REWARD_MAX_DAILY = INSTANT_REWARD_COSTS.length;
 export const CHAPTER_CHEST_DIAMONDS = 300;
 export const CHAPTER_CHEST_SCROLLS = 1;
+/** 4.4: сундук лиги — за все 10 туров сезона (после завершения туров). */
+export const LEAGUE_CHEST_DIAMONDS = 400;
+export const LEAGUE_CHEST_SCROLLS = 2;
 
 export function getInstantRewardState(prog: GameProgress): {
   dayKey: string;
@@ -2975,9 +2978,34 @@ export function isChapterChestClaimed(prog: GameProgress, chapterIdx: number): b
   return (prog.chapterChestsClaimed || []).includes(chapterIdx);
 }
 
+/** 4.4: сколько элитных этапов главы (4 этапа) пройдено «чисто» (элитных). */
+export function getChapterEliteClearedCount(prog: GameProgress, chapterIdx: number): number {
+  if (chapterIdx < 0 || chapterIdx >= MAX_CAMPAIGN_CHAPTERS) return 0;
+  const elites = prog.eliteCleared ?? [];
+  let n = 0;
+  for (let k = 1; k <= 4; k += 1) {
+    if (elites.includes(chapterIdx * 4 + k)) n += 1;
+  }
+  return n;
+}
+
+/** 4.4: сундук главы — 4/4 этапов пройдено и 4/4 чистых элит закрыто. */
 export function isChapterChestReady(prog: GameProgress, chapterIdx: number): boolean {
   if (chapterIdx < 0 || chapterIdx >= MAX_CAMPAIGN_CHAPTERS) return false;
-  return prog.stage > (chapterIdx + 1) * 4 && !isChapterChestClaimed(prog, chapterIdx);
+  if (prog.stage <= (chapterIdx + 1) * 4) return false;
+  if (getChapterEliteClearedCount(prog, chapterIdx) < 4) return false;
+  return !isChapterChestClaimed(prog, chapterIdx);
+}
+
+export function isLeagueChestClaimed(prog: GameProgress, seasonKey: number): boolean {
+  return (prog.leagueChestsClaimed ?? []).includes(seasonKey);
+}
+
+/** 4.4: сундук лиги — все 10 туров сезона отыграны (статус вышел из active). */
+export function isLeagueChestReady(prog: GameProgress, now: number = Date.now()): boolean {
+  const season = getLeagueSeason(prog, now);
+  if (season.status === 'active') return false;
+  return !isLeagueChestClaimed(prog, season.seasonKey);
 }
 
 export function hasAnyClaimableChapterChest(prog: GameProgress): boolean {
@@ -3925,6 +3953,13 @@ export function migrateLegacyProgress(raw: Partial<GameProgress>): Partial<GameP
         )
       : [];
   }
+  if (src.leagueChestsClaimed !== undefined) {
+    out.leagueChestsClaimed = Array.isArray(src.leagueChestsClaimed)
+      ? (src.leagueChestsClaimed as unknown[]).filter(
+          (v): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0
+        )
+      : [];
+  }
 
   // --- титулы: ребренд строк
   if (src.titles !== undefined) {
@@ -4247,6 +4282,9 @@ export function normalizeProgress(rawInput: Partial<GameProgress>): GameProgress
     autoPush: Boolean(raw.autoPush),
     roadClaimed: [...(raw.roadClaimed || [])],
     chapterChestsClaimed: Array.isArray(raw.chapterChestsClaimed) ? [...raw.chapterChestsClaimed] : [],
+    leagueChestsClaimed: Array.isArray(raw.leagueChestsClaimed)
+      ? raw.leagueChestsClaimed.filter((v): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0)
+      : [],
     eliteCleared: sanitizeStageList(raw.eliteCleared),
     legendCleared: Array.isArray(raw.legendCleared)
       ? Array.from(
