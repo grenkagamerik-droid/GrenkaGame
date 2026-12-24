@@ -68,6 +68,7 @@ for (let i = 0; i < N; i += 1) {
   await page.screenshot({ path: `${OUT}-${String(i).padStart(2, '0')}.png` });
   const st = await page.evaluate(() => {
     const e = window.__combatEngine;
+    const a3 = window.__arena3d;
     if (!e) return { tick: null };
     const S = e.getRenderState ? e.getRenderState() : null;
     const hud = e.getHudSnapshot ? e.getHudSnapshot() : null;
@@ -77,6 +78,8 @@ for (let i = 0; i < N; i += 1) {
       projs: S ? S.projs.length : null,
       vfx: S ? S.vfx.map((v) => v.type).join(',') : null,
       floats: S ? S.floats.length : null,
+      arena3d: !!a3,
+      canvases: document.querySelectorAll('canvas').length,
     };
   });
   stats.push(st);

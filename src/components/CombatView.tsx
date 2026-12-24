@@ -20,7 +20,7 @@ import {
   getStageTip,
   getTowerFloorDef,
 } from '../game/data';
-import { Arena3D } from '../game/arena3d';
+import type { Arena3D } from '../game/arena3d';
 import { BATTLE_TIME_LIMIT } from '../game/combatRules';
 import { CombatEngine, type BattleStartConfig } from '../game/engine';
 import UltCutIn from './UltCutIn';
@@ -178,6 +178,10 @@ export const CombatView: React.FC<CombatViewProps> = ({
     const engine = engineRef.current;
     const c3d = canvas3dRef.current;
     if (!use3d || !engine || !c3d || engine.isLite()) return;
+    // three.js + arena3d весят ~650 КБ и нужны только в 3D-виде: грузим их
+    // динамически, чтобы по умолчанию (2.5D) бой стартовал без этой загрузки.
+    let cancelled = false;
+    let arena: Arena3D | null = null;
     const chapter = getChapterIndex(prog.stage);
     const art = () => ({
       arenaTexture: ArtStore.getArenaImage(chapter),
@@ -186,19 +190,23 @@ export const CombatView: React.FC<CombatViewProps> = ({
       getSprite: (id: string) => ArtStore.getUnitSprite(id as never),
       getPortrait: (id: string) => ArtStore.getUnitPortraitImage(id as never),
     });
-    const arena = Arena3D.create(c3d, art());
-    // QA-хвост: скрипты снимают экранные рамки фигур (раскладка бокового боя).
-    if (typeof window !== 'undefined') (window as unknown as { __arena3d?: unknown }).__arena3d = arena;
-    if (!arena) {
-      c3d.classList.add('hidden');
-      return;
-    }
-    arenaRef.current = arena;
-    arena.resize(c3d.clientWidth, c3d.clientHeight);
-    engine.setFrameSink((state, dt) => arena.render(state, dt, art()));
+    void import('../game/arena3d').then(({ Arena3D: Arena3DImpl }) => {
+      if (cancelled) return;
+      arena = Arena3DImpl.create(c3d, art());
+      // QA-хвост: скрипты снимают экранные рамки фигур (раскладка бокового боя).
+      if (typeof window !== 'undefined') (window as unknown as { __arena3d?: unknown }).__arena3d = arena;
+      if (!arena) {
+        c3d.classList.add('hidden');
+        return;
+      }
+      arenaRef.current = arena;
+      arena.resize(c3d.clientWidth, c3d.clientHeight);
+      engine.setFrameSink((state, dt) => arena?.render(state, dt, art()));
+    });
     return () => {
+      cancelled = true;
       engine.setFrameSink(null);
-      arena.dispose();
+      arena?.dispose();
       arenaRef.current = null;
     };
   }, [use3d, viewMode, config]);
