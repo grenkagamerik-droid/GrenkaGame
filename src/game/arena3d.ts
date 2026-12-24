@@ -167,9 +167,9 @@ const GROUND_NEAR_Z = 6.6;
 const SIDE_SPAN_X = 1.15;  // разнос по X на единицу ny (доли floorW)
 const SIDE_SHIFT_X = 0.04;  // сдвиг составов к центру (доли floorW)
 const SIDE_DEPTH = 1.25;    // глубина колонок на единицу nx (доли floorW)
-const SIDE_MAX_X = 0.34;    // предел |x| в долях floorW — страховка от обрезки
+const SIDE_MAX_X = 0.36;    // предел |x| в долях floorW — страховка от обрезки
 /** Сдвиг строя к камере (доли floorW): фигуры ниже в кадре и крупнее. */
-const SIDE_Z_SHIFT = 0.12;
+const SIDE_Z_SHIFT = 0.2;
 // Слоты строя в боковом ракурсе (доли floorW от центра): движок в бою
 // перешагивает юнитов между клетками, и при «сыром» ny враг заходил в тыл
 // союзникам (перекрытие боксов до 70%). Поэтому X бойца берём из его места в
@@ -177,7 +177,7 @@ const SIDE_Z_SHIFT = 0.12;
 // Передний ряд стоит на ±0.125 floorW — зазор между передними силуэтами ~10 px,
 // чтобы шаг в контакт (sideEngage) был видимым движением; шаг рядов 0.07 —
 // вплотную к размаху 3 фигур (0.125 + 2·0.07 = 0.265 < SIDE_MAX_X 0.34).
-const SIDE_LANE0 = 0.125;
+const SIDE_LANE0 = 0.135;
 const SIDE_LANE_STEP = 0.07;
 // Ряды стоят «лесенкой» в глубину: передний ряд ближе к камере (ниже и крупнее),
 // задние — выше. 0.4fw / шаг 0.26fw дают соседям по строю ~32 px по X и ~51 px
@@ -186,17 +186,17 @@ const SIDE_LANE_STEP = 0.07;
 // Обязательное условие: в контакте боец выравнивается по глубине ЦЕЛИ
 // (sideEngage, ось z), иначе удар «через ряд» уходит на 40–80 px по вертикали
 // мимо силуэта (замер overlapYmin падал до −10 px при шаге 0.2fw).
-const SIDE_RANK_Z0 = 0.4;
+const SIDE_RANK_Z0 = 0.66;
 // См. выше: было 0.12fw (~23 px по экрану — меньше полуширины силуэта,
 // два мечника сливались), 0.2fw (39 px) — уже читаемо, 0.26fw — уверенно.
-const SIDE_RANK_DZ = 0.26;
+const SIDE_RANK_DZ = 0.46;
 // Сбоку фигурки меньше: 3 бойца в ряд на 390 px иначе перекрывались на 50–80%
 // (замер по unitBoxes: ширина 145–155 px при шаге рядов ~50 px).
-const SIDE_UNIT_K = 0.68;
+const SIDE_UNIT_K = 0.86;
 /** Высота всплытия чисел урона сбоку (мировые единицы): над головой уменьшенной фигурки. */
 const SIDE_FLOAT_Y = 1.75 * SIDE_UNIT_K * 1.5;
 // Пропорционально мельче полоса ОЗ, иначе она шире самой фигурки.
-const SIDE_BAR_W = 0.86 * SIDE_UNIT_K;
+const SIDE_BAR_W = 0.5;
 // Ближний контакт (боковой вид). Полуширина обычного спрайта ≈ 0.74 мира
 // (visW = min(spriteW, sBase*0.92) ≈ 1.48, у босса — в 1.27 раза шире).
 const SIDE_CONTACT_HALF = 0.74;
@@ -212,7 +212,7 @@ const SIDE_CONTACT_EPS = 0.004;
  *  рамка спрайта (53 px) остаётся в кадре 390 px. Раньше шаг в контакт был
  *  ограничен 0.18fw — ближник, чья цель стояла в дальнем ряду (стрелок),
  *  не доходил ~100 px и бил воздух; теперь ограничен только край кадра. */
-const SIDE_FIELD_X = 0.285;
+const SIDE_FIELD_X = 0.27;
 const SIDE_ENGAGE_SPD = 0.45;
 /** Шаг очереди: второй ближник на ту же цель стоит на 0.2 мира (~14 px)
  *  позади первого по X + уходит по глубине на 0.12fw за ранг
@@ -222,12 +222,12 @@ const SIDE_ENGAGE_SPD = 0.45;
  *  приходился бы в спину первому), поэтому основа разведения — глубина. */
 const SIDE_CONTACT_QUEUE = 0.3;
 /** Предел |z| центра бойца в контакте (доли floorW): не уходим с подмостков. */
-const SIDE_FIELD_Z = 0.5;
+const SIDE_FIELD_Z = 0.75;
 /** Второй ближник — дальше от камеры на 0.2fw (~39 px вверх по экрану),
  *  третий — ещё на столько же: очередь идёт крутой диагональю «веером», и
  *  каждый следующий силуэт читается отдельно (при 0.12fw розовая мечница
  *  ложилась на синего мечника — vision: «слиты в один силуэт»). */
-const SIDE_CONTACT_QUEUE_Z = -0.2;
+const SIDE_CONTACT_QUEUE_Z = -0.34;
 
 const ALLY_RING = '#67e8f9';
 const ENEMY_RING = '#fb7185';
@@ -431,6 +431,8 @@ interface TexEntry {
 interface UnitNode {
   /** Спрайт-ветка: деформируемый билборд (встроенные/кастомные спрайты, fallback-медальон). */
   sprite?: THREE.Mesh;
+  /** Обычная текстура, пока на меше кадры удара. */
+  idleMap?: THREE.Texture | null;
   /** Призрак-шлейф за атакующим в момент выпада (общая геометрия со спрайтом). */
   ghost?: THREE.Mesh;
   /** Спрайт-материал призрака-шлейфа (свой, чтобы менять opacity/color). */
@@ -564,6 +566,22 @@ function preloadBuiltinSprites(baseUrl: string): Promise<void> {
     builtinSpritesReady = true;
   });
   return builtinSpritesPromise;
+}
+
+/** Запечённые кадры удара из частей персонажа: сетка 4×3, кадр 744×572 при спрайте 484×512. */
+const ATTACK_SHEETS: Record<string, { cols: number; rows: number; fw: number; fh: number; w: number; h: number; foot: number }> = {
+  kairo: { cols: 4, rows: 3, fw: 744, fh: 572, w: 484, h: 512, foot: 30 },
+};
+const attackTextures = new Map<string, THREE.Texture>();
+/** Своя текстура на юнита (у каждого свой кадр); для врага — зеркально. */
+function attackTexture(uid: string, id: string): THREE.Texture {
+  let tex = attackTextures.get(uid + id);
+  if (!tex) {
+    tex = new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}assets/sprites/${id}_attack.webp`);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    attackTextures.set(uid + id, tex);
+  }
+  return tex;
 }
 
 function getBuiltinSprite(id: string, team: string): HTMLImageElement | HTMLCanvasElement | undefined {
@@ -2256,6 +2274,17 @@ export class Arena3D {
           time: t,
           seed: u.nx * 9.7 + u.ny * 4.3,
         });
+        // Цельную картинку сильно гнуть нельзя: фигура «ложится набок».
+        // Живым оставляем четверть изгиба и растяжения; падение при смерти не трогаем.
+        if (u.alive) {
+          const K = 0.25;
+          pose.lean *= K;
+          pose.bend *= K;
+          pose.arch *= K;
+          pose.stride *= 0.5;
+          pose.sx = 1 + (pose.sx - 1) * K;
+          pose.sy = 1 + (pose.sy - 1) * K;
+        }
         // Спрайты не зеркалятся по командам: «вперёд» в локальной системе — это
         // +x экрана. У врага (он справа и целится влево) наклон/шаг/арку
         // отражаем, иначе он замахивался бы спиной к цели.
@@ -2265,6 +2294,14 @@ export class Arena3D {
           pose.arch = -pose.arch;
           pose.stride = -pose.stride;
           pose.rot = -pose.rot;
+        }
+        // Кадры удара: вместо изгиба плоской картинки показываем позу из листа.
+        const sheet = node.kind === 'sprite' && u.alive ? ATTACK_SHEETS[u.id] : undefined;
+        const sheetTex = sheet ? attackTexture(String(u.uid), u.id) : undefined;
+        const attacking = !!(sheet && sheetTex?.image && u.atkPhase > 0);
+        if (attacking) {
+          pose.lean = pose.bend = pose.arch = pose.stride = 0;
+          pose.sx = pose.sy = 1;
         }
         // Снос тела по «пружине» удара/отдачи (push): в боковом виде — по оси X
         // к цели (враг отзеркален), в остальных ракурсах не применяется.
@@ -2280,6 +2317,23 @@ export class Arena3D {
         const mesh = node.sprite;
         mesh.scale.set(spriteW, spriteH, 1);
         mesh.position.set(px, footY, pz);
+        const mat = mesh.material as THREE.MeshBasicMaterial;
+        if (sheet && sheetTex) {
+          node.idleMap ??= mat.map;
+          if (attacking) {
+            const n = sheet.cols * sheet.rows;
+            const p = Math.min(1, Math.max(0, 1 - u.atkPhase / SPRITE_ATK_DUR));
+            const i = Math.min(n - 1, Math.floor(p * n));
+            const flip = u.team === 'enemy';
+            sheetTex.repeat.set((flip ? -1 : 1) / sheet.cols, 1 / sheet.rows);
+            sheetTex.offset.set(((i % sheet.cols) + (flip ? 1 : 0)) / sheet.cols, 1 - (Math.floor(i / sheet.cols) + 1) / sheet.rows);
+            mat.map = sheetTex;
+            mesh.scale.set((spriteW * sheet.fw) / sheet.w, (spriteH * sheet.fh) / sheet.h, 1);
+            mesh.position.y = footY - (spriteH * sheet.foot) / sheet.h;
+          } else {
+            mat.map = node.idleMap;
+          }
+        }
         // Билборд: плоскость смотрит в камеру, затем доворот вокруг ступней (смерть).
         mesh.quaternion.copy(this.camera.quaternion);
         if (pose.rot !== 0) mesh.rotateZ(pose.rot);
@@ -2299,7 +2353,7 @@ export class Arena3D {
         // позади атакующего и гаснет к концу проводки — у удара есть «смаз».
         if (node.ghost && node.ghostMat) {
           const ap = u.atkPhase > 0 ? 1 - u.atkPhase / SPRITE_ATK_DUR : -1;
-          const sh = ap > 0.3 && ap < 0.82 ? Math.sin(((ap - 0.3) / 0.52) * Math.PI) : 0;
+          const sh = !attacking && ap > 0.3 && ap < 0.82 ? Math.sin(((ap - 0.3) / 0.52) * Math.PI) : 0;
           if (sh > 0.03) {
             const dirX = u.team === 'enemy' ? -1 : 1;
             node.ghost.visible = true;
@@ -2380,7 +2434,7 @@ export class Arena3D {
       const ratio = u.maxHp > 0 ? Math.max(0, Math.min(1, u.hp / u.maxHp)) : 0;
       // Сбоку полосы видны у всех — как в MLA: по ним читается, кто ранен.
       const showBar = this.sideView() || ratio < 0.999 || u.shield > 0 || isBoss || u.stunTimer > 0;
-      const barW = Math.max(this.sideView() ? SIDE_BAR_W : 0.68, visW * (isBoss ? 0.92 : 0.8));
+      const barW = Math.max(this.sideView() ? SIDE_BAR_W : 0.68, visW * (isBoss ? 0.92 : this.sideView() ? 0.52 : 0.8));
       const barH = barW * 0.135;
       const barY = barTopY + 0.16;
       node.barBg.visible = showBar;
@@ -2407,7 +2461,7 @@ export class Arena3D {
       }
       node.roleBadge.visible = showBar && !isBoss;
       if (node.roleBadge.visible) {
-        const badgeS = barH * 2.5;
+        const badgeS = barH * 2.3;
         node.roleBadge.scale.set(badgeS, badgeS, 1);
         node.roleBadge.position.set(px - barW / 2 - badgeS * 0.62, barY, pz);
       }
