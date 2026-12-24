@@ -1,13 +1,10 @@
 #!/usr/bin/env node
 // Смоук-проверка боя: открывает игру, чистит сохранение, заходит в бой
 // («Старт» → «НАЧАТЬ БОЙ») и проверяет ключевые инварианты боевого экрана:
-//   - бой открылся, HUD-кнопки «Режим боя» и «Пауза» видны и topmost;
-//   - по умолчанию бой — 2D-«сцена» (battleView='side', один canvas): CSS-размер
-//     ненулевой, атрибутный = CSS×DPR;
-//   - переключатель боя «2D/3D» («Режим боя») меняет число canvas 1→2→1 и пишет
-//     battleView '3d'/'side' в localStorage (ключ astraea_save_v1); в 3D-режиме
-//     у верхнего canvas живой WebGL-контекст, оба canvas корректного размера
-//     (ловит регрессию, когда Arena3D не пересоздаётся для нового canvas);
+//   - бой открылся, HUD-кнопка «Пауза» видна и topmost, переключателя ракурса
+//     («Режим боя») в HUD нет — бой всегда идёт в виде сбоку (2.5D);
+//   - canvas всегда два: снизу 2D-canvas-страховка, сверху 3D-слой с живым
+//     WebGL-контекстом; CSS-размер ненулевой, атрибутный = CSS×DPR;
 //   - «Пауза» открывает меню с кнопкой «Продолжить»;
 //   - нет console errors / pageerror;
 //   - видимые (topmost) кнопки не выходят за вьюпорт и не перекрываются
@@ -210,13 +207,14 @@ try {
   // Карточка обучения «Шаг 2 из 4» держит бой на тихой паузе (tutorialHold):
   // без пропуска клик по «Паузе» лишь снимает эту паузу и меню не открывает.
   if (clickedBegin) await clickByText('Пропустить', 900);
-  // Ждём появления HUD-кнопки «Режим боя» и canvas (по умолчанию — 2D-сцена, 1 canvas).
+  // Ждём появления HUD-кнопки «Пауза» и canvas (бой — всегда вид сбоку, 2.5D;
+  // переключателя ракурса в HUD больше нет).
   const battleReady =
     clickedStart &&
     clickedBegin &&
     (await waitFor(
       () =>
-        !!document.querySelector('button[aria-label="Режим боя"]') &&
+        !!document.querySelector('button[aria-label="Пауза"]') &&
         document.querySelectorAll('canvas').length >= 1,
       Math.min(TIMEOUT, 15000),
     ));
@@ -328,20 +326,21 @@ try {
       };
     }, SAVE_KEY);
 
-  // 1. Бой открылся, HUD-кнопки на месте и topmost.
+  // 1. Бой открылся, HUD-кнопка «Пауза» на месте и topmost; переключателя
+  // ракурса «Режим боя» в HUD нет — бой всегда боковой.
   let s = await snapshot();
   record(
     'battle-opened',
-    battleReady && s.hasBattleModeBtn,
-    (battleReady && s.hasBattleModeBtn ? 'бой открылся, кнопка «Режим боя» есть и topmost' : 'бой не открылся или кнопка «Режим боя» отсутствует/перекрыта') +
+    battleReady && s.hasPauseBtn && !s.hasBattleModeBtn,
+    (battleReady && s.hasPauseBtn && !s.hasBattleModeBtn ? 'бой открылся, «Пауза» есть и topmost, переключателя ракурса нет' : 'бой не открылся, «Пауза» отсутствует/перекрыта или в HUD лишняя кнопка «Режим боя»') +
       ` (Старт=${clickedStart}, НАЧАТЬ БОЙ=${clickedBegin}, canvas: ${s.canvases.length}, battleView: ${JSON.stringify(s.mode)})`,
-    { battleReady, clickedStart, clickedBegin, canvases: s.canvases.length, renderMode: s.mode },
+    { battleReady, clickedStart, clickedBegin, canvases: s.canvases.length, renderMode: s.mode, battleModeBtn: s.hasBattleModeBtn },
   );
   record(
     'hud-topmost',
-    s.hasBattleModeBtn && s.hasPauseBtn,
-    `HUD-кнопки «Режим боя» и «Пауза» перехватывают клик (topmost, не под шапкой): режим=${s.hasBattleModeBtn}, пауза=${s.hasPauseBtn}`,
-    { battleMode: s.hasBattleModeBtn, pause: s.hasPauseBtn },
+    s.hasPauseBtn,
+    `HUD-кнопка «Пауза» перехватывает клик (topmost, не под шапкой): пауза=${s.hasPauseBtn}`,
+    { pause: s.hasPauseBtn },
   );
 
   // 2. Проверка размеров canvas: CSS-размер ненулевой, атрибут = CSS × DPR.
@@ -367,23 +366,9 @@ try {
     sized2d,
   );
 
-  // 3. Переключение в «вид сверху»: battleView='3d', canvases те же два, WebGL сверху.
-  await page.evaluate(() => {
-    document.querySelector('button[aria-label="Режим боя"]')?.click();
-  });
-  await waitFor(() => document.querySelectorAll('canvas').length === 2, 5000);
-  await sleep(1200);
-  const s3d = await snapshot();
-  const to3dOk =
-    s3d.canvases.length === 2 && s3d.mode === '3d' && s3d.canvases.some((c) => c.gl) && s3d.hasBattleModeBtn;
-  record(
-    'toggle-3d',
-    to3dOk,
-    `переключение в вид сверху: canvas=${s3d.canvases.length}, battleView=${JSON.stringify(s3d.mode)} (ожидается '3d'), WebGL=${s3d.canvases.some((c) => c.gl)}`,
-    { canvases: s3d.canvases.length, battleView: s3d.mode, webgl: s3d.canvases.some((c) => c.gl) },
-  );
-
-  // 4. У верхнего (3D) canvas живой WebGL-контекст, 2D-canvas — без него.
+  // 3. У верхнего (3D) canvas живой WebGL-контекст, 2D-canvas — без него.
+  // Ракурс не переключается: бой всегда боковой, сцена та же, что при открытии.
+  const s3d = s;
   const glCanvas = s3d.canvases.find((c) => c.gl);
   record(
     'webgl-context',
@@ -393,32 +378,17 @@ try {
     s3d.canvases.map((c) => ({ idx: c.idx, gl: c.gl })),
   );
 
-  // Доп. инвариант: 3D-canvas после переключения должен получить размер от
-  // Arena3D. Дефолтные 300×150 означают, что сцена не привязана.
+  // 4. Вид боя фиксирован: в localStorage не появляется '3d', переключателя нет.
   const resized3d = sizeReport(s3d.canvases, s3d.viewport.dpr);
   record(
-    'canvas-sizes-after-toggle',
-    s3d.canvases.length === 2 && resized3d.every((c) => c.ok),
-    `после переключения в вид сверху размеры обоих canvas корректны: ` +
+    'view-fixed-side',
+    s3d.mode !== '3d' && !s3d.hasBattleModeBtn && s3d.canvases.length === 2 && resized3d.every((c) => c.ok),
+    `вид боя фиксирован (side): battleView в localStorage=${JSON.stringify(s3d.mode)}, кнопка «Режим боя»=${s3d.hasBattleModeBtn}, ` +
+      `размеры обоих canvas корректны: ` +
       resized3d.map((c) => `#${c.idx} css=${c.cssW}x${c.cssH} attr=${c.attrW}x${c.attrH} ok=${c.ok}`).join('; '),
     resized3d,
   );
-
-  // 4б. Возврат в бой сбоку: battleView='side', 3D-слой пересоздан с боковой камерой.
-  await page.evaluate(() => {
-    document.querySelector('button[aria-label="Режим боя"]')?.click();
-  });
-  await waitFor(() => document.querySelectorAll('canvas').length === 2, 5000);
-  await sleep(1200);
-  const s2d = await snapshot();
-  const backSized = sizeReport(s2d.canvases, s2d.viewport.dpr);
-  const to2dOk = s2d.canvases.length === 2 && s2d.mode === 'side' && s2d.canvases.some((c) => c.gl) && backSized.every((c) => c.ok);
-  record(
-    'toggle-2d',
-    to2dOk,
-    `возврат в бой сбоку: canvas=${s2d.canvases.length}, battleView в localStorage=${JSON.stringify(s2d.mode)} (ожидается 'side'), WebGL=${s2d.canvases.some((c) => c.gl)}, размеры ok=${backSized.every((c) => c.ok)}`,
-    { canvases: s2d.canvases.length, battleView: s2d.mode, rawPresent: s2d.rawPresent },
-  );
+  const s2d = s;
 
   // 5. Кнопки в бою: в пределах вьюпорта и без перекрытий >20%.
   const layoutBattle = s2d;
