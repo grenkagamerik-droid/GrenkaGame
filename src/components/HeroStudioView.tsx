@@ -835,9 +835,9 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
         </div>
 
         {/* Roster Filters: Search + Quick Toggles + Role Chips */}
-        <div className="mt-3 flex flex-col gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative flex-1 min-w-[170px] max-w-[300px]">
+        <div className="mt-3 flex flex-col gap-1.5">
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="relative flex-1 min-w-[120px] max-w-[300px]">
               <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#7ca4bc] pointer-events-none" />
               <input
                 type="text"
@@ -863,22 +863,23 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
               )}
             </div>
 
-            <div className="inline-flex items-center p-0.5 rounded-2xl bg-[#250d40] border border-[#b08aff]/24 max-w-full">
+            <div className="inline-flex items-center p-0.5 rounded-2xl bg-[#250d40] border border-[#b08aff]/24 max-w-full shrink-0">
               {(
                 [
                   ['all', 'Все'],
                   ['squad', 'В отряде'],
-                  ['upgradable', 'Можно усилить'],
+                  ['upgradable', 'Усилить'],
                 ] as const
               ).map(([key, label]) => (
                 <button
                   key={key}
                   type="button"
+                  title={key === 'upgradable' ? 'Можно усилить' : undefined}
                   onClick={() => {
                     SFX.play('click');
                     setQuickFilter(key);
                   }}
-                  className={`min-w-[44px] min-h-[44px] min-w-[34px] px-2.5 rounded-xl text-[11px] font-bold whitespace-nowrap transition-colors ${
+                  className={`min-w-[44px] min-h-[44px] px-2 rounded-xl text-[11px] font-bold whitespace-nowrap transition-colors ${
                     quickFilter === key
                       ? 'bg-[#3f2282] text-[#fff2d2]'
                       : 'text-[#bfade8] hover:text-white'
@@ -890,8 +891,8 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[10px] font-bold uppercase tracking-wide text-[#7ca4bc] mr-0.5">Роль:</span>
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <span className="text-[10px] font-bold uppercase tracking-wide text-[#7ca4bc] mr-0.5 shrink-0">Роль:</span>
             {ROLE_FILTERS.map((r) => {
               const active = roleFilter === r.key;
               return (
@@ -902,7 +903,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                     SFX.play('click');
                     setRoleFilter(r.key);
                   }}
-                  className={`min-w-[44px] min-h-[44px] min-w-[34px] px-2.5 rounded-xl text-[11px] font-bold whitespace-nowrap border transition-colors ${
+                  className={`min-w-[44px] min-h-[44px] shrink-0 px-2.5 rounded-xl text-[11px] font-bold whitespace-nowrap border transition-colors ${
                     active
                       ? 'bg-[#3f2282] border-sky-300/45 text-[#fff2d2]'
                       : 'bg-[#250d40] border-[#b08aff]/22 text-[#bfade8] hover:text-white hover:bg-white/[0.06]'
