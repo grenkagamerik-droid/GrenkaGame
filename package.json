@@ -12,7 +12,9 @@
     "deploy": "bash scripts/deploy.sh",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "audit:ui": "node scripts/ui-audit.mjs",
-    "smoke:battle": "node scripts/smoke-battle.mjs"
+    "smoke:battle": "node scripts/smoke-battle.mjs",
+    "audit:visual": "node scripts/visual-audit.mjs",
+    "audit:visual:update": "node scripts/visual-audit.mjs --update"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",
