@@ -1913,6 +1913,23 @@ export class CombatEngine {
     this.addFloat(tgt.nx, tgt.ny, lbl, '#fde047', 12);
   }
 
+  /**
+   * Цель по умолчанию: ближайшая в изотропной метрике. Ближник (кроме
+   * ассасина), пока у врага есть живые ближники, выбирает только из них —
+   * иначе строй разваливается на погоню за тыловыми стрелками, и в боковом
+   * виде трое бойцов сходятся в одной точке у края (перекрытие силуэтов 100%).
+   */
+  private nearestEnemy(u: CombatUnit, foes: CombatUnit[]): CombatUnit {
+    let pool = foes;
+    if (isMeleeRange(u.cfg.range) && !u.cfg.assassin) {
+      const front = foes.filter((e) => isMeleeRange(e.cfg.range));
+      if (front.length) pool = front;
+    }
+    return [...pool].sort(
+      (a, b) => isoVector(a.nx - u.nx, a.ny - u.ny).len - isoVector(b.nx - u.nx, b.ny - u.ny).len
+    )[0];
+  }
+
   private getPriorityTarget(u: CombatUnit, foes: CombatUnit[]): CombatUnit | undefined {
     if (!this.leagueMatch) return undefined;
     const order = u.team === 'ally' ? this.leagueMatch.order : this.leagueMatch.foeOrder;
@@ -3653,13 +3670,15 @@ export class CombatEngine {
         this.castAutoSkill(u);
       }
 
+      // Ближники сначала разбираются с ближниками врага: без этого они
+      // срывались в тыл к стрелкам (замер: karsten уходил в левый угол к
+      // mirel, bramor шёл за ним — трое силуэтов в одном слоте, bbox-перекрытие
+      // до 100%). Ассасины и приоритет лиги идут отдельными ветками.
       const tgt =
         u.team === 'ally' && this.focus && enemies.includes(this.focus)
           ? this.focus
           : this.getPriorityTarget(u, enemies) ||
-            [...enemies].sort(
-              (a, b) => isoVector(a.nx - u.nx, a.ny - u.ny).len - isoVector(b.nx - u.nx, b.ny - u.ny).len
-            )[0];
+            this.nearestEnemy(u, enemies);
 
       u.facing = tgt.nx >= u.nx ? 1 : -1;
       // Изотропная метрика: nx сжимается до масштаба ny, иначе ближний бой
@@ -3695,7 +3714,9 @@ export class CombatEngine {
         const aspdM = (u.team === 'ally' && this.inspireBuff > 0 ? 1.5 : 1.0) * staffMult * buffSpd;
         u.atkCd -= dt * aspdM;
         if (u.atkCd <= 0) {
-          u.atkCd = effectiveAtkInt(u.cfg.atkInt);
+          // ±8% разброса на цикл: иначе весь строй после первой атаки идёт
+          // синхронной волной (замер: совпадающие atkPhase у 3+ юнитов).
+          u.atkCd = effectiveAtkInt(u.cfg.atkInt) * (0.92 + this.rng() * 0.16);
           u.atkPhase = ATK_PHASE_DUR;
           if (!this.prog.lite) {
             // Пыль от толчка при старте выпада.

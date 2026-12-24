@@ -1881,16 +1881,31 @@ export class Arena3D {
         // Цель тоже могла шагнуть в контакт — считаем от её текущих X и Z.
         const to = this.engageOff.get(u.tgtUid);
         const cx = t.x + (to?.x ?? 0);
-        const side = t.x >= home.x ? 1 : -1; // куда шагать: к цели по X
-        const wantX = cx - side * r - home.x;
+        const cz = t.z + (to?.z ?? 0);
+        const lim = SIDE_FIELD_X * fw;
+        // Сторона контакта: союзник встаёт слева от цели, враг справа. Если там
+        // уже стоит другой боец (или край кадра), занимаем свободную сторону:
+        // иначе ассасин в тылу и двое преследователей сливались в один силуэт
+        // (замер: bramor поверх mirel, перекрытие bbox 100%).
+        const ownDir = u.team === 'ally' ? -1 : 1;
+        const isFree = (dir: number) => {
+          const px = cx + dir * r;
+          if (Math.abs(px) > lim) return false;
+          for (const s of this.sideSlots) {
+            if (s.uid === u.uid || s.uid === u.tgtUid) continue;
+            if (Math.abs(s.x - px) < 0.12 * fw && Math.abs(s.z - cz) < 0.1 * fw) return false;
+          }
+          return true;
+        };
+        const dir = isFree(ownDir) ? ownDir : isFree(-ownDir) ? -ownDir : ownDir;
+        const wantX = cx + dir * r - home.x;
         // Уже в контакте — не дёргаемся.
         tx = Math.abs(wantX - cur.x) > SIDE_CONTACT_EPS * fw ? wantX : cur.x;
         // Центр не должен выходить за край кадра (см. SIDE_FIELD_X).
-        const lim = SIDE_FIELD_X * fw;
         const pos = home.x + tx;
         if (Math.abs(pos) > lim) tx = Math.sign(pos) * lim - home.x;
         // По глубине — встаём на линию цели (второй ближник — чуть позади).
-        const wantZ = t.z + (to?.z ?? 0) + rank * SIDE_CONTACT_QUEUE_Z - home.z;
+        const wantZ = cz + rank * SIDE_CONTACT_QUEUE_Z - home.z;
         tz = Math.abs(wantZ - cur.z) > SIDE_CONTACT_EPS * fw ? wantZ : cur.z;
         const zLim = SIDE_FIELD_Z * fw;
         if (Math.abs(home.z + tz) > zLim) tz = Math.sign(home.z + tz) * zLim - home.z;
