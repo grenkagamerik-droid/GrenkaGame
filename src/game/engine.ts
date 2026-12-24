@@ -3,6 +3,7 @@ import { createRng, normalizeSeed, randomSeed, type BattleReplay, type ReplayEve
 import { SFX } from './audio';
 import {
   ARENA_NX_TO_NY,
+  ATK_PHASE_DUR,
   HIT_REACT_DUR,
   HITSTOP_CRIT,
   HITSTOP_MELEE,
@@ -3447,9 +3448,12 @@ export class CombatEngine {
   private updateCombat(dt: number, rawDt: number) {
     this.combatClock += dt;
     const visualDt = dt || rawDt;
+    // Поза удара НЕ ускоряется вместе с боем на 2x/3x: иначе вся анимация
+    // сжималась до 100–150 мс и удар пропадал. При 2x — ×1.3, при 3x — ×1.6.
+    const poseMul = this.speed <= 1 ? this.speed : 1 + (this.speed - 1) * 0.3;
     // Стоп-кадр попадания: пока идёт hitstop (dt = 0), поза удара и реакция цели
     // замирают, а VFX, пыль и тряска продолжают тикать по rawDt.
-    const poseDt = this.hitstop > 0 ? 0 : visualDt;
+    const poseDt = this.hitstop > 0 ? 0 : rawDt * poseMul;
     this.timer = Math.max(0, this.timer - dt);
 
     if (this.volley && this.timer <= 87 && this.getEnemies().some((x) => x.alive)) {
@@ -3468,7 +3472,9 @@ export class CombatEngine {
     // начале анимации (STRIKE_DELAY от начала фазы).
     if (this.strikes.length > 0) {
       for (const s of this.strikes) {
-        s.delay -= dt;
+        // Задержка удара идёт по часам позы: на 2x/3x урон приходит в тот же
+        // кадр выпада, что и на 1x, а не раньше тела.
+        s.delay -= poseDt;
         if (s.delay > 0) continue;
         if (s.att.alive && s.tgt.alive) {
           // Дугу удара спавнит applyDamage (единый путь для всех ближних).
@@ -3690,7 +3696,7 @@ export class CombatEngine {
         u.atkCd -= dt * aspdM;
         if (u.atkCd <= 0) {
           u.atkCd = effectiveAtkInt(u.cfg.atkInt);
-          u.atkPhase = 0.3;
+          u.atkPhase = ATK_PHASE_DUR;
           if (!this.prog.lite) {
             // Пыль от толчка при старте выпада.
             this.dust.push({
@@ -4458,7 +4464,7 @@ export class CombatEngine {
       // Четыре фазы удара (ap: 0 — начало замаха, 1 — конец): замах с приседом,
       // рывок с растяжением, проводка с инерцией, возврат в стойку. Читается
       // как «махнул оружием», а не как лёгкий наклон.
-      const ap = 1 - u.atkPhase / 0.3;
+      const ap = 1 - u.atkPhase / ATK_PHASE_DUR;
       atkAp = ap;
       if (ap < 0.3) {
         // Замах: корпус назад, присед, сжатие — «натягивается пружина».

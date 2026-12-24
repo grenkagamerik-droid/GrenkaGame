@@ -207,6 +207,9 @@ try {
 
   const clickedStart = await clickByText('^Старт', 1300);
   const clickedBegin = clickedStart && (await clickByText('НАЧАТЬ БОЙ', 1300));
+  // Карточка обучения «Шаг 2 из 4» держит бой на тихой паузе (tutorialHold):
+  // без пропуска клик по «Паузе» лишь снимает эту паузу и меню не открывает.
+  if (clickedBegin) await clickByText('Пропустить', 900);
   // Ждём появления HUD-кнопки «Режим боя» и canvas (по умолчанию — 2D-сцена, 1 canvas).
   const battleReady =
     clickedStart &&

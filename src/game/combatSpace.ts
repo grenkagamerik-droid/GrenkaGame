@@ -10,8 +10,12 @@
 /** Отношение ширины арены к глубине в мировых единицах (worldW / worldD). */
 export const ARENA_NX_TO_NY = 0.27;
 
-/** Длительность фазы атаки (с) — совпадает с engine.atkPhase = 0.3. */
-export const ATK_PHASE_DUR = 0.3;
+/**
+ * Длительность фазы атаки (с). 0.30 → 0.44: при 0.30 замах/пик/возврат
+ * укладывались в 18 кадров, а пик удара жил 1–2 кадра, и выпад читался как
+ * «покачивание». Дольше — но обычно раз в 1–1.5 с, наложение атак не растёт.
+ */
+export const ATK_PHASE_DUR = 0.44;
 
 /** Граница «ближний бой» по HERO_DB.range (как в движке). */
 export const MELEE_RANGE_LIMIT = 0.22;
@@ -36,8 +40,8 @@ export const KNOCK_NORMAL = 0.008;
 export const KNOCK_CRIT = 0.015;
 export const KNOCK_ULT = 0.022;
 
-/** Стоп-кадр на сильном ударе (с). */
-export const HITSTOP_MELEE = 0.04;
+/** Стоп-кадр на сильном ударе (с). 0.04 → 0.055: на 60 FPS это 3–4 кадра замирания позы удара. */
+export const HITSTOP_MELEE = 0.055;
 export const HITSTOP_CRIT = 0.06;
 export const HITSTOP_ULT = 0.085;
 export const HITSTOP_MAX = 0.1;

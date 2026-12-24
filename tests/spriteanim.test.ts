@@ -92,22 +92,28 @@ test('spriteAnim: ступни закреплены — при наклоне н
 });
 
 test('spriteAnim: атака — замах назад, затем выпад вперёд и возврат', () => {
-  const wind = spritePose(inp({ atkPhase: SPRITE_ATK_DUR * 0.8 })); // ap ≈ 0.2 — замах
+  const wind = spritePose(inp({ atkPhase: SPRITE_ATK_DUR * 0.8 })); // ap ≈ 0.20 — замах
   const hit = spritePose(inp({ atkPhase: SPRITE_ATK_DUR * 0.56 })); // ap ≈ 0.44 — момент удара
+  const hold = spritePose(inp({ atkPhase: SPRITE_ATK_DUR * 0.45 })); // ap ≈ 0.55 — удержание
   const tail = spritePose(inp({ atkPhase: SPRITE_ATK_DUR * 0.02 })); // почти конец
   assert.ok(wind.lean < -0.05, `замах: назад (${wind.lean})`);
   assert.ok(hit.lean > 0.2, `удар: вперёд (${hit.lean})`);
   assert.ok(hit.bend > 0.15 && hit.sx > 1.05, 'корпус тянется в ударе');
   assert.ok(Math.abs(tail.lean) < 0.2, `возврат в стойку (${tail.lean})`);
   assert.ok(hit.stride > 0.03, 'выпад одной ногой');
+  // «Пружина»: всё тело отводится назад и сносится вперёд, а не только наклоняется.
+  assert.ok(wind.push < -0.08, `замах отводит тело назад (${wind.push})`);
+  assert.ok(hit.push > 0.18, `удар сносит тело вперёд (${hit.push})`);
+  assert.ok(hold.push > 0.18 && hold.lean > 0.3, 'ударная поза удерживается несколько кадров');
 });
 
 test('spriteAnim: попадание — прогиб назад и сжатие; оглушение — шатание', () => {
   const calm = spritePose(inp({ time: 2 }));
-  const hit = spritePose(inp({ time: 2, hitFlash: 0.1, hitTilt: 0.2 }));
+  const hit = spritePose(inp({ time: 2, hitFlash: 0.1, hitTilt: 0.2, hitReact: 0.2 }));
   assert.ok(hit.lean < calm.lean - 0.1, 'удар откидывает корпус назад');
   assert.ok(hit.bend < calm.bend - 0.08);
   assert.ok(hit.sx > calm.sx && hit.sy < calm.sy, 'сжатие по вертикали');
+  assert.ok(hit.push < calm.push - 0.1, 'отдача отбрасывает тело назад');
   // Оглушение: знак наклона меняется со временем (шатается).
   const s1 = spritePose(inp({ stunTimer: 1, time: 0.1 }));
   const s2 = spritePose(inp({ stunTimer: 1, time: 0.45 }));

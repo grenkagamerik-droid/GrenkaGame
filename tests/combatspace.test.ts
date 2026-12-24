@@ -74,7 +74,8 @@ test('combatSpace: профиль выпада — 0 в начале и конц
 
 test('combatSpace: урон приходит в кадр удара (STRIKE_DELAY = 0.45 фазы)', () => {
   assert.ok(Math.abs(STRIKE_DELAY - ATK_PHASE_DUR * STRIKE_APEX_FRAC) < 1e-12);
-  assert.ok(STRIKE_DELAY > 0.1 && STRIKE_DELAY < 0.16);
+  assert.ok(ATK_PHASE_DUR >= 0.4 && ATK_PHASE_DUR <= 0.5, `фаза ${ATK_PHASE_DUR}`);
+  assert.ok(STRIKE_DELAY > 0.16 && STRIKE_DELAY < 0.24, `задержка ${STRIKE_DELAY}`);
   assert.ok(HIT_REACT_DUR > 0.15 && HIT_REACT_DUR < 0.4);
 });
 

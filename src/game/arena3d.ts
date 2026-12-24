@@ -2251,6 +2251,13 @@ export class Arena3D {
           pose.stride = -pose.stride;
           pose.rot = -pose.rot;
         }
+        // Снос тела по «пружине» удара/отдачи (push): в боковом виде — по оси X
+        // к цели (враг отзеркален), в остальных ракурсах не применяется.
+        if (this.sideView()) {
+          px += (u.team === 'enemy' ? -1 : 1) * pose.push * sBase;
+          const lim = SIDE_FIELD_X * this.floorW();
+          px = px > lim ? lim : px < -lim ? -lim : px;
+        }
         const spriteW = sBase * (node.kind === 'token' ? 1 : node.aspect) * pose.sx;
         const spriteH = sBase * pose.sy;
         // Ступни: пол + парение медальона + подъём шага − осадка при смерти.
