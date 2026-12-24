@@ -2672,7 +2672,7 @@ export function App() {
       <div className="relative flex-1 w-full flex flex-col overflow-hidden bg-transparent">
         {/* FLOATING TOP HUD (Transparent sky gradient on Scenic Hubs, Solid Sapphire on Interior Views) */}
         <header
-          className={`absolute top-2 left-2 right-2 sm:left-3 sm:right-3 lg:left-4 lg:right-4 z-30 flex items-center justify-between gap-2 px-2.5 sm:px-3.5 h-[52px] sm:h-[56px] rounded-2xl transition-colors ${
+          className={`absolute top-2 left-2 right-2 sm:left-3 sm:right-3 lg:left-4 lg:right-4 z-30 flex items-center justify-between gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 h-[52px] sm:h-[56px] rounded-2xl transition-colors ${
             isScenicHub
               ? 'bg-gradient-to-b from-[#1d0632]/88 via-[#1d0632]/40 to-transparent border border-transparent backdrop-blur-[2px] pointer-events-none'
               : 'bg-gradient-to-b from-[#3c2076]/95 via-[#30165e]/94 to-[#29104e]/92 border border-[#b08aff]/28 backdrop-blur-xl shadow-[0_12px_32px_rgba(4,2,18,0.55),inset_0_1px_0_rgba(255,255,255,0.09)]'
@@ -2707,7 +2707,7 @@ export function App() {
                 Астрея
               </div>
               <div className="flex items-center gap-1 text-[9px] sm:text-[10px] font-bold leading-none whitespace-nowrap" style={{ color: seasonRank.color }}>
-                <Trophy className="w-2.5 h-2.5" /> {seasonRank.name} · Сезон №{seasonInfo.number}
+                <Trophy className="w-2.5 h-2.5" /> {seasonRank.name}<span className="hidden min-[420px]:inline"> · Сезон №{seasonInfo.number}</span>
               </div>
               <div className="relative flex items-center gap-1.5 text-[11px] sm:text-xs font-extrabold text-[#f4c95d] tabular-nums whitespace-nowrap drop-shadow">
                 <span>БМ {squadPower.toLocaleString('ru-RU')}</span>
@@ -2730,14 +2730,14 @@ export function App() {
           </button>
 
           {/* Right: Translucent Currency Pills + Settings */}
-          <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="pointer-events-auto flex items-center gap-1 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={() => goScreen('summon')}
-              className="min-w-[44px] min-h-[44px] flex items-center gap-1.5 sm:gap-2 pl-1.5 pr-2 sm:pr-3 py-1 rounded-full bg-gradient-to-b from-[#3a1e6e]/85 to-[#250d3f]/85 hover:from-[#412482]/90 hover:to-[#2b124e]/90 border border-[#b08aff]/20 backdrop-blur-xl text-[11px] sm:text-xs font-bold tabular-nums transition-colors whitespace-nowrap shadow-[0_8px_22px_rgba(0,0,0,0.45)]"
+              className="min-w-[44px] min-h-[44px] flex items-center gap-1 sm:gap-2 pl-1 pr-1.5 sm:pl-1.5 sm:pr-3 py-1 rounded-full bg-gradient-to-b from-[#3a1e6e]/85 to-[#250d3f]/85 hover:from-[#412482]/90 hover:to-[#2b124e]/90 border border-[#b08aff]/20 backdrop-blur-xl text-[11px] sm:text-xs font-bold tabular-nums transition-colors whitespace-nowrap shadow-[0_8px_22px_rgba(0,0,0,0.45)]"
               title="Открыть Храм Призыва"
             >
-              <span className="flex items-center gap-1 rounded-full bg-[#3d1d60]/70 border border-[#c084fc]/35 pl-1 pr-1.5 py-0.5 text-[#ffdfff]">
+              <span className="hidden min-[480px]:flex items-center gap-1 rounded-full bg-[#3d1d60]/70 border border-[#c084fc]/35 pl-1 pr-1.5 py-0.5 text-[#ffdfff]">
                 <span className="w-4 h-4 rounded-full bg-gradient-to-br from-[#f8ccff] to-[#8b3dff] flex items-center justify-center shadow-inner">
                   <ScrollText className="w-2.5 h-2.5 text-[#3c115e]" />
                 </span>
