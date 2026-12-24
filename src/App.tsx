@@ -2550,6 +2550,7 @@ export function App() {
           key={battleRunId}
           config={battleConfig}
           prog={prog}
+          tutorialHold={tutorialVisibleStep === 1}
           onToggleAuto={() => updateProg((p) => ({ ...p, auto: !p.auto }))}
           onToggleSpeed={handleToggleSpeed}
           onToggleRenderMode={() =>

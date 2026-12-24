@@ -397,7 +397,7 @@ const HeroCard = React.memo(function HeroCard({
                 ? `Повысить уровень на 1 (${quickCost.toLocaleString('ru-RU')} зол.)`
                 : `Недостаточно золота (${quickCost.toLocaleString('ru-RU')})`
             }
-            className={`min-w-[44px] absolute top-9 right-1.5 z-20 min-h-[44px] min-w-[32px] rounded-xl flex items-center justify-center border shadow transition-colors ${
+            className={`min-w-[44px] absolute top-9 right-1.5 z-20 min-h-[44px] rounded-xl flex items-center justify-center border shadow transition-colors ${
               canQuickLevel
                 ? 'bg-[#22264b]/92 hover:bg-[#3f2282] border-sky-300/50 text-[#d5eaff]'
                 : 'bg-[#220b3a]/80 border-[#b08aff]/28 text-[#75839d] opacity-70 cursor-not-allowed'
@@ -780,7 +780,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                     SFX.play('click');
                     setSortBy(key);
                   }}
-                  className={`min-w-[44px] min-h-[44px] min-w-[32px] px-2 rounded-xl text-[11px] font-bold transition-colors ${
+                  className={`min-w-[44px] min-h-[44px] px-2 rounded-xl text-[11px] font-bold transition-colors ${
                     sortBy === key
                       ? 'bg-[#3f2282] text-[#fff2d2]'
                       : 'text-[#bfade8] hover:text-white'
@@ -843,7 +843,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Поиск героя по имени…"
+                placeholder="Поиск по имени…"
                 aria-label="Поиск героя по имени"
                 className="w-full min-h-[36px] pl-8 pr-9 rounded-2xl bg-[#250d40] border border-[#b08aff]/24 text-xs font-semibold text-[#e9e7ff] placeholder:text-[#8597b2] focus:outline-none focus:border-sky-400/55"
               />
@@ -856,7 +856,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                   }}
                   aria-label="Очистить поиск"
                   title="Очистить поиск"
-                  className="min-w-[44px] absolute right-1 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[32px] flex items-center justify-center rounded-xl text-[#bfade8] hover:text-white hover:bg-white/[0.06] transition-colors"
+                  className="min-w-[44px] absolute right-1 top-1/2 -translate-y-1/2 min-h-[44px] flex items-center justify-center rounded-xl text-[#bfade8] hover:text-white hover:bg-white/[0.06] transition-colors"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -988,7 +988,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                     setQuickFilter('all');
                     setSearchQuery('');
                   }}
-                  className="min-w-[44px] min-h-[44px] min-w-[36px] px-3 rounded-2xl bg-[#22264b] hover:bg-[#293763] border border-sky-400/35 text-[#e9e7ff] text-xs font-bold whitespace-nowrap"
+                  className="min-w-[44px] min-h-[44px] px-3 rounded-2xl bg-[#22264b] hover:bg-[#293763] border border-sky-400/35 text-[#e9e7ff] text-xs font-bold whitespace-nowrap"
                 >
                   Сбросить фильтры
                 </button>
@@ -1121,7 +1121,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
               }}
               aria-label={isFlagship ? 'Советник' : 'В Город'}
               title={isFlagship ? 'Советник' : 'Сделать советником и вернуться в Город'}
-              className={`min-w-[44px] min-h-[44px] min-w-[34px] px-2.5 rounded-2xl text-xs font-semibold flex items-center justify-center gap-1.5 border transition-colors shrink-0 ${
+              className={`min-w-[44px] min-h-[44px] px-2.5 rounded-2xl text-xs font-semibold flex items-center justify-center gap-1.5 border transition-colors shrink-0 ${
                 isFlagship
                   ? 'bg-[#f3ca72]/15 border-[#f3ca72]/45 text-[#f3ca72] cursor-default'
                   : 'bg-white/[0.04] hover:bg-white/[0.1] border-[#b08aff]/22 text-[#cbd6ed] hover:text-white'

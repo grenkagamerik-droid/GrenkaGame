@@ -37,6 +37,8 @@ interface CombatViewProps {
   onRetreatToSquad: () => void;
   onEditFormation?: () => void;
   onToggleRenderMode?: () => void;
+  /** 5.1: карточка обучения на шаге боя держит движок на паузе, пока игрок читает. */
+  tutorialHold?: boolean;
 }
 
 function SpellIcon({ id }: { id: BattleSpellId }) {
@@ -56,6 +58,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
   onRetreatToSquad,
   onEditFormation,
   onToggleRenderMode,
+  tutorialHold = false,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const canvas3dRef = useRef<HTMLCanvasElement | null>(null);
@@ -167,6 +170,19 @@ export const CombatView: React.FC<CombatViewProps> = ({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [config]);
+
+  // 5.1: первая карточка обучения в бою не даёт таймеру идти, пока её читают.
+  // Пауза «тихая»: оверлей паузы не показываем, только замораживаем движок.
+  useEffect(() => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    if (tutorialHold) {
+      engine.setPaused(true);
+    } else if (!paused) {
+      engine.setPaused(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tutorialHold]);
 
   // --- 3D-слой: читает состояние движка каждый кадр, ничего не меняет в симуляции ---
   // Отдельный эффект с зависимостью от use3d: переключатель 2D/3D размонтирует и

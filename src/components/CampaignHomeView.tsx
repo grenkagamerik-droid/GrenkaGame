@@ -576,7 +576,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                         ? ' · пройден'
                         : ' · награда за первое прохождение'
                     }`}
-                    className={`min-w-[44px] min-h-[44px] min-w-[36px] px-2 rounded-xl text-[10px] font-extrabold inline-flex items-center justify-center gap-1 border transition-colors whitespace-nowrap ${
+                    className={`min-w-[44px] min-h-[44px] px-2 rounded-xl text-[10px] font-extrabold inline-flex items-center justify-center gap-1 border transition-colors whitespace-nowrap ${
                       isStageEliteCleared(prog, stNum)
                         ? 'bg-fuchsia-500/15 border-fuchsia-400/45 text-fuchsia-200'
                         : 'bg-fuchsia-950/75 border-fuchsia-400/55 text-[#ffe6a0] hover:bg-fuchsia-900/70'
@@ -597,7 +597,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                     title={`${CAMPAIGN_DIFFICULTY_NAME.hard} ${getStageLabel(stNum)} · враги ×1.25${
                       isStageHardCleared(prog, stNum) ? ' · пройдена' : ''
                     }`}
-                    className={`min-w-[44px] min-h-[44px] min-w-[36px] px-2 rounded-xl text-[10px] font-extrabold inline-flex items-center justify-center gap-1 border transition-colors whitespace-nowrap ${
+                    className={`min-w-[44px] min-h-[44px] px-2 rounded-xl text-[10px] font-extrabold inline-flex items-center justify-center gap-1 border transition-colors whitespace-nowrap ${
                       isStageHardCleared(prog, stNum)
                         ? 'bg-amber-500/20 border-amber-400/50 text-amber-200'
                         : 'bg-amber-950/75 border-amber-400/55 text-[#ffe6a0] hover:bg-amber-900/70'
@@ -618,7 +618,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                     title={`${CAMPAIGN_DIFFICULTY_NAME.night} ${getStageLabel(stNum)} · враги ×1.5${
                       isStageNightCleared(prog, stNum) ? ' · пройдена' : ''
                     }`}
-                    className={`min-w-[44px] min-h-[44px] min-w-[36px] px-2 rounded-xl text-[10px] font-extrabold inline-flex items-center justify-center gap-1 border transition-colors whitespace-nowrap ${
+                    className={`min-w-[44px] min-h-[44px] px-2 rounded-xl text-[10px] font-extrabold inline-flex items-center justify-center gap-1 border transition-colors whitespace-nowrap ${
                       isStageNightCleared(prog, stNum)
                         ? 'bg-rose-500/25 border-rose-400/60 text-rose-100'
                         : 'bg-rose-950/80 border-rose-400/60 text-[#ffd9e0] hover:bg-rose-900/70'
@@ -944,7 +944,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
           <button
             type="button"
             onClick={completedAll ? onOpenChallenges : onLaunchCampaign}
-            className="min-w-[44px] flex-1 sm:flex-initial min-w-[138px] sm:min-w-[205px] h-12 sm:h-[54px] px-5 sm:px-9 rounded-full bg-gradient-to-b from-[#ffe79c] via-[#f2be4d] to-[#cc881c] hover:brightness-105 active:scale-[0.98] text-[#281503] border-2 border-[#fff4cc]/80 font-display text-xl sm:text-2xl font-extrabold tracking-wide flex items-center justify-center gap-2 shadow-[0_6px_26px_rgba(242,190,77,0.4)] transition-all whitespace-nowrap"
+            className="flex-1 sm:flex-initial min-w-[138px] sm:min-w-[205px] h-12 sm:h-[54px] px-5 sm:px-9 rounded-full bg-gradient-to-b from-[#ffe79c] via-[#f2be4d] to-[#cc881c] hover:brightness-105 active:scale-[0.98] text-[#281503] border-2 border-[#fff4cc]/80 font-display text-xl sm:text-2xl font-extrabold tracking-wide flex items-center justify-center gap-2 shadow-[0_6px_26px_rgba(242,190,77,0.4)] transition-all whitespace-nowrap"
           >
             {completedAll ? (
               <>

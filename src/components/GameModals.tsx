@@ -2885,7 +2885,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                       <button
                         type="button"
                         onClick={() => setAutoPushCountdown(null)}
-                        className="min-w-[44px] min-h-[44px] min-w-[34px] px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold inline-flex items-center justify-center"
+                        className="min-w-[44px] min-h-[45px] px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold inline-flex items-center justify-center"
                       >
                         Стоп
                       </button>
@@ -2896,7 +2896,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                         setAutoPushCountdown(null);
                         onToggleAutoPush();
                       }}
-                      className={`min-h-[44px] min-w-[44px] px-3 py-1.5 rounded-xl text-xs font-extrabold inline-flex items-center justify-center ${
+                      className={`min-h-[45px] min-w-[44px] px-3 py-1.5 rounded-xl text-xs font-extrabold inline-flex items-center justify-center ${
                         prog.autoPush
                           ? 'bg-[#38bdf8] text-[#171832]'
                           : 'bg-white/10 text-[#e1e7f9] hover:bg-white/18'

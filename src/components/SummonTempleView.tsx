@@ -561,7 +561,7 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
                           key={`${item.id}-${idx}`}
                           type="button"
                           onClick={() => revealCard(idx)}
-                          className={`min-w-[44px] min-h-[44px] min-h-[136px] p-2.5 rounded-2xl border-2 flex flex-col items-center justify-center gap-2 transition-transform hover:-translate-y-1 active:scale-95 ${
+                          className={`min-w-[44px] min-h-[136px] p-2.5 rounded-2xl border-2 flex flex-col items-center justify-center gap-2 transition-transform hover:-translate-y-1 active:scale-95 ${
                             isUR || isMythic
                               ? 'bg-gradient-to-b from-[#5c390b] to-[#291704] border-[#ffda6b] shadow-[0_0_20px_rgba(255,218,107,0.65)]'
                               : isRadiant
