@@ -1164,10 +1164,9 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
               </div>
             ) : (
               <div className="text-[#bfade8]">
-                Наведи на героя — покажу <span className="text-emerald-300 font-bold">+N БМ</span> /{' '}
+                Под героем — <span className="text-emerald-300 font-bold">+N БМ</span> /{' '}
                 <span className="text-rose-300 font-bold">−N БМ</span> при замене{' '}
-                {replaceHeroId ? `слота ${HERO_DB[replaceHeroId].name}` : 'свободного слота'}. Выбери
-                клетку на доске, чтобы заменить именно её.
+                {replaceHeroId ? `слота ${HERO_DB[replaceHeroId].name}` : 'свободного слота'}. Удержи или наведи на бойца в строю, чтобы увидеть эффект снятия. Выбери клетку на доске, чтобы заменить именно её.
               </div>
             )}
           </div>

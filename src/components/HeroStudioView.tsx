@@ -971,7 +971,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
           </aside>
 
           {/* Tall Portrait Hero Cards Grid */}
-          <div className="flex-1 min-w-0 grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-6 gap-2.5 sm:gap-3 pb-4">
+          <div className="flex-1 min-w-0 grid grid-cols-2 min-[420px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-6 gap-2.5 sm:gap-3 pb-4">
             {filteredIds.length === 0 && (
               <div className="col-span-full rounded-2xl bg-[#1c1837]/95 border border-[#b08aff]/22 p-5 flex flex-col items-center gap-3 text-center">
                 <Search className="w-5 h-5 text-[#7ca4bc]" />

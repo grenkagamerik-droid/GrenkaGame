@@ -789,9 +789,8 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
               </div>
             ) : (
               <div className="text-[#c4b2ea]">
-                Наведи или выбери героя — покажу{' '}
-                <span className="text-emerald-300 font-bold">+N БМ</span> /{' '}
-                <span className="text-rose-300 font-bold">−N БМ</span> при замене выбранного слота.
+                Под бойцом — <span className="text-emerald-300 font-bold">+N БМ</span> /{' '}
+                <span className="text-rose-300 font-bold">−N БМ</span> при замене. Удержи или наведи на героя в строю, чтобы увидеть эффект снятия.
               </div>
             )}
           </div>
@@ -823,6 +822,7 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
                   type="button"
                   onMouseEnter={() => setHoverId(id)}
                   onMouseLeave={() => setHoverId((prev) => (prev === id ? null : prev))}
+                  onPointerDown={() => setHoverId(id)}
                   onFocus={() => setHoverId(id)}
                   onBlur={() => setHoverId((prev) => (prev === id ? null : prev))}
                   onClick={() => {
