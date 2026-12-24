@@ -3825,7 +3825,7 @@ export class CombatEngine {
     } else if (!msg) {
       if (this.focus?.alive) msg = `Цель · ${this.focus.cfg.name}`;
       else if (b) msg = b.id === 'guardian' ? 'Сбереги оглушение до замаха' : 'Подготовь щит';
-      else if (this.runStage === 1 && !this.autoUlt) msg = 'Нажми на портрет с золотой рамкой';
+      else if (this.runStage === 1 && !this.autoUlt) msg = 'Ульта копится · жми портрет с золотой рамкой';
       else msg = 'Коснись врага для фокуса · Потяни карту для прицела';
     }
 
