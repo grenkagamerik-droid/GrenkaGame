@@ -1003,7 +1003,7 @@ export class CombatEngine {
         initShield += Math.round(hp * 0.1);
       }
 
-      let startEnergy = match ? 45 : team === 'ally' ? (this.prog.plan === 2 ? 70 : 45) : 20;
+      let startEnergy = match ? 10 : team === 'ally' ? (this.prog.plan === 2 ? 35 : 10) : 0;
       if (team === 'ally' && labSet.has('mana_spring')) {
         startEnergy = Math.min(100, startEnergy + 35);
       }
@@ -1207,7 +1207,7 @@ export class CombatEngine {
         stageNum === 1 &&
         (u === this.units[0] || u.id === 'mirel')
       ) {
-        u.energy = 100;
+        u.energy = 60;
       }
     }
 
@@ -1358,7 +1358,7 @@ export class CombatEngine {
       this.getAllies()
         .filter((u) => u.row === 0)
         .forEach((u) => {
-          u.energy = 100;
+          u.energy = 50;
         });
       this.units.push(boss);
 
