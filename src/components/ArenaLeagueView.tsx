@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
   Calendar,
@@ -108,6 +108,18 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
   onResetLabyrinth,
 }) => {
   const [tab, setTab] = useState<ChallengesTab>(initialTab);
+  const tabRailRef = useRef<HTMLDivElement | null>(null);
+  // 7.2: на телефоне пять вкладок не влезают в 390px — активная («Лига ИИ» при входе
+  // из Арены) должна оказаться в зоне видимости, иначе непонятно, где ты находишься.
+  useEffect(() => {
+    const rail = tabRailRef.current;
+    const el = rail?.querySelector<HTMLElement>('[data-tab-active="true"]');
+    if (!rail || !el) return;
+    const rr = rail.getBoundingClientRect();
+    const er = el.getBoundingClientRect();
+    if (er.left < rr.left) rail.scrollLeft -= rr.left - er.left + 8;
+    else if (er.right > rr.right) rail.scrollLeft += er.right - rr.right + 8;
+  }, [tab]);
   const [mercDrawerOpen, setMercDrawerOpen] = useState(false);
 
   const dailyBlessing = getDailyBlessing();
@@ -182,7 +194,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
   return (
     <div className="space-y-5 animate-screen-in">
       {/* CLEAN 5-MODE SEGMENTED SWITCHER: одна строка с горизонтальным скроллом на мобиле, липкая под шапкой */}
-      <div className="sticky top-[62px] z-20 flex sm:grid sm:grid-cols-5 gap-1.5 p-1.5 rounded-2xl bg-[#1f0f3d]/95 sm:bg-white/[0.04] border border-[#b08aff]/22 backdrop-blur-md overflow-x-auto no-scrollbar">
+      <div ref={tabRailRef} className="sticky top-[62px] z-20 flex sm:grid sm:grid-cols-5 gap-1.5 p-1.5 rounded-2xl bg-[#1f0f3d]/95 sm:bg-white/[0.04] border border-[#b08aff]/22 backdrop-blur-md overflow-x-auto no-scrollbar">
         {(
           [
             ['labyrinth', 'Лабиринт', Compass, hasPendingRelics ? '!' : lab.completed ? `${LABYRINTH_MAX_ROOMS}/${LABYRINTH_MAX_ROOMS}` : `${labRoom}/${LABYRINTH_MAX_ROOMS}`],
@@ -199,6 +211,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
             <button
               key={key}
               type="button"
+              data-tab-active={active ? 'true' : 'false'}
               onClick={() => {
                 SFX.play('click');
                 setTab(key);

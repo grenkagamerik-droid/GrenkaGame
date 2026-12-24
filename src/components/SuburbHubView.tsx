@@ -161,10 +161,10 @@ export const SuburbHubView: React.FC<SuburbHubViewProps> = ({
       {/* TOP TITLE STRIP */}
       <div className="relative z-10 w-full max-w-[1200px] mx-auto pl-4 pr-[76px] sm:pl-6 sm:pr-[98px] lg:pl-8 lg:pr-[98px] pt-16 sm:pt-[70px] flex flex-wrap items-center justify-between gap-2">
         <div>
-          <div className="text-[11px] font-bold text-[#7dd3fc] uppercase tracking-wider">
+          <div className="text-[11px] font-bold text-[#9ee0ff] uppercase tracking-wider drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
             Пригород · Земли Испытаний
           </div>
-          <p className="text-xs text-[#e3e7fa] mt-0.5">
+          <p className="text-xs text-[#f0f3ff] mt-0.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
             Штурмуй шпили, Лабиринт, Мирового Лорда и Арену ради свитков и осколков
           </p>
         </div>
