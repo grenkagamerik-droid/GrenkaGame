@@ -86,3 +86,39 @@ node scripts/process-sprites.mjs --force --only=mirlo,lumen
   `tide` 1.5% — это уже детали костюма, а не подложка; у `lumen` 0%).
 - Визуал: `scripts/ui-audit.mjs --dist=dist` (104 OK / 0 FAIL), `scripts/smoke-battle.mjs --dist=dist`
   (11/11 PASS) и скриншот боя 390×844.
+
+## Спрайты v2 — аниме-стиль, локальная генерация (с 2026-12-27)
+
+Пользователь выбрал «Путь А»: яркий аниме-стиль cel-shading с чётким контуром (эталон —
+каэдэ `kaede_B1`). Генерация локальная и бесплатная (RouterAI 402 — баланс выжжен):
+`sd-cli` + `anythingv5_q8_0.gguf`, 384×512, 12 шагов, euler_a, cfg 6.5, ~13 мин/кадр на 4 vCPU.
+Батчи: `/root/gen_heroes3.sh` (15 героев) и `/root/gen_heroes3b.sh` (перезапуск с aurel);
+сырьё — `sprites_v2/heroes2|heroes3/<id>.png`, стиль-теги и негатив — в шапке скрипта.
+
+Вырезка (по возрастанию сложности фона):
+
+1. **Белый фон** — `scripts/sd-cut4.py <id>.png …` (в репо копия `/root/sd_cut4.py`):
+   border flood-fill (`BG_LUM=215`, `MAX_CHROMA=42`) + keep-comp + эрозия 1px + удаление
+   закрытых белых просветов ≥40 px (между рукой и телом и т.п.) → `<id>_cut4.webp`.
+2. **Серый/градиентный фон или белый персонаж** — flood-fill не работает; там
+   `rembg isnet-general-use` (`/root/sd_cut_try.py`, выход `sprites_v2/try_isnet-general-use/`),
+   затем чистка ореола: порог альфы ≥140 → filtro по компонентам ≥6 %.max → эрозия 1px → blur 0.7.
+   `birefnet-general` не использовать (даёт ноль файлов).
+3. Проверка каждой вырезки — vision на тёмном фоне (38,30,68); «дырки в белой одежде» =
+   white-flood съел персонажа, перегенерировать или rembg.
+
+Портреты без отдельного арта — `scripts/build-portraits.py <id> …` (копия `/root/build_portraits.py`):
+кроп головы по alpha-маске (bbox строк alpha>40, центр по полосе 2–22 % высоты bbox,
+side = bh·0.40) → 256×256 webp q90 в `public/assets/portraits/`. Подключение — `src/game/art.ts`:
+id в `SPRITE_PORTRAIT_IDS`; `spritePortraitUrls()` строит URL через `import.meta.env?.BASE_URL ?? '/'`
+(без `?.` ломается `engine-seed.test.ts` в Node). Сгенерированные портреты из
+`GENERATED_HERO_PORTRAITS` перекрывают кроп при merge — для героя с новым спрайтом старый
+сгенерированный портрет убирать.
+
+Эмблемы ролей над полосой ОЗ — пиктограммы, не буквы: `src/game/roleIcon.ts`
+(`roleIcon(role)` + `drawRoleIcon`), используются и в `arena3d.ts` (`roleTex`), и в 2D-фолбэке
+`engine.ts`. Контракт `roleBadge()` в `combatRules.ts` не менять (тесты проверяют letter/color).
+
+Готово в новом стиле (9/23): kaede, kairo, maltheon, torn, garvin, erida, ferren, talia, aevira.
+Остальные 14 — в батче `gen_heroes3b.sh` (aurel, bramor, dorgal, isolda, kaine, karsten, lumen,
+mirel, mirlo, morveyn, owl, tide, vespera, zaria).
