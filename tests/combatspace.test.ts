@@ -79,10 +79,12 @@ test('combatSpace: урон приходит в кадр удара (STRIKE_DELA
   assert.ok(HIT_REACT_DUR > 0.15 && HIT_REACT_DUR < 0.4);
 });
 
-test('combatSpace: выпад ближнего боя — 3/4 контактной дистанции, не влетая в цель', () => {
+test('combatSpace: выпад ближнего боя — короткий (0.4 contact), не влетая в цель', () => {
   const contact = effectiveRange(0.14);
   const l = lungeLength(contact, 0.14, contact);
-  assert.ok(Math.abs(l - contact * 0.75) < 1e-9);
+  // 0.75 contact на каждом ударе читалось как «скачут туда-сюда»;
+  // теперь выпад — 0.4 contact: замах читается, прыжков по арене нет.
+  assert.ok(Math.abs(l - contact * 0.4) < 1e-9);
   // Нельзя пролететь сквозь цель: при нулевом зазоре выпад 0.
   assert.equal(lungeLength(contact * 0.1, 0.14, contact), 0);
   // Дальний бой — короткий шаг ≤ 0.03.
