@@ -31,6 +31,23 @@ const GENERATED_HERO_PORTRAITS: Partial<Record<PlayableHeroId, string>> = {
   kaede: portraitKaedeUrl,
 };
 
+/** Портреты-кропы из игровых спрайтов (public/assets/portraits/<id>.webp):
+ *  единый стиль с боем для героев без отдельного арта. */
+const SPRITE_PORTRAIT_IDS: PortraitId[] = [
+  'kairo',
+  'maltheon',
+  'torn',
+  'garvin',
+  'erida',
+];
+
+function spritePortraitUrls(): Partial<Record<PortraitId, string>> {
+  const base = import.meta.env?.BASE_URL ?? '/';
+  const out: Partial<Record<PortraitId, string>> = {};
+  for (const id of SPRITE_PORTRAIT_IDS) out[id] = `${base}assets/portraits/${id}.webp`;
+  return out;
+}
+
 export interface ArtBundle {
   ready: boolean;
   mapChapter1: string;
@@ -53,7 +70,7 @@ class ArtManager {
     scenes: [],
     fields: [],
     portraitCanvases: {},
-    portraitUrls: { ...GENERATED_HERO_PORTRAITS },
+    portraitUrls: { ...spritePortraitUrls(), ...GENERATED_HERO_PORTRAITS },
   };
 
   public subscribe(fn: () => void) {
