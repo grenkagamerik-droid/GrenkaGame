@@ -126,11 +126,12 @@ id в `SPRITE_PORTRAIT_IDS`; `spritePortraitUrls()` строит URL через 
 Готово в новом стиле (14/23): kaede, kairo, maltheon, torn, garvin, erida, ferren, talia,
 aevira, bramor, dorgal, isolda, kaine, karsten. Портреты-кропы поверх атласа гарантирует
 `loadSpritePortraits()` в `art.ts` (вызывается после атласов и генерированных портретов).
-Остальные 9: aurel (реген), lumen (реген) и в батче `gen_heroes3b.sh` — mirel, mirlo,
-morveyn, owl, tide, vespera, zaria; регенерации `gen_regen_aurel.sh` и `gen_regen_lumen.sh`:
-первый кадр
+Остальные 9: регены aurel, lumen, mirel, mirlo (браки первого кадра: фон-диск у Аврелы и Люмены,
+обрезанное оружие у Мирелы, диск + плавающие пятна у Мирло — `gen_regen_*.sh`, цепочка в очереди
+за батчем через `pgrep`) и в батче `gen_heroes3b.sh` — morveyn, owl, tide, vespera, zaria.
+Первый кадр
 Люмены вышел с фоном-диском и отсоединённым фонарём — реген с «фонарём в руке» и анти-дисковым
-негативом; оба регена стоят в очереди за батчем (`pgrep`-цикл), чтобы не делить CPU.
+негативом; все регены стоят в очереди за батчем (`pgrep`-цикл по цепочке), чтобы не делить CPU.
 
 Портреты новой пачки режет `/root/crop_portraits2.py` (копия логики в репо не нужна): кроп
 головы side = 0.24·h фигуры (плотнее, чем 0.40 у `build-portraits.py`), центр по центроиду
