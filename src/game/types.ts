@@ -380,6 +380,8 @@ export interface CombatUnit {
   ny: number;
   facing: 1 | -1;
   hp: number;
+  /** Отображаемое ОЗ для ghost-полосы урона (плавно сливает потерянное ОЗ). */
+  dispHp: number;
   maxHp: number;
   atk: number;
   def: number;

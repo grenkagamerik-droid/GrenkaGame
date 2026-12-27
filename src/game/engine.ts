@@ -1092,6 +1092,7 @@ export class CombatEngine {
         facing: team === 'ally' ? 1 : -1,
         hp,
         maxHp: hp,
+        dispHp: hp,
         atk,
         def,
         mdef: cfg.mdef !== undefined ? cfg.mdef : defaultMdef(def),
@@ -3671,6 +3672,9 @@ export class CombatEngine {
         }
       }
 
+      // Ghost-полоса: потерянное ОЗ сливается плавно, как в ML.
+      u.dispHp += (u.hp - u.dispHp) * Math.min(1, rawDt * 3.5);
+      if (u.dispHp < u.hp) u.dispHp = u.hp;
       // Пыль из-под ног при беге: шаг читается без подскоков.
       if (u.alive && u.moving && u.z === 0 && this.rng() < rawDt * 5) {
         this.dust.push({
@@ -4675,11 +4679,19 @@ export class CombatEngine {
       }
       ctx.drawImage(spr, -targetW / 2, -targetH + 6, targetW, targetH);
       if (u.hitFlash > 0) {
-        // Белая вспышка без ctx.filter (медленный на мобильных GPU):
+        // Белая вспышка без ctx.filter (он медленный на мобильных GPU):
         // заранее посчитанный белый силуэт поверх спрайта.
         ctx.globalAlpha = Math.min(1, u.hitFlash / 0.12) * 0.9;
         ctx.drawImage(whiteSilhouette(spr), -targetW / 2, -targetH + 6, targetW, targetH);
         ctx.globalAlpha = 1;
+      }
+      // Готовая ультимейта: аддитивный пульс-контур (читается мгновенно).
+      if (u.alive && u.energy >= 100) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = 0.1 + 0.07 * Math.sin(elapsed * 6 + u.nx * 9);
+        ctx.drawImage(whiteSilhouette(spr), -targetW / 2, -targetH + 6, targetW, targetH);
+        ctx.restore();
       }
     } else if (face) {
       // Чиби-фигурка: портрет-голова + процедурное тело/оружие по роли.
@@ -4922,6 +4934,13 @@ export class CombatEngine {
       ctx.lineWidth = 1;
       ctx.stroke();
       const ratio = Math.max(0, Math.min(1, u.hp / u.maxHp));
+      // Ghost потерянного ОЗ (ML-стиль): белая полоса, медленно стекающая.
+      const gr0 = Math.min(1, u.dispHp / u.maxHp);
+      if (gr0 > ratio + 0.004) {
+        rrect(ctx, bx + bw * ratio, by, bw * (gr0 - ratio), 5, 2);
+        ctx.fillStyle = 'rgba(255,255,255,0.7)';
+        ctx.fill();
+      }
       if (ratio > 0.002) {
         const fw = Math.max(2, bw * ratio);
         rrect(ctx, bx, by, fw, 5, 2.5);
