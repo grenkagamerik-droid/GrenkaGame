@@ -155,6 +155,60 @@ interface VfxItem {
   maxLife: number;
 }
 
+// --- Кэши отрисовки (мобильный FPS): градиенты и фильтры пересчитываются один раз. ---
+let shadowSpriteCache: HTMLCanvasElement | null = null;
+function unitShadowSprite(): HTMLCanvasElement {
+  if (shadowSpriteCache) return shadowSpriteCache;
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 24;
+  const g = c.getContext('2d')!;
+  const sg = g.createRadialGradient(32, 12, 2, 32, 12, 32);
+  sg.addColorStop(0, 'rgba(0,0,0,0.55)');
+  sg.addColorStop(0.7, 'rgba(0,0,0,0.28)');
+  sg.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = sg;
+  g.beginPath();
+  g.ellipse(32, 12, 32, 12, 0, 0, Math.PI * 2);
+  g.fill();
+  shadowSpriteCache = c;
+  return c;
+}
+
+const silhouetteCache = new Map<CanvasImageSource, HTMLCanvasElement>();
+function whiteSilhouette(spr: CanvasImageSource & { width: number; height: number }): HTMLCanvasElement {
+  const hit = silhouetteCache.get(spr);
+  if (hit) return hit;
+  const c = document.createElement('canvas');
+  c.width = spr.width;
+  c.height = spr.height;
+  const g = c.getContext('2d')!;
+  g.drawImage(spr, 0, 0);
+  g.globalCompositeOperation = 'source-in';
+  g.fillStyle = '#ffffff';
+  g.fillRect(0, 0, c.width, c.height);
+  silhouetteCache.set(spr, c);
+  return c;
+}
+
+const glowCache = new Map<string, HTMLCanvasElement>();
+function glowSprite(color: string, radius: number): HTMLCanvasElement {
+  const key = `${color}:${radius}`;
+  const hit = glowCache.get(key);
+  if (hit) return hit;
+  const c = document.createElement('canvas');
+  c.width = radius * 2;
+  c.height = radius * 2;
+  const g = c.getContext('2d')!;
+  const grd = g.createRadialGradient(radius, radius, 1, radius, radius, radius);
+  grd.addColorStop(0, color);
+  grd.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, radius * 2, radius * 2);
+  glowCache.set(key, c);
+  return c;
+}
+
 interface FloatText {
   x: number;
   y: number;
@@ -176,6 +230,9 @@ interface DustPuff {
   r: number;
   life: number;
   maxLife: number;
+  /** Horizontal/vertical drift (px/sec); optional for backward compatibility. */
+  vx?: number;
+  vy?: number;
 }
 
 interface BurnEffect {
@@ -1064,7 +1121,8 @@ export class CombatEngine {
         drain,
         alive: true,
         deathTimer: 0,
-        z: 0,
+        // Entrance: бойцы «приземляются» на арену с небольшим разбросом.
+        z: 40 + this.rng() * 16,
         vz: 0,
         stunTimer: 0,
         polyTimer: 0,
@@ -1775,6 +1833,18 @@ export class CombatEngine {
       tgt.alive = false;
       tgt.deathTimer = 0.65;
       tgt.vz = 140;
+      // Пыль от падения: смерть читается как событие, а не исчезновение.
+      for (let i = 0; i < 5; i += 1) {
+        this.dust.push({
+          x: (tgt.nx + (this.rng() - 0.5) * 0.08) * this.w,
+          y: (tgt.ny + (this.rng() - 0.5) * 0.02) * this.h,
+          vx: (this.rng() - 0.5) * 70,
+          vy: -20 - this.rng() * 30,
+          r: 2.4 + this.rng() * 3,
+          life: 0.36 + this.rng() * 0.18,
+          maxLife: 0.54,
+        });
+      }
       tgt.bleedStacks = 0;
       tgt.bleedDmg = 0;
       tgt.bleedSrcId = '';
@@ -3592,6 +3662,20 @@ export class CombatEngine {
         u.z += u.vz * dt;
         u.vz -= 640 * dt;
         if (u.z <= 0) {
+          if (u.vz < -90 && u.alive) {
+            // Пыль от приземления: вход и прыжки читаются физически.
+            for (let i = 0; i < 4; i += 1) {
+              this.dust.push({
+                x: (u.nx + (this.rng() - 0.5) * 0.07) * this.w,
+                y: (u.ny + (this.rng() - 0.5) * 0.02) * this.h,
+                vx: (this.rng() - 0.5) * 50,
+                vy: -18 - this.rng() * 26,
+                r: 2 + this.rng() * 2.6,
+                life: 0.34 + this.rng() * 0.16,
+                maxLife: 0.5,
+              });
+            }
+          }
           u.z = 0;
           u.vz = 0;
         }
@@ -3804,6 +3888,8 @@ export class CombatEngine {
     this.dust = this.dust.filter((d) => {
       d.life -= visualDt;
       d.y -= 10 * visualDt;
+      d.x += (d.vx || 0) * visualDt;
+      d.y += (d.vy || 0) * visualDt;
       return d.life > 0;
     });
 
@@ -4166,13 +4252,8 @@ export class CombatEngine {
         by: pp.y + Math.sin(ang) * ahead,
       });
       // комета снаряда: светящийся хвост + ядро; форма зависит от kind (роль стрелка)
-      const grd = ctx.createRadialGradient(pp.x, pp.y, 1, pp.x, pp.y, p.kind === 'orb' ? 16 : 12);
-      grd.addColorStop(0, p.color);
-      grd.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = grd;
-      ctx.beginPath();
-      ctx.arc(pp.x, pp.y, p.kind === 'orb' ? 16 : 12, 0, Math.PI * 2);
-      ctx.fill();
+      const gr = p.kind === 'orb' ? 16 : 12;
+      ctx.drawImage(glowSprite(p.color, gr), pp.x - gr, pp.y - gr, gr * 2, gr * 2);
       if (p.kind === 'arrow') {
         const l = along(22, 7);
         ctx.strokeStyle = p.color;
@@ -4400,14 +4481,8 @@ export class CombatEngine {
     if (u.alive) {
       const shSc = Math.max(0.45, 1 - u.z / 180);
       // мягкая контактная тень
-      const sg = ctx.createRadialGradient(0, 2, 2, 0, 2, 34 * sc * shSc);
-      sg.addColorStop(0, 'rgba(0, 0, 0, 0.55)');
-      sg.addColorStop(0.7, 'rgba(0, 0, 0, 0.28)');
-      sg.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = sg;
-      ctx.beginPath();
-      ctx.ellipse(0, 2, 32 * sc * shSc, 12 * sc * shSc, 0, 0, Math.PI * 2);
-      ctx.fill();
+      const sh = unitShadowSprite();
+      ctx.drawImage(sh, -32 * sc * shSc, 2 - 12 * sc * shSc, 64 * sc * shSc, 24 * sc * shSc);
 
       // командный обод — тонкий и полупрозрачный, чтобы не мусорить под ногами
       ctx.strokeStyle = u.team === 'ally' ? '#38bdf8' : '#f43f5e';
@@ -4467,18 +4542,20 @@ export class CombatEngine {
       ctx.globalAlpha = Math.max(0, 1 - dp);
       rot = (dirX > 0 ? -1 : 1) * dp * 1.45;
     } else if (u.moving) {
-      const hop = Math.abs(Math.sin(elapsed * 13 + u.nx * 10));
-      bobY = -hop * 11;
-      sx = 1 + (0.5 - hop) * 0.07;
-      sy = 1 - (0.5 - hop) * 0.07;
+      // Спокойный бег: небольшой подскок + наклон вперёд (раньше 11 px при
+      // 13 рад/с читалось как дрожь «туда-сюда»).
+      const hop = Math.abs(Math.sin(elapsed * 10 + u.nx * 10));
+      bobY = -hop * 6.5;
+      sx = 1 + (0.5 - hop) * 0.05;
+      sy = 1 - (0.5 - hop) * 0.05;
       rot += dirX * 0.1;
     } else {
       const br = Math.sin(elapsed * 4 + u.nx * 8);
       if (u.cfg.levitate) bobY = -10 + br * 5;
       else {
-        // чиби-«дыхание»: лёгкий подскок + сквош
-        const bounce = Math.abs(Math.sin(elapsed * 3.1 + u.nx * 9));
-        bobY = -bounce * 5;
+        // Дыхание: медленный маленький подъём, без подскоков.
+        const bounce = Math.abs(Math.sin(elapsed * 2.6 + u.nx * 9));
+        bobY = -bounce * 2.5;
         sx = 1 - br * 0.025;
         sy = 1 + br * 0.03;
       }
@@ -4547,9 +4624,14 @@ export class CombatEngine {
         }
         ctx.globalAlpha = 1;
       }
-      if (u.hitFlash > 0) ctx.filter = 'brightness(1.75) saturate(1.4)';
       ctx.drawImage(spr, -targetW / 2, -targetH + 6, targetW, targetH);
-      ctx.filter = 'none';
+      if (u.hitFlash > 0) {
+        // Белая вспышка без ctx.filter (медленный на мобильных GPU):
+        // заранее посчитанный белый силуэт поверх спрайта.
+        ctx.globalAlpha = Math.min(1, u.hitFlash / 0.12) * 0.9;
+        ctx.drawImage(whiteSilhouette(spr), -targetW / 2, -targetH + 6, targetW, targetH);
+        ctx.globalAlpha = 1;
+      }
     } else if (face) {
       // Чиби-фигурка: портрет-голова + процедурное тело/оружие по роли.
       ctx.scale(flipX * sc, sc);
@@ -4571,9 +4653,9 @@ export class CombatEngine {
       const tileW = tileH * (tile.width / tile.height);
       ctx.drawImage(tile, -tileW / 2, -tileH, tileW, tileH);
       if (u.hitFlash > 0) {
-        ctx.filter = 'brightness(1.9) saturate(0.7)';
-        ctx.drawImage(tile, -tileW / 2, -tileH, tileW, tileH);
-        ctx.filter = 'none';
+        ctx.globalAlpha = Math.min(1, u.hitFlash / 0.12) * 0.9;
+        ctx.drawImage(whiteSilhouette(tile), -tileW / 2, -tileH, tileW, tileH);
+        ctx.globalAlpha = 1;
       }
     } else {
       const hSz = 68 * sc;
@@ -4757,6 +4839,25 @@ export class CombatEngine {
       ctx.fillText('✦ ✦ ✦', Math.sin(elapsed * 8) * 6, -86 * sc - u.z);
     }
 
+    // Статус-иконки над головой (в ML читаются мгновенно): горение,
+    // кровотечение, метка, обращение. Мелкие глифы в ряд.
+    if (u.alive) {
+      const icons: string[] = [];
+      if (this.burns.some((b) => b.tgt === u)) icons.push('🔥');
+      if (u.bleedStacks > 0) icons.push('🩸');
+      if (u.markStacks > 0) icons.push('☯');
+      if (u.polyTimer > 0) icons.push('🐸');
+      if (icons.length > 0) {
+        ctx.font = '10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        icons.forEach((ic, i) => {
+          ctx.fillText(ic, (i - (icons.length - 1) / 2) * 12, -74 * sc - u.z);
+        });
+        ctx.textBaseline = 'alphabetic';
+      }
+    }
+
     // World HP & Energy bar — скруглённая, с тёмной подложкой и запасом
     if (u.alive && !u.isBoss) {
       const bw = this.prog.format === 5 ? 40 : 46;
@@ -4773,16 +4874,13 @@ export class CombatEngine {
       ctx.stroke();
       const ratio = Math.max(0, Math.min(1, u.hp / u.maxHp));
       if (ratio > 0.002) {
-        rrect(ctx, bx, by, Math.max(2, bw * ratio), 5, 2.5);
-        const hg = ctx.createLinearGradient(0, by, 0, by + 5);
-        if (u.team === 'ally') {
-          hg.addColorStop(0, '#86efac');
-          hg.addColorStop(1, '#16a34a');
-        } else {
-          hg.addColorStop(0, '#fca5a5');
-          hg.addColorStop(1, '#dc2626');
-        }
-        ctx.fillStyle = hg;
+        const fw = Math.max(2, bw * ratio);
+        rrect(ctx, bx, by, fw, 5, 2.5);
+        ctx.fillStyle = u.team === 'ally' ? '#16a34a' : '#dc2626';
+        ctx.fill();
+        // Плоский блик сверху вместо градиента на каждый кадр (мобильный FPS).
+        rrect(ctx, bx, by, fw, 2.4, 2);
+        ctx.fillStyle = u.team === 'ally' ? '#86efac' : '#fca5a5';
         ctx.fill();
       }
       if (u.shield > 0) {

@@ -26,8 +26,8 @@ export const MELEE_REACH_K = 0.18;
 
 /** Разделение бойцов (ny-единицы): враги, союзники, босс. */
 export const SEPARATION_OPPONENT = 0.06;
-export const SEPARATION_ALLY = 0.075;
-export const SEPARATION_BOSS = 0.09;
+export const SEPARATION_ALLY = 0.085;
+export const SEPARATION_BOSS = 0.1;
 
 /** Доля фазы атаки, на которой наносится урон (кадр замаха). */
 export const STRIKE_APEX_FRAC = 0.45;
@@ -95,8 +95,9 @@ export function lungeProfile(atkPhase: number): number {
 /** Длина выпада (ny-единицы) для атаки с зазором gap: ближний бой — доля зазора. */
 export function lungeLength(gap: number, range: number, contact: number): number {
   if (isMeleeRange(range)) {
-    // ближний — на 3/4 контактной дистанции, но не влетая в саму цель
-    return Math.max(0, Math.min(contact * 0.75, gap - contact * 0.25));
+    // Короткий выпад: 0.75 contact на каждом ударе читалось как «скачут
+    // туда-сюда»; 0.4 contact сохраняет читаемость замаха без прыжков.
+    return Math.max(0, Math.min(contact * 0.4, gap - contact * 0.25));
   }
   // дальний — короткий шаг вперёд при выстреле
   return Math.min(0.03, Math.max(0, gap - contact));

@@ -1,0 +1,33 @@
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import puppeteer from 'puppeteer-core';
+const CHROME='/root/.cache/chrome/chrome/linux-159.0.8154.112/chrome-linux64/chrome';
+const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
+const MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.json':'application/json'};
+const root=path.resolve('dist');
+const server=http.createServer((req,res)=>{let rel;try{rel=decodeURIComponent(new URL(req.url,'http://x').pathname)}catch{rel='/'};let fp=path.join(root,rel==='/'?'index.html':rel);if(!fp.startsWith(root)||!fs.existsSync(fp)||fs.statSync(fp).isDirectory())fp=path.join(root,'index.html');res.writeHead(200,{'Content-Type':MIME[path.extname(fp)]||'application/octet-stream'});fs.createReadStream(fp).pipe(res)});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const browser=await puppeteer.launch({executablePath:CHROME,headless:'new',args:['--no-sandbox','--use-gl=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
+const page=await browser.newPage();
+await page.setViewport({width:390,height:844});
+const errs=[];page.on('pageerror',e=>errs.push(e.message));
+await page.goto(`http://127.0.0.1:${server.address().port}/`,{waitUntil:'networkidle2',timeout:60000});
+await sleep(2500);
+const clickText=async(src,settle=1200)=>{const ok=await page.evaluate((s)=>{const rx=new RegExp(s);const b=[...document.querySelectorAll('button')].find(x=>rx.test((x.innerText||'').trim()));if(!b)return false;b.click();return true},src);if(ok)await sleep(settle);return ok;};
+console.log('start', await clickText('^Старт'));
+for(let i=0;i<4;i++) console.log('skip', await clickText('Пропустить',600));
+console.log('back', await clickText('Назад|×|✕', 800));
+await page.screenshot({path:'/root/screenshots/hub.png'});
+// find nav buttons
+const btns = await page.evaluate(()=>[...document.querySelectorAll('button')].map(b=>(b.innerText||'').trim()).filter(Boolean).slice(0,60));
+console.log(JSON.stringify(btns));
+console.log('heroes', await clickText('Герои', 1500));
+await page.screenshot({path:'/root/screenshots/heroes_list.png'});
+// попробуем открыть Каэдэ
+const opened = await page.evaluate(()=>{const el=[...document.querySelectorAll('button,div')].find(x=>/Каэдэ/.test(x.innerText||'')&&(x.innerText||'').length<80); if(el){el.click();return el.innerText.trim().slice(0,40)} return null});
+console.log('opened', opened);
+await sleep(1200);
+await page.screenshot({path:'/root/screenshots/kaede_card.png'});
+console.log('errs', errs.slice(0,5));
+await browser.close();server.close();
