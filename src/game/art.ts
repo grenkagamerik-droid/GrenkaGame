@@ -1,5 +1,5 @@
 import portraitAngelaUrl from '../assets/images/portrait_angela_1797071204664.webp';
-import portraitGuinevereUrl from '../assets/images/portrait_guinevere_1797071207654.webp';
+
 import portraitKaedeUrl from '../assets/images/portrait_kaede.webp';
 import { ASSET_SLOTS, HERO_DB } from './data';
 import type { AssetSlotDef, PlayableHeroId, PortraitId, UnitId } from './types';
@@ -19,7 +19,6 @@ const LEGACY_ATLAS_IDS: PlayableHeroId[] = [
 
 const GENERATED_HERO_PORTRAITS: Partial<Record<PlayableHeroId, string>> = {
   lumen: portraitAngelaUrl,
-  isolda: portraitGuinevereUrl,
   kaede: portraitKaedeUrl,
 };
 
@@ -36,6 +35,8 @@ const SPRITE_PORTRAIT_IDS: PortraitId[] = [
   'bramor',
   'ferren',
   'dorgal',
+  'isolda',
+  'kaine',
 ];
 
 function spritePortraitUrls(): Partial<Record<PortraitId, string>> {
