@@ -123,10 +123,10 @@ id в `SPRITE_PORTRAIT_IDS`; `spritePortraitUrls()` строит URL через 
 (`roleIcon(role)` + `drawRoleIcon`), используются и в `arena3d.ts` (`roleTex`), и в 2D-фолбэке
 `engine.ts`. Контракт `roleBadge()` в `combatRules.ts` не менять (тесты проверяют letter/color).
 
-Готово в новом стиле (19/23): kaede, kairo, maltheon, torn, garvin, erida, ferren, talia,
-aevira, bramor, dorgal, isolda, kaine, karsten, owl, mirel, mirlo, morveyn, tide. Портреты-кропы поверх атласа гарантирует
+Готово в новом стиле (20/23): kaede, kairo, maltheon, torn, garvin, erida, ferren, talia,
+aevira, bramor, dorgal, isolda, kaine, karsten, owl, mirel, mirlo, morveyn, tide, aurel. Портреты-кропы поверх атласа гарантирует
 `loadSpritePortraits()` в `art.ts` (вызывается после атласов и генерированных портретов).
-В очереди осталось 4 регена (aurel2, lumen2, vespera2, zaria2). Браки
+В очереди осталось 3 регена (lumen2, vespera2, zaria2). Браки
 первого кадра (`gen_regen_*.sh`, цепочка в очереди через
 `pgrep`; батч `gen_heroes3b.sh` завершён 27.12 ~11:56): aurel и lumen — фон-диск; vespera —
 красный диск на тёмном холсте (regen1: плоские срезы плаща у краёв + дырки силуэта → regen2 seed
