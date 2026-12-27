@@ -126,10 +126,11 @@ id в `SPRITE_PORTRAIT_IDS`; `spritePortraitUrls()` строит URL через 
 Готово в новом стиле (19/23): kaede, kairo, maltheon, torn, garvin, erida, ferren, talia,
 aevira, bramor, dorgal, isolda, kaine, karsten, owl, mirel, mirlo, morveyn, tide. Портреты-кропы поверх атласа гарантирует
 `loadSpritePortraits()` в `art.ts` (вызывается после атласов и генерированных портретов).
-В очереди осталось 4 регена (vespera, zaria + повторные aurel2, lumen2). Браки
+В очереди осталось 4 регена (zaria + повторные aurel2, lumen2, vespera2). Браки
 первого кадра (`gen_regen_*.sh`, цепочка в очереди через
 `pgrep`; батч `gen_heroes3b.sh` завершён 27.12 ~11:56): aurel и lumen — фон-диск; vespera —
-красный диск на тёмном холсте; zaria — фиолетовый аура-ореол на тёмном фоне; mirel — обрезанное
+красный диск на тёмном холсте (regen1: плоские срезы плаща у краёв + дырки силуэта → regen2 seed
+964); zaria — фиолетовый аура-ореол на тёмном фоне; mirel — обрезанное
 оружие; mirlo — диск + плавающие пятна; morveyn — белый прямоугольник-подложка + обрезанная коса;
 tide — деформированное лицо + бирюзовый прямоугольник. У Аврелыregen 1 тоже брак (зелёное
 акварельное пятно + обрезанный «корень» во второй руке) — вторая попытка `gen_regen_aurel2.sh`
