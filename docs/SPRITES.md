@@ -123,11 +123,12 @@ id в `SPRITE_PORTRAIT_IDS`; `spritePortraitUrls()` строит URL через 
 (`roleIcon(role)` + `drawRoleIcon`), используются и в `arena3d.ts` (`roleTex`), и в 2D-фолбэке
 `engine.ts`. Контракт `roleBadge()` в `combatRules.ts` не менять (тесты проверяют letter/color).
 
-Готово в новом стиле (21/23): kaede, kairo, maltheon, torn, garvin, erida, ferren, talia,
-aevira, bramor, dorgal, isolda, kaine, karsten, owl, mirel, mirlo, morveyn, tide, aurel, vespera. Портреты-кропы поверх атласа гарантирует
+Готово в новом стиле (22/23): kaede, kairo, maltheon, torn, garvin, erida, ferren, talia,
+aevira, bramor, dorgal, isolda, kaine, karsten, owl, mirel, mirlo, morveyn, tide, aurel, vespera,
+zaria. Портреты-кропы поверх атласа гарантирует
 `loadSpritePortraits()` в `art.ts` (вызывается после атласов и генерированных портретов).
-В очереди осталось 2 регена (lumen6, zaria5b; первый zaria5-юнит умер молча после старта —
-перезапущен как zaria5b). Браки
+В очереди остался 1 реген (lumen6; zaria5b принят как zaria: cut4, live 22/23 — первый
+zaria5-юнит умер молча после старта, перезапущен как zaria5b). Браки
 первого кадра (`gen_regen_*.sh`, цепочка в очереди через
  `pgrep`; батч `gen_heroes3b.sh` завершён 27.12 ~11:56). Регены 27.12 запускаются отдельными
  systemd-юнитами (`systemd-run --unit=<name> --collect bash /root/gen_regen_*.sh`, статус —
@@ -139,7 +140,9 @@ aevira, bramor, dorgal, isolda, kaine, karsten, owl, mirel, mirlo, morveyn, tide
 глитч-цилиндр у бедра → regen2 seed 965 (брак: деформированная стопа + объект за спиной) →
 regen3 seed 967 (брак: аура-«крылья» за спиной + обрез посоха) → regen4 seed 969, промпт без
 «storm» (брак regen4: cut4 затопил светлые лиловые волосы как фон — figure без головы; rembg
-покусал причёску) → regen5 seed 971, тёмно-фиолетовые волосы); lumen regen4 (seed 968) — нимб-диск с шипами + энергетические крылья → regen5 seed 970
+покусал причёску) → regen5 seed 971, тёмно-фиолетовые волосы — ПРИНЯТ: тёмный волос не съедается флуд-филлом,
+cut4 чист (ложные «срезанная кисть/грязь» vision опровергнуты пикселями: правый край источника
+белый до x=374, кисть с запасом 71 px); live 22/23); lumen regen4 (seed 968) — нимб-диск с шипами + энергетические крылья → regen5 seed 970
  (фонарь не glowing; брак regen5: подол упирается в низ кадра + посох обрезан правым краем +
 нимб-диадема) → regen6 seed 972 (платье до колена, посоха нет); lumen regen2 (seed 963) — низ обрезан (платье за краем
 кадра) → regen3 seed 966; mirel — обрезанное
