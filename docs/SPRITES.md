@@ -123,9 +123,18 @@ id в `SPRITE_PORTRAIT_IDS`; `spritePortraitUrls()` строит URL через 
 (`roleIcon(role)` + `drawRoleIcon`), используются и в `arena3d.ts` (`roleTex`), и в 2D-фолбэке
 `engine.ts`. Контракт `roleBadge()` в `combatRules.ts` не менять (тесты проверяют letter/color).
 
-Готово в новом стиле (11/23): kaede, kairo, maltheon, torn, garvin, erida, ferren, talia,
-aevira, bramor, dorgal. Портреты-кропы поверх атласа гарантирует `loadSpritePortraits()`
-в `art.ts` (вызывается после атласов и генерированных портретов).
-Остальные 11 — в батче `gen_heroes3b.sh` (isolda, kaine, karsten, lumen, mirel, mirlo,
-morveyn, owl, tide, vespera, zaria) + регенерация aurel (`gen_regen_aurel.sh`, первый кадр
-вышел с лаймовым диском-фоном).
+Готово в новом стиле (14/23): kaede, kairo, maltheon, torn, garvin, erida, ferren, talia,
+aevira, bramor, dorgal, isolda, kaine, karsten. Портреты-кропы поверх атласа гарантирует
+`loadSpritePortraits()` в `art.ts` (вызывается после атласов и генерированных портретов).
+Остальные 9: aurel (реген), lumen (реген) и в батче `gen_heroes3b.sh` — mirel, mirlo,
+morveyn, owl, tide, vespera, zaria; регенерации `gen_regen_aurel.sh` и `gen_regen_lumen.sh`:
+первый кадр
+Люмены вышел с фоном-диском и отсоединённым фонарём — реген с «фонарём в руке» и анти-дисковым
+негативом; оба регена стоят в очереди за батчем (`pgrep`-цикл), чтобы не делить CPU.
+
+Портреты новой пачки режет `/root/crop_portraits2.py` (копия логики в репо не нужна): кроп
+головы side = 0.24·h фигуры (плотнее, чем 0.40 у `build-portraits.py`), центр по центроиду
+альфы верхних 20 % bbox; если макушка/уши упирают в край — окно допускает выход за верх
+спрайта на прозрачный canvas (рецепт: isolda v2). Белые «карманы» фона между рукой и телом
+у белых фонов убиваются пост-проходом замкнутых whitish-компонент (рецепт: kaine — блоки
+между ног и у ствола; karsten — принят как есть, тёмное пятно в паху = туника из оригинала).
