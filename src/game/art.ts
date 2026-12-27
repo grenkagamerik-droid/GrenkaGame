@@ -1,9 +1,5 @@
 import portraitAngelaUrl from '../assets/images/portrait_angela_1797071204664.webp';
-import portraitArgusUrl from '../assets/images/portrait_argus_1797071206922.webp';
 import portraitGuinevereUrl from '../assets/images/portrait_guinevere_1797071207654.webp';
-import portraitGusionUrl from '../assets/images/portrait_gusion_1797071209063.webp';
-import portraitLunoxUrl from '../assets/images/portrait_lunox_1797071205474.webp';
-import portraitMiyaUrl from '../assets/images/portrait_miya_1797071206193.webp';
 import portraitKaedeUrl from '../assets/images/portrait_kaede.webp';
 import { ASSET_SLOTS, HERO_DB } from './data';
 import type { AssetSlotDef, PlayableHeroId, PortraitId, UnitId } from './types';
@@ -23,11 +19,7 @@ const LEGACY_ATLAS_IDS: PlayableHeroId[] = [
 
 const GENERATED_HERO_PORTRAITS: Partial<Record<PlayableHeroId, string>> = {
   lumen: portraitAngelaUrl,
-  talia: portraitMiyaUrl,
-  maltheon: portraitArgusUrl,
-  aevira: portraitLunoxUrl,
   isolda: portraitGuinevereUrl,
-  ferren: portraitGusionUrl,
   kaede: portraitKaedeUrl,
 };
 
@@ -41,6 +33,8 @@ const SPRITE_PORTRAIT_IDS: PortraitId[] = [
   'erida',
   'aevira',
   'talia',
+  'bramor',
+  'ferren',
 ];
 
 function spritePortraitUrls(): Partial<Record<PortraitId, string>> {
@@ -122,8 +116,34 @@ class ArtManager {
       this.loadBuiltInAtlases(),
       this.loadGeneratedPortraits(),
     ]);
+    // Кропы из игровых спрайтов — поверх атласных плиток и сгенерированных
+    // портретов: у героя с новым спрайтом портрет должен быть в том же стиле.
+    await this.loadSpritePortraits();
     this.bundle.ready = true;
     this.emit();
+  }
+
+  private async loadSpritePortraits(): Promise<void> {
+    const urls = spritePortraitUrls();
+    await Promise.allSettled(
+      Object.entries(urls).map(async ([id, url]) => {
+        this.bundle.portraitUrls[id as PortraitId] = url!;
+        try {
+          const img = await this.loadImage(url!);
+          this.bundle.portraitCanvases[id as PortraitId] = this.sliceCanvas(
+            img,
+            0,
+            0,
+            img.width,
+            img.height,
+            240,
+            240
+          );
+        } catch {
+          // файл кропа отсутствует — остаётся atlas/генерированный портрет
+        }
+      })
+    );
   }
 
   private async loadGeneratedPortraits(): Promise<void> {
