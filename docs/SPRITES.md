@@ -99,7 +99,11 @@ node scripts/process-sprites.mjs --force --only=mirlo,lumen
 
 1. **Белый фон** — `scripts/sd-cut4.py <id>.png …` (в репо копия `/root/sd_cut4.py`):
    border flood-fill (`BG_LUM=215`, `MAX_CHROMA=42`) + keep-comp + эрозия 1px + удаление
-   закрытых белых просветов ≥40 px (между рукой и телом и т.п.) → `<id>_cut4.webp`.
+   закрытых белых просветов ≥40 px **по форме** (thin ≤16 px или fill-ratio <0.4 — щадит
+   компактную белую одежду; между рукой и телом и т.п.) → `<id>_cut4.webp`. Если просвет-
+   «остров» пережил вырезку (самая крупная inner-компонента), добивать пост-проходом:
+   замкнутые whitish-компоненты (lum≥235, chroma≤20, ≥20 px, не касающиеся края) + удаление
+   отсоединённых мелких фрагментов (рецепт: Доргал — белое пятно под мышкой + кусок у рога).
 2. **Серый/градиентный фон или белый персонаж** — flood-fill не работает; там
    `rembg isnet-general-use` (`/root/sd_cut_try.py`, выход `sprites_v2/try_isnet-general-use/`),
    затем чистка ореола: порог альфы ≥140 → filtro по компонентам ≥6 %.max → эрозия 1px → blur 0.7.
@@ -119,6 +123,9 @@ id в `SPRITE_PORTRAIT_IDS`; `spritePortraitUrls()` строит URL через 
 (`roleIcon(role)` + `drawRoleIcon`), используются и в `arena3d.ts` (`roleTex`), и в 2D-фолбэке
 `engine.ts`. Контракт `roleBadge()` в `combatRules.ts` не менять (тесты проверяют letter/color).
 
-Готово в новом стиле (9/23): kaede, kairo, maltheon, torn, garvin, erida, ferren, talia, aevira.
-Остальные 14 — в батче `gen_heroes3b.sh` (aurel, bramor, dorgal, isolda, kaine, karsten, lumen,
-mirel, mirlo, morveyn, owl, tide, vespera, zaria).
+Готово в новом стиле (11/23): kaede, kairo, maltheon, torn, garvin, erida, ferren, talia,
+aevira, bramor, dorgal. Портреты-кропы поверх атласа гарантирует `loadSpritePortraits()`
+в `art.ts` (вызывается после атласов и генерированных портретов).
+Остальные 11 — в батче `gen_heroes3b.sh` (isolda, kaine, karsten, lumen, mirel, mirlo,
+morveyn, owl, tide, vespera, zaria) + регенерация aurel (`gen_regen_aurel.sh`, первый кадр
+вышел с лаймовым диском-фоном).
