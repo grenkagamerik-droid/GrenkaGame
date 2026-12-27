@@ -441,6 +441,11 @@ export const CombatView: React.FC<CombatViewProps> = ({
                   <span className="text-sm font-extrabold text-white tabular-nums min-w-[44px] text-center">
                     {timeStr}
                   </span>
+                  <span className="text-[11px] font-black tabular-nums">
+                    <span className="text-sky-300">{hud?.allyKills ?? 0}</span>
+                    <span className="mx-0.5 text-slate-500">:</span>
+                    <span className="text-rose-300">{hud?.enemyKills ?? 0}</span>
+                  </span>
                   <div className="flex items-center gap-1">
                     {(hud?.enemyCrystals || []).map((alive, idx) => (
                       <span

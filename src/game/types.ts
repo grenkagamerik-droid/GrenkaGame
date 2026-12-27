@@ -500,6 +500,9 @@ export interface CombatHudSnapshot {
   stageTitle: string;
   allyCrystals: boolean[];
   enemyCrystals: boolean[];
+  /** Счёт убийств команд (ML-стиль, чип в центре HUD). */
+  allyKills: number;
+  enemyKills: number;
   boss: {
     id: UnitId;
     name: string;

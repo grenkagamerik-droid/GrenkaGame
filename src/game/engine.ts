@@ -4000,6 +4000,8 @@ export class CombatEngine {
       stageTitle: this.stageTitle,
       allyCrystals: this.getAllies().map((u) => u.alive),
       enemyCrystals: this.getEnemies().map((u) => u.alive),
+      allyKills: this.getAllies().reduce((s, u) => s + u.kills, 0),
+      enemyKills: this.getEnemies().reduce((s, u) => s + u.kills, 0),
       boss: boss
         ? {
             id: boss.id,
