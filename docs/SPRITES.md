@@ -126,13 +126,18 @@ id в `SPRITE_PORTRAIT_IDS`; `spritePortraitUrls()` строит URL через 
 Готово в новом стиле (21/23): kaede, kairo, maltheon, torn, garvin, erida, ferren, talia,
 aevira, bramor, dorgal, isolda, kaine, karsten, owl, mirel, mirlo, morveyn, tide, aurel, vespera. Портреты-кропы поверх атласа гарантирует
 `loadSpritePortraits()` в `art.ts` (вызывается после атласов и генерированных портретов).
-В очереди осталось 2 регена (lumen3, zaria3). Браки
+В очереди осталось 2 регена (lumen4, zaria4). Браки
 первого кадра (`gen_regen_*.sh`, цепочка в очереди через
-`pgrep`; батч `gen_heroes3b.sh` завершён 27.12 ~11:56): aurel и lumen — фон-диск; vespera —
+ `pgrep`; батч `gen_heroes3b.sh` завершён 27.12 ~11:56). Регены 27.12 запускаются отдельными
+ systemd-юнитами (`systemd-run --unit=<name> --collect bash /root/gen_regen_*.sh`, статус —
+ `systemctl is-active`/`journalctl -u`), потому что фоновые terminal-вызовы с generation > 3 мин
+ убиваются foreground-cap'ом; приёмка — по cron- watchdog'ам `heroes3-check.sh`. Брак первого
+ кадра: aurel и lumen — фон-диск; vespera —
 красный диск на тёмном холсте (regen1: плоские срезы плаща у краёв + дырки силуэта → regen2 seed
 964); zaria — фиолетовый аура-ореол на тёмном фоне (regen1: сиреневый фон + аура-облако +
 глитч-цилиндр у бедра → regen2 seed 965 (брак: деформированная стопа + объект за спиной) →
-regen3 seed 967); lumen regen2 (seed 963) — низ обрезан (платье за краем
+regen3 seed 967 (брак: аура-«крылья» за спиной + обрез посоха) → regen4 seed 969, промпт без
+«storm»); lumen regen2 (seed 963) — низ обрезан (платье за краем
 кадра) → regen3 seed 966; mirel — обрезанное
 оружие; mirlo — диск + плавающие пятна; morveyn — белый прямоугольник-подложка + обрезанная коса;
 tide — деформированное лицо + бирюзовый прямоугольник. У Аврелыregen 1 тоже брак (зелёное
