@@ -25,6 +25,7 @@ import { buildFighter, fightersStatus, preloadFighters } from './fighters';
 import { deformSprite, spritePose, SPRITE_ATK_DUR } from './spriteAnim';
 import { isMeleeRange, lungeProfile } from './combatSpace';
 import { pickBoxAt, roleBadge } from './combatRules';
+import { drawRoleIcon, roleIcon, type RoleIcon } from './roleIcon';
 import type { FighterRig } from './fighters';
 import { Arena3DVfx } from './arena3dVfx';
 import type { Arena3DVfxItem, Arena3DProjItem } from './arena3dVfx';
@@ -966,8 +967,8 @@ export class Arena3D {
   }
 
   /** Текстура эмблемы роли (64×64, круг цвета роли + белая буква); кэшируется до dispose(). */
-  private roleTex(letter: string, color: string): THREE.CanvasTexture {
-    const key = `${letter}|${color}`;
+  private roleTex(color: string, icon: RoleIcon): THREE.CanvasTexture {
+    const key = `${icon}|${color}`;
     const hit = this.roleTexCache.get(key);
     if (hit) return hit;
     const c = document.createElement('canvas');
@@ -981,11 +982,7 @@ export class Arena3D {
     g.lineWidth = 5;
     g.strokeStyle = 'rgba(5, 12, 22, 0.92)';
     g.stroke();
-    g.fillStyle = '#ffffff';
-    g.font = '700 34px system-ui, sans-serif';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillText(letter, 32, 35);
+    drawRoleIcon(g, icon, 32, 32, 15);
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     this.roleTexCache.set(key, tex);
@@ -1647,11 +1644,11 @@ export class Arena3D {
     barShield.visible = false;
     this.scene.add(barShield);
 
-    // Эмблема роли слева от полосы ОЗ (2D-паритет).
+    // Эмблема роли слева от полосы ОЗ (2D-паритет): пиктограмма вместо буквы.
     const rb0 = roleBadge(u.role ?? '');
     const roleSprite = new THREE.Sprite(
       new THREE.SpriteMaterial({
-        map: this.roleTex(rb0.letter, rb0.color),
+        map: this.roleTex(rb0.color, roleIcon(u.role ?? '')),
         transparent: true,
         depthWrite: false,
         depthTest: false,
@@ -2476,7 +2473,7 @@ export class Arena3D {
       const rb = roleBadge(u.role ?? '');
       if (node.roleKey !== (u.role ?? '')) {
         const rm = node.roleBadge.material as THREE.SpriteMaterial;
-        rm.map = this.roleTex(rb.letter, rb.color);
+        rm.map = this.roleTex(rb.color, roleIcon(u.role ?? ''));
         rm.needsUpdate = true;
         node.roleKey = u.role ?? '';
       }

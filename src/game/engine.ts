@@ -58,6 +58,7 @@ import {
   roleBadge,
   type ProjKind,
 } from './combatRules';
+import { drawRoleIcon, roleIcon } from './roleIcon';
 import {
   BATTLE_SPELLS,
   COMBO_PAIRS,
@@ -4802,12 +4803,7 @@ export class CombatEngine {
       ctx.lineWidth = 1.2;
       ctx.strokeStyle = 'rgba(5, 12, 22, 0.9)';
       ctx.stroke();
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '700 8px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(rb.letter, ex, ey + 0.5);
-      ctx.textBaseline = 'alphabetic';
+      drawRoleIcon(ctx, roleIcon(u.cfg.role), ex, ey + 0.5, 4.2);
     }
 
     ctx.restore();
