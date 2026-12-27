@@ -28,9 +28,19 @@ def cut(path):
     inner = (~bg2) & (lum >= 238) & (chroma <= 14)
     labi, ni = ndi.label(inner)
     if ni:
-        sizes_i = ndi.sum(inner, labi, range(1, ni + 1))
-        big_i = sizes_i.max()
-        kill = [i + 1 for i, s in enumerate(sizes_i) if s >= 40 and s < big_i * 0.5]
+        # Убиваем просветы фона (thin/elongated или рыхлые), но щадим
+        # компактные белые массы одежды (большая fill-ratio, обе стороны > 16 px).
+        kill = []
+        for i in range(1, ni + 1):
+            ys, xs = np.where(labi == i)
+            s = len(ys)
+            if s < 40:
+                continue
+            bw = xs.max() - xs.min() + 1
+            bh = ys.max() - ys.min() + 1
+            fill = s / (bw * bh)
+            if min(bw, bh) <= 16 or fill < 0.4:
+                kill.append(i)
         if kill:
             bg2 = bg2 | np.isin(labi, kill)
     alpha = np.where(bg2, 0, 255).astype(np.uint8)
