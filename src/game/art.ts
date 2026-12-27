@@ -4,6 +4,7 @@ import portraitGuinevereUrl from '../assets/images/portrait_guinevere_1797071207
 import portraitGusionUrl from '../assets/images/portrait_gusion_1797071209063.webp';
 import portraitLunoxUrl from '../assets/images/portrait_lunox_1797071205474.webp';
 import portraitMiyaUrl from '../assets/images/portrait_miya_1797071206193.webp';
+import portraitKaedeUrl from '../assets/images/portrait_kaede.webp';
 import { ASSET_SLOTS, HERO_DB } from './data';
 import type { AssetSlotDef, PlayableHeroId, PortraitId, UnitId } from './types';
 
@@ -27,6 +28,7 @@ const GENERATED_HERO_PORTRAITS: Partial<Record<PlayableHeroId, string>> = {
   aevira: portraitLunoxUrl,
   isolda: portraitGuinevereUrl,
   ferren: portraitGusionUrl,
+  kaede: portraitKaedeUrl,
 };
 
 export interface ArtBundle {
