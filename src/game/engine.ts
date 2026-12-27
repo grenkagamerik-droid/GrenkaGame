@@ -362,6 +362,9 @@ export class CombatEngine {
   private duration = BATTLE_TIME_LIMIT;
   private hitstop = 0;
   private shake = 0;
+  /** Баннер-анонс в стиле ML: «ПЕРВАЯ КРОВЬ» и подобные события боя. */
+  private announce: { text: string; life: number; max: number } | null = null;
+  private firstBlood = false;
   /** Метка времени (performance.now) последнего звука попадания: не даём
    *  многократным ударам за кадр слиться в треск (≥38 мс между щелчками). */
   private lastHitSfx = 0;
@@ -848,6 +851,8 @@ export class CombatEngine {
     this.hitstop = 0;
     this.strikes = [];
     this.shake = 0;
+    this.announce = null;
+    this.firstBlood = false;
     this.spellCd = 0;
     this.inspireBuff = 0;
     this.interrupts = 0;
@@ -1844,6 +1849,10 @@ export class CombatEngine {
           life: 0.36 + this.rng() * 0.18,
           maxLife: 0.54,
         });
+      }
+      if (!this.firstBlood) {
+        this.firstBlood = true;
+        this.announce = { text: 'ПЕРВАЯ КРОВЬ', life: 1.7, max: 1.7 };
       }
       tgt.bleedStacks = 0;
       tgt.bleedDmg = 0;
@@ -3497,6 +3506,10 @@ export class CombatEngine {
       dt = 0;
     }
     if (this.shake > 0) this.shake = Math.max(0, this.shake - rawDt * 28);
+    if (this.announce) {
+      this.announce.life -= rawDt;
+      if (this.announce.life <= 0) this.announce = null;
+    }
 
     if (!this.paused && !document.hidden) {
       this.updateCombat(dt, rawDt);
@@ -3658,6 +3671,18 @@ export class CombatEngine {
         }
       }
 
+      // Пыль из-под ног при беге: шаг читается без подскоков.
+      if (u.alive && u.moving && u.z === 0 && this.rng() < rawDt * 5) {
+        this.dust.push({
+          x: u.nx * this.w + (this.rng() - 0.5) * 8,
+          y: u.ny * this.h,
+          vx: (this.rng() - 0.5) * 22,
+          vy: -6 - this.rng() * 10,
+          r: 1.4 + this.rng() * 1.6,
+          life: 0.22 + this.rng() * 0.12,
+          maxLife: 0.34,
+        });
+      }
       if (u.z > 0 || u.vz !== 0) {
         u.z += u.vz * dt;
         u.vz -= 640 * dt;
@@ -4463,6 +4488,30 @@ export class CombatEngine {
     });
 
     ctx.restore();
+
+    // Анонс-баннер (ML-стиль): крупный текст с попом и затуханием.
+    if (this.announce) {
+      const an = this.announce;
+      const k = an.life / an.max;
+      const inK = Math.min(1, (an.max - an.life) / 0.18);
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, k * 2.2);
+      const scale = 0.82 + 0.18 * inK + 0.06 * Math.sin(inK * Math.PI);
+      ctx.translate(this.w / 2, this.h * 0.3);
+      ctx.scale(scale, scale);
+      ctx.font = "900 34px 'Plus Jakarta Sans', sans-serif";
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 6;
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#160b2e';
+      ctx.strokeText(an.text, 0, 0);
+      const grd = ctx.createLinearGradient(0, -26, 0, 10);
+      grd.addColorStop(0, '#fde047');
+      grd.addColorStop(1, '#f97316');
+      ctx.fillStyle = grd;
+      ctx.fillText(an.text, 0, 0);
+      ctx.restore();
+    }
   }
 
   private drawUnit(ctx: CanvasRenderingContext2D, u: CombatUnit, elapsed: number) {
