@@ -123,13 +123,14 @@ id в `SPRITE_PORTRAIT_IDS`; `spritePortraitUrls()` строит URL через 
 (`roleIcon(role)` + `drawRoleIcon`), используются и в `arena3d.ts` (`roleTex`), и в 2D-фолбэке
 `engine.ts`. Контракт `roleBadge()` в `combatRules.ts` не менять (тесты проверяют letter/color).
 
-Готово в новом стиле (14/23): kaede, kairo, maltheon, torn, garvin, erida, ferren, talia,
-aevira, bramor, dorgal, isolda, kaine, karsten. Портреты-кропы поверх атласа гарантирует
+Готово в новом стиле (15/23): kaede, kairo, maltheon, torn, garvin, erida, ferren, talia,
+aevira, bramor, dorgal, isolda, kaine, karsten, owl. Портреты-кропы поверх атласа гарантирует
 `loadSpritePortraits()` в `art.ts` (вызывается после атласов и генерированных портретов).
-Остальные 9: регены aurel, lumen, mirel, mirlo, morveyn (браки первого кадра: фон-диск у Аврелы
-и Люмены, обрезанное оружие у Мирелы, диск + плавающие пятна у Мирло, белый прямоугольник-
-подложка + обрезанная коса у Морвейна — `gen_regen_*.sh`, цепочка в очереди за батчем через
-`pgrep`) и в батче `gen_heroes3b.sh` — owl, tide, vespera, zaria.
+Остальные 8: регены aurel, lumen, mirel, mirlo, morveyn, tide (браки первого кадра: фон-диск у
+Аврелы и Люмены, обрезанное оружие у Мирелы, диск + плавающие пятна у Мирло, белый
+прямоугольник-подложка + обрезанная коса у Морвейна, деформированное лицо + бирюзовый
+прямоугольник у Тайда — `gen_regen_*.sh`, цепочка в очереди за батчем через `pgrep`) и в батче
+`gen_heroes3b.sh` — vespera, zaria.
 Первый кадр
 Люмены вышел с фоном-диском и отсоединённым фонарём — реген с «фонарём в руке» и анти-дисковым
 негативом; все регены стоят в очереди за батчем (`pgrep`-цикл по цепочке), чтобы не делить CPU.
