@@ -418,7 +418,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
           )}
 
           {/* Top Compact HUD */}
-          <div className="pointer-events-none absolute top-0 left-0 right-0 z-20 px-3 pt-2.5 flex flex-col gap-1.5">
+          <div className="pointer-events-none absolute top-0 left-0 right-0 z-20 px-3 pt-[max(10px,env(safe-area-inset-top))] flex flex-col gap-1.5">
             <div className="flex items-start justify-between gap-2">
               <div className="w-10 shrink-0" />
 
