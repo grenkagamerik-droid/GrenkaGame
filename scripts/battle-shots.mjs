@@ -40,8 +40,10 @@ const ready = await page
   .catch(() => false);
 console.log('entered:', a, b, ready);
 const detected = [];
-for (let i = 0; i < 8; i += 1) {
-  await sleep(3000);
+// Плотная серия: transient-эффекты (ghost-полоса, баннер «ПЕРВАЯ КРОВЬ», пульс ульты)
+// живут ~1-2 с, шаг 3 с их мажет; 12 кадров раз в 1.2 с ловят начало боя целиком.
+for (let i = 0; i < 12; i += 1) {
+  await sleep(1200);
   const dom = await page.evaluate(() => {
     const t = document.body.innerText || '';
     const score = t.match(/\b\d+\s*:\s*\d+\b/);
