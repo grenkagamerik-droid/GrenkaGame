@@ -46,6 +46,7 @@ const SPRITE_PORTRAIT_IDS: PortraitId[] = [
   'aurel',
   'vespera',
   'zaria',
+  'lumen',
 ];
 
 function spritePortraitUrls(): Partial<Record<PortraitId, string>> {
