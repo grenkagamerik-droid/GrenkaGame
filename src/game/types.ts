@@ -528,6 +528,10 @@ export interface CombatHudSnapshot {
     name: string;
     seq: number;
   } | null;
+  /** Баннер-анонс события боя («ПЕРВАЯ КРОВЬ»): текст + доля жизни k=life/max
+   *  для попом-затухания. Бой всегда 3D-слой, 2D-путь движка с рисованием
+   *  баннера не вызывается — оверлей живёт в DOM по этому полю. */
+  announce?: { text: string; k: number } | null;
   ultCutIn: {
     id: UnitId;
     name: string;

@@ -4085,6 +4085,7 @@ export class CombatEngine {
       enemyLineup: this.getEnemies()
         .slice(0, 9)
         .map((u) => ({ id: u.id, name: u.cfg.name, isBoss: u.isBoss })),
+      announce: this.announce ? { text: this.announce.text, k: this.announce.life / this.announce.max } : null,
       worldBossDmg: this.worldBoss
         ? this.getAllies().reduce((sum, u) => sum + u.dmgDealt, 0)
         : undefined,

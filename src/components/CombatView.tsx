@@ -334,6 +334,34 @@ export const CombatView: React.FC<CombatViewProps> = ({
             {hud?.ultCutIn && !hud.comboBanner && !prog.lite && (
               <UltCutIn key={hud.ultCutIn.seq} cutIn={hud.ultCutIn} />
             )}
+            {/* Баннер события боя («ПЕРВАЯ КРОВЬ»): DOM-оверлей по hud.announce —
+                3D-слой canvas баннер не рисует, а 2D-путь движка отключён. */}
+            {hud?.announce && (
+              <div className="pointer-events-none absolute inset-x-0 top-[24%] z-20 flex justify-center">
+                {(() => {
+                  const k = hud.announce.k;
+                  const inK = Math.min(1, ((1 - k) * 1.7) / 0.18);
+                  const scale = 0.82 + 0.18 * inK + 0.06 * Math.sin(inK * Math.PI);
+                  return (
+                    <span
+                      className="text-[34px] font-black tracking-wide"
+                      style={{
+                        opacity: Math.min(1, k * 2.2),
+                        transform: `scale(${scale})`,
+                        background: 'linear-gradient(#fde047, #f97316)',
+                        WebkitBackgroundClip: 'text',
+                        backgroundClip: 'text',
+                        WebkitTextFillColor: 'transparent',
+                        filter:
+                          'drop-shadow(0 2px 0 #160b2e) drop-shadow(2px 0 0 #160b2e) drop-shadow(-2px 0 0 #160b2e) drop-shadow(0 -2px 0 #160b2e) drop-shadow(0 6px 16px rgba(249,115,22,0.55))',
+                      }}
+                    >
+                      {hud.announce.text}
+                    </span>
+                  );
+                })()}
+              </div>
+            )}
           </div>
 
           {/* Заставка «VS»: составы обеих сторон выезжают навстречу друг другу.
