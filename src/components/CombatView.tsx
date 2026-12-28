@@ -678,8 +678,74 @@ export const CombatView: React.FC<CombatViewProps> = ({
               </div>
             )}
           </div>
-
-          {/* Bottom Combat Control Deck */}
+          {/* Kill Feed + Minimap overlay */}
+          <div className="pointer-events-none absolute inset-0 z-20">
+            {/* Kill Feed — недавние убийства (MOBA-читаемость). */}
+            {hud?.killFeed && hud.killFeed.length > 0 && (
+              <div className="absolute top-[150px] right-3 z-30 flex flex-col gap-1.5 max-h-[60vh] overflow-hidden">
+                {hud.killFeed.map((e, i) => {
+                  const fade = Math.max(0, 1 - e.age / 4);
+                  return (
+                    <div
+                      key={i}
+                      className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-[#1a0d2e]/95 border border-[#f3ca72]/35 backdrop-blur-sm shadow-lg transform transition-all"
+                      style={{
+                        opacity: fade,
+                        transform: `translateX(${20 * (1 - fade)}px)`,
+                      }}
+                    >
+                      <span className="text-[10px] font-bold text-slate-300">{e.killer}</span>
+                      <span className="text-[10px] text-rose-400">→</span>
+                      <span className={`text-[10px] font-bold ${e.killerAlly ? 'text-emerald-300' : 'text-rose-300'}`}>
+                        {e.victim}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            {/* Миникарта 200×200 — позиции юнитов по сторонам поля боя. */}
+            {hud?.minimap && (
+              <div className="absolute bottom-[80px] right-3 z-30">
+                <div className="relative w-48 h-48 rounded-full border-2 border-[#f3ca72]/45 bg-[#0a081a]/90 backdrop-blur-sm shadow-2xl overflow-hidden">
+                  {/* Границы поля: 3 линии за горизонт (верх — враг, низ — aliados) */}
+                  <div className="absolute inset-0 border border-[#2a1a4e]/50" />
+                  <div className="absolute top-0 left-0 right-0 h-0.5 bg-[#fb7185]/30" />
+                  <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#38bdf8]/30" />
+                  {/* Юниты */}
+                  {hud.minimap.map((u, i) => {
+                    const cx = 50 + (u.nx - 0.5) * 88;
+                    const cy = 50 + (u.ny - 0.5) * 88;
+                    const inBounds = cx >= 0 && cx <= 100 && cy >= 0 && cy <= 100;
+                    if (!inBounds) return null;
+                    const color = u.team === 'ally' ? '#38bdf8' : '#fb7185';
+                    const glow = u.ult ? `shadow-[0_0_8px_${color}]` : '';
+                    return (
+                      <div
+                        key={i}
+                        className={`absolute w-2 h-2 rounded-full ${glow}`}
+                        style={{
+                          left: `${cx}%`,
+                          top: `${cy}%`,
+                          backgroundColor: color,
+                          opacity: u.alive ? 1 : 0.25,
+                          transform: 'translate(-50%, -50%)',
+                        }}
+                      />
+                    );
+                  })}
+                </div>
+                <div className="mt-1 flex justify-between text-[9px] text-[#c4b2ea]">
+                  <span className="flex items-center gap-0.5">
+                    <span className="w-1 h-1 rounded-full bg-[#38bdf8]" /> А
+                  </span>
+                  <span className="flex items-center gap-0.5">
+                    <span className="w-1 h-1 rounded-full bg-[#fb7185]" /> В
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
           <div className="relative z-20 bg-[#2e1554] border-t border-[#f3ca72]/45 px-2.5 pt-2 pb-[max(10px,env(safe-area-inset-bottom))]">
           {/* Cancel Aim Zone */}
           {hud?.aimActive && (

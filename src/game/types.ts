@@ -532,6 +532,11 @@ export interface CombatHudSnapshot {
    *  для попом-затухания. Бой всегда 3D-слой, 2D-путь движка с рисованием
    *  баннера не вызывается — оверлей живёт в DOM по этому полю. */
   announce?: { text: string; k: number } | null;
+  /** Kill-фид: последние убийства (killer → victim); age в секундах для затухания
+   *  (жизнь записи 4 с). Дает MOBA-читаемость событий без открывания логов. */
+  killFeed?: { killer: string; victim: string; killerAlly: boolean; age: number }[];
+  /** Юниты для миникарты: норм. позиция, доля HP, команда, жив, ульта готова (energy ≥ 100). */
+  minimap?: { nx: number; ny: number; hp: number; team: 'ally' | 'enemy'; alive: boolean; ult: boolean }[];
   ultCutIn: {
     id: UnitId;
     name: string;

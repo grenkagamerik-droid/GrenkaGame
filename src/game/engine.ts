@@ -365,6 +365,8 @@ export class CombatEngine {
   /** Баннер-анонс в стиле ML: «ПЕРВАЯ КРОВЬ» и подобные события боя. */
   private announce: { text: string; life: number; max: number } | null = null;
   private firstBlood = false;
+  /** Kill-фид для HUD: последние убийства; в снапшот уходят записи младше 4 с. */
+  private killFeed: { killer: string; victim: string; killerAlly: boolean; at: number }[] = [];
   /** Метка времени (performance.now) последнего звука попадания: не даём
    *  многократным ударам за кадр слиться в треск (≥38 мс между щелчками). */
   private lastHitSfx = 0;
@@ -1855,6 +1857,14 @@ export class CombatEngine {
         this.firstBlood = true;
         this.announce = { text: 'ПЕРВАЯ КРОВЬ', life: 1.7, max: 1.7 };
       }
+      // Kill-фид: кто кого — MOBA-читаемость событий прямо в бою.
+            this.killFeed.push({
+              killer: att.cfg.name,
+              victim: tgt.cfg.name,
+              killerAlly: att.team === 'ally',
+              at: this.combatClock,
+            });
+            if (this.killFeed.length > 6) this.killFeed.splice(0, this.killFeed.length - 6);
       tgt.bleedStacks = 0;
       tgt.bleedDmg = 0;
       tgt.bleedSrcId = '';
@@ -4092,6 +4102,25 @@ export class CombatEngine {
       worldBossPhase: this.worldBoss ? this.wbPhase : undefined,
       labyrinthRelics: this.labyrinthRoom ? [...this.labyrinthRelics] : undefined,
       dailyBlessingLabel: this.dailyBlessingLabel || undefined,
+      killFeed: this.killFeed
+        .slice()
+        .map((e) => ({
+          killer: e.killer,
+          victim: e.victim,
+          killerAlly: e.killerAlly,
+          age: Math.max(0, this.combatClock - e.at),
+        }))
+        .filter((e) => e.age <= 4)
+        .slice(-6),
+      minimap: this.units
+        .map((u) => ({
+          nx: u.nx,
+          ny: u.ny,
+          hp: u.maxHp > 0 ? u.hp / u.maxHp : 0,
+          team: u.team as 'ally' | 'enemy',
+          alive: u.alive,
+          ult: u.energy >= 100,
+        })),
     };
 
     this.onHudUpdate(snap);

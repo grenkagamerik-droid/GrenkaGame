@@ -292,6 +292,10 @@ export function buildFighter(opts: FighterOptions): FighterRig {
       useWeaponTint ? (def.weaponAccent ? 0.68 : 0.48) : 0.45
     );
     mat.emissive.copy(rimColor);
+    mat.flatShading = true;
+    mat.envMapIntensity = 0;
+    mat.metalness = 0;
+    mat.roughness = 1;
     mat.emissiveIntensity = 0.24;
     mesh.material = mat;
     mats.push({ mat, baseEmissive: rimColor.clone(), baseEmissiveIntensity: 0.24 });
