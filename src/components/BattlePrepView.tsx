@@ -3,11 +3,17 @@ import {
   AlertTriangle,
   ArrowUpCircle,
   Bookmark,
+  Coins,
   Crown,
   Flame,
+  Gem,
+  Gift,
+  Info,
+  ScrollText,
   Shield,
   Sparkles,
   Swords,
+  Target,
   Users,
   Wand2,
   X,
@@ -39,6 +45,14 @@ import {
   isHeroBlessedToday,
   isHeroUnlocked,
 } from '../game/data';
+import {
+  buildPrepBriefing,
+  buildPrepCombos,
+  buildPrepRewards,
+  getPrepHeroBrief,
+  type PrepCombo,
+  type PrepReward,
+} from '../game/prepIntel';
 import type { BattleSpellId, FactionId, GameProgress, PlayableHeroId, PreBattleContext } from '../game/types';
 
 interface BattlePrepViewProps {
@@ -185,6 +199,21 @@ const advantageText = (mine: number, enemy: number): string => {
   return 'БМ равны — исход решит расстановка';
 };
 
+const rewardIcon = (kind: PrepReward['kind']) => {
+  if (kind === 'gold') return <Coins className="w-3.5 h-3.5 text-[#e9b45f]" />;
+  if (kind === 'diamonds') return <Gem className="w-3.5 h-3.5 text-[#8fe9da]" />;
+  if (kind === 'scrolls') return <ScrollText className="w-3.5 h-3.5 text-[#c5a8ff]" />;
+  if (kind === 'shards') return <Sparkles className="w-3.5 h-3.5 text-[#ffb3a4]" />;
+  if (kind === 'chest') return <Gift className="w-3.5 h-3.5 text-[#eec07a]" />;
+  return <Info className="w-3.5 h-3.5 text-[#e2d6c2]" />;
+};
+
+const comboStateLabel = (c: PrepCombo): string => {
+  if (c.state === 'ready') return 'В отряде';
+  if (c.state === 'partial') return `Нужен ${HERO_DB[c.missing[0]].name}`;
+  return 'Нужны оба героя';
+};
+
 interface CandidateInfo {
   inSquad: boolean;
   swapDelta: number;
@@ -297,6 +326,20 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
   const threatTargets = useMemo(
     () => computeEnemyThreatTargets(context.enemies, squadIds, layout, context.stageNum),
     [context.enemies, squadIds, layout, context.stageNum]
+  );
+  const rewards = useMemo(() => buildPrepRewards(prog, context), [prog, context]);
+  const combos = useMemo(() => buildPrepCombos(squadIds), [squadIds]);
+  const briefing = useMemo(() => buildPrepBriefing(prog, context), [prog, context]);
+
+  // Досье показывает героя под курсором/пальцем, выбранного на доске или первого в строю.
+  const dossierHeroId: PlayableHeroId | null =
+    hoverHeroId ??
+    (selectedSlot !== null && squadIds[selectedSlot] ? squadIds[selectedSlot] : null) ??
+    squadIds[0] ??
+    null;
+  const dossierHero = useMemo(
+    () => (dossierHeroId ? getPrepHeroBrief(prog, dossierHeroId) : null),
+    [prog, dossierHeroId]
   );
 
   const quickUpgradeTarget = useMemo(() => {
@@ -630,6 +673,56 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
           </div>
         )}
 
+        {/* V11: Reward Preview Strip — те же награды, что начислит Blood/оболочка */}
+        {rewards.length > 0 && (
+          <div
+            data-prep-rewards
+            className="bg-[#15121d]/80 px-4 sm:px-6 py-2.5 border-b border-[#e8b45a]/22"
+          >
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <span className="text-[11px] font-bold text-[#e9b45f] flex items-center gap-1.5 uppercase tracking-wide">
+                <Gift className="w-3.5 h-3.5" /> Награда за победу
+              </span>
+              <span className="text-[10px] text-[#e2d6c2]/75">начисления после боя</span>
+            </div>
+            <div
+              className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0 custom-scroll"
+              role="list"
+            >
+              {rewards.map((r, idx) => (
+                <div
+                  key={`${r.kind}-${r.label}-${idx}`}
+                  role="listitem"
+                  data-reward-kind={r.kind}
+                  className={`shrink-0 sm:shrink rounded-xl border px-2.5 py-1.5 min-w-[132px] max-w-[240px] ${
+                    r.firstClear
+                      ? 'bg-[#2fc7ab]/10 border-[#5fe3c8]/40'
+                      : 'bg-white/[0.035] border-[#e8b45a]/22'
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5 text-[10px] font-semibold text-[#e2d6c2]">
+                    {rewardIcon(r.kind)}
+                    <span className="truncate">{r.label}</span>
+                    {r.firstClear && (
+                      <span className="ml-auto px-1 py-px rounded bg-[#2fc7ab]/20 text-[#b8f7ea] text-[9px] font-extrabold shrink-0">
+                        1-я
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-sm font-extrabold text-[#f6efe1] tabular-nums leading-tight mt-0.5 break-words">
+                    {r.value}
+                  </div>
+                  {r.note && (
+                    <div className="text-[10px] text-[#e2d6c2]/70 leading-snug mt-0.5 break-words">
+                      {r.note}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Main Body */}
         <div className="px-4 pt-4 pb-28 sm:px-5 sm:pt-5 sm:pb-28 space-y-4">
           {/* 3x3 Player Board vs 3x3 Enemy Board */}
@@ -732,8 +825,17 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                             key={cellKey}
                             data-prep-cell={cellKey}
                             type="button"
+                            onMouseEnter={() => {
+                              if (heroId) setHoverHeroId(heroId);
+                            }}
+                            onMouseLeave={() => {
+                              if (heroId) setHoverHeroId((prev) => (prev === heroId ? null : prev));
+                            }}
                             onPointerDown={(e) => {
-                              if (occIdx >= 0) handleCellPointerDown(e, occIdx, c, r);
+                              if (occIdx >= 0) {
+                                setHoverHeroId(squadIds[occIdx]);
+                                handleCellPointerDown(e, occIdx, c, r);
+                              }
                             }}
                             onClick={() => {
                               if (occIdx < 0) handleEmptyCellClick(c, r);
@@ -1088,6 +1190,205 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                 </button>
               )}
             </div>
+          </div>
+
+          {/* V11: Боевой план — альманах связок, приказы/фокус и досье бойца */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
+            {/* Альманах связок */}
+            <section
+              data-prep-combos
+              className="lg:col-span-6 rounded-2xl bg-[#15121d] border border-[#e8b45a]/22 p-3 min-w-0"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                <span className="text-sm font-bold text-[#f6efe1] flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-[#e9b45f]" /> Альманах связок
+                </span>
+                <span
+                  data-prep-combo-count
+                  className={`px-2 py-0.5 rounded-md border text-[10px] font-extrabold tabular-nums ${
+                    combos.count > 0
+                      ? 'bg-[#2fc7ab]/15 border-[#5fe3c8]/45 text-[#b8f7ea]'
+                      : 'bg-white/[0.04] border-[#e8b45a]/22 text-[#e2d6c2]'
+                  }`}
+                >
+                  {combos.count} / {combos.total} готово
+                </span>
+              </div>
+              <div className="text-[10px] text-[#e2d6c2]/75 mb-2 leading-snug">
+                Связка срабатывает, если ульта инициатора → ульта напарника в окне 7 с. Каждая
+                связка в цепочке усиливает «Созвучие».
+              </div>
+              <div className="flex gap-2 overflow-x-auto pb-1 custom-scroll" role="list">
+                {combos.sorted.map((c) => {
+                  const ready = c.state === 'ready';
+                  const partial = c.state === 'partial';
+                  return (
+                    <div
+                      key={`${c.from}-${c.to}`}
+                      role="listitem"
+                      data-prep-combo
+                      data-pair={`${c.from}-${c.to}`}
+                      data-ready={ready ? '1' : '0'}
+                      title={c.desc}
+                      className={`w-[196px] shrink-0 rounded-xl border p-2 flex flex-col gap-0.5 ${
+                        ready
+                          ? 'bg-[#2fc7ab]/[0.09] border-[#5fe3c8]/45'
+                          : partial
+                            ? 'bg-[#2a2438]/70 border-[#e8b45a]/35'
+                            : 'bg-white/[0.025] border-[#e8b45a]/18 opacity-85'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span
+                          className={`text-[10px] font-bold truncate ${
+                            ready ? 'text-[#b8f7ea]' : 'text-[#e2d6c2]'
+                          }`}
+                        >
+                          {HERO_DB[c.from].name} <span className="text-[#e9b45f]">→</span>{' '}
+                          {HERO_DB[c.to].name}
+                        </span>
+                        <span
+                          className={`px-1.5 py-px rounded text-[9px] font-extrabold shrink-0 ${
+                            ready
+                              ? 'bg-[#2fc7ab]/25 text-[#b8f7ea]'
+                              : partial
+                                ? 'bg-[#e9b45f]/15 text-[#f6d6a0]'
+                                : 'bg-white/[0.06] text-[#e2d6c2]/70'
+                          }`}
+                        >
+                          {ready ? '✓' : `${c.fromPos >= 0 ? '1' : '0'}/${c.toPos >= 0 ? '2' : '0'}`}
+                        </span>
+                      </div>
+                      <div className={`text-xs font-bold leading-tight ${ready ? 'text-[#f6efe1]' : 'text-[#f6efe1]/85'}`}>
+                        {c.name}
+                      </div>
+                      <div className="text-[10px] text-[#e2d6c2]/75 leading-snug line-clamp-2">
+                        {c.desc}
+                      </div>
+                      <div
+                        className={`text-[10px] font-semibold mt-auto pt-1 ${
+                          ready
+                            ? 'text-[#8ff2da]'
+                            : partial
+                              ? 'text-[#f6d6a0]'
+                              : 'text-[#e2d6c2]/60'
+                        }`}
+                      >
+                        {ready
+                          ? `Ульта ${HERO_DB[c.from].name}, затем ${HERO_DB[c.to].name}`
+                          : comboStateLabel(c)}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* Приказы, фокус и активные тактики */}
+            <section
+              data-prep-briefing
+              className="lg:col-span-3 rounded-2xl bg-[#15121d] border border-[#e8b45a]/22 p-3 min-w-0 flex flex-col gap-2"
+            >
+              <div className="text-sm font-bold text-[#f6efe1] flex items-center gap-1.5">
+                <Target className="w-3.5 h-3.5 text-[#e9b45f]" /> Приказы и фокус
+              </div>
+              <div className="space-y-1">
+                {briefing.orders.map((o) => (
+                  <div key={o.mode} className="flex items-start gap-1.5 text-[10px] leading-snug">
+                    <kbd className="px-1 py-px rounded bg-white/10 border border-[#e8b45a]/30 text-[#f8d9a8] font-bold shrink-0">
+                      {o.key}
+                    </kbd>
+                    <span className="text-[#f6efe1]">
+                      <b>{o.name}</b>{' '}
+                      <span className="text-[#e2d6c2]/75">— {o.desc}</span>
+                    </span>
+                  </div>
+                ))}
+              </div>
+              {briefing.focus && (
+                <div className="rounded-xl bg-[#2a170d]/50 border border-[#e9b45f]/30 px-2 py-1.5 text-[10px] leading-snug">
+                  <div className="font-bold text-[#f8d9a8] flex items-center gap-1">
+                    <Crown className="w-3 h-3" /> Совет фокуса: {briefing.focus.name}
+                  </div>
+                  <div className="text-[#e2d6c2]/80 mt-0.5">{briefing.focus.reason}</div>
+                  <div className="text-[#e2d6c2]/60 mt-0.5">
+                    Клик по врагу — фокус · <b className="text-[#f8d9a8]">X</b> — снять
+                  </div>
+                </div>
+              )}
+              <div className="pt-1.5 border-t border-[#e8b45a]/22 space-y-1 text-[10px] leading-snug text-[#e2d6c2]">
+                <div>
+                  <span className="font-bold text-[#f6efe1]">{briefing.spell.name}</span>{' '}
+                  <span className="text-[#e2d6c2]/60">· КД {briefing.spell.cd} с</span>
+                  <div className="text-[#e2d6c2]/75">{briefing.spell.desc}</div>
+                </div>
+                <div>
+                  <span className="font-bold text-[#f6efe1]">План «{briefing.plan.name}»</span>
+                  <div className="text-[#e2d6c2]/75">{briefing.plan.bonus}</div>
+                </div>
+                {briefing.notes.map((note, i) => (
+                  <div key={i} className="text-[#f6d6a0]/85">
+                    {note}
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* Досье бойца */}
+            <section
+              data-prep-hero={dossierHero?.id ?? ''}
+              className="lg:col-span-3 rounded-2xl bg-[#15121d] border border-[#e8b45a]/22 p-3 min-w-0 flex flex-col gap-1.5"
+            >
+              <div className="text-sm font-bold text-[#f6efe1] flex items-center gap-1.5">
+                <Info className="w-3.5 h-3.5 text-[#e9b45f]" /> Досье бойца
+              </div>
+              {dossierHero ? (
+                <>
+                  <div className="flex items-center gap-2">
+                    <img
+                      src={ArtStore.getPortraitSrc(dossierHero.id)}
+                      alt={dossierHero.name}
+                      referrerPolicy="no-referrer"
+                      className="w-10 h-10 rounded-xl object-cover object-top border border-[#e8b45a]/50 shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <div className="text-sm font-bold text-[#f6efe1] truncate flex items-center gap-1.5">
+                        {dossierHero.name}
+                        <span className="text-[9px] px-1 py-px rounded bg-[#e9b45f]/15 text-[#e9b45f] font-extrabold">
+                          {dossierHero.tier}
+                        </span>
+                      </div>
+                      <div className="text-[10px] text-[#e2d6c2] truncate">
+                        Ур.{dossierHero.level} · {dossierHero.role}
+                        {dossierHero.itemName ? ` · ${dossierHero.itemName}` : ''}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="text-[10px] leading-snug">
+                    <span className="text-[#e9b45f] font-bold">Ульта:</span>{' '}
+                    <span className="text-[#f6efe1] font-semibold">{dossierHero.ultName}</span>
+                  </div>
+                  <div className="text-[10px] leading-snug">
+                    <span className="text-[#e9b45f] font-bold">{dossierHero.passiveName}:</span>{' '}
+                    <span className="text-[#e2d6c2]/85">{dossierHero.passiveDesc}</span>
+                  </div>
+                  {dossierHero.tactic && (
+                    <div className="text-[10px] leading-snug text-[#e2d6c2]/75 pt-1 border-t border-[#e8b45a]/22">
+                      {dossierHero.tactic}
+                      {dossierHero.advice && (
+                        <span className="block text-[#ffb3a4]/80 mt-0.5">
+                          Совет: {dossierHero.advice}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="text-[10px] text-[#e2d6c2]/70">
+                  Наведи или выбери героя — здесь появятся ульта, пассивка и тактика.
+                </div>
+              )}
+            </section>
           </div>
 
           {/* Candidate / Slot Hint: дельта БМ, синергии и подсказка по роли */}
