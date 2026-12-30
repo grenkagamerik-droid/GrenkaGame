@@ -21,11 +21,15 @@
 src/App.tsx                 состояние прогресса, экраны, запуск боя, награды/прогресс
   └─ CombatView.tsx         fixed-оверлей на телефонную колонку + <iframe blood-battle.html>
        ├─ postMessage       arena:ready → arena:start {cfg} → arena:started
+       │                    → arena:settings {auto,speed}
+       │                    → arena:pause / arena:resume (tutorialHold)
        │                    → arena:end {raw} | arena:quit
        └─ src/game/bloodBridge.ts
             buildBloodStartCfg(BattleStartConfig) → BloodStartCfg
             buildBattleResult(BattleStartConfig, raw) → BattleResultData + награды
+src/game/types.ts           BattleStartConfig, BattleResultData, GameProgress и др.
 public/blood-battle.html    СГЕНЕРИРОВАННЫЙ файл (не править руками)
+archive/legacy-engine/      прежний TS/Canvas-движок (исключён из сборки)
 ```
 
 ### Blood-сторона (`/root/blood/apps/bloodify-arena`)
@@ -33,12 +37,19 @@ public/blood-battle.html    СГЕНЕРИРОВАННЫЙ файл (не пра
 - `sim.blood` — расширен снапшот: `UNIT_FLOATS = 52`, в конец юнита добавлены
   `dmg_dealt`, `heal_done`, `kills`, `dmg_taken`.
 - `web/src/host_core.js` — `readSnapshot` читает 52 float на юнита и отдаёт
-  `dmgDealt / healDone / kills / dmgTaken`.
+  `dmgDealt / healDone / kills / dmgTaken`; добавлены `S.paused`, `setPaused`,
+  `setAuto`, `setSpeed`, `emitSettings` (CustomEvent `bloodify:settings`); при
+  `S.paused` кадр пропускает шаг симуляции.
+- `web/src/host_render.js` — рендер; `host.js` = точная конкатенация
+  `cat host_core.js host_render.js > host.js`.
 - `web/src/bridge.js` — мост для iframe:
   - прячет `#menu` и `#result`;
   - `tryStart()` применяет cfg (squad, spell, mode, difficulty, stage, seed, auto,
     speed, muted), вызывает `startBattle()` и затем повторно `wasm.arena_start(...)`
-    с точным `cfg.seed` (детерминизм реплея);
+    с точным `cfg.seed` (детерминизм реплея); после старта восстанавливает
+    auto/speed из cfg;
+  - обрабатывает `arena:pause` / `arena:resume` (с сохранением `holdPaused` между
+    стартами) и шлёт `arena:settings` при смене Авто/скорости в HUD;
   - клик по `#quit-btn` и `Escape` (capture phase) → `arena:quit`;
   - при `phase 2/3` через 650 мс шлёт `arena:end` с упакованным сырым результатом.
 - `web/src/style.css` — `.round-btn { pointer-events: auto; }` (без этого кнопка
@@ -47,10 +58,17 @@ public/blood-battle.html    СГЕНЕРИРОВАННЫЙ файл (не пра
 - `web/build.mjs` собирает `web/index.html` (standalone) и `web/battle.html`
   (= index.html + inline bridge). `battle.html` копируется в
   `public/blood-battle.html` оболочки.
+- Исходники и wasm закоммичены локально в `/root/blood` (ветка `dev`, коммит
+  `6e43ebf31 feat(apps): add Bloodify Astrea Arena integration source`); сгенерированные
+  `web/index.html` и `web/battle.html` исключены через `web/.gitignore`, наверх
+  `anomalyco/blood` не пушились.
 
 ### Маппинг режимов (`bloodBridge.ts`)
 
-- Кампания: mode 0, stage = `prog.stage` (1..24), difficulty 0/1/2.
+- Кампания: mode 0, stage = `config.stage ?? prog.stage` (1..24), difficulty 0/1/2;
+  для элиты/героической/кошмарной сложности `confirmPreBattle` передаёт
+  `stage: ctx.stageNum`, поэтому бой и награды считаются по выбранному этапу,
+  а не по текущему этапу прогресса.
 - Элита: mode 1; легенды/мировые боссы: mode 2..4; башня/фракции/лабиринт:
   stage по ярусу/этажу/залу + difficulty по глубине; лига: mode 0/1, stage
   6 + floor(prog.stage/2), difficulty 1; испытания: mode 2 / 0 / 4; тренировка:
@@ -76,6 +94,21 @@ public/blood-battle.html    СГЕНЕРИРОВАННЫЙ файл (не пра
 - `scripts/smoke-battle.mjs` переписан под Blood-iframe: открытие боя, iframe в
   колонке, 6 HUD-кнопок topmost, canvas #stage (CSS×DPR), переключатели Авто/скорости,
   реальный клик по `#quit-btn` → возврат к расстановке, нет ошибок консоли.
+- `scripts/e2e-modes.mjs` — e2e всех 12 режимов через реальный UI (`?debug=1` →
+  «Сид сейва» → этапы/режимы → `BLOODIFY.advance()` → проверка `arena_start` и
+  модалки результата → возврат в хаб).
+- `scripts/smoke-blood-browser.mjs` — лёгкий смоук в Blood Browser через
+  `serve --cdp` + `puppeteer.connect` (хаб → расстановка → бой Blood → canvas).
+- `.github/workflows/ci.yml` — джобы `unit` (lint/test/build) и `browser`
+  (Chrome `smoke:battle` + `e2e-modes`, Blood Browser смоук).
+- `public/sw.js` — `CACHE_VERSION`/`FALLBACK_RELEASE` = `grenka-v5`;
+  `blood-battle.html` в PRECACHE и отдельная network-first ветка с fallback в кэш;
+  shell-навигация кэширует только `index.html`. `tests/sw-cache.test.ts` проверяет
+  обе ветки; `src/game/changelog.ts` синхронизирован (тест changelog).
+- `promo/bloodshot-pilot/` — безопасный пилот промо/кат-ина ульта на Bob
+  (`astrea-cutin.pipe`, `astrea-cutin.gif`, `astrea-cutin.mp4`, постер, README с
+  разбором применимости Bloodshot). Bloodshot на VPS не запускается: нет
+  `cargo`/`rustc`, нет FFmpeg 8 (стоит 6.1.1), нет аппаратного GPU/Vulkan.
 - Визуальные эталоны `tests/visual-baseline/**` обновлены под новый дизайн.
 
 ## Команды
@@ -84,13 +117,15 @@ public/blood-battle.html    СГЕНЕРИРОВАННЫЙ файл (не пра
 
 ```bash
 npm run dev                      # http://localhost:3000
-npm run lint                     # tsc --noEmit
-npm test                         # node --test, 212 тестов
-npm run build                    # dist/
-npm run smoke:battle -- --dist=dist
+npm run lint                         # tsc --noEmit
+npm test                             # node --test, 210 тестов
+npm run build                        # dist/
+npm run smoke:battle -- --dist=dist  # Chrome: бой Blood/WASM в iframe
+npm run test:e2e -- --dist=dist      # Chrome: все 12 режимов через UI
+npm run smoke:blood-browser -- --dist=dist  # Blood Browser (CDP), лёгкий смоук
 node scripts/ui-audit.mjs --dist=dist
 node scripts/visual-audit.mjs --dist=dist          # эталоны: --update
-npm run deploy                   # сборка GH_PAGES=true + push в gh-pages
+npm run deploy                       # сборка GH_PAGES=true + push в gh-pages
 ```
 
 Локальный сервер для ручных проверок: `npx vite preview --port 4173` или
@@ -126,8 +161,11 @@ cp apps/bloodify-arena/web/index.html /root/projects/GrenkaGame/bloodify-arena.h
 
 ## Проверено
 
-- `tsc --noEmit` — чисто; `npm test` — 212/212; `npm run build` — успешно.
+- `tsc --noEmit` — чисто; `npm test` — 210/210; `npm run build` — успешно.
 - `smoke:battle --dist=dist` — PASS 8/8.
+- `e2e-modes.mjs --dist=dist` — PASS 13/13 (12 режимов + консоль без ошибок).
+- `smoke-blood-browser.mjs --dist=dist` — PASS 6/6 (Blood Browser CDP:
+  хаб → расстановка → Blood/WASM в iframe → canvas #stage, 0 ошибок).
 - `ui-audit.mjs --dist=dist` — PASS (включая battle-iframe и battle-quit).
 - `visual-audit.mjs --dist=dist` — PASS (0 px отличий от новых эталонов).
 - Через UI запускались и завершались: кампания (включая «Следующий бой» и
@@ -142,20 +180,21 @@ cp apps/bloodify-arena/web/index.html /root/projects/GrenkaGame/bloodify-arena.h
 
 ## Важные детали и ограничения
 
-- `CombatView` принимает старые пропсы (`onToggleAuto`, `onToggleSpeed`,
-  `onRestartBattle`, `onEditFormation`, `onToggleRenderMode`, `tutorialHold`)
-  для совместимости, но не использует их: Авто/скорость (×1/×2/×4)/рестарт теперь
-  в HUD Blood. Карточка обучения в бою не ставит iframe на паузу.
-- `src/game/engine.ts` (старый TS-движок) ещё лежит в репозитории и используется
-  как источник типов/констант; `docs/ENGINE.md` описывает именно его и не
-  отражает Blood-интеграцию.
-- В `/root/blood` каталог `apps/bloodify-arena/` не закоммичен (untracked в ветке
-  `dev`) — не удалять; при необходимости закоммитить отдельно.
+- `CombatView` синхронизирован с Blood: `tutorialHold` шлёт `arena:pause` /
+  `arena:resume` в iframe (бой стоит, пока открыта карточка обучения), а
+  `arena:settings` из HUD Blood обновляет `prog.auto`/`speedMode`/`fast` в
+  `App.tsx`. Авто/скорость (×1/×2/×4)/рестарт живут в HUD Blood.
+- Старый TS-движок перенесён в `archive/legacy-engine/` (`git mv`), импорты
+  поправлены, `archive` исключён в `tsconfig.json`; `docs/ENGINE.md` переписан
+  под Blood/WASM. `BattleStartConfig` живёт в `src/game/types.ts`.
+- В `/root/blood` каталог `apps/bloodify-arena/` закоммичен локально (`6e43ebf31`,
+  ветка `dev`, без push); сгенерированные `web/index.html` и `web/battle.html`
+  исключены через `web/.gitignore`. Не удалять.
 - В `GrenkaGame` есть старые untracked-файлы `sprites_v2/heroes3/*` и
   `sprites_v2/try_isnet-general-use/*` (не относятся к интеграции, не трогались).
-- `public/sw.js`: `CACHE_VERSION` не поднимался под новый билд; навигация
-  network-first, поэтому свежий index подхватывается, но при желании можно
-  увеличить версию кэша.
+- `public/sw.js`: `CACHE_VERSION`/`FALLBACK_RELEASE` = `grenka-v5`;
+  `blood-battle.html` в PRECACHE, для него отдельная network-first ветка с
+  fallback в кэш; shell-навигация кэширует только `index.html`.
 - Puppeteer-скрипты импортируют `puppeteer-core` из
   `/root/projects/GrenkaGame/node_modules/puppeteer-core/lib/puppeteer/puppeteer-core.js`;
   Chrome: `/root/.cache/chrome/chrome/linux-159.0.8154.112/chrome-linux64/chrome`.
@@ -166,7 +205,7 @@ cp apps/bloodify-arena/web/index.html /root/projects/GrenkaGame/bloodify-arena.h
 
 - **Стратегия — гибрид, не переписывать оболочку на Blood.** Боевая логика уже
   на Blood/WASM (компактно, детерминированно, 10 тестов). Оболочка — React/TS +
-  Tailwind (~35,6 тыс. строк, 45 файлов, 212 тестов, PWA/сейвы/модалки): переезд
+  Tailwind (~35,6 тыс. строк, 45 файлов, 210 тестов, PWA/сейвы/модалки): переезд
   на Blood сейчас дорогой и рискованный (язык 0.0.25, ломающиеся API, `pkg/ui/web`
   — canvas-рендер, а не DOM/CSS-экосистема).
 - **Новую тяжёлую логику** (симуляции, процедурная генерация, ИИ, аудио,
@@ -178,9 +217,12 @@ cp apps/bloodify-arena/web/index.html /root/projects/GrenkaGame/bloodify-arena.h
   Не игровой/UI-движок и не способ уменьшить вес веб-игры. Полезен точечно:
   кат-ины ультов/боссов, портреты/спрайты/GLB, промо-ролик для лендинга.
   Риски: ранняя версия без обратной совместимости, Mac-first (MetalRT), Linux —
-  сборка из исходников + FFmpeg 8 + Vulkan/wgpu; на нашем VPS нет ffmpeg и
-  аппаратного GPU (только software Vulkan). Безопасный пилот — 10–15-секундный
-  промо-ролик или один 2–3-секундный кат-ин, сравнить с Bob + спрайтами.
+  сборка из исходников (нужны `cargo`/`rustc`) + FFmpeg 8 + Vulkan/wgpu; на нашем
+  VPS нет Rust и аппаратного GPU (только software Vulkan), а FFmpeg стоит 6.1.1.
+  Пилот уже сделан безопасно на **Bob** (`promo/bloodshot-pilot/`): 2-секундный
+  кат-ин ульта (480×480, 24 кадра, GIF + H.264 MP4 + постер, `astrea-cutin.pipe`,
+  все 9 деталей watertight); сцена и раскадровка готовы к переносу на Bloodshot,
+  когда появится инфраструктура.
 - **Blood Browser** (`context-dot-dev/blood-browser`, 26 МБ, написан с нуля на
   Blood, без Chromium) — headless-браузер для автоматизации, скрейпинга,
   скриншотов/PDF, HTML/Markdown/extract, MCP и HTTP; работает с Puppeteer/
@@ -192,12 +234,13 @@ cp apps/bloodify-arena/web/index.html /root/projects/GrenkaGame/bloodify-arena.h
   Chrome (WPT ~71%, reftest ~67%), WebGL программный с лимитами на draw
   (1.2 с/350 мс), аудио/видео не декодируются, тяжёлые приложения могут тормозить,
   проект ранний и без аудита TLS. Наши `ui-audit`/`visual-audit` и пиксельные
-  эталоны завязаны на Chrome — их оставляем на Chrome; Blood Browser можно
-  пилотировать только для `smoke-battle` (запуск через `serve --cdp` и
-  `puppeteer.connect` вместо `launch`). **Использовать Blood Browser** там, где он
-  уместен: быстрые проверки HTML/страниц/докой/релизов, скрейпинг, MCP-браузинг,
-  пилот лёгкого смоука в CI; Chrome оставлять основным для `ui-audit`/`visual-audit`
-  и проверок рендера боя.
+  эталоны завязаны на Chrome — их оставляем на Chrome. Пилот лёгкого смоука уже
+  сделан: `scripts/smoke-blood-browser.mjs` (`npm run smoke:blood-browser`) через
+  `serve --cdp` + `puppeteer.connect` проверяет хаб → расстановку → Blood/WASM в
+  iframe → canvas `#stage` (PASS 6/6), добавлен отдельным шагом в CI.
+  **Использовать Blood Browser** там, где он уместен: быстрые проверки
+  HTML/страниц/докой/релизов, скрейпинг, MCP-браузинг, лёгкий смоук в CI;
+  Chrome оставлять основным для `ui-audit`/`visual-audit` и проверок рендера боя.
 - **Agent Sprite Forge** (`0x0funky/agent-sprite-forge`, MIT, agent skills для
   2D-арта) — **принято в работу: использовать в дальнейшем** для 2D-арта
   (спрайты, анимации idle/attack/hurt, эффекты, карты, фоны, промо). Установлено
@@ -226,12 +269,21 @@ cp apps/bloodify-arena/web/index.html /root/projects/GrenkaGame/bloodify-arena.h
   герой (idle/attack 6–8 кадров) или один эффект ульта, сравнить с текущим
   спрайтом по качеству, весу и скорости, без переписывания всего пайплайна.
 - **ui-ux-pro-max** (`nextlevelbuilder/ui-ux-pro-max-skill`, MIT, ~176k★) —
-  **установлен** глобально для OpenCode (`~/.opencode/skills`, пакет
+  **установлен** глобально для OpenCode (`~/.config/opencode/skills`, пакет
   `ui-ux-pro-max-cli` + `uipro init --ai opencode --global`): оставлены только
   `ui-ux-pro-max` и `ui-styling`; нерелевантные скиллы пакета (`banner-design`,
   `brand`, `design`, `design-system`, `slides`) удалены. Использовать для
   UI/UX-ревью, новых экранов, доступности, типографики; **не отменяет** наш
   phone-only navy/gold/cyan дизайн и проверки `ui-audit`/`visual-audit`.
+- **Как подхватить в активных сессиях:** OpenCode подхватывает новые скиллы
+  автоматически (config/skills перечитываются на лету); если в активной сессии
+  их ещё нет — выполнить `/reload` (полный reload конфига, агентов, команд,
+  скиллов, MCP и плагинов) или открыть новую сессию; перезапускать OpenCode не
+  нужно. Другие агенты (Claude Code/Codex и т.п.) обычно читают скиллы на старте
+  — им нужна новая сессия. Для Agent Sprite Forge env (`GOOGLE_API_KEY` и др.)
+  в shell активной сессии не появляется сам: перед запуском инструментов
+  выполнять `set -a; . /root/.hermes/.env; set +a` (или запускать OpenCode с
+  уже загруженным env).
 - **Agent-Reach** (`Panniantong/Agent-Reach`, MIT, ~130k★) — **не берём.**
   Это CLI/skill для чтения китайских соцсетей и видео (Xiaohongshu, Bilibili,
   V2EX, Xueqiu, Boss) и login-gated страниц (Reddit/X/YouTube/LinkedIn) через
@@ -268,17 +320,28 @@ cp apps/bloodify-arena/web/index.html /root/projects/GrenkaGame/bloodify-arena.h
   CI-смоуках — предложить Blood/Bloodshot/Blood Browser/Agent Sprite Forge/
   ui-ux-pro-max и напомнить эту позицию.
 
+## Выполненные шаги (2026-12-30)
+
+1. Legacy TS-движок архивирован в `archive/legacy-engine/`, `docs/ENGINE.md`
+   переписан под Blood/WASM.
+2. `tutorialHold` → `arena:pause`/`arena:resume`; HUD Blood (`arena:settings`) →
+   `prog.auto`/`speedMode`/`fast`.
+3. `public/sw.js` v5: `blood-battle.html` в PRECACHE + отдельная network-first
+   ветка; тесты `tests/sw-cache.test.ts` и changelog синхронизированы.
+4. `apps/bloodify-arena` закоммичен локально в `/root/blood` (`6e43ebf31`).
+5. E2E всех 12 режимов (`scripts/e2e-modes.mjs`, PASS 13/13) + CI
+   (`.github/workflows/ci.yml`: unit + Chrome smoke/e2e + Blood Browser смоук).
+6. Пилот кат-ина/промо: Bob-артефакты и разбор Bloodshot в
+   `promo/bloodshot-pilot/`.
+
 ## Возможные следующие шаги
 
-1. Убрать/архивировать legacy-движок и обновить `docs/ENGINE.md` под Blood.
-2. Пробросить `tutorialHold` в iframe (pause/resume) и синхронизировать
-   Авто/скорость из HUD Blood обратно в `prog`.
-3. Поднять `CACHE_VERSION` в `public/sw.js` и добавить `blood-battle.html` в
-   разумную стратегию кэша/предзагрузки.
-4. Закоммитить `apps/bloodify-arena` в `/root/blood` или вынести в отдельный
-   репозиторий, чтобы сборка боя не зависела от untracked-каталога.
-5. Добавить e2e-тесты на все режимы (сейчас проверены ad-hoc скриптами) в CI.
-6. При желании — пилот Bloodshot на промо-ролик/кат-ин (см. раздел выше).
+1. Подключить кат-ин `promo/bloodshot-pilot/astrea-cutin.mp4` как оверлей ульта
+   (по желанию, с настройкой отключения) или перерендерить в MP4/WebM на машине
+   с FFmpeg 8/Rust/Vulkan, если нужен именно Bloodshot.
+2. Прогнать CI на GitHub Actions после push (сейчас workflow добавлен локально).
+3. Пилот покадровой анимации героя через Agent Sprite Forge (`generate2dsprite`).
+4. При желании — экран оболочки на `pkg/ui/web` как эволюционный пилот.
 
 ## Готовый промпт для новой сессии
 
