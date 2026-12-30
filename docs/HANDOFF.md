@@ -162,7 +162,7 @@ cp apps/bloodify-arena/web/index.html /root/projects/GrenkaGame/bloodify-arena.h
 - Отладка: `?debug=1` в URL даёт оверлей с кнопкой «Сид сейва» (все герои 60 ур.,
   золото/алмазы). Свежий сейв показывает обучение — в тестах жать «Пропустить».
 
-## Позиция по Blood и Bloodshot (на будущее)
+## Позиция по Blood, Bloodshot и Blood Browser (на будущее)
 
 - **Стратегия — гибрид, не переписывать оболочку на Blood.** Боевая логика уже
   на Blood/WASM (компактно, детерминированно, 10 тестов). Оболочка — React/TS +
@@ -181,9 +181,24 @@ cp apps/bloodify-arena/web/index.html /root/projects/GrenkaGame/bloodify-arena.h
   сборка из исходников + FFmpeg 8 + Vulkan/wgpu; на нашем VPS нет ffmpeg и
   аппаратного GPU (только software Vulkan). Безопасный пилот — 10–15-секундный
   промо-ролик или один 2–3-секундный кат-ин, сравнить с Bob + спрайтами.
+- **Blood Browser** (`context-dot-dev/blood-browser`, 26 МБ, написан с нуля на
+  Blood, без Chromium) — headless-браузер для автоматизации, скрейпинга,
+  скриншотов/PDF, HTML/Markdown/extract, MCP и HTTP; работает с Puppeteer/
+  Playwright/Selenium через `serve --cdp`/`--webdriver`. Проверено: `npx -y
+  @context-dot-dev/blood-browser html https://grenkagamerik-droid.github.io/GrenkaGame/`
+  отдаёт уже отрендеренный React-DOM игры. Полезен как **вспомогательный**
+  инструмент: быстрые проверки страниц/докой/релизов, MCP-браузинг, скрейпинг,
+  лёгкий смоук в CI. **Не замена Chrome для QA игры:** рендер отличается от
+  Chrome (WPT ~71%, reftest ~67%), WebGL программный с лимитами на draw
+  (1.2 с/350 мс), аудио/видео не декодируются, тяжёлые приложения могут тормозить,
+  проект ранний и без аудита TLS. Наши `ui-audit`/`visual-audit` и пиксельные
+  эталоны завязаны на Chrome — их оставляем на Chrome; Blood Browser можно
+  пилотировать только для `smoke-battle` (запуск через `serve --cdp` и
+  `puppeteer.connect` вместо `launch`).
 - **Напоминать пользователю** при подходящих задачах: если речь зайдёт о
-  переписывании оболочки/UI на Blood, о весе приложения, о 3D/анимации/кат-инах
-  или промо-видео — предложить оценить Blood/Bloodshot и напомнить эту позицию.
+  переписывании оболочки/UI на Blood, о весе приложения, о 3D/анимации/кат-инах,
+  промо-видео, браузерной автоматизации/скрейпинге/CI-смоуках — предложить
+  оценить Blood/Bloodshot/Blood Browser и напомнить эту позицию.
 
 ## Возможные следующие шаги
 

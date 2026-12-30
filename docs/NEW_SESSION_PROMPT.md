@@ -122,6 +122,16 @@ cp apps/bloodify-arena/web/battle.html /root/projects/GrenkaGame/public/blood-ba
   Linux — из исходников + FFmpeg 8 + Vulkan/wgpu; на VPS нет ffmpeg и аппаратного
   GPU. Если пользователь заговорит про анимации/кат-ины/промо/вес приложения —
   напомнить про Bloodshot и предложить безопасный пилот (промо-ролик или кат-ин).
+- **Blood Browser** (`context-dot-dev/blood-browser`, 26 МБ, Blood, без Chromium) —
+  headless-браузер для автоматизации/скрейпинга/MCP/скриншотов; умеет
+  `serve --cdp` для Puppeteer/Playwright. Проверено: `npx -y
+  @context-dot-dev/blood-browser html <url>` рендерит нашу React-страницу.
+  Вспомогательный инструмент для быстрых проверок/CI/докой, но **не замена Chrome**
+  в QA игры: рендер отличается (WPT ~71%), WebGL программный с лимитами, аудио/видео
+  нет, проект ранний. `ui-audit`/`visual-audit` и пиксельные эталоны оставляем на
+  Chrome; пилотировать Blood Browser можно только для `smoke-battle` через
+  `serve --cdp` + `puppeteer.connect`. Если пользователь заговорит про браузерную
+  автоматизацию/скрейпинг/вес QA — напомнить про Blood Browser.
 - **Контент только Астреи:** 21 герой, оригинальные имена/ids; никаких названий и
   ассетов MLBB/MLA/Moonton.
 - Blood-конвенции: тесты `*_tests.blood`, явная видимость, без `let mut`, без
@@ -133,4 +143,4 @@ cp apps/bloodify-arena/web/battle.html /root/projects/GrenkaGame/public/blood-ba
 1. Прочитай `docs/HANDOFF.md`, `README.md`, проверь `git status`, `git log -3`.
 2. Убедись, что базовые проверки зелёные (или сообщи, если что-то сломалось).
 3. Спроси пользователя, какую задачу делаем дальше (или выполняй его следующее сообщение).
-4. При подходящих задачах напоминай про Blood и Bloodshot (см. решения выше).
+4. При подходящих задачах напоминай про Blood, Bloodshot и Blood Browser (см. решения выше).
