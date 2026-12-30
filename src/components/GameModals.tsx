@@ -185,7 +185,7 @@ interface GameModalsProps {
   onStartLeagueMatch: (draft: LeagueDraft) => void;
   onBeginCupMatch: () => void;
   onNextCampaignBattle: () => void;
-  /** 6.3: запустить бой заново по записи (кнопка «Повтор боя» в результате). */
+  /** N01: запустить исходный бой заново без наград (кнопка «Повторить без наград»). */
   onReplayBattle?: () => void;
   onOpenPrepFromResult: (res: BattleResultData) => void;
   onGoScreen: (screen: HubScreen) => void;
@@ -2950,7 +2950,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                     }}
                     className="min-w-[44px] w-full min-h-[44px] rounded-2xl bg-[#1c2c52] border border-sky-300/35 text-sky-100 text-xs font-bold"
                   >
-                    ▶ Повтор боя (реплей)
+                    ↻ Повторить без наград
                   </button>
                 )}
 

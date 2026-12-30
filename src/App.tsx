@@ -726,15 +726,15 @@ export function App() {
     setBattleConfig((prev) => (prev ? { ...prev, prog } : null));
   }, [prog]);
 
-  /** 6.3: «Повтор боя» — заново проиграть записанный бой (сид + ввод), без наград. */
+  /** N01: «Повторить без наград» — тот же исходный бой (состав, режим, сид), без наград. */
   const handleReplayBattle = useCallback(() => {
     const base = lastBattleConfigRef.current;
     const rep = lastResult?.replay;
     if (!base || !rep) return;
     setModal((m) => (m && m.type === 'result' ? null : m));
     setBattleRunId((r) => r + 1);
-    setBattleConfig({ ...base, prog, replay: rep });
-  }, [lastResult, prog]);
+    setBattleConfig({ ...base, replay: rep });
+  }, [lastResult]);
 
   const handleToggleSpeed = useCallback(() => {
     SFX.play('click');

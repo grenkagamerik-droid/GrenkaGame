@@ -463,12 +463,41 @@ try {
     toggleInfo
   );
 
-  // 5. Выход из боя возвращает к расстановке.
+  // 5. Пауза: #quit-btn открывает диалог, «Продолжить» возвращает бой,
+  //    «Выйти из боя» возвращает к расстановке.
+  let pauseDialogOk = false;
+  let pauseResumeOk = false;
   if (battleFrame) {
-    // Настоящий клик мышью по кнопке паузы/выхода (проверяет и hit-testing,
-    // и перехват клика мостом bridge.js).
     await battleFrame.click('#quit-btn').catch(() => {});
+    await sleep(250);
+    pauseDialogOk = await battleFrame
+      .evaluate(() => {
+        const m = document.getElementById('pause-modal');
+        const B = window.BLOODIFY;
+        return !!m && !m.classList.contains('hidden') && !!B && B.state.paused === true;
+      })
+      .catch(() => false);
+    await battleFrame.click('#pause-resume').catch(() => {});
+    await sleep(250);
+    pauseResumeOk = await battleFrame
+      .evaluate(() => {
+        const m = document.getElementById('pause-modal');
+        const B = window.BLOODIFY;
+        return !!m && m.classList.contains('hidden') && !!B && B.state.paused === false;
+      })
+      .catch(() => false);
+    await battleFrame.click('#quit-btn').catch(() => {});
+    await sleep(200);
+    await battleFrame.click('#pause-quit').catch(() => {});
   }
+  record(
+    'pause-dialog',
+    pauseDialogOk && pauseResumeOk,
+    pauseDialogOk && pauseResumeOk
+      ? 'пауза открывает диалог, «Продолжить» снимает паузу'
+      : `диалог паузы не сработал: open=${pauseDialogOk}, resume=${pauseResumeOk}`,
+    { pauseDialogOk, pauseResumeOk }
+  );
   const quitDeadline = Date.now() + 5000;
   let backToPrep = false;
   while (Date.now() < quitDeadline) {

@@ -512,6 +512,20 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 }
 .spell-btn.ready .spell-cd { display: none; }
 
+/* ================= PAUSE ================= */
+#pause-modal { z-index: 30; }
+.pause-card {
+  width: min(300px, 100%); padding: 18px 16px; border-radius: 20px;
+  display: flex; flex-direction: column; gap: 9px; text-align: center;
+  background: linear-gradient(170deg, #1a254d 0%, #0b1126 70%);
+  border: 1px solid var(--gold);
+  box-shadow: 0 0 0 1px rgba(246,196,83,.2), 0 30px 90px rgba(0,0,0,.65);
+}
+.pause-title { font-family: var(--display); font-size: 26px; letter-spacing: .14em; color: var(--gold-2); text-shadow: 0 0 24px rgba(246,196,83,.5); }
+.pause-sub { font-size: 10.5px; color: var(--muted); margin: -3px 0 4px; }
+.pause-card .primary-btn, .pause-card .ghost-btn { min-height: 46px; font-size: 13px; }
+.pause-card .ghost-btn.danger { border-color: rgba(255,77,94,.55); color: #ffc2c9; }
+
 /* ================= KILL FEED ================= */
 .kill-feed {
   position: absolute; top: calc(136px + env(safe-area-inset-top)); right: 6px; z-index: 4;
@@ -779,6 +793,17 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
       </div>
     </section>
 
+    <!-- ================= PAUSE ================= -->
+    <section id="pause-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div class="pause-card">
+        <div id="pause-title" class="pause-title">ПАУЗА</div>
+        <div class="pause-sub">Бой остановлен</div>
+        <button id="pause-resume" class="primary-btn">Продолжить</button>
+        <button id="pause-restart" class="ghost-btn">Начать заново</button>
+        <button id="pause-quit" class="ghost-btn danger">Выйти из боя</button>
+      </div>
+    </section>
+
     <!-- ================= RESULT ================= -->
     <section id="result" class="overlay hidden">
       <div class="result-card">
@@ -913,6 +938,13 @@ const S = {
   speed: 1,
   autoUlt: true,
   paused: false,
+  techPaused: false,
+  holdPaused: false,
+  userPaused: false,
+  visibilityPaused: false,
+  pauseDialog: false,
+  lastStartOptions: null,
+  lastSeed: 0,
   booted: false,
   screen: 'menu',
   resultShown: false,
@@ -1089,19 +1121,53 @@ function heroMeta(heroId, isBoss) {
 }
 
 /* ---------------------------------------------------------------- game flow */
-function startBattle() {
+function recomputePaused() {
+  S.paused = !!(S.techPaused || S.holdPaused || S.userPaused || S.visibilityPaused);
+}
+function isPaused() { return S.paused; }
+function randomBattleSeed() {
+  return ((Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) % 16777215) + 1;
+}
+function normalizeSeed(v) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return randomBattleSeed();
+  const i = Math.trunc(n);
+  const seed = i <= 0 ? (((i % 16777215) + 16777215) % 16777215) + 1 : ((i - 1) % 16777215) + 1;
+  return seed;
+}
+function startBattle(options) {
   if (!wasm) return;
+  const opts = options && typeof options === 'object' && !(options instanceof Event) ? options : {};
   ensureAudio();
   let bits = 0;
   for (const h of S.squad) bits |= (1 << h);
-  const seed = ((Date.now() ^ (Math.random() * 0x7fffffff)) >>> 0) || 12345;
+  const seed = normalizeSeed(opts.seed !== undefined ? opts.seed : randomBattleSeed());
+  if (opts.speed !== undefined) {
+    S.speed = opts.speed === 4 ? 4 : (opts.speed === 2 ? 2 : 1);
+  }
+  S.autoUlt = opts.auto !== undefined ? !!opts.auto : true;
+  S.lastSeed = seed;
   wasm.arena_start(gameH, bits, S.spell, S.mode, S.difficulty, S.stage, seed);
-  S.autoUlt = true;
-  wasm.arena_set_auto(gameH, 1);
-  S.paused = false;
+  wasm.arena_set_auto(gameH, S.autoUlt ? 1 : 0);
+  S.techPaused = false;
+  S.userPaused = false;
+  S.visibilityPaused = false;
+  S.holdPaused = !!opts.paused;
+  S.pauseDialog = false;
+  const pm = $('pause-modal');
+  if (pm) pm.classList.add('hidden');
+  recomputePaused();
+  S.lastStartOptions = {
+    seed,
+    auto: S.autoUlt,
+    speed: S.speed,
+    paused: S.holdPaused,
+    formation: opts.formation,
+  };
   S.screen = 'battle';
   S.resultShown = false;
   S.resultPending = null;
+  S.resultPendingAt = 0;
   S.lastSnap = null;
   S.noticeKey = '';
   S.lastHud = {};
@@ -1123,11 +1189,56 @@ function startBattle() {
   resizeCanvas();
 }
 
+function restartBattle() {
+  const prev = S.lastStartOptions || {};
+  startBattle({ ...prev, paused: false });
+}
+
+function openPause() {
+  if (S.screen !== 'battle') return;
+  const s = S.lastSnap;
+  if (!s || s.phase !== 1 || S.resultPending || S.resultShown) return;
+  S.userPaused = true;
+  S.pauseDialog = true;
+  recomputePaused();
+  const pm = $('pause-modal');
+  if (pm) pm.classList.remove('hidden');
+}
+
+function closePause() {
+  S.userPaused = false;
+  S.pauseDialog = false;
+  recomputePaused();
+  const pm = $('pause-modal');
+  if (pm) pm.classList.add('hidden');
+}
+
+function togglePauseDialog() {
+  if (S.pauseDialog) closePause();
+  else openPause();
+}
+
+function quitBattle() {
+  closePause();
+  if (window.parent !== window) {
+    try { window.dispatchEvent(new CustomEvent('bloodify:quit-request')); } catch (e) {}
+  } else {
+    backToMenu();
+  }
+}
+
 function backToMenu() {
   if (wasm) wasm.arena_menu(gameH);
   S.screen = 'menu';
   S.resultShown = false;
   S.resultPending = null;
+  S.pauseDialog = false;
+  S.userPaused = false;
+  S.holdPaused = false;
+  S.visibilityPaused = false;
+  recomputePaused();
+  const pm = $('pause-modal');
+  if (pm) pm.classList.add('hidden');
   $('battle').classList.add('hidden');
   $('result').classList.add('hidden');
   $('menu').classList.remove('hidden');
@@ -1159,7 +1270,7 @@ function buildUltCards() {
 }
 
 function castAllyUltByHero(heroIdx) {
-  if (S.screen !== 'battle' || !S.lastSnap) return;
+  if (S.screen !== 'battle' || !S.lastSnap || isPaused()) return;
   const u = S.lastSnap.units.find(x => x.team < 0.5 && x.alive > 0.5 && Math.round(x.hero) === heroIdx);
   if (!u) return;
   const ok = wasm.arena_input_ult(gameH, u.idx);
@@ -1167,7 +1278,7 @@ function castAllyUltByHero(heroIdx) {
 }
 
 function castSpell() {
-  if (S.screen !== 'battle') return;
+  if (S.screen !== 'battle' || isPaused()) return;
   wasm.arena_cast_spell(gameH);
 }
 
@@ -1192,10 +1303,14 @@ function updateAutoBtn() {
   $('auto-btn').textContent = S.autoUlt ? 'Авто' : 'Ручн.';
 }
 function updateSpeedButtons() {
-  $('speed-btn').textContent = S.speed === 1 ? '×1' : '×2';
+  $('speed-btn').textContent = '×' + S.speed;
   $('speed-btn').classList.toggle('active', S.speed === 2);
+  $('speed-btn').setAttribute('aria-pressed', S.speed === 2 ? 'true' : 'false');
   const s4 = $('speed4-btn');
-  if (s4) s4.classList.toggle('active', S.speed === 4);
+  if (s4) {
+    s4.classList.toggle('active', S.speed === 4);
+    s4.setAttribute('aria-pressed', S.speed === 4 ? 'true' : 'false');
+  }
 }
 function setSpeed(v) {
   S.speed = v === 4 ? 4 : (v === 2 ? 2 : 1);
@@ -1209,7 +1324,12 @@ function setSpeed4() {
   setSpeed(S.speed === 4 ? 1 : 4);
 }
 function setPaused(v) {
-  S.paused = !!v;
+  S.techPaused = !!v;
+  recomputePaused();
+}
+function setHoldPaused(v) {
+  S.holdPaused = !!v;
+  recomputePaused();
 }
 function toggleSound() {
   S.muted = !S.muted;
@@ -1633,7 +1753,7 @@ function frame(now) {
       pf.acc = 0; pf.n = 0;
     }
   }
-  if (S.screen === 'battle' && !S.paused) {
+  if (S.screen === 'battle' && !isPaused()) {
     accumulator += dt;
     let steps = 0;
     const maxSteps = 6;
@@ -1671,7 +1791,7 @@ function frame(now) {
 function bindCanvas() {
   const canvas = $('stage');
   canvas.addEventListener('pointerdown', (e) => {
-    if (S.screen !== 'battle' || !S.lastSnap) return;
+    if (S.screen !== 'battle' || !S.lastSnap || isPaused() || S.pauseDialog) return;
     ensureAudio();
     const rect = canvas.getBoundingClientRect();
     const px = e.clientX - rect.left;
@@ -1692,13 +1812,19 @@ function bindCanvas() {
   });
   window.addEventListener('keydown', (e) => {
     if (S.screen !== 'battle') return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      if (e.repeat) return;
+      togglePauseDialog();
+      return;
+    }
+    if (isPaused() || S.pauseDialog || e.repeat) return;
     if (e.key >= '1' && e.key <= '5') {
       const i = Number(e.key) - 1;
       if (S.squad[i] !== undefined) castAllyUltByHero(S.squad[i]);
     } else if (e.key === 'q' || e.key === 'Q' || e.key === 'й' || e.key === 'Й') castSpell();
     else if (e.key === ' ') { e.preventDefault(); toggleAuto(); }
     else if (e.key === 'f' || e.key === 'F' || e.key === 'а' || e.key === 'А') toggleSpeed();
-    else if (e.key === 'Escape') backToMenu();
   });
 }
 
@@ -1728,11 +1854,34 @@ async function boot() {
     $('auto-btn').addEventListener('click', toggleAuto);
     $('speed-btn').addEventListener('click', toggleSpeed);
     if ($('speed4-btn')) $('speed4-btn').addEventListener('click', setSpeed4);
-    if ($('restart-btn')) $('restart-btn').addEventListener('click', startBattle);
+    if ($('restart-btn')) $('restart-btn').addEventListener('click', openPause);
     $('spell-btn').addEventListener('click', castSpell);
-    $('quit-btn').addEventListener('click', backToMenu);
+    $('quit-btn').addEventListener('click', openPause);
+    if ($('pause-resume')) $('pause-resume').addEventListener('click', closePause);
+    if ($('pause-restart')) $('pause-restart').addEventListener('click', restartBattle);
+    if ($('pause-quit')) $('pause-quit').addEventListener('click', quitBattle);
     $('again-btn').addEventListener('click', () => { $('result').classList.add('hidden'); startBattle(); });
     $('menu-btn').addEventListener('click', backToMenu);
+
+    document.addEventListener('visibilitychange', () => {
+      if (S.screen !== 'battle') return;
+      if (document.hidden) {
+        const s = S.lastSnap;
+        if (s && s.phase === 1 && !S.resultPending && !S.resultShown) {
+          S.visibilityPaused = true;
+          recomputePaused();
+        }
+      } else if (S.visibilityPaused) {
+        S.visibilityPaused = false;
+        if (!S.holdPaused && !S.resultPending && !S.resultShown) {
+          S.userPaused = true;
+          S.pauseDialog = true;
+          const pm = $('pause-modal');
+          if (pm) pm.classList.remove('hidden');
+        }
+        recomputePaused();
+      }
+    });
 
     resizeCanvas();
     window.addEventListener('resize', resizeCanvas);
@@ -1744,8 +1893,8 @@ async function boot() {
       get wasm() { return wasm; },
       get handle() { return gameH; },
       get state() { return S; },
-      startBattle, backToMenu, castAllyUltByHero, castSpell, toggleAuto, toggleSpeed,
-      setAuto, setSpeed, setPaused,
+      startBattle, restartBattle, backToMenu, castAllyUltByHero, castSpell, toggleAuto, toggleSpeed,
+      setAuto, setSpeed, setPaused, setHoldPaused, openPause, closePause,
       advance(seconds) {
         const n = Math.min(7200, Math.max(1, Math.round(seconds * 60)));
         for (let i = 0; i < n; i++) wasm.arena_step(gameH, FIXED_DT);
@@ -5005,45 +5154,66 @@ function drawVignette() {
   let cfg = null;
   let started = false;
   let sentEnd = false;
+  let quitSent = false;
   let holdPaused = false;
+  let activeRunId = null;
+  let startIv = null;
+  let endTimer = null;
 
   function post(msg) {
     try { window.parent.postMessage(msg, '*'); } catch (e) {}
   }
 
-  function tryStart() {
+  function clearStartWatch() {
+    if (startIv) { clearInterval(startIv); startIv = null; }
+  }
+
+  function clearEndTimer() {
+    if (endTimer) { clearTimeout(endTimer); endTimer = null; }
+  }
+
+  function tryStart(runId) {
     const B = window.BLOODIFY;
     if (!B || !B.state || !B.state.booted) return false;
-    const S = B.state;
-    S.squad = cfg.squad.slice();
-    S.spell = cfg.spell | 0;
-    S.mode = cfg.mode | 0;
-    S.difficulty = cfg.difficulty | 0;
-    S.stage = cfg.stage | 0;
-    S.muted = !!cfg.muted;
-    S.speed = cfg.speed || 1;
-    S.autoUlt = cfg.auto !== false;
-    S.screen = 'battle';
-    const menu = document.getElementById('menu');
-    if (menu) menu.classList.add('hidden');
-    const result = document.getElementById('result');
-    if (result) result.classList.add('hidden');
-    B.startBattle();
-    if (B.wasm && B.handle) {
-      // Re-start with the exact seed passed by the shell (replay determinism).
-      let bits = 0;
-      for (let i = 0; i < S.squad.length; i++) bits |= (1 << (S.squad[i] | 0));
-      B.wasm.arena_start(B.handle, bits, S.spell, S.mode, S.difficulty, S.stage, (cfg.seed >>> 0) || 12345);
-      B.wasm.arena_set_master(B.handle, cfg.muted ? 0 : 0.85);
+    if (runId !== activeRunId) return false;
+    if (started) return true;
+    try {
+      const S = B.state;
+      S.squad = cfg.squad.slice();
+      S.spell = cfg.spell | 0;
+      S.mode = cfg.mode | 0;
+      S.difficulty = cfg.difficulty | 0;
+      S.stage = cfg.stage | 0;
+      S.muted = !!cfg.muted;
+      S.speed = cfg.speed || 1;
+      S.autoUlt = cfg.auto !== false;
+      S.screen = 'battle';
+      const menu = document.getElementById('menu');
+      if (menu) menu.classList.add('hidden');
+      const result = document.getElementById('result');
+      if (result) result.classList.add('hidden');
+      if (typeof B.startBattle === 'function') {
+        B.startBattle({
+          seed: cfg.seed,
+          auto: cfg.auto !== false,
+          speed: cfg.speed || 1,
+          paused: holdPaused,
+          formation: cfg.formation,
+        });
+      } else {
+        B.startBattle();
+      }
+      if (B.wasm && B.handle) {
+        B.wasm.arena_set_master(B.handle, cfg.muted ? 0 : 0.85);
+      }
+      started = true;
+      quitSent = false;
+      post({ type: 'arena:started', runId: runId });
+      return true;
+    } catch (err) {
+      post({ type: 'arena:error', runId: runId, message: String((err && err.message) || err) });
+      return true;
     }
-    started = true;
-    // startBattle() сбрасывает авто-ульты на true — возвращаем настройки из cfg.
-    if (typeof B.setAuto === 'function') B.setAuto(cfg.auto !== false);
-    else if (B.wasm && B.handle) B.wasm.arena_set_auto(B.handle, cfg.auto !== false ? 1 : 0);
-    if (typeof B.setSpeed === 'function') B.setSpeed(cfg.speed || 1);
-    if (typeof B.setPaused === 'function') B.setPaused(holdPaused);
-    post({ type: 'arena:started' });
-    return true;
   }
 
   function packResult(s) {
@@ -5085,10 +5255,14 @@ function drawVignette() {
       const s = B && B.state && B.state.lastSnap;
       if (s && (s.phase === 2 || s.phase === 3)) {
         sentEnd = true;
-        setTimeout(function () {
+        const runId = activeRunId;
+        clearEndTimer();
+        endTimer = setTimeout(function () {
+          endTimer = null;
+          if (!started || runId !== activeRunId) return;
           let snap = s;
           try { snap = B.snapshot(); } catch (e) {}
-          post({ type: 'arena:end', raw: packResult(snap) });
+          post({ type: 'arena:end', raw: packResult(snap), runId: runId });
         }, 650);
       }
     }
@@ -5099,28 +5273,55 @@ function drawVignette() {
     const d = ev.data;
     if (!d || typeof d !== 'object') return;
     if (d.type === 'arena:start') {
+      const runId = d.runId || 'legacy';
+      if (activeRunId === runId && started) {
+        post({ type: 'arena:started', runId: runId });
+        return;
+      }
+      clearStartWatch();
+      clearEndTimer();
+      activeRunId = runId;
+      started = false;
+      sentEnd = false;
+      quitSent = false;
       cfg = d.cfg || {};
       if (!cfg.squad || !cfg.squad.length) cfg.squad = [0, 1, 2, 3, 4];
       cfg.spell = cfg.spell || 0;
       cfg.mode = cfg.mode || 0;
       cfg.difficulty = cfg.difficulty || 0;
       cfg.stage = cfg.stage || 1;
-      const iv = setInterval(function () { if (tryStart()) clearInterval(iv); }, 40);
+      holdPaused = !!cfg.paused;
+      if (!tryStart(runId)) {
+        startIv = setInterval(function () {
+          if (tryStart(runId)) clearStartWatch();
+        }, 40);
+      }
     } else if (d.type === 'arena:menu') {
       if (window.BLOODIFY) window.BLOODIFY.backToMenu();
     } else if (d.type === 'arena:quit') {
-      post({ type: 'arena:quit' });
+      clearStartWatch();
+      clearEndTimer();
+      started = false;
+      if (window.BLOODIFY) window.BLOODIFY.backToMenu();
+      post({ type: 'arena:quit', runId: activeRunId, ack: true });
     } else if (d.type === 'arena:restart') {
-      if (started && window.BLOODIFY) window.BLOODIFY.startBattle();
+      if (started && window.BLOODIFY) {
+        clearEndTimer();
+        sentEnd = false;
+        if (typeof window.BLOODIFY.restartBattle === 'function') window.BLOODIFY.restartBattle();
+        else window.BLOODIFY.startBattle();
+      }
     } else if (d.type === 'arena:pause') {
       holdPaused = true;
-      if (window.BLOODIFY && typeof window.BLOODIFY.setPaused === 'function') {
-        window.BLOODIFY.setPaused(true);
+      if (window.BLOODIFY) {
+        if (typeof window.BLOODIFY.setHoldPaused === 'function') window.BLOODIFY.setHoldPaused(true);
+        else if (typeof window.BLOODIFY.setPaused === 'function') window.BLOODIFY.setPaused(true);
       }
     } else if (d.type === 'arena:resume') {
       holdPaused = false;
-      if (window.BLOODIFY && typeof window.BLOODIFY.setPaused === 'function') {
-        window.BLOODIFY.setPaused(false);
+      if (window.BLOODIFY) {
+        if (typeof window.BLOODIFY.setHoldPaused === 'function') window.BLOODIFY.setHoldPaused(false);
+        else if (typeof window.BLOODIFY.setPaused === 'function') window.BLOODIFY.setPaused(false);
       }
     }
   });
@@ -5131,25 +5332,13 @@ function drawVignette() {
     post({ type: 'arena:settings', auto: !!ev.detail.auto, speed: ev.detail.speed | 0 });
   });
 
-  // Escape inside the iframe must not fall through to the hidden standalone menu.
-  window.addEventListener('keydown', function (ev) {
-    if (ev.key === 'Escape') {
-      ev.preventDefault();
-      ev.stopImmediatePropagation();
-      post({ type: 'arena:quit' });
-    }
-  }, true);
-
-  // Quit button inside the Blood HUD reports to the shell instead of the hidden menu.
-  document.addEventListener('click', function (ev) {
-    const t = ev.target;
-    if (!t || !t.closest) return;
-    if (t.closest('#quit-btn')) {
-      ev.preventDefault();
-      ev.stopPropagation();
-      post({ type: 'arena:quit' });
-    }
-  }, true);
+  // Quit confirmation inside the Blood pause dialog reports to the shell.
+  window.addEventListener('bloodify:quit-request', function () {
+    if (!started || quitSent) return;
+    quitSent = true;
+    clearEndTimer();
+    post({ type: 'arena:quit', runId: activeRunId });
+  });
 
   window.addEventListener('DOMContentLoaded', function () {
     post({ type: 'arena:ready' });

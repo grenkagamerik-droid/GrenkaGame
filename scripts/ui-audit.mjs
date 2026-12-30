@@ -646,6 +646,8 @@ try {
   results.push(frameOk);
   if (battleFrame) {
     await battleFrame.evaluate(() => document.getElementById('quit-btn')?.click());
+    await sleep(200);
+    await battleFrame.evaluate(() => document.getElementById('pause-quit')?.click());
     await sleep(900);
     const backToPrep = await page.evaluate(() => /НАЧАТЬ БОЙ/.test(document.body.innerText));
     if (!backToPrep) errs.push('BATTLE: выход из боя не вернул к расстановке');

@@ -209,3 +209,21 @@ test('difficulty: победа на героике/кошмаре учитыва
     assert.equal(night, normal * 3);
   }
 });
+
+test('battle start: сид всегда в диапазоне 1…16 777 215, replay сохраняет исходный сид', () => {
+  const prog = createDefaultProgress();
+  const base = { prog, training: true, practice: 0, trial: -1, leagueMatch: null };
+  for (const raw of [0, -5, 16777215, 16777216, 999999999, NaN]) {
+    const cfg = buildBloodStartCfg({ ...base, seed: raw });
+    assert.ok(
+      Number.isInteger(cfg.seed) && cfg.seed >= 1 && cfg.seed <= 16777215,
+      `seed ${raw} -> ${cfg.seed}`
+    );
+  }
+  assert.equal(buildBloodStartCfg({ ...base, seed: 424242 }).seed, 424242);
+  const rep = buildBloodStartCfg({
+    ...base,
+    replay: { seed: 777, autoUlt: true, events: [] },
+  });
+  assert.equal(rep.seed, 777);
+});

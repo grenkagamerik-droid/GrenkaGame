@@ -146,10 +146,13 @@ export function buildBloodStartCfg(config: BattleStartConfig): BloodStartCfg {
     stage = clampInt(p.stage, 1, 24);
   }
 
-  const seed =
+  const rawSeed =
     config.replay?.seed ??
     config.seed ??
-    (((Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0) || 12345);
+    ((Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0);
+  const seedNum = Number.isFinite(Number(rawSeed)) ? Math.trunc(Number(rawSeed)) : 12345;
+  // N01: единый диапазон сида боя 1…16 777 215 (без 0 и отрицательных).
+  const seed = seedNum <= 0 ? (((seedNum % 16777215) + 16777215) % 16777215) + 1 : ((seedNum - 1) % 16777215) + 1;
   const effSpeed = getEffectiveSpeed(p) === 3 ? 4 : getEffectiveSpeed(p) === 2 ? 2 : 1;
 
   return {

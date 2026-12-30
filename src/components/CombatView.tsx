@@ -3,6 +3,7 @@ import {
   buildBattleResult,
   buildBloodStartCfg,
   type BloodRawResult,
+  type BloodStartCfg,
 } from '../game/bloodBridge';
 import type { BattleResultData, BattleStartConfig, GameProgress } from '../game/types';
 
@@ -22,6 +23,8 @@ interface CombatViewProps {
   tutorialHold?: boolean;
 }
 
+type LoadPhase = 'loading' | 'waiting' | 'playing' | 'error';
+
 /**
  * Боевой экран: бой идёт в Blood/WASM (blood-battle.html) внутри iframe.
  * Оболочка передаёт состав/режим/сложность, а обратно получает готовый
@@ -36,9 +39,14 @@ export const CombatView: React.FC<CombatViewProps> = ({
   onRetreatToSquad,
 }) => {
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
-  const [ready, setReady] = useState(false);
-  const startedRef = useRef(false);
-  const endedRef = useRef(false);
+  const [phase, setPhase] = useState<LoadPhase>('loading');
+  const [iframeNonce, setIframeNonce] = useState(0);
+  const retryRef = useRef(0);
+  const runIdRef = useRef(`run-${Date.now()}-${Math.floor(Math.random() * 1e9)}`);
+  const startCfgRef = useRef<BloodStartCfg | null>(null);
+  if (!startCfgRef.current) {
+    startCfgRef.current = buildBloodStartCfg(config);
+  }
   const cfgRef = useRef(config);
   const progRef = useRef(prog);
   const holdRef = useRef(Boolean(tutorialHold));
@@ -53,59 +61,136 @@ export const CombatView: React.FC<CombatViewProps> = ({
   onSettingsRef.current = onSettingsChange;
 
   const postToFrame = (msg: unknown) => {
-    iframeRef.current?.contentWindow?.postMessage(msg, '*');
+    iframeRef.current?.contentWindow?.postMessage(msg, window.location.origin);
   };
 
   useEffect(() => {
-    startedRef.current = false;
-    endedRef.current = false;
+    let cancelled = false;
+    let startSent = false;
+    let startedConfirmed = false;
+    let ended = false;
+    let quitRequested = false;
+    let timeoutId: number | null = null;
+    let fallbackId: number | null = null;
 
-    const sendStart = () => {
+    setPhase('loading');
+
+    const clearTimers = () => {
+      if (timeoutId !== null) {
+        window.clearTimeout(timeoutId);
+        timeoutId = null;
+      }
+      if (fallbackId !== null) {
+        window.clearTimeout(fallbackId);
+        fallbackId = null;
+      }
+    };
+
+    const fail = () => {
+      if (cancelled || ended) return;
+      clearTimers();
+      if (retryRef.current < 1) {
+        retryRef.current += 1;
+        setPhase('loading');
+        setIframeNonce((n) => n + 1);
+      } else {
+        setPhase('error');
+      }
+    };
+
+    const armTimeout = () => {
+      if (timeoutId !== null) window.clearTimeout(timeoutId);
+      timeoutId = window.setTimeout(fail, 8000);
+    };
+
+    const sendStart = (force = false) => {
+      if (cancelled || ended) return;
+      if (startSent && !force) return;
       const win = iframeRef.current?.contentWindow;
-      if (!win || startedRef.current) return;
-      startedRef.current = true;
-      const cfg = buildBloodStartCfg({ ...cfgRef.current, prog: progRef.current });
-      win.postMessage({ type: 'arena:start', cfg }, '*');
-      if (holdRef.current) win.postMessage({ type: 'arena:pause' }, '*');
-      setReady(true);
+      if (!win) return;
+      startSent = true;
+      const base = startCfgRef.current as BloodStartCfg;
+      win.postMessage(
+        {
+          type: 'arena:start',
+          cfg: { ...base, paused: holdRef.current },
+          runId: runIdRef.current,
+        },
+        window.location.origin
+      );
+      setPhase('waiting');
+      armTimeout();
     };
 
     const onMessage = (ev: MessageEvent) => {
+      if (ev.origin !== window.location.origin) return;
+      if (ev.source !== iframeRef.current?.contentWindow) return;
       const d = ev.data as {
         type?: string;
+        runId?: string;
         raw?: BloodRawResult;
         auto?: boolean;
         speed?: number;
       } | null;
       if (!d || typeof d !== 'object' || typeof d.type !== 'string') return;
-      if (ev.source !== iframeRef.current?.contentWindow) return;
+      if (d.runId && d.runId !== runIdRef.current) return;
+
       if (d.type === 'arena:ready') {
-        sendStart();
+        if (!startedConfirmed) sendStart(true);
+      } else if (d.type === 'arena:started') {
+        if (ended || cancelled) return;
+        startedConfirmed = true;
+        clearTimers();
+        setPhase('playing');
+      } else if (d.type === 'arena:error') {
+        fail();
       } else if (d.type === 'arena:settings') {
-        if (typeof d.auto === 'boolean' && typeof d.speed === 'number') {
+        if (!cfgRef.current.replay && typeof d.auto === 'boolean' && typeof d.speed === 'number') {
           onSettingsRef.current?.({ auto: d.auto, speed: d.speed });
         }
-      } else if (d.type === 'arena:end' && !endedRef.current && d.raw) {
-        endedRef.current = true;
+      } else if (d.type === 'arena:end' && !ended && d.raw) {
+        if (!startedConfirmed) return;
+        ended = true;
+        clearTimers();
         const result = buildBattleResult(
           { ...cfgRef.current, prog: progRef.current },
           d.raw
         );
         onEndRef.current(result);
       } else if (d.type === 'arena:quit') {
+        if (quitRequested || ended) return;
+        quitRequested = true;
+        ended = true;
+        clearTimers();
         onQuitRef.current();
       }
     };
 
     window.addEventListener('message', onMessage);
-    return () => window.removeEventListener('message', onMessage);
-  }, []);
+    armTimeout();
+    // If bridge ready arrived before this listener attached, ask it once after load.
+    fallbackId = window.setTimeout(() => {
+      if (!startSent && !cancelled && !ended) sendStart(false);
+    }, 120);
+
+    return () => {
+      cancelled = true;
+      clearTimers();
+      window.removeEventListener('message', onMessage);
+    };
+  }, [iframeNonce]);
 
   // 5.1: карточка обучения держит бой на паузе, пока игрок её читает.
   useEffect(() => {
-    if (!ready) return;
+    if (phase !== 'playing' && phase !== 'waiting') return;
     postToFrame({ type: tutorialHold ? 'arena:pause' : 'arena:resume' });
-  }, [tutorialHold, ready]);
+  }, [tutorialHold, phase]);
+
+  const retry = () => {
+    retryRef.current = 0;
+    setPhase('loading');
+    setIframeNonce((n) => n + 1);
+  };
 
   const src = `${import.meta.env.BASE_URL}blood-battle.html`;
 
@@ -113,28 +198,43 @@ export const CombatView: React.FC<CombatViewProps> = ({
     <div className="fixed inset-0 z-40 flex justify-center bg-[#03050c] select-none overflow-hidden">
       <div className="relative w-full max-w-[480px] h-full bg-[#070b1a] overflow-hidden">
         <iframe
+          key={iframeNonce}
           ref={iframeRef}
           src={src}
           title="Астрея — бой"
           allow="autoplay; fullscreen"
-          onLoad={() => {
-            // Страховка на случай, если bridge уже успел отправить ready до подписки.
-            window.setTimeout(() => {
-              const win = iframeRef.current?.contentWindow;
-              if (!win || startedRef.current) return;
-              startedRef.current = true;
-              const cfg = buildBloodStartCfg({ ...cfgRef.current, prog: progRef.current });
-              win.postMessage({ type: 'arena:start', cfg }, '*');
-              if (holdRef.current) win.postMessage({ type: 'arena:pause' }, '*');
-              setReady(true);
-            }, 120);
-          }}
           className="w-full h-full border-0 block bg-[#03050c]"
         />
-        {!ready && (
+        {(phase === 'loading' || phase === 'waiting') && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#070b1a] text-[#f6c453]">
             <div className="w-10 h-10 rounded-full border-2 border-[#f6c453]/25 border-t-[#f6c453] animate-spin" />
             <div className="font-display text-sm tracking-[0.2em] uppercase">Загрузка боя…</div>
+          </div>
+        )}
+        {phase === 'error' && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-[#070b1a] px-6 text-center text-[#eef3ff]">
+            <div className="font-display text-base tracking-[0.12em] text-[#f6c453]">
+              Не удалось загрузить бой
+            </div>
+            <div className="text-xs text-[#93a1c8]">
+              Движок не подтвердил запуск. Награды не начислены.
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={retry}
+                className="min-h-[44px] min-w-[120px] rounded-xl bg-[#f6c453] px-4 text-sm font-bold text-[#261600]"
+              >
+                Повторить
+              </button>
+              <button
+                type="button"
+                onClick={() => onQuitRef.current()}
+                className="min-h-[44px] min-w-[120px] rounded-xl border border-[#f6c453]/40 px-4 text-sm font-bold text-[#eef3ff]"
+              >
+                Вернуться
+              </button>
+            </div>
           </div>
         )}
       </div>
