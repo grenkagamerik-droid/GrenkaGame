@@ -2417,21 +2417,21 @@ function drawBeam(b, shx, shy, time) {
   c.globalCompositeOperation = 'lighter';
   c.lineCap = 'round';
   // Outer bloom.
-  c.globalAlpha = Math.min(1, lf * 1.6) * 0.32 * flick;
+  c.globalAlpha = Math.min(1, lf * 1.6) * 0.20 * flick;
   c.strokeStyle = col;
-  c.lineWidth = w * 3.4;
+  c.lineWidth = w * 2.4;
   c.shadowColor = col;
-  c.shadowBlur = 28;
+  c.shadowBlur = 22;
   c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(e.x, e.y); c.stroke();
   // Mid body.
-  c.globalAlpha = Math.min(1, lf * 1.8) * 0.8;
+  c.globalAlpha = Math.min(1, lf * 1.8) * 0.58;
   c.strokeStyle = col;
-  c.lineWidth = w;
+  c.lineWidth = w * 0.82;
   c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(e.x, e.y); c.stroke();
   // White core.
-  c.globalAlpha = Math.min(1, lf * 2.0);
+  c.globalAlpha = Math.min(1, lf * 2.0) * 0.82;
   c.strokeStyle = '#ffffff';
-  c.lineWidth = Math.max(1.4, w * 0.34);
+  c.lineWidth = Math.max(1.2, w * 0.24);
   c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(e.x, e.y); c.stroke();
   // Lightning / energy style.
   if (b.style > 0.5) {
