@@ -27,7 +27,7 @@
   `bridge.js`). Руками не править; пересобирать через `/root/blood` и копировать.
 - Старый TS-движок архивирован в `archive/legacy-engine/` (вне сборки,
   `tsconfig.json` исключает `archive`); `docs/ENGINE.md` описывает Blood/WASM.
-- `public/sw.js` — кэш `grenka-v7`, `blood-battle.html` в PRECACHE и отдельная
+- `public/sw.js` — кэш `grenka-v8`, `blood-battle.html` в PRECACHE и отдельная
   network-first ветка с fallback в кэш; `tests/sw-cache.test.ts` проверяет ветки.
 - Сохранение — `localStorage`, ключ `astraea_save_v1`. Прогресс/награды/сложности
   применяются в `App.tsx` (`handleBattleEnd` → `applyBattleResult`).
