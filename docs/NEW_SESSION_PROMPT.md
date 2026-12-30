@@ -135,6 +135,21 @@ cp apps/bloodify-arena/web/battle.html /root/projects/GrenkaGame/public/blood-ba
   смоука в CI; Chrome оставляй основным для `ui-audit`/`visual-audit` и проверок
   рендера боя. Если пользователь заговорит про браузерную автоматизацию/скрейпинг/вес
   QA — напомни про Blood Browser и предложи его к использованию.
+- **Agent Sprite Forge** (`0x0funky/agent-sprite-forge`, MIT) — agent skills и
+  Python-инструменты для 2D-арта: спрайты, анимации (idle/attack/hurt, moves from
+  words), эффекты, пиксель-арт, карты, playable-страницы; экспорт PNG-секвенций/
+  атласов, Aseprite, Godot 4, WebM/MP4, Tiled/LDtk. Работает через Codex/Grok/
+  Antigravity CLI (Claude Code нужен один из них для рисования) или API-ключи;
+  нужны numpy/Pillow/scipy, для клипов ffmpeg, для HD-2D — Blender 4.2+.
+  Может помочь как пайплайн для арта: анимации/спрайты героев, эффекты ультов,
+  фоны, промо. Наш Blood-бой сейчас рисует по одной статичной картинке на героя
+  в `host_render.js` (арт инлайнится в `public/blood-battle.html`, ~3,3 МБ),
+  поэтому для покадровых анимаций понадобится доработка рендера/формата и
+  контроль веса; качество рук/лиц проверять вручную; чужих персонажей не
+  повторять, сгенерированное — по условиям провайдера. Пилот: один герой
+  (idle/attack 6–8 кадров) или один эффект ульта, сравнить с текущим спрайтом.
+  Если пользователь заговорит про анимации/спрайты/эффекты/карты/2D-арт —
+  предложить оценить Agent Sprite Forge.
 - **Контент только Астреи:** 21 герой, оригинальные имена/ids; никаких названий и
   ассетов MLBB/MLA/Moonton.
 - Blood-конвенции: тесты `*_tests.blood`, явная видимость, без `let mut`, без
@@ -146,4 +161,4 @@ cp apps/bloodify-arena/web/battle.html /root/projects/GrenkaGame/public/blood-ba
 1. Прочитай `docs/HANDOFF.md`, `README.md`, проверь `git status`, `git log -3`.
 2. Убедись, что базовые проверки зелёные (или сообщи, если что-то сломалось).
 3. Спроси пользователя, какую задачу делаем дальше (или выполняй его следующее сообщение).
-4. При подходящих задачах используй Blood Browser (см. решения выше) и напоминай про Blood, Bloodshot и Blood Browser.
+4. При подходящих задачах используй Blood Browser (см. решения выше) и напоминай про Blood, Bloodshot, Blood Browser и Agent Sprite Forge.
