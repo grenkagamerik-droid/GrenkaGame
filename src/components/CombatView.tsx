@@ -10,6 +10,8 @@ import type { BattleResultData, BattleStartConfig, GameProgress } from '../game/
 interface CombatViewProps {
   config: BattleStartConfig;
   prog: GameProgress;
+  /** V07: музыка оболочки; SFX-громкость и mute берутся из прогресса. */
+  musicEnabled?: boolean;
   onToggleAuto: () => void;
   onToggleSpeed: () => void;
   /** Синхронизация Авто/скорости из HUD Blood обратно в прогресс оболочки. */
@@ -33,6 +35,7 @@ type LoadPhase = 'loading' | 'waiting' | 'playing' | 'error';
 export const CombatView: React.FC<CombatViewProps> = ({
   config,
   prog,
+  musicEnabled = true,
   tutorialHold,
   onSettingsChange,
   onBattleEnd,
@@ -50,6 +53,8 @@ export const CombatView: React.FC<CombatViewProps> = ({
   const cfgRef = useRef(config);
   const progRef = useRef(prog);
   const holdRef = useRef(Boolean(tutorialHold));
+  const audioRef = useRef({ sfxVolume: prog.sfxVolume ?? 1, musicEnabled, muted: Boolean(prog.muted) });
+  audioRef.current = { sfxVolume: prog.sfxVolume ?? 1, musicEnabled, muted: Boolean(prog.muted) };
   const onEndRef = useRef(onBattleEnd);
   const onQuitRef = useRef(onRetreatToSquad);
   const onSettingsRef = useRef(onSettingsChange);
@@ -110,10 +115,17 @@ export const CombatView: React.FC<CombatViewProps> = ({
       if (!win) return;
       startSent = true;
       const base = startCfgRef.current as BloodStartCfg;
+      const a = audioRef.current;
       win.postMessage(
         {
           type: 'arena:start',
-          cfg: { ...base, paused: holdRef.current },
+          cfg: {
+            ...base,
+            sfxVolume: Math.max(0, Math.min(1, a.sfxVolume)),
+            musicEnabled: a.musicEnabled,
+            muted: a.muted,
+            paused: holdRef.current,
+          },
           runId: runIdRef.current,
         },
         window.location.origin
@@ -180,6 +192,11 @@ export const CombatView: React.FC<CombatViewProps> = ({
       window.removeEventListener('message', onMessage);
     };
   }, [iframeNonce]);
+
+  // V07: живое обновление микса, если настройки звука меняются на ходу.
+  useEffect(() => {
+    postToFrame({ type: 'arena:audio', cfg: { sfxVolume: prog.sfxVolume ?? 1, musicEnabled, muted: Boolean(prog.muted) } });
+  }, [prog.sfxVolume, prog.muted, musicEnabled, phase]);
 
   // 5.1: карточка обучения держит бой на паузе, пока игрок её читает.
   useEffect(() => {

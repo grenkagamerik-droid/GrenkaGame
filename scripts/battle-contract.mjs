@@ -248,6 +248,104 @@ try {
     }
   }
 
+  if (wants('audio')) {
+    const hasAudio = typeof exports.arena_audio === 'function' && typeof exports.arena_set_mix === 'function';
+    record('audio-exports', hasAudio, 'WASM экспортирует arena_audio и arena_set_mix');
+    if (hasAudio) {
+      const startAudio = (mode = 0, seed = 424242) => {
+        const a = makeArena(exports);
+        a.start(31, 0, mode, 0, 1, seed);
+        a.exports.arena_set_master(a.h, 1);
+        const ptr = a.exports.blood_alloc(48000 * 2 * 4, 4);
+        const render = (frames = 4096, sr = 48000) => {
+          a.exports.arena_audio(a.h, ptr, frames * 2, frames, sr);
+          return new Float32Array(a.exports.memory.buffer, ptr, frames * 2);
+        };
+        const stats = (arr) => {
+          let peak = 0, energy = 0, stereo = 0;
+          for (let i = 0; i < arr.length; i += 2) {
+            const l = arr[i], r = arr[i + 1];
+            const m = Math.max(Math.abs(l), Math.abs(r));
+            if (m > peak) peak = m;
+            energy += l * l + r * r;
+            stereo += Math.abs(l - r);
+          }
+          return { peak, rms: Math.sqrt(energy / (arr.length || 1)), stereo };
+        };
+        return { a, render, stats };
+      };
+
+      // 1) Both buses muted -> exact silence even after combat has produced SFX.
+      {
+        const t = startAudio(0);
+        t.a.exports.arena_set_mix(t.a.h, 0, 0);
+        for (let i = 0; i < 180; i += 1) t.a.step(1 / 60);
+        const st = t.stats(t.render(8192));
+        record('audio-mix-silence', st.peak === 0, 'нулевые шины SFX и музыки дают полную тишину', { peak: st.peak });
+      }
+      // 2) Music-only bus is audible on its own.
+      {
+        const t = startAudio(0);
+        t.a.exports.arena_set_mix(t.a.h, 0, 1);
+        let peak = 0, rms = 0;
+        for (let i = 0; i < 12; i += 1) {
+          const st = t.stats(t.render(4096));
+          if (st.peak > peak) peak = st.peak;
+          rms = Math.max(rms, st.rms);
+        }
+        record('audio-music-bus', peak > 0.005, 'музыкальная шина звучит независимо от SFX', { peak: +peak.toFixed(4), rms: +rms.toFixed(4) });
+      }
+      // 3) SFX-only bus is audible during combat and panned in stereo.
+      {
+        const t = startAudio(0);
+        t.a.exports.arena_set_mix(t.a.h, 1, 0);
+        let peak = 0, stereo = 0, found = false;
+        for (let i = 0; i < 300; i += 1) {
+          t.a.step(1 / 60);
+          const st = t.stats(t.render(1024));
+          if (st.peak > peak) peak = st.peak;
+          if (st.stereo > stereo) stereo = st.stereo;
+          if (st.peak > 0.005) found = true;
+        }
+        record('audio-sfx-bus', found, 'шина SFX звучит независимо от музыки', { peak: +peak.toFixed(4) });
+        record('audio-stereo-pan', stereo > 0.0005, 'SFX панорамируются по позиции цели в стереополе', { stereo: +stereo.toFixed(4) });
+      }
+      // 4) Boss presence adds adaptive layers (drone, tom, choir) over the campaign mix.
+      {
+        const renderMusic = (mode) => {
+          const t = startAudio(mode);
+          t.a.exports.arena_set_mix(t.a.h, 0, 1);
+          let energy = 0, peak = 0, n = 0;
+          for (let i = 0; i < 24; i += 1) {
+            const st = t.stats(t.render(4096));
+            energy += st.rms * st.rms;
+            if (st.peak > peak) peak = st.peak;
+            n += 1;
+          }
+          return { rms: Math.sqrt(energy / n), peak };
+        };
+        const camp = renderMusic(0);
+        const boss = renderMusic(2);
+        record('audio-boss-layer', boss.rms > camp.rms * 1.04, 'режим босса добавляет адаптивные музыкальные слои', {
+          campaignRms: +camp.rms.toFixed(4), bossRms: +boss.rms.toFixed(4),
+        });
+      }
+      // 5) Same seed + inputs => identical audio stream.
+      {
+        const run = () => {
+          const t = startAudio(0);
+          t.a.exports.arena_set_mix(t.a.h, 1, 1);
+          for (let i = 0; i < 60; i += 1) t.a.step(1 / 60);
+          return Array.from(t.render(12000));
+        };
+        const a1 = run(), a2 = run();
+        let same = a1.length === a2.length;
+        for (let i = 0; same && i < a1.length; i += 1) if (a1[i] !== a2[i]) same = false;
+        record('audio-deterministic', same, 'аудиопоток детерминирован при одинаковом сиде', { samples: a1.length });
+      }
+    }
+  }
+
   if (wants('abilities')) {
     const a = makeArena(exports);
     a.start(31, 0, 0, 0, 2, 424242);

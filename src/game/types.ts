@@ -586,6 +586,9 @@ export interface BattleStartConfig {
   labyrinthHpPct?: Partial<Record<PlayableHeroId, number>>;
   labyrinthMercenary?: PlayableHeroId | null;
   trialHeroId?: PlayableHeroId;
+  /** V07: настройки звука оболочки, передаваемые в Blood-бой. */
+  sfxVolume?: number;
+  musicEnabled?: boolean;
   /** 6.3: сид ГПСЧ боя (без него выбирается случайный; результат несёт его в replay). */
   seed?: number;
   /** 6.3: воспроизвести бой по записи (сид + ввод игрока) — «Повтор боя». */

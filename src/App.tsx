@@ -2565,6 +2565,7 @@ export function App() {
           key={battleRunId}
           config={battleConfig}
           prog={prog}
+          musicEnabled={musicEnabled}
           tutorialHold={tutorialVisibleStep === 1}
           onSettingsChange={handleBloodSettings}
           onToggleAuto={() => updateProg((p) => ({ ...p, auto: !p.auto }))}

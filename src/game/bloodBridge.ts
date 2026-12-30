@@ -51,6 +51,8 @@ export interface BloodStartCfg {
   auto: boolean;
   speed: number;
   muted: boolean;
+  sfxVolume: number;
+  musicEnabled: boolean;
   custom?: BloodCustomCfg;
 }
 
@@ -263,6 +265,8 @@ export function buildBloodStartCfg(config: BattleStartConfig): BloodStartCfg {
     auto: p.auto !== false,
     speed: effSpeed,
     muted: Boolean(p.muted),
+    sfxVolume: typeof config.sfxVolume === 'number' ? Math.max(0, Math.min(1, config.sfxVolume)) : Math.max(0, Math.min(1, p.sfxVolume ?? 1)),
+    musicEnabled: config.musicEnabled !== undefined ? config.musicEnabled : true,
     ...(custom ? { custom } : {}),
   };
 }
