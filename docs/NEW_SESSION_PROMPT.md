@@ -135,21 +135,38 @@ cp apps/bloodify-arena/web/battle.html /root/projects/GrenkaGame/public/blood-ba
   смоука в CI; Chrome оставляй основным для `ui-audit`/`visual-audit` и проверок
   рендера боя. Если пользователь заговорит про браузерную автоматизацию/скрейпинг/вес
   QA — напомни про Blood Browser и предложи его к использованию.
-- **Agent Sprite Forge** (`0x0funky/agent-sprite-forge`, MIT) — agent skills и
-  Python-инструменты для 2D-арта: спрайты, анимации (idle/attack/hurt, moves from
-  words), эффекты, пиксель-арт, карты, playable-страницы; экспорт PNG-секвенций/
-  атласов, Aseprite, Godot 4, WebM/MP4, Tiled/LDtk. Работает через Codex/Grok/
-  Antigravity CLI (Claude Code нужен один из них для рисования) или API-ключи;
-  нужны numpy/Pillow/scipy, для клипов ffmpeg, для HD-2D — Blender 4.2+.
-  Может помочь как пайплайн для арта: анимации/спрайты героев, эффекты ультов,
-  фоны, промо. Наш Blood-бой сейчас рисует по одной статичной картинке на героя
-  в `host_render.js` (арт инлайнится в `public/blood-battle.html`, ~3,3 МБ),
-  поэтому для покадровых анимаций понадобится доработка рендера/формата и
-  контроль веса; качество рук/лиц проверять вручную; чужих персонажей не
-  повторять, сгенерированное — по условиям провайдера. Пилот: один герой
-  (idle/attack 6–8 кадров) или один эффект ульта, сравнить с текущим спрайтом.
-  Если пользователь заговорит про анимации/спрайты/эффекты/карты/2D-арт —
-  предложить оценить Agent Sprite Forge.
+- **Agent Sprite Forge** (`0x0funky/agent-sprite-forge`, MIT) — **принято и
+  установлено, использовать в дальнейшем для 2D-арта** (спрайты, анимации
+  idle/attack/hurt, эффекты, карты, фоны, промо). Репо `/root/tools/agent-sprite-forge`;
+  skills `codeart2d`, `generate2dmap`, `generate2dmedia`, `generate2dsprite`,
+  `video2dsprite` установлены в `~/.claude/skills` (манифест
+  `.agent-sprite-forge.install.json`); numpy/Pillow/scipy/resvg-py и
+  ffmpeg/ffprobe 6.1.1 установлены. Маршруты: image/image_edit — `api:gemini`
+  через `GOOGLE_API_KEY` из `/root/.hermes/.env` (платно за вызов, ledger) и
+  локальный `antigravity-cli` (`agy` 1.6.5); video-маршрута нет (нужен
+  xAI/Grok/`FAL_KEY`/`ARK_API_KEY`), Blender нет. Перед запуском инструментов:
+  `set -a; . /root/.hermes/.env; set +a`. Используй `generate2dsprite` для
+  спрайтов/листов/FX, `video2dsprite` для анимаций (если появится video-route),
+  `generate2dmap` для карт/фонов; `codeart2d` — только по явному запросу или без
+  image-route. Наш Blood-бой рисует по одной статичной картинке на героя в
+  `host_render.js` (арт инлайнится в `public/blood-battle.html`, ~3,3 МБ):
+  для покадровых анимаций дорабатывать рендер/формат и следить за весом;
+  качество рук/лиц проверять вручную; чужих персонажей не повторять, сгенерированное
+  — по условиям провайдера. Пилот: один герой (idle/attack 6–8 кадров) или один
+  эффект ульта, сравнить с текущим спрайтом.
+- **ui-ux-pro-max** (`nextlevelbuilder/ui-ux-pro-max-skill`, MIT) — установлен
+  глобально для OpenCode (`~/.config/opencode/skills`): `ui-ux-pro-max`,
+  `ui-styling`, `design-system`, `brand`, `banner-design`, `design`, `slides`.
+  Использовать для UI/UX-ревью, новых экранов, токенов, доступности, типографики;
+  не отменяет наш phone-only navy/gold/cyan дизайн и `ui-audit`/`visual-audit`.
+- **Обзор GitHub Trending (2026-12-30):** на будущее — `Leonxlnx/cinetic`
+  (промо/launch-ролики, MIT, нужны ffmpeg + skia/opencv), `anhao/ai-pose-gallery-zh`
+  (MIT, референсы персонажей 3-view/pose/depth/костюмы для консистентности
+  спрайтов; чужие картинки не перепаковывать), `anomalyco/rune` (нативный UI от
+  org Blood — следить), `opendatalab/MinerU` (PDF/Office → Markdown),
+  `anthropics/sandbox-runtime` (песочница для чужого кода). Остальное из
+  trending (Agent-Reach, pixijs, GNM, NOCA, Deep-Live-Cam, Decepticon и т.п.)
+  для нас не нужно. Подробности — в `docs/HANDOFF.md`.
 - **Контент только Астреи:** 21 герой, оригинальные имена/ids; никаких названий и
   ассетов MLBB/MLA/Moonton.
 - Blood-конвенции: тесты `*_tests.blood`, явная видимость, без `let mut`, без
@@ -161,4 +178,4 @@ cp apps/bloodify-arena/web/battle.html /root/projects/GrenkaGame/public/blood-ba
 1. Прочитай `docs/HANDOFF.md`, `README.md`, проверь `git status`, `git log -3`.
 2. Убедись, что базовые проверки зелёные (или сообщи, если что-то сломалось).
 3. Спроси пользователя, какую задачу делаем дальше (или выполняй его следующее сообщение).
-4. При подходящих задачах используй Blood Browser (см. решения выше) и напоминай про Blood, Bloodshot, Blood Browser и Agent Sprite Forge.
+4. При подходящих задачах используй Blood Browser, Agent Sprite Forge (для 2D-арта/анимаций/эффектов/карт) и ui-ux-pro-max (для UI/UX), напоминай про Blood, Bloodshot, Blood Browser, Agent Sprite Forge и ui-ux-pro-max.

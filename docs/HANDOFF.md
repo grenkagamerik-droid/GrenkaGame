@@ -199,31 +199,61 @@ cp apps/bloodify-arena/web/index.html /root/projects/GrenkaGame/bloodify-arena.h
   пилот лёгкого смоука в CI; Chrome оставлять основным для `ui-audit`/`visual-audit`
   и проверок рендера боя.
 - **Agent Sprite Forge** (`0x0funky/agent-sprite-forge`, MIT, agent skills для
-  2D-арта) — набор skill'ов и Python-инструментов для генерации спрайтов,
-  анимаций (idle/run/attack/hurt, «moves from words»), эффектов, пиксель-арта,
-  карт и playable-страниц; экспортирует PNG-секвенции/атласы с таймингом,
-  Aseprite, Godot 4, WebM/MP4, Tiled/LDtk. Работает через Codex / Grok /
-  Antigravity CLI (Claude Code сам не рисует — ему нужен один из них) либо
-  через API-ключи; Python-зависимости numpy/Pillow/scipy, для клипов нужен
-  ffmpeg, для HD-2D/Blender-сцен — Blender 4.2+. **Может помочь** как
-  пайплайн для 2D-арта: новые/улучшенные спрайты и анимации героев, эффекты
-  ультов, фоны/карты, промо-материалы; наши текущие `scripts/sprites/*` +
-  `process-sprites.mjs` (RouterAI + хромакей) дают только статичный спрайт,
-  а Blood-бой рисует по одной картинке на героя в `host_render.js`. **Но:**
-  это не Blood/React-инструмент и не замена нашему движку; для интеграции
-  покадровых анимаций придётся дорабатывать `host_render.js`/формат арта и
-  следить за весом (арт сейчас инлайнится в `public/blood-battle.html`, ~3,3 МБ);
-  качество рук/лиц надо проверять вручную; сгенерированные ассеты подпадают
-  под условия провайдера, нельзя повторять чужих персонажей. **Пилот:**
-  один герой (например, idle/attack 6–8 кадров) или один эффект ульта,
-  сравнить с текущим спрайтом по качеству, весу и скорости; без переписывания
-  всего арт-пайплайна. Если пользователь заговорит про анимации героев,
-  спрайты, эффекты, карты или 2D-арт — предложить оценить Agent Sprite Forge.
+  2D-арта) — **принято в работу: использовать в дальнейшем** для 2D-арта
+  (спрайты, анимации idle/attack/hurt, эффекты, карты, фоны, промо). Установлено
+  2026-12-30: репозиторий `/root/tools/agent-sprite-forge`; skills
+  `codeart2d`, `generate2dmap`, `generate2dmedia`, `generate2dsprite`,
+  `video2dsprite` — в `~/.claude/skills` (манифест
+  `~/.claude/skills/.agent-sprite-forge.install.json`, проверка
+  `python3 tools/install_skills.py --check --host claude`); Python-зависимости
+  numpy/Pillow/scipy/resvg-py установлены, `ffmpeg`/`ffprobe` 6.1.1 — на PATH.
+  **Маршруты (`forge_doctor.py`):** image/image_edit — `api:gemini`
+  (`GOOGLE_API_KEY` из `/root/.hermes/.env`, `gemini-3.1-flash-image`, платно за
+  вызов, пишет ledger) и локальный `antigravity-cli` (`agy` 1.6.5, квота
+  подписки, первый успешный запуск фиксирует proof); video-маршрута нет (нет
+  `XAI_API_KEY`/Grok CLI/`FAL_KEY`/`ARK_API_KEY`) — для анимаций нужен
+  xAI/Grok или другой video-route; Blender для HD-2D нет. Перед запуском
+  инструментов подгружай env: `set -a; . /root/.hermes/.env; set +a`.
+  **Как использовать:** новые/улучшенные спрайты и анимации героев, эффекты
+  ультов, фоны/карты — через скиллы Forge (`generate2dsprite`,
+  `video2dsprite`, `generate2dmap`); `codeart2d` — только явный запрос или
+  отсутствие image-route. Наши `scripts/sprites/*` + `process-sprites.mjs`
+  (RouterAI + хромакей) дают статичный спрайт, Blood-бой рисует по одной
+  картинке на героя в `host_render.js`; для покадровых анимаций дорабатывать
+  `host_render.js`/формат арта и следить за весом (`public/blood-battle.html`
+  ~3,3 МБ, арт инлайнится). Качество рук/лиц проверять вручную; сгенерированное
+  — по условиям провайдера; чужих персонажей не повторять. **Пилот:** один
+  герой (idle/attack 6–8 кадров) или один эффект ульта, сравнить с текущим
+  спрайтом по качеству, весу и скорости, без переписывания всего пайплайна.
+- **ui-ux-pro-max** (`nextlevelbuilder/ui-ux-pro-max-skill`, MIT, ~176k★) —
+  **установлен** глобально для OpenCode (`~/.config/opencode/skills`, пакет
+  `ui-ux-pro-max-cli` + `uipro init --ai opencode --global`): скиллы
+  `ui-ux-pro-max`, `ui-styling`, `design-system`, `brand`, `banner-design`,
+  `design`, `slides`. Использовать для UI/UX-ревью, новых экранов, токенов,
+  доступности, типографики; **не отменяет** наш phone-only navy/gold/cyan
+  дизайн и проверки `ui-audit`/`visual-audit`.
+- **Обзор GitHub Trending (2026-12-30, weekly/daily + TS/Python/Rust):**
+  полезные кандидаты на будущее (не установлены): `Leonxlnx/cinetic` (MIT,
+  ~16k★, motion-design skill для промо/launch-роликов; ffmpeg уже есть, нужны
+  Python skia/opencv; пересекается с render-reel/frame-capture),
+  `anhao/ai-pose-gallery-zh` (MIT, ~13k★, локальная галерея референсов
+  персонажей: 3-view/pose/depth/костюмы + ComfyUI — дополнение к Forge для
+  консистентности героев; картинки галереи не перепаковывать/не нарушать
+  чужие права), `anomalyco/rune` (нативный UI-фреймворк от org Blood — следить
+  на будущее), `opendatalab/MinerU` (PDF/Office → Markdown для доков),
+  `anthropics/sandbox-runtime` (OS-песочница для запуска чужого кода).
+  Не нужны сейчас: `Panniantong/Agent-Reach` (веб-ридер; у нас webfetch/
+  websearch/Blood Browser), `pixijs/pixijs` (бой рисует Blood), `google/GNM`
+  (3D-головы), `NVIDIA/NOCA`, `kalil0321/reverse-api-engineer`,
+  `Deep-Live-Cam`, `Decepticon`, `Vibe-Trading`, `linkedin-skills`,
+  `echo-dot-assist`, `anarlog`, `Horizon`, `ant-design`/`ionic`/`solid`/
+  `hono`/`nestjs`/`chakra` (стек фиксирован). `sickn33/agentic-awesome-skills`
+  — каталог скиллов, можно листать позже.
 - **Напоминать пользователю** при подходящих задачах: если речь зайдёт о
   переписывании оболочки/UI на Blood, о весе приложения, о 3D/анимации/кат-инах,
-  промо-видео, 2D-спрайтах/эффектах, браузерной автоматизации/скрейпинге/CI-смоуках —
-  предложить оценить Blood/Bloodshot/Blood Browser/Agent Sprite Forge и напомнить
-  эту позицию.
+  промо-видео, 2D-спрайтах/эффектах/картах, браузерной автоматизации/скрейпинге/
+  CI-смоуках — предложить Blood/Bloodshot/Blood Browser/Agent Sprite Forge/
+  ui-ux-pro-max и напомнить эту позицию.
 
 ## Возможные следующие шаги
 
