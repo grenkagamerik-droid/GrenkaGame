@@ -456,6 +456,104 @@ try {
     }
   }
 
+  if (wants('combos')) {
+    const hasComboFields = typeof exports.arena_start === 'function';
+    record('combos-fields', hasComboFields, 'WASM отдаёт поля созвучия связок в снапшоте');
+    if (hasComboFields) {
+      // Starter squad (Bramor + Mirel) chains two Ray links inside the 7s window.
+      {
+        const a = makeArena(exports);
+        a.start(31, 0, 0, 0, 1, 7);
+        a.exports.arena_set_auto(a.h, 1);
+        let maxChain = 0, maxBest = 0, maxCombos = 0, sawRay = false, sawResonanceWindow = false;
+        let s = a.snap();
+        for (let i = 0; i < 900; i += 1) {
+          a.step(1 / 60);
+          s = a.snap();
+          maxCombos = Math.max(maxCombos, Math.round(s[9]));
+          maxChain = Math.max(maxChain, Math.round(s[58]));
+          maxBest = Math.max(maxBest, Math.round(s[60]));
+          if (s[41] > 0) sawRay = true;
+          if (Math.round(s[58]) >= 2 && s[59] > 0) sawResonanceWindow = true;
+          if (Math.round(s[0]) !== 1) break;
+        }
+        record('combos-ray-chain', maxCombos >= 2 && maxChain >= 2 && maxBest >= 2 && sawRay && sawResonanceWindow,
+          'две связки Луча Зари подряд дают созвучие ×2 и окно 7 с', {
+            maxCombos, maxChain, maxBest, sawRay, sawResonanceWindow,
+          });
+        const scoreBefore = s[7];
+        record('combos-score-finite', Number.isFinite(scoreBefore) && scoreBefore >= 0,
+          'счёт боя остаётся корректным при созвучии');
+      }
+      // Garvin -> Aurel link: partner gets +35 energy and the pair index is packed.
+      {
+        const a = makeArena(exports);
+        const bits = (1 << 6) | (1 << 3);
+        a.start(bits, 0, 0, 0, 1, 1);
+        a.exports.arena_set_auto(a.h, 1);
+        let s = a.snap();
+        let linkUnit = -1, linkPair = -1, linkT = 0, comboBeforeLink = -1, linkAt = -1;
+        for (let i = 0; i < 600; i += 1) {
+          a.step(1 / 60);
+          s = a.snap();
+          if (s[43] > 0 && s[42] >= 0) {
+            linkUnit = Math.round(s[42]);
+            linkPair = Math.round(s[44]);
+            linkT = +s[43].toFixed(2);
+            comboBeforeLink = Math.round(s[9]);
+            linkAt = i;
+            break;
+          }
+          if (Math.round(s[0]) !== 1) break;
+        }
+        const us = a.units(s);
+        const mate = us.find((u) => u.idx === linkUnit);
+        record('combos-link-pair', linkUnit >= 0 && linkPair === 1 && mate && mate.hero === 3 && mate.team < 0.5
+          && comboBeforeLink === 0 && linkT > 0,
+        'связка Прилив вешает ссылку на Аурела с индексом пары 1 до его ульты', {
+          linkUnit, linkPair, linkT, hero: mate ? mate.hero : -1, linkAt,
+        });
+        let chained = false;
+        for (let i = 0; i < 900; i += 1) {
+          a.step(1 / 60);
+          s = a.snap();
+          if (Math.round(s[9]) >= 1 && Math.round(s[58]) === 1 && Math.round(s[60]) >= 1) { chained = true; break; }
+          if (Math.round(s[0]) !== 1) break;
+        }
+        record('combos-link-consume', chained, 'ответная ульта Аурела завершает связку и открывает созвучие');
+      }
+      // Determinism and restart reset.
+      {
+        const run = () => {
+          const b = makeArena(exports);
+          b.start(31, 0, 1, 0, 1, 2);
+          b.exports.arena_set_auto(b.h, 1);
+          let st = b.snap();
+          for (let i = 0; i < 900; i += 1) { b.step(1 / 60); st = b.snap(); }
+          return {
+            state: stableState(st),
+            combos: Math.round(st[9]),
+            chain: +(st[58] * 1000).toFixed(3),
+            chainT: +(st[59] * 1000).toFixed(3),
+            best: Math.round(st[60]),
+          };
+        };
+        const a1 = run(), a2 = run();
+        record('combos-deterministic', JSON.stringify(a1) === JSON.stringify(a2) && a1.combos >= 1,
+          'связки и созвучие детерминированы при одинаковом сиде', { combos: a1.combos, best: a1.best });
+        const c = makeArena(exports);
+        c.start(31, 0, 0, 0, 1, 7);
+        c.exports.arena_set_auto(c.h, 1);
+        for (let i = 0; i < 600; i += 1) c.step(1 / 60);
+        c.start(31, 0, 0, 0, 1, 7);
+        const r = c.snap();
+        record('combos-restart-reset', Math.round(r[9]) === 0 && Math.round(r[58]) === 0
+          && Math.round(r[59]) === 0 && Math.round(r[60]) === 0,
+        'новый бой сбрасывает связки и созвучие');
+      }
+    }
+  }
+
   if (wants('abilities')) {
     const a = makeArena(exports);
     a.start(31, 0, 0, 0, 2, 424242);

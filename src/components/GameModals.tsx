@@ -1945,6 +1945,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
             </div>
             <p className="text-xs text-[#e2d6c2] leading-relaxed">
               Примени вторую ульту в течение 3,2 с после первой. В бою над картами появится золотая линия связи.
+              Связки подряд в течение 7 с складываются в «Созвучие»: каждая следующая усиливает эффект на 12% (до ×3).
             </p>
             <div className="space-y-2.5">
               {COMBO_PAIRS.map((p) => (
