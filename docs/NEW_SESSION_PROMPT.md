@@ -130,8 +130,11 @@ cp apps/bloodify-arena/web/battle.html /root/projects/GrenkaGame/public/blood-ba
   в QA игры: рендер отличается (WPT ~71%), WebGL программный с лимитами, аудио/видео
   нет, проект ранний. `ui-audit`/`visual-audit` и пиксельные эталоны оставляем на
   Chrome; пилотировать Blood Browser можно только для `smoke-battle` через
-  `serve --cdp` + `puppeteer.connect`. Если пользователь заговорит про браузерную
-  автоматизацию/скрейпинг/вес QA — напомнить про Blood Browser.
+  `serve --cdp` + `puppeteer.connect`. **Используй Blood Browser** там, где он уместен:
+  быстрые проверки HTML/страниц/докой/релизов, скрейпинг, MCP-браузинг, пилот лёгкого
+  смоука в CI; Chrome оставляй основным для `ui-audit`/`visual-audit` и проверок
+  рендера боя. Если пользователь заговорит про браузерную автоматизацию/скрейпинг/вес
+  QA — напомни про Blood Browser и предложи его к использованию.
 - **Контент только Астреи:** 21 герой, оригинальные имена/ids; никаких названий и
   ассетов MLBB/MLA/Moonton.
 - Blood-конвенции: тесты `*_tests.blood`, явная видимость, без `let mut`, без
@@ -143,4 +146,4 @@ cp apps/bloodify-arena/web/battle.html /root/projects/GrenkaGame/public/blood-ba
 1. Прочитай `docs/HANDOFF.md`, `README.md`, проверь `git status`, `git log -3`.
 2. Убедись, что базовые проверки зелёные (или сообщи, если что-то сломалось).
 3. Спроси пользователя, какую задачу делаем дальше (или выполняй его следующее сообщение).
-4. При подходящих задачах напоминай про Blood, Bloodshot и Blood Browser (см. решения выше).
+4. При подходящих задачах используй Blood Browser (см. решения выше) и напоминай про Blood, Bloodshot и Blood Browser.

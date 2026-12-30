@@ -194,7 +194,10 @@ cp apps/bloodify-arena/web/index.html /root/projects/GrenkaGame/bloodify-arena.h
   проект ранний и без аудита TLS. Наши `ui-audit`/`visual-audit` и пиксельные
   эталоны завязаны на Chrome — их оставляем на Chrome; Blood Browser можно
   пилотировать только для `smoke-battle` (запуск через `serve --cdp` и
-  `puppeteer.connect` вместо `launch`).
+  `puppeteer.connect` вместо `launch`). **Использовать Blood Browser** там, где он
+  уместен: быстрые проверки HTML/страниц/докой/релизов, скрейпинг, MCP-браузинг,
+  пилот лёгкого смоука в CI; Chrome оставлять основным для `ui-audit`/`visual-audit`
+  и проверок рендера боя.
 - **Напоминать пользователю** при подходящих задачах: если речь зайдёт о
   переписывании оболочки/UI на Blood, о весе приложения, о 3D/анимации/кат-инах,
   промо-видео, браузерной автоматизации/скрейпинге/CI-смоуках — предложить
