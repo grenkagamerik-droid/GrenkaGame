@@ -29,6 +29,7 @@ src/App.tsx                 состояние прогресса, экраны,
             buildBattleResult(BattleStartConfig, raw) → BattleResultData + награды
 src/game/types.ts           BattleStartConfig, BattleResultData, GameProgress и др.
 public/blood-battle.html    СГЕНЕРИРОВАННЫЙ файл (не править руками)
+public/blood-art/<hash>/    версионированный арт боя, ленивая загрузка
 archive/legacy-engine/      прежний TS/Canvas-движок (исключён из сборки)
 ```
 
@@ -75,9 +76,11 @@ archive/legacy-engine/      прежний TS/Canvas-движок (исключ�
 - `web/src/style.css` — `.round-btn { pointer-events: auto; }` (без этого кнопка
   паузы/выхода в `#top-hud` не кликалась мышью/пальцем из-за
   `#top-hud { pointer-events: none }`).
-- `web/build.mjs` собирает `web/index.html` (standalone) и `web/battle.html`
-  (= index.html + inline bridge). `battle.html` копируется в
-  `public/blood-battle.html` оболочки.
+- `web/build.mjs` собирает `web/index.html` (standalone, арт инлайн) и
+  `web/battle.html` (= index.html + inline bridge, но арт вынесен в
+  контент-хэшированный `blood-art/<hash>/` и грузится по требованию).
+  `scripts/sync-blood.sh` копирует `battle.html` и `blood-art/<hash>/` в
+  `public/` оболочки; `battle.html` ~390 КБ вместо ~3,3 МБ.
 - Исходники и wasm закоммичены локально в `/root/blood` (ветка `dev`, коммиты
   `6e43ebf31`, `6389a47f8 feat(bloodify-arena): auto camera fit/zoom with
   cinematic ult and event framing`, `a59defc08 feat(bloodify-arena): role attack
@@ -178,7 +181,7 @@ blood build bloodify_arena.root -o apps/bloodify-arena/web/game.wasm \
 node apps/bloodify-arena/web/build.mjs
 
 # копирование боевой сборки в оболочку
-cp apps/bloodify-arena/web/battle.html /root/projects/GrenkaGame/public/blood-battle.html
+bash /root/projects/GrenkaGame/scripts/sync-blood.sh
 # standalone-страница (если нужно синхронизировать):
 cp apps/bloodify-arena/web/index.html /root/projects/GrenkaGame/public/bloodify-arena.html
 cp apps/bloodify-arena/web/index.html /root/projects/GrenkaGame/bloodify-arena.html
@@ -298,7 +301,8 @@ cp apps/bloodify-arena/web/index.html /root/projects/GrenkaGame/bloodify-arena.h
   (RouterAI + хромакей) дают статичный спрайт, Blood-бой рисует по одной
   картинке на героя в `host_render.js`; для покадровых анимаций дорабатывать
   `host_render.js`/формат арта и следить за весом (`public/blood-battle.html`
-  ~3,3 МБ, арт инлайнится). Качество рук/лиц проверять вручную; сгенерированное
+  ~0,4 МБ; арт в `public/blood-art/<hash>/` грузится лениво, standalone
+  `web/index.html` по-прежнему с инлайн-артом). Качество рук/лиц проверять вручную; сгенерированное
   — по условиям провайдера; чужих персонажей не повторять. **Пилот:** один
   герой (idle/attack 6–8 кадров) или один эффект ульта, сравнить с текущим
   спрайтом по качеству, весу и скорости, без переписывания всего пайплайна.

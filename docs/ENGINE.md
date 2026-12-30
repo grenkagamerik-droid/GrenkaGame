@@ -18,6 +18,7 @@ src/App.tsx                 состояние прогресса, запуск 
             buildBloodStartCfg(BattleStartConfig) → BloodStartCfg
             buildBattleResult(BattleStartConfig, raw) → BattleResultData + награды
 public/blood-battle.html    СГЕНЕРИРОВАННЫЙ файл (не править руками)
+public/blood-art/<hash>/    версионированный арт боя (heroes/portraits/heroes_hd), грузится лениво
 src/game/types.ts           BattleStartConfig, BattleResultData, GameProgress и др.
 ```
 
@@ -36,9 +37,11 @@ src/game/types.ts           BattleStartConfig, BattleResultData, GameProgress и
   читает снапшот, рисует Canvas2D, проигрывает звук, передаёт ввод.
 - `web/src/bridge.js` — мост iframe для оболочки (прячет меню/результат, стартует
   бой с точным сидом, шлёт `arena:end`, обрабатывает паузу и настройки HUD).
-- `web/build.mjs` — встраивает wasm/шрифты/арт/стили/хост в self-contained
-  `web/index.html` и `web/battle.html` (последний копируется в
-  `public/blood-battle.html`).
+- `web/build.mjs` — собирает self-contained `web/index.html` (арт инлайнится)
+  и лёгкий `web/battle.html` для iframe: в нём арт вынесен в контент-хэшированный
+  каталог `blood-art/<hash>/{heroes,portraits,heroes_hd}/` и подгружается
+  рендером по требованию. `scripts/sync-blood.sh` копирует `battle.html` и
+  `blood-art/<hash>/` в `public/` оболочки.
 
 ## wasm-ABI
 
@@ -84,7 +87,7 @@ blood lint apps/bloodify-arena/
 blood build bloodify_arena.root -o apps/bloodify-arena/web/game.wasm \
   --emit cdylib --target wasm32-unknown-unknown --opt z
 node apps/bloodify-arena/web/build.mjs
-cp apps/bloodify-arena/web/battle.html /root/projects/GrenkaGame/public/blood-battle.html
+bash /root/projects/GrenkaGame/scripts/sync-blood.sh
 ```
 
 После обновления `public/blood-battle.html` пересобрать `dist` (`npm run build`)

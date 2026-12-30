@@ -27,7 +27,7 @@
   `bridge.js`). Руками не править; пересобирать через `/root/blood` и копировать.
 - Старый TS-движок архивирован в `archive/legacy-engine/` (вне сборки,
   `tsconfig.json` исключает `archive`); `docs/ENGINE.md` описывает Blood/WASM.
-- `public/sw.js` — кэш `grenka-v5`, `blood-battle.html` в PRECACHE и отдельная
+- `public/sw.js` — кэш `grenka-v7`, `blood-battle.html` в PRECACHE и отдельная
   network-first ветка с fallback в кэш; `tests/sw-cache.test.ts` проверяет ветки.
 - Сохранение — `localStorage`, ключ `astraea_save_v1`. Прогресс/награды/сложности
   применяются в `App.tsx` (`handleBattleEnd` → `applyBattleResult`).
@@ -42,7 +42,8 @@
 - `src/game/bloodBridge.ts` — маппинг `BattleStartConfig` ↔ Blood cfg и результата.
 - `src/index.css` — палитра navy/gold/cyan, поверхности, кнопки, телефонная колонка.
 - `src/components/*.tsx` — экраны/модалки оболочки.
-- `public/blood-battle.html` — боевая сборка Blood для iframe.
+- `public/blood-battle.html` + `public/blood-art/<hash>/` — боевая сборка Blood
+  для iframe (арт вынесен в версионированные файлы и грузится лениво).
 - `public/bloodify-arena.html`, `bloodify-arena.html` — standalone-сборка арены.
 - `scripts/smoke-battle.mjs`, `scripts/e2e-modes.mjs`, `scripts/smoke-blood-browser.mjs`,
   `scripts/ui-audit.mjs`, `scripts/visual-audit.mjs` — QA.
@@ -108,7 +109,7 @@ blood lint apps/bloodify-arena/
 blood build bloodify_arena.root -o apps/bloodify-arena/web/game.wasm \
   --emit cdylib --target wasm32-unknown-unknown --opt z
 node apps/bloodify-arena/web/build.mjs
-cp apps/bloodify-arena/web/battle.html /root/projects/GrenkaGame/public/blood-battle.html
+bash /root/projects/GrenkaGame/scripts/sync-blood.sh
 ```
 
 После обновления `public/blood-battle.html` пересобрать `dist` и передеплоить.
@@ -175,7 +176,9 @@ cp apps/bloodify-arena/web/battle.html /root/projects/GrenkaGame/public/blood-ba
   спрайтов/листов/FX, `video2dsprite` для анимаций (если появится video-route),
   `generate2dmap` для карт/фонов; `codeart2d` — только по явному запросу или без
   image-route. Наш Blood-бой рисует по одной статичной картинке на героя в
-  `host_render.js` (арт инлайнится в `public/blood-battle.html`, ~3,3 МБ):
+  `host_render.js` (в `public/blood-battle.html` ~0,4 МБ арт вынесен в
+  `public/blood-art/<hash>/` и грузится лениво; standalone `web/index.html`
+  с инлайн-артом):
   для покадровых анимаций дорабатывать рендер/формат и следить за весом;
   качество рук/лиц проверять вручную; чужих персонажей не повторять, сгенерированное
   — по условиям провайдера. Пилот: один герой (idle/attack 6–8 кадров) или один
