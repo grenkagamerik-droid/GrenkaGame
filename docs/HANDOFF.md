@@ -131,7 +131,7 @@ archive/legacy-engine/      прежний TS/Canvas-движок (исключ�
   тряски/хитстопа, ульт-кат-ина и консоли; `--shots=dir` сохраняет скриншоты.
 - `.github/workflows/ci.yml` — джобы `unit` (lint/test/build) и `browser`
   (Chrome `smoke:battle` + `audit:battle` + `e2e-modes`, Blood Browser смоук).
-- `public/sw.js` — `CACHE_VERSION`/`FALLBACK_RELEASE` = `grenka-v6`;
+- `public/sw.js` — `CACHE_VERSION`/`FALLBACK_RELEASE` = `grenka-v9`;
   `blood-battle.html` в PRECACHE и отдельная network-first ветка с fallback в кэш;
   shell-навигация кэширует только `index.html`. `tests/sw-cache.test.ts` проверяет
   обе ветки; `src/game/changelog.ts` синхронизирован (тест changelog).
@@ -150,13 +150,20 @@ npm run dev                      # http://localhost:3000
 npm run lint                         # tsc --noEmit
 npm test                             # node --test, 244 теста
 npm run build                        # dist/
-npm run smoke:battle -- --dist=dist  # Chrome: бой Blood/WASM в iframe
+npm run smoke:battle -- --dist=dist  # Chrome: бой Blood/WASM в iframe (9/9)
 npm run audit:battle -- --dist=dist  # Chrome: визуальная регрессия боя 420×820
 node scripts/battle-replay.mjs dist  # Chrome: детерминированный повтор боя (V13)
-npm run test:e2e -- --dist=dist      # Chrome: все 12 режимов через UI
+npm run test:e2e -- --dist=dist      # Chrome: все 12 режимов через UI (13/13)
 npm run smoke:blood-browser -- --dist=dist  # Blood Browser (CDP), лёгкий смоук
-node scripts/ui-audit.mjs --dist=dist
+node scripts/ui-audit.mjs --dist=dist --width=360 --height=640   # также 390/420/430/1280
 node scripts/visual-audit.mjs --dist=dist          # эталоны: --update
+node scripts/result-audit.mjs --dist=dist [--vps=360x640,430x932]  # экран результата
+node scripts/day-audit-shots.mjs --dist=dist --out=DIR  # 13 экранов «до/после»
+node scripts/day-replay-cycle.mjs --dist=dist     # живой цикл реплея (9 проверок)
+node scripts/day-fresh-scenario.mjs --dist=dist   # живой сценарий СВЕЖЕГО сейва (26)
+node scripts/battle-tactics.mjs --dist=dist       # тактика/фокус/приказы (8)
+node scripts/battle-combos.mjs --dist=dist        # связки ультимейтов (7)
+node scripts/battle-bosses.mjs --dist=dist        # боссы и фазы (29)
 npm run deploy                       # сборка GH_PAGES=true + push в gh-pages
 ```
 
@@ -193,8 +200,8 @@ cp apps/bloodify-arena/web/index.html /root/projects/GrenkaGame/bloodify-arena.h
 
 ## Проверено
 
-- `tsc --noEmit` — чисто; `npm test` — 210/210; `npm run build` — успешно.
-- `smoke:battle --dist=dist` — PASS 8/8 (420×820; также 390×844 и 430×932).
+- `tsc --noEmit` — чисто; `npm test` — 244/244; `npm run build` — успешно.
+- `smoke:battle --dist=dist` — PASS 9/9 (420×820; также 390×844 и 430×932).
 - `audit:battle --dist=dist` — PASS 7/7 (420×820; стабильно 6 прогонов подряд):
   камера 1.4–1.7×, все бойцы в HUD-safe rect, 0 наложений цифр, maxShake ≥ 0.12,
   ульт-кат-ин с наездом, 0 ошибок консоли.
@@ -233,7 +240,7 @@ cp apps/bloodify-arena/web/index.html /root/projects/GrenkaGame/bloodify-arena.h
   исключены через `web/.gitignore`. Не удалять.
 - В `GrenkaGame` есть старые untracked-файлы `sprites_v2/heroes3/*` и
   `sprites_v2/try_isnet-general-use/*` (не относятся к интеграции, не трогались).
-- `public/sw.js`: `CACHE_VERSION`/`FALLBACK_RELEASE` = `grenka-v6`;
+- `public/sw.js`: `CACHE_VERSION`/`FALLBACK_RELEASE` = `grenka-v9`;
   `blood-battle.html` в PRECACHE, для него отдельная network-first ветка с
   fallback в кэш; shell-навигация кэширует только `index.html`.
 - Puppeteer-скрипты импортируют `puppeteer-core` из
@@ -362,6 +369,45 @@ cp apps/bloodify-arena/web/index.html /root/projects/GrenkaGame/bloodify-arena.h
   CI-смоуках — предложить Blood/Bloodshot/Blood Browser/Agent Sprite Forge/
   ui-ux-pro-max и напомнить эту позицию.
 
+## Суточный план «Астрея» (2026-12-30, блоки 0–5) — состояние на конец дня
+
+Полный прогон `docs/AUTONOMY_DAY_PROMPT.md` (блоки 0–5). Коммиты: `fa0a343` (блок 0),
+`2cdb4eb` (блок 1), `664588e` (блок 2), `b223e47` + `f53ce65` (блок 3), `e981c16` (блок 4),
+деплой — блок 5. В `/root/blood`: `ffd36dbbb` (исходники V13).
+
+- **Блок 0.** `scripts/day-audit-shots.mjs` — 13 экранов «до» @390×844 (FREEZE,
+  SEED_SAVE через «Сид сейва», боевые кадры без FREEZE + клик «НАЧАТЬ БОЙ»).
+  Починены устаревшие ожидания `tests`/`e2e-modes` после V06: режимы теперь
+  tower {mode:0,diff:0,stage:24}, league {mode:0,diff:0,stage:1}, training
+  {mode:0,diff:0,stage:4}, trial {mode:10,...}, legend-boss {mode:5,...} —
+  e2e 13/13.
+- **Блок 1.** Исходники V13 закоммичены в `/root/blood`; воспроизводимость сборки
+  подтверждена (`cmp battle.html public/blood-battle.html`); `sw.js` +
+  `changelog.ts` → `grenka-v9`; CI-шаг «Chrome battle replay determinism (V13)».
+- **Блок 2.** Бой отполирован и проверен: 44 кадра @360/390/420/430, tactics 8/8,
+  combos 7/7, bosses 29/29, `day-replay-cycle.mjs` 9/9 (живой цикл
+  бой→результат→«↻ Повторить без наград»→бейдж→«На карту»), `result-audit`
+  @360×640 и 430×932 — отчёт S/100, 0 оверфлоу, таргеты ≥44 px.
+- **Блок 3.** Токенизация палитры: 2200+ сырых hex в Tailwind-классах →
+  `var(--token)` (+58 токенов лестниц в `src/index.css`, значения идентичны —
+  visual-audit 0 px до обновления эталона); обрезанные подписи при 360 px
+  исправлены в 5 компонентах (truncate → перенос). ui-audit 360/390/420/430/1280 —
+  105/105 + `ERRORS []` везде. **Отложено:** разбиение `GameModals.tsx`/`App.tsx`/
+  `HeroStudioView.tsx` на компоненты (риск регрессии в конце сессии перед
+  деплоем; в приёмке блока не требовалось) — первая задача следующей сессии.
+- **Блок 4.** Полная регрессия: lint/244 теста/build зелёные; все браузерные
+  скрипты подряд зелёные; новый `scripts/day-fresh-scenario.mjs` — 26/26 на
+  СВЕЖЕМ сейве (обучение 4 шага включая «Бой» в бою, этап 1, награды, призыв ×1,
+  авто-экип + быстрый +1 уровень, лига через свёрнутый драфт, башня, мировой Лорд,
+  «Забрать всё»); сейв валиден, `pageerror []`. Регрессий игры не найдено.
+- **Блок 5.** Деплой на GitHub Pages + живая проверка на `grenka-v9`.
+
+Факты для скриптов (не регрессии): лига идёт через модалку драфта — кнопка
+«Вызвать на бой» открывает СВЁРНУТЫЙ драфт, «Начать бой» появляется только после
+«Раскрыть состав соперника»; быстрый +1 уровня доступен лишь в режиме списка
+героев (клик по карточке открывает досье); сейв появляется в localStorage только
+после первого изменения прогресса.
+
 ## Выполненные шаги (2026-12-30)
 
 1. Legacy TS-движок архивирован в `archive/legacy-engine/`, `docs/ENGINE.md`
@@ -397,10 +443,12 @@ cp apps/bloodify-arena/web/index.html /root/projects/GrenkaGame/bloodify-arena.h
 
 ## Возможные следующие шаги
 
-1. Подключить кат-ин `promo/bloodshot-pilot/astrea-cutin.mp4` как оверлей ульта
+1. **Разбиение крупных файлов** (долг блока 3.4, см. ROADMAP «Приоритет»):
+   `GameModals.tsx` → `ResultModal.tsx` (модалка результата, ~840 строк), затем
+   `App.tsx` и `HeroStudioView.tsx`; после каждого шага тесты + ui-audit зелёные.
+2. Подключить кат-ин `promo/bloodshot-pilot/astrea-cutin.mp4` как оверлей ульта
    (по желанию, с настройкой отключения) или перерендерить в MP4/WebM на машине
    с FFmpeg 8/Rust/Vulkan, если нужен именно Bloodshot.
-2. Прогнать CI на GitHub Actions после push (сейчас workflow добавлен локально).
 3. Пилот покадровой анимации героя через Agent Sprite Forge (`generate2dsprite`).
 4. При желании — экран оболочки на `pkg/ui/web` как эволюционный пилот.
 
