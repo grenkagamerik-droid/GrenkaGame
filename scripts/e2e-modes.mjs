@@ -538,7 +538,8 @@ try {
     /Кошмарная сложность/
   );
 
-  // 5. Башня Зари (debug-сейв ставит towerFloor=30 → босс-ярус, mode 2).
+  // 5. Башня Зари (debug-сейв ставит towerFloor=30 → ярус 24; с V06 башня —
+  // mode 0 со своим ростером этажа, не 45-секундный мировой босс).
   await runMode(
     'tower',
     async () => {
@@ -550,7 +551,7 @@ try {
       await clickText('Штурм яруса|В бесконечную башню', { settle: 450 });
       await clickBeginBattle();
     },
-    () => ({ mode: 2, difficulty: 1, stage: 24 }),
+    () => ({ mode: 0, difficulty: 0, stage: 24 }),
     /Башня Зари · Ярус/
   );
 
@@ -619,10 +620,7 @@ try {
       const startBtn = await clickText('Начать бой', { exact: true, settle: 300 });
       if (!startBtn) throw new Error('нет кнопки «Начать бой» в драфте');
     },
-    (st, save) => {
-      const stage = Math.min(24, Math.max(1, Math.floor((save?.stage ?? 21) / 2) + 6));
-      return { mode: 0, difficulty: 1, stage };
-    },
+    () => ({ mode: 0, difficulty: 0, stage: 1 }),
     /Лига · ИИ/
   );
 
@@ -638,11 +636,12 @@ try {
       const btn = await clickText('Начать тренировку', { exact: true, settle: 300 });
       if (!btn) throw new Error('нет кнопки «Начать тренировку»');
     },
-    (st, save) => ({ mode: 0, difficulty: 0, stage: Math.min(24, Math.max(1, save?.stage ?? 21)) }),
+    // Полигон по умолчанию тренирует этап 4 (practiceStage=4 в «Полигоне»).
+    () => ({ mode: 0, difficulty: 0, stage: 4 }),
     /Тренировка/
   );
 
-  // 11. Испытание на медаль («В нужный миг» → trial=0 → mode 2).
+  // 11. Испытание на медаль («В нужный миг» → trial=0 → режим 10, этап 4 из TRIALS).
   await runMode(
     'trial',
     async () => {
@@ -654,11 +653,12 @@ try {
       const btn = await clickText('В нужный миг', { settle: 300 });
       if (!btn) throw new Error('не удалось начать испытание');
     },
-    (st, save) => ({ mode: 2, difficulty: 0, stage: Math.min(24, Math.max(1, save?.stage ?? 21)) }),
+    () => ({ mode: 10, difficulty: 0, stage: 4 }),
     /В нужный миг/
   );
 
-  // 12. Босс-легенда («Страж Первого Света» → mode 2, stage 24).
+  // 12. Босс-легенда («Страж Первого Света» → с V06 режимы 5..9: настоящий бой
+  // босса, LEGEND_BOSSES[0]: mode 5, stage 4).
   await runMode(
     'legend-boss',
     async () => {
@@ -670,7 +670,7 @@ try {
       const btn = await clickText('Страж Первого Света', { settle: 300 });
       if (!btn) throw new Error('не удалось начать бой с легендой');
     },
-    () => ({ mode: 2, difficulty: 0, stage: 24 }),
+    () => ({ mode: 5, difficulty: 0, stage: 4 }),
     /Легенда · Страж Первого Света/
   );
 
