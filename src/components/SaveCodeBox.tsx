@@ -77,11 +77,11 @@ export const SaveCodeBox: React.FC<SaveCodeBoxProps> = ({ prog, onPendingImport,
   };
 
   return (
-    <div className="rounded-2xl bg-white/[0.035] border border-[#f6c453]/22 p-4 space-y-2.5">
-      <div className="text-xs font-bold text-[#f3ca72] flex items-center gap-1.5">
+    <div className="rounded-2xl bg-white/[0.035] border border-[#e8b45a]/22 p-4 space-y-2.5">
+      <div className="text-xs font-bold text-[#e9b45f] flex items-center gap-1.5">
         <KeyRound className="w-4 h-4" /> Код сохранения
       </div>
-      <p className="text-xs text-[#c0c9dc]">
+      <p className="text-xs text-[#e2d6c2]">
         Короткий текст вместо файла: скопируй код здесь и вставь его в настройках на другом устройстве.
       </p>
 
@@ -99,7 +99,7 @@ export const SaveCodeBox: React.FC<SaveCodeBoxProps> = ({ prog, onPendingImport,
             <button
               type="button"
               onClick={copyCode}
-              className="min-w-[44px] min-h-[44px] px-3 rounded-xl bg-[#f3ca72]/16 hover:bg-[#f3ca72]/26 border border-[#f3ca72]/45 text-[#ffefc8] text-xs font-bold flex items-center gap-1.5"
+              className="min-w-[44px] min-h-[44px] px-3 rounded-xl bg-[#ff6f52]/16 hover:bg-[#ff6f52]/26 border border-[#e8b45a]/45 text-[#f6efe1] text-xs font-bold flex items-center gap-1.5"
             >
               {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
               {copied ? 'Скопировано' : 'Копировать'}
@@ -107,7 +107,7 @@ export const SaveCodeBox: React.FC<SaveCodeBoxProps> = ({ prog, onPendingImport,
             <button
               type="button"
               onClick={() => setCode(null)}
-              className="min-w-[44px] min-h-[44px] px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-[#f6c453]/22 text-[#dbe0eb] text-xs font-semibold flex items-center gap-1.5"
+              className="min-w-[44px] min-h-[44px] px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-[#e8b45a]/22 text-[#f6efe1] text-xs font-semibold flex items-center gap-1.5"
             >
               <EyeOff className="w-3.5 h-3.5" /> Скрыть
             </button>
@@ -122,12 +122,12 @@ export const SaveCodeBox: React.FC<SaveCodeBoxProps> = ({ prog, onPendingImport,
           value={code}
           aria-label="Код сохранения"
           onFocus={(e) => e.currentTarget.select()}
-          className="w-full h-24 rounded-xl bg-[#0b111f] border border-[#f6c453]/30 px-3 py-2 text-[10px] leading-snug font-mono text-[#dce1ea] break-all resize-none select-all"
+          className="w-full h-24 rounded-xl bg-[#100e17] border border-[#e8b45a]/30 px-3 py-2 text-[10px] leading-snug font-mono text-[#f6efe1] break-all resize-none select-all"
         />
       )}
 
       <div className="pt-1 border-t border-white/10 space-y-2">
-        <label className="block text-[11px] font-semibold text-[#c0c9dc]" htmlFor="save-code-in">
+        <label className="block text-[11px] font-semibold text-[#e2d6c2]" htmlFor="save-code-in">
           Импорт по коду
         </label>
         <textarea
@@ -138,10 +138,10 @@ export const SaveCodeBox: React.FC<SaveCodeBoxProps> = ({ prog, onPendingImport,
             if (error) setError(null);
           }}
           placeholder={`Вставь код ${SAVE_CODE_PREFIX}…`}
-          className="w-full h-16 rounded-xl bg-[#0b111f] border border-[#f6c453]/30 px-3 py-2 text-[10px] leading-snug font-mono text-[#dce1ea] break-all resize-none"
+          className="w-full h-16 rounded-xl bg-[#100e17] border border-[#e8b45a]/30 px-3 py-2 text-[10px] leading-snug font-mono text-[#f6efe1] break-all resize-none"
         />
         {error && (
-          <div role="alert" className="text-xs text-[#ff9aa8] font-semibold">
+          <div role="alert" className="text-xs text-[#ffd0c4] font-semibold">
             {error}
           </div>
         )}

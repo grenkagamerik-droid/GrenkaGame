@@ -40,9 +40,9 @@ interface HubObjectMapProps {
 }
 
 const PILL_STYLES: Record<NonNullable<HubObjectDef['pillTone']>, string> = {
-  ready: 'bg-emerald-500/95 text-emerald-950 border-emerald-200/80',
-  timer: 'bg-[#141c2f]/95 text-[#dee3ed] border-[#f6c453]/40',
-  info: 'bg-[#f3ca72]/95 text-[#2b1502] border-[#fff3c4]/80',
+  ready: 'bg-[#2fc7ab]/95 text-[#082826] border-[#b8f7ea]/80',
+  timer: 'bg-[#1b1725]/95 text-[#f6efe1] border-[#e8b45a]/40',
+  info: 'bg-[#ff6f52]/95 text-[#1a0f11] border-[#f6efe1]/80',
 };
 
 function trailPath(points: [number, number][]): string {
@@ -63,7 +63,7 @@ function trailPath(points: [number, number][]): string {
   return d;
 }
 
-export const HubObjectMap: React.FC<HubObjectMapProps> = ({ objects, trailColor = '#f3ca72', className = '' }) => {
+export const HubObjectMap: React.FC<HubObjectMapProps> = ({ objects, trailColor = '#e9b45f', className = '' }) => {
   const mobilePts = objects.map((o) => o.pos.mobile);
   const desktopPts = objects.map((o) => o.pos.desktop);
   const mobileD = trailPath(mobilePts);
@@ -126,19 +126,19 @@ export const HubObjectMap: React.FC<HubObjectMapProps> = ({ objects, trailColor 
                 <span
                   className="relative w-14 h-14 sm:w-[68px] sm:h-[68px] rounded-full flex items-center justify-center border-2 shadow-[0_10px_24px_rgba(0,0,0,0.6),inset_0_2px_0_rgba(255,255,255,0.28),inset_0_-6px_12px_rgba(0,0,0,0.35)] backdrop-blur-md transition-transform group-hover:scale-110"
                   style={{
-                    background: `radial-gradient(circle at 34% 28%, ${o.accent}77, ${o.accent}2e 52%, #121929 100%)`,
+                    background: `radial-gradient(circle at 34% 28%, ${o.accent}77, ${o.accent}2e 52%, #1a0f11 100%)`,
                     borderColor: `${o.accent}`,
                   }}
                 >
                   <Icon className="w-7 h-7 sm:w-8 sm:h-8 text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.65)]" />
                 </span>
                 {o.alert && (
-                  <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-rose-600 border-2 border-[#fff2d6] text-white text-[10px] font-black flex items-center justify-center shadow">
+                  <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-[#d83d57] border-2 border-[#f6efe1] text-white text-[10px] font-black flex items-center justify-center shadow">
                     !
                   </span>
                 )}
                 {typeof o.badgeCount === 'number' && o.badgeCount > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-rose-600 border-2 border-[#fff2d6] text-white text-[10px] font-black flex items-center justify-center shadow tabular-nums">
+                  <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-[#d83d57] border-2 border-[#f6efe1] text-white text-[10px] font-black flex items-center justify-center shadow tabular-nums">
                     {o.badgeCount}
                   </span>
                 )}
@@ -154,11 +154,11 @@ export const HubObjectMap: React.FC<HubObjectMapProps> = ({ objects, trailColor 
               </span>
 
               {/* Табличка-вывеска */}
-              <span className="mt-2.5 px-2 py-0.5 rounded-2xl bg-[#0a0f1a]/85 border border-[#f6c453]/30 backdrop-blur-md text-center shadow-lg max-w-[112px] sm:max-w-[150px]">
-                <span className="block font-display text-[11px] sm:text-xs font-bold text-[#fff6e0] leading-tight">
+              <span className="mt-2.5 px-2 py-0.5 rounded-2xl bg-[#100e17]/85 border border-[#e8b45a]/30 backdrop-blur-md text-center shadow-lg max-w-[112px] sm:max-w-[150px]">
+                <span className="block font-display text-[11px] sm:text-xs font-bold text-[#f6efe1] leading-tight">
                   {o.name}
                 </span>
-                <span className="block text-[9px] sm:text-[10px] text-[#cbd3e5] leading-[1.15] break-words">{o.sub}</span>
+                <span className="block text-[9px] sm:text-[10px] text-[#e2d6c2] leading-[1.15] break-words">{o.sub}</span>
               </span>
             </button>
           );

@@ -17,7 +17,7 @@ export interface UltCutInData {
  * держит hud.ultCutIn (≈1.1 с игрового времени, с slow-mo дольше).
  */
 export default function UltCutIn({ cutIn }: { cutIn: UltCutInData }) {
-  const accent = cutIn.accent || '#ffd45e';
+  const accent = cutIn.accent || '#f8d9a8';
   const portrait = ArtStore.getPortraitSrc(cutIn.id);
 
   return (
@@ -69,15 +69,15 @@ export default function UltCutIn({ cutIn }: { cutIn: UltCutInData }) {
         </div>
         <div className="mt-1 flex items-center gap-2">
           <span className="h-px w-8" style={{ background: accent }} />
-          <span className="text-[13px] font-bold text-[#f6f7fa] drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]">
+          <span className="text-[13px] font-bold text-[#f6efe1] drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]">
             {cutIn.name}
           </span>
           <span className="h-px w-8" style={{ background: accent }} />
         </div>
         {cutIn.perfect && (
           <div
-            className="mt-2 rounded-lg px-2.5 py-1 text-[10px] font-black uppercase leading-none tracking-wider text-[#3b1d00] shadow-[0_0_18px_rgba(255,224,138,0.9)]"
-            style={{ background: '#ffe08a' }}
+            className="mt-2 rounded-lg px-2.5 py-1 text-[10px] font-black uppercase leading-none tracking-wider text-[#1a0f11] shadow-[0_0_18px_rgba(255,224,138,0.9)]"
+            style={{ background: '#f8d9a8' }}
           >
             Идеально · +30%
           </div>

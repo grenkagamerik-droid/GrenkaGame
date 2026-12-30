@@ -79,7 +79,7 @@ export function DebugOverlay({ onSeedSave }: { onSeedSave: () => void }) {
         data-debug-overlay="on"
         onClick={() => setCollapsed(false)}
         title="Отладка: развернуть"
-        className="fixed left-1.5 top-1/2 z-[75] -translate-y-1/2 rounded-lg border border-emerald-400/40 bg-black/70 px-1.5 py-1 font-mono text-[9px] leading-none text-emerald-300 shadow-[0_6px_18px_rgba(0,0,0,0.45)] backdrop-blur-sm"
+        className="fixed left-1.5 top-1/2 z-[75] -translate-y-1/2 rounded-lg border border-[#5fe3c8]/40 bg-black/70 px-1.5 py-1 font-mono text-[9px] leading-none text-[#8ff2da] shadow-[0_6px_18px_rgba(0,0,0,0.45)] backdrop-blur-sm"
       >
         <span data-debug-fps>FPS {stats.fps || '—'}</span>{' '}
         <span data-debug-units>
@@ -92,13 +92,13 @@ export function DebugOverlay({ onSeedSave }: { onSeedSave: () => void }) {
   return (
     <div
       data-debug-overlay="on"
-      className="fixed left-2 bottom-2 z-[75] rounded-xl border border-emerald-400/40 bg-black/75 px-2.5 py-2 font-mono text-[10px] leading-tight text-emerald-300 shadow-[0_8px_24px_rgba(0,0,0,0.5)] backdrop-blur-sm"
+      className="fixed left-2 bottom-2 z-[75] rounded-xl border border-[#5fe3c8]/40 bg-black/75 px-2.5 py-2 font-mono text-[10px] leading-tight text-[#8ff2da] shadow-[0_8px_24px_rgba(0,0,0,0.5)] backdrop-blur-sm"
     >
       <div className="flex flex-wrap gap-x-3">
         <span data-debug-fps>FPS {stats.fps || '—'}</span>
         <span data-debug-frame>{stats.frameMs || '—'} мс</span>
       </div>
-      <div className="mt-0.5 flex flex-wrap gap-x-3 text-emerald-200/90">
+      <div className="mt-0.5 flex flex-wrap gap-x-3 text-[#b8f7ea]/90">
         <span>бой {stats.inBattle ? 'да' : 'нет'}</span>
         <span data-debug-units>
           юниты {stats.units} (союзн. {stats.aliveAllies} / враги {stats.aliveEnemies})
@@ -108,14 +108,14 @@ export function DebugOverlay({ onSeedSave }: { onSeedSave: () => void }) {
         <button
           type="button"
           onClick={() => setCollapsed(true)}
-          className="min-h-8 rounded-lg border border-emerald-400/25 bg-black/40 px-2 text-[10px] font-bold text-emerald-300/80 active:scale-95"
+          className="min-h-8 rounded-lg border border-[#5fe3c8]/25 bg-black/40 px-2 text-[10px] font-bold text-[#8ff2da]/80 active:scale-95"
         >
           Свернуть
         </button>
         <button
           type="button"
           onClick={onSeedSave}
-          className="min-h-8 rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-2 text-[10px] font-bold text-emerald-200 active:scale-95"
+          className="min-h-8 rounded-lg border border-[#5fe3c8]/40 bg-[#2fc7ab]/15 px-2 text-[10px] font-bold text-[#b8f7ea] active:scale-95"
         >
           Сид сейва
         </button>
@@ -127,7 +127,7 @@ export function DebugOverlay({ onSeedSave }: { onSeedSave: () => void }) {
             if (eng && eng.active && eng.skipBattle) eng.skipBattle(true);
           }}
           disabled={!stats.inBattle}
-          className="min-h-8 rounded-lg border border-amber-400/40 bg-amber-500/15 px-2 text-[10px] font-bold text-amber-200 active:scale-95 disabled:opacity-40"
+          className="min-h-8 rounded-lg border border-[#e9b45f]/40 bg-[#d98f3e]/15 px-2 text-[10px] font-bold text-[#f6d6a0] active:scale-95 disabled:opacity-40"
         >
           Пропустить бой
         </button>

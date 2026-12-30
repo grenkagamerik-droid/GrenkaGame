@@ -45,21 +45,21 @@ export const RelicForgeView: React.FC<RelicForgeViewProps> = ({
   return (
     <div className="space-y-4 sm:space-y-6 animate-screen-in">
       {/* CLEAN FORGE HEADER STRIP */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4 pb-3 sm:pb-5 border-b border-[#f6c453]/22">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4 pb-3 sm:pb-5 border-b border-[#e8b45a]/22">
         <div className="space-y-1.5">
-          <div className="text-xs font-semibold text-[#f2c864]">
+          <div className="text-xs font-semibold text-[#e9b45f]">
             Закалка действует сразу на всех героев отряда
           </div>
-          <h1 className="font-display text-2xl sm:text-4xl font-bold text-[#fff7e6] leading-tight">
+          <h1 className="font-display text-2xl sm:text-4xl font-bold text-[#f6efe1] leading-tight">
             Кузница Артефактов
           </h1>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-[#afbfda] tabular-nums">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-[#e2d6c2] tabular-nums">
             <span>
-              Закалка: <strong className="text-[#f4cb6e]">+{totalTiers} / {maxTotalTiers}</strong>
+              Закалка: <strong className="text-[#e9b45f]">+{totalTiers} / {maxTotalTiers}</strong>
             </span>
             <span className="text-white/25">·</span>
             <span>
-              БМ отряда: <strong className="text-emerald-300">{squadPower.toLocaleString('ru-RU')}</strong>
+              БМ отряда: <strong className="text-[#8ff2da]">{squadPower.toLocaleString('ru-RU')}</strong>
             </span>
           </div>
         </div>
@@ -87,23 +87,23 @@ export const RelicForgeView: React.FC<RelicForgeViewProps> = ({
           return (
             <div
               key={item.id}
-              className="surface-panel rounded-2xl p-3 sm:p-5 flex flex-col justify-between gap-2.5 sm:gap-4 hover:border-[#f6c453]/32 transition-colors"
+              className="surface-panel rounded-2xl p-3 sm:p-5 flex flex-col justify-between gap-2.5 sm:gap-4 hover:border-[#e8b45a]/32 transition-colors"
             >
               <div className="flex items-start justify-between gap-2 sm:gap-3">
                 <div className="min-w-0 space-y-1">
                   <div className="flex items-baseline gap-1.5 sm:gap-2.5 flex-wrap">
-                    <h2 className="font-display text-base sm:text-xl font-bold text-[#f7fbff] leading-tight">
+                    <h2 className="font-display text-base sm:text-xl font-bold text-[#f6efe1] leading-tight">
                       {item.name}
                     </h2>
                     <span
                       className={`text-xs font-bold tabular-nums ${
-                        isMax ? 'text-[#f4c95d]' : tier > 0 ? 'text-[#7dd3fc]' : 'text-[#909fba]'
+                        isMax ? 'text-[#e9b45f]' : tier > 0 ? 'text-[#d6fbf3]' : 'text-[#b9ac97]'
                       }`}
                     >
                       +{tier} / {MAX_ITEM_TIER}
                     </span>
                   </div>
-                  <p className="text-[11px] sm:text-sm text-[#c8d2e6] leading-snug sm:leading-relaxed">
+                  <p className="text-[11px] sm:text-sm text-[#f6efe1] leading-snug sm:leading-relaxed">
                     {ITEM_FORGE_DETAIL[item.id](tier)}
                   </p>
                 </div>
@@ -114,18 +114,18 @@ export const RelicForgeView: React.FC<RelicForgeViewProps> = ({
                     <span
                       key={i}
                       className={`w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-xs ${
-                        i < tier ? 'bg-[#f0be54]' : 'bg-white/30 ring-1 ring-inset ring-white/20'
+                        i < tier ? 'bg-[#ff6f52]' : 'bg-white/30 ring-1 ring-inset ring-white/20'
                       }`}
                     />
                   ))}
                 </div>
               </div>
 
-              <div className="pt-2.5 sm:pt-3.5 border-t border-[#f6c453]/20 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
+              <div className="pt-2.5 sm:pt-3.5 border-t border-[#e8b45a]/20 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
                 <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-wrap">
-                  <span className="text-xs text-[#92a2bd] shrink-0">Носят:</span>
+                  <span className="text-xs text-[#b9ac97] shrink-0">Носят:</span>
                   {wearers.length === 0 ? (
-                    <span className="text-xs text-[#7a869e]">никто</span>
+                    <span className="text-xs text-[#b9ac97]">никто</span>
                   ) : (
                     wearers.map((hid) => (
                       <button
@@ -136,7 +136,7 @@ export const RelicForgeView: React.FC<RelicForgeViewProps> = ({
                           onOpenHero(hid);
                         }}
                         title={`Открыть ${HERO_DB[hid].name}`}
-                        className="w-8 h-8 sm:w-11 sm:h-11 rounded-full overflow-hidden border border-[#e6be6c]/75 hover:scale-110 transition-transform shrink-0"
+                        className="w-8 h-8 sm:w-11 sm:h-11 rounded-full overflow-hidden border border-[#e8b45a]/75 hover:scale-110 transition-transform shrink-0"
                       >
                         <img
                           src={ArtStore.getPortraitSrc(hid)}
@@ -155,15 +155,15 @@ export const RelicForgeView: React.FC<RelicForgeViewProps> = ({
                   onClick={() => onForgeItem(item.id)}
                   className={`w-full sm:w-auto min-w-[44px] min-h-[44px] px-3 sm:px-4 rounded-2xl text-[11px] sm:text-sm font-bold flex items-center justify-center gap-1 sm:gap-1.5 shrink-0 tabular-nums whitespace-nowrap ${
                     isMax
-                      ? 'bg-white/8 text-[#c8d2e6] cursor-default'
+                      ? 'bg-white/8 text-[#f6efe1] cursor-default'
                       : canAfford
                         ? 'btn-gold'
-                        : 'bg-white/6 text-[#8893ab] cursor-not-allowed'
+                        : 'bg-white/6 text-[#b9ac97] cursor-not-allowed'
                   }`}
                 >
                   {isMax ? (
                     <>
-                      <Sparkles className="w-4 h-4 text-[#f0be54]" /> Максимум
+                      <Sparkles className="w-4 h-4 text-[#e9b45f]" /> Максимум
                     </>
                   ) : (
                     <>

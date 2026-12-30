@@ -80,7 +80,7 @@ export const SuburbHubView: React.FC<SuburbHubViewProps> = ({
         name: 'Башня Зари',
         sub: towerFloor > TOWER_MAX_FLOOR ? `Ярус ${towerFloor} · ∞` : `Ярус ${towerFloor} / ${TOWER_MAX_FLOOR}`,
         icon: Castle,
-        accent: '#f3ca72',
+        accent: '#e9b45f',
         posClass: 'md:left-[47%] md:top-[29%]',
       },
       {
@@ -88,7 +88,7 @@ export const SuburbHubView: React.FC<SuburbHubViewProps> = ({
         name: 'Башни фракций',
         sub: `4 шпиля · Пройдено ${factionTotalFloors}/${FACTION_TOWER_MAX_FLOOR * 4}`,
         icon: Shield,
-        accent: '#38bdf8',
+        accent: '#d6fbf3',
         posClass: 'md:left-[23%] md:top-[44%]',
       },
       {
@@ -100,7 +100,7 @@ export const SuburbHubView: React.FC<SuburbHubViewProps> = ({
             ? 'Выбери реликвию!'
             : `Зал ${lab.room}/${LABYRINTH_MAX_ROOMS} · Реликвий: ${lab.relics.length}`,
         icon: Compass,
-        accent: '#34d399',
+        accent: '#8ff2da',
         dot: hasLabRelic,
         posClass: 'md:left-[46%] md:top-[58%]',
       },
@@ -112,7 +112,7 @@ export const SuburbHubView: React.FC<SuburbHubViewProps> = ({
             ? `Рекорд: ${bossBest.toLocaleString('ru-RU')}`
             : 'Испытание на урон · 45 с',
         icon: Flame,
-        accent: '#fb7185',
+        accent: '#ffd0c4',
         dot: hasBossChest,
         posClass: 'md:left-[68%] md:top-[61%]',
       },
@@ -121,7 +121,7 @@ export const SuburbHubView: React.FC<SuburbHubViewProps> = ({
         name: 'Арена · Лига ИИ',
         sub: 'Дуэли, Кубок и Вызов недели',
         icon: Swords,
-        accent: '#f6c453',
+        accent: '#e9b45f',
         posClass: 'md:left-[67%] md:top-[33%]',
       },
     ],
@@ -144,7 +144,7 @@ export const SuburbHubView: React.FC<SuburbHubViewProps> = ({
   }));
 
   return (
-    <section className="relative w-full h-full flex-1 flex flex-col justify-between overflow-hidden bg-[#0a1120] animate-screen-in">
+    <section className="relative w-full h-full flex-1 flex flex-col justify-between overflow-hidden bg-[#100e17] animate-screen-in">
       {/* FULL-BLEED FLOATING PEAKS PANORAMA */}
       {suburbBg ? (
         <img
@@ -154,17 +154,17 @@ export const SuburbHubView: React.FC<SuburbHubViewProps> = ({
           className={`absolute inset-0 w-full h-full object-cover ${!prog.lite ? 'animate-drift' : ''}`}
         />
       ) : (
-        <div className="absolute inset-0 bg-gradient-to-br from-[#212b42] via-[#151b28] to-[#0b1221]" />
+        <div className="absolute inset-0 bg-gradient-to-br from-[#221d2e] via-[#15121d] to-[#100e17]" />
       )}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0b1221]/75 via-[#111724]/30 to-[#0b1221]/90" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#100e17]/75 via-[#15121d]/30 to-[#100e17]/90" />
 
       {/* TOP TITLE STRIP */}
       <div className="relative z-10 w-full max-w-[1200px] mx-auto pl-4 pr-[76px] sm:pl-6 sm:pr-[98px] lg:pl-8 lg:pr-[98px] pt-16 sm:pt-[70px] flex flex-wrap items-center justify-between gap-2">
         <div>
-          <div className="text-[11px] font-bold text-[#9ee0ff] uppercase tracking-wider drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+          <div className="text-[11px] font-bold text-[#d6fbf3] uppercase tracking-wider drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
             Пригород · Земли Испытаний
           </div>
-          <p className="text-xs text-[#f0f3ff] mt-0.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+          <p className="text-xs text-[#f6efe1] mt-0.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
             Штурмуй шпили, Лабиринт, Мирового Лорда и Арену ради свитков и осколков
           </p>
         </div>
@@ -172,28 +172,28 @@ export const SuburbHubView: React.FC<SuburbHubViewProps> = ({
 
       {/* INTERACTIVE SUBURB LANDMARKS: объекты-острова на сцене */}
       <div className="relative z-10 flex-1 min-h-0 w-full max-w-[1060px] mx-auto px-3.5 sm:px-6 lg:px-8 overflow-y-auto custom-scroll flex">
-        <HubObjectMap objects={objects} trailColor="#7dd3fc" className="my-auto py-2" />
+        <HubObjectMap objects={objects} trailColor="#d6fbf3" className="my-auto py-2" />
       </div>
 
       {/* «ДЕНЬ РЕЖИМА ×2» ПЛАШКА */}
       <div className="relative z-10 w-full max-w-[1200px] mx-auto px-3.5 sm:px-6 lg:px-8 pb-1 flex justify-center sm:justify-start">
-        <div className="inline-flex flex-wrap items-center gap-2 px-3.5 py-2 rounded-2xl bg-[#111621]/86 border border-[#f3ca72]/45 backdrop-blur-md text-[11px] sm:text-xs text-[#ffe8b0] shadow-lg">
-          <Sparkles className="w-4 h-4 text-[#f3ca72] shrink-0" />
+        <div className="inline-flex flex-wrap items-center gap-2 px-3.5 py-2 rounded-2xl bg-[#100e17]/86 border border-[#e8b45a]/45 backdrop-blur-md text-[11px] sm:text-xs text-[#f8d9a8] shadow-lg">
+          <Sparkles className="w-4 h-4 text-[#e9b45f] shrink-0" />
           <span>
             <strong>Сезон №{seasonInfo.number} · день {seasonInfo.day}/28 · ×2 сегодня:</strong>{' '}
             <span className="text-white font-bold">{DAILY_BONUS_LABELS[dailyBonusMode]}</span>{' '}
-            <span className="text-[#c8d2e6]">— награды и GP режима удвоены</span>
+            <span className="text-[#f6efe1]">— награды и GP режима удвоены</span>
           </span>
         </div>
       </div>
 
       {/* BOTTOM DAILY BLESSING BANNER */}
       <div className="relative z-10 w-full max-w-[1200px] mx-auto px-3.5 sm:px-6 lg:px-8 pb-3 sm:pb-4 flex justify-center sm:justify-start">
-        <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-[#111621]/86 border border-[#f3ca72]/35 backdrop-blur-md text-xs text-[#ffe8b0] shadow-lg">
-          <Sparkles className="w-4 h-4 text-[#f3ca72] shrink-0" />
+        <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-[#100e17]/86 border border-[#e8b45a]/35 backdrop-blur-md text-xs text-[#f8d9a8] shadow-lg">
+          <Sparkles className="w-4 h-4 text-[#e9b45f] shrink-0" />
           <span>
             <strong>Благословение дня · {dailyBlessing.name} (+ Эвира, гибриды):</strong>{' '}
-            <span className="text-[#e3e7fa]">{dailyBlessing.bonusText}</span>
+            <span className="text-[#f6efe1]">{dailyBlessing.bonusText}</span>
           </span>
         </div>
       </div>

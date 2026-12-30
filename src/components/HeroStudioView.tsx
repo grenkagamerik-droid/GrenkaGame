@@ -108,7 +108,7 @@ const NEW_HERO_SET = new Set<PlayableHeroId>(NEW_HERO_IDS);
 function NewHeroBadge({ className = '' }: { className?: string }) {
   return (
     <span
-      className={`inline-flex items-center px-1.5 py-0.5 rounded-md bg-gradient-to-r from-[#f3ca72] to-[#fde68a] text-[#2b1602] text-[10px] font-black leading-none whitespace-nowrap shadow-sm shrink-0 ${className}`}
+      className={`inline-flex items-center px-1.5 py-0.5 rounded-md bg-gradient-to-r from-[#ff6f52] to-[#ff9a7c] text-[#1a0f11] text-[10px] font-black leading-none whitespace-nowrap shadow-sm shrink-0 ${className}`}
     >
       Новинка
     </span>
@@ -126,13 +126,13 @@ const ROLE_FILTERS: { key: string; label: string }[] = [
 ];
 
 const FACTION_RAIL: { key: FactionRailKey; label: string; short: string; color: string }[] = [
-  { key: 'all', label: 'Все', short: 'ALL', color: '#7dd3fc' },
-  { key: 'light', label: 'Свет', short: 'Свет', color: '#f3ca72' },
-  { key: 'tech', label: 'Техно', short: 'Техно', color: '#38bdf8' },
-  { key: 'nature', label: 'Стихии', short: 'Стих.', color: '#4ade80' },
-  { key: 'dark', label: 'Тьма', short: 'Тьма', color: '#f6c453' },
-  { key: 'order', label: 'Порядок', short: 'Поряд.', color: '#fde68a' },
-  { key: 'chaos', label: 'Хаос', short: 'Хаос', color: '#fb7185' },
+  { key: 'all', label: 'Все', short: 'ALL', color: '#d6fbf3' },
+  { key: 'light', label: 'Свет', short: 'Свет', color: '#e9b45f' },
+  { key: 'tech', label: 'Техно', short: 'Техно', color: '#d6fbf3' },
+  { key: 'nature', label: 'Стихии', short: 'Стих.', color: '#8ff2da' },
+  { key: 'dark', label: 'Тьма', short: 'Тьма', color: '#e9b45f' },
+  { key: 'order', label: 'Порядок', short: 'Поряд.', color: '#f8d9a8' },
+  { key: 'chaos', label: 'Хаос', short: 'Хаос', color: '#ffd0c4' },
 ];
 
 function computeUpgradeCost(startLevel: number, steps: number): number {
@@ -144,10 +144,10 @@ function computeUpgradeCost(startLevel: number, steps: number): number {
 }
 
 function getTierCardFrame(tier: 'SR' | 'SSR' | 'UR', unlocked: boolean): string {
-  if (!unlocked) return 'from-[#2a3856] via-[#1e283e] to-[#26334e]';
-  if (tier === 'UR') return 'from-[#f4c95d] via-[#f6c453] to-[#f4c95d]';
-  if (tier === 'SSR') return 'from-[#fb7185] via-[#f4c95d] to-[#e11d48]';
-  return 'from-[#7dd3fc] via-[#38bdf8] to-[#a3afc6]';
+  if (!unlocked) return 'from-[#342c45] via-[#221d2e] to-[#2a2438]';
+  if (tier === 'UR') return 'from-[#ff6f52] via-[#ff6f52] to-[#ff6f52]';
+  if (tier === 'SSR') return 'from-[#ff8f7c] via-[#ff6f52] to-[#ff8f7c]';
+  return 'from-[#7fe6d2] via-[#7fe6d2] to-[#d8cbb6]';
 }
 
 const ALL_FACTION_IDS: FactionId[] = ['light', 'tech', 'nature', 'dark', 'order', 'chaos'];
@@ -186,8 +186,8 @@ function heroCounterHint(id: PlayableHeroId): string {
 }
 
 const DMG_BADGE_CLASS: Record<'phys' | 'magic', string> = {
-  phys: 'bg-[#3a1a0c]/85 border-orange-300/45 text-[#fdba74]',
-  magic: 'bg-[#1d284e]/85 border-sky-300/45 text-[#bae6fd]',
+  phys: 'bg-[#2c0d16]/85 border-[#eec07a]/45 text-[#f8d9a8]',
+  magic: 'bg-[#2a2438]/85 border-[#7fe6d2]/45 text-[#d6fbf3]',
 };
 
 /** Компактный бейдж типа урона: «Физ» (оранжево-красный) / «Маг» (голубой). */
@@ -263,7 +263,7 @@ const HeroCard = React.memo(function HeroCard({
         <button
           type="button"
           onClick={() => onOpen(id)}
-          className="min-w-[44px] min-h-[44px] relative w-full h-full rounded-[14px] overflow-hidden bg-[#131822] text-left block"
+          className="min-w-[44px] min-h-[44px] relative w-full h-full rounded-[14px] overflow-hidden bg-[#100e17] text-left block"
         >
           <img
             src={ArtStore.getPortraitSrc(id)}
@@ -279,7 +279,7 @@ const HeroCard = React.memo(function HeroCard({
           {/* Top-left Tier + Faction Badge + Role Badge */}
           <div className="absolute top-1.5 left-1.5 flex flex-col items-start gap-1 pointer-events-none">
             <div
-              className="flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#0d1425]/85 border border-[#f6c453]/28 backdrop-blur-xs"
+              className="flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#15121d]/85 border border-[#e8b45a]/28 backdrop-blur-xs"
               title={heroFactionLabel(id)}
             >
               {getHeroFactions(id).map((f) => (
@@ -292,16 +292,16 @@ const HeroCard = React.memo(function HeroCard({
               <span
                 className={`text-[10px] font-black leading-none ${
                   h.tier === 'UR'
-                    ? 'text-[#f4c95d]'
+                    ? 'text-[#e9b45f]'
                     : h.tier === 'SSR'
-                      ? 'text-[#fda4af]'
-                      : 'text-[#93c5fd]'
+                      ? 'text-[#ffd0c4]'
+                      : 'text-[#d6fbf3]'
                 }`}
               >
                 {h.tier}
               </span>
             </div>
-            <span className="px-1.5 py-0.5 rounded-md bg-[#0d1425]/85 border border-[#f6c453]/28 backdrop-blur-xs text-[10px] font-bold leading-none text-[#cfe6f5] whitespace-nowrap">
+            <span className="px-1.5 py-0.5 rounded-md bg-[#15121d]/85 border border-[#e8b45a]/28 backdrop-blur-xs text-[10px] font-bold leading-none text-[#f6efe1] whitespace-nowrap">
               {h.role}
             </span>
             <DmgTypeBadge cfg={h} />
@@ -313,8 +313,8 @@ const HeroCard = React.memo(function HeroCard({
             <span
               className={`absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-md text-[10px] font-black leading-none shadow whitespace-nowrap ${
                 inActiveMain
-                  ? 'bg-[#f3ca72] text-[#281502]'
-                  : 'bg-[#20284a] border border-sky-300/45 text-[#d5eaff]'
+                  ? 'bg-[#ff6f52] text-[#1a0f11]'
+                  : 'bg-[#2a2438] border border-[#7fe6d2]/45 text-[#f6efe1]'
               }`}
             >
               В отряде
@@ -324,22 +324,22 @@ const HeroCard = React.memo(function HeroCard({
           {/* Locked Center Padlock */}
           {!isOpen && (
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-              <span className="w-9 h-9 rounded-full bg-[#0f131e]/80 border border-[#f6c453]/32 flex items-center justify-center text-[#dde2f6]">
+              <span className="w-9 h-9 rounded-full bg-[#100e17]/80 border border-[#e8b45a]/32 flex items-center justify-center text-[#f6efe1]">
                 <Lock className="w-4 h-4" />
               </span>
             </div>
           )}
 
           {/* Bottom Dark Gradient Overlay with Stars, Green Level & Name */}
-          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0a0d16] via-[#0e131d]/92 to-transparent pt-8 pb-2 px-2">
+          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0b0a11] via-[#100e17]/92 to-transparent pt-8 pb-2 px-2">
             <div className="flex items-center justify-between gap-1">
               {isOpen ? (
-                <span className="inline-flex items-center gap-0.5 text-[10px] font-extrabold text-[#f4c95d] tabular-nums">
-                  <Star className="w-3 h-3 fill-[#f4c95d] text-[#f4c95d]" />
+                <span className="inline-flex items-center gap-0.5 text-[10px] font-extrabold text-[#e9b45f] tabular-nums">
+                  <Star className="w-3 h-3 fill-[#e9b45f] text-[#e9b45f]" />
                   {stars}
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#c8d2e6]">
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#f6efe1]">
                   <Lock className="w-2.5 h-2.5" /> Осколки
                 </span>
               )}
@@ -347,13 +347,13 @@ const HeroCard = React.memo(function HeroCard({
               {isOpen ? (
                 <span
                   className={`text-xs font-black tabular-nums ${
-                    resBoosted ? 'text-[#4ade80]' : 'text-[#fff3d2]'
+                    resBoosted ? 'text-[#8ff2da]' : 'text-[#f6efe1]'
                   }`}
                 >
                   Ур.{lvl}
                 </span>
               ) : readyToCraft ? (
-                <span className="text-[10px] font-black text-[#f4c95d]">СОБРАТЬ</span>
+                <span className="text-[10px] font-black text-[#e9b45f]">СОБРАТЬ</span>
               ) : null}
             </div>
 
@@ -367,13 +367,13 @@ const HeroCard = React.memo(function HeroCard({
                 <div
                   className={`h-full ${
                     isOpen
-                      ? 'bg-gradient-to-r from-[#38bdf8] to-[#7dd3fc]'
-                      : 'bg-gradient-to-r from-[#e6a432] to-[#fde047]'
+                      ? 'bg-gradient-to-r from-[#7fe6d2] to-[#7fe6d2]'
+                      : 'bg-gradient-to-r from-[#ff6f52] to-[#ff9a7c]'
                   }`}
                   style={{ width: `${shardPct}%` }}
                 />
               </div>
-              <span className="text-[9px] font-bold leading-none text-[#cfe6f5] tabular-nums shrink-0">
+              <span className="text-[9px] font-bold leading-none text-[#f6efe1] tabular-nums shrink-0">
                 {curSh}/{shardTarget}
               </span>
             </div>
@@ -399,8 +399,8 @@ const HeroCard = React.memo(function HeroCard({
             }
             className={`min-w-[44px] absolute top-9 right-1.5 z-20 min-h-[44px] rounded-xl flex items-center justify-center border shadow transition-colors ${
               canQuickLevel
-                ? 'bg-[#22264b]/92 hover:bg-[#20325a] border-sky-300/50 text-[#d5eaff]'
-                : 'bg-[#0d1425]/80 border-[#f6c453]/28 text-[#75839d] opacity-70 cursor-not-allowed'
+                ? 'bg-[#2a2438]/92 hover:bg-[#342c45] border-[#7fe6d2]/50 text-[#f6efe1]'
+                : 'bg-[#15121d]/80 border-[#e8b45a]/28 text-[#4fc9b8] opacity-70 cursor-not-allowed'
             }`}
           >
             <Plus className="w-3.5 h-3.5" />
@@ -409,7 +409,7 @@ const HeroCard = React.memo(function HeroCard({
 
         {/* Top-Right Red Exclamation Badge */}
         {showAlert && !inActiveMain && (
-          <span className="pointer-events-none absolute -top-1 -right-1 w-5 h-5 rounded-full bg-rose-500 border border-white/70 text-white text-[11px] font-black flex items-center justify-center shadow-md z-10">
+          <span className="pointer-events-none absolute -top-1 -right-1 w-5 h-5 rounded-full bg-[#ff5a6e] border border-white/70 text-white text-[11px] font-black flex items-center justify-center shadow-md z-10">
             !
           </span>
         )}
@@ -710,7 +710,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
     return (
       <div className="flex-1 flex flex-col min-h-full animate-screen-in">
         {/* Top Control Strip */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-[#f6c453]/22">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-[#e8b45a]/22">
           {/* Left Quick Tools */}
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
             <button
@@ -719,18 +719,18 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                 SFX.play('click');
                 onOpenSquadBoard();
               }}
-              className="min-w-[44px] min-h-[44px] px-3 rounded-2xl bg-[#22264b] hover:bg-[#293763] border border-sky-400/35 text-[#eff2f7] text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+              className="min-w-[44px] min-h-[44px] px-3 rounded-2xl bg-[#2a2438] hover:bg-[#342c45] border border-[#4fd3bc]/35 text-[#f6efe1] text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
             >
-              <Users className="w-3.5 h-3.5 text-[#7dd3fc]" />
+              <Users className="w-3.5 h-3.5 text-[#d6fbf3]" />
               Составы
             </button>
 
             <button
               type="button"
               onClick={onAutoEquipSquad}
-              className="min-w-[44px] min-h-[44px] px-3 rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] border border-[#f6c453]/22 text-[#e1e9ff] text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+              className="min-w-[44px] min-h-[44px] px-3 rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] border border-[#e8b45a]/22 text-[#f6efe1] text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
             >
-              <Wand2 className="w-3.5 h-3.5 text-[#7dd3fc]" />
+              <Wand2 className="w-3.5 h-3.5 text-[#d6fbf3]" />
               Авто-экип
             </button>
 
@@ -740,11 +740,11 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
               title="Святилище Резонанса: выравнивает открытых героев до уровня 5-го по силе бойца"
               className={`min-w-[44px] min-h-[44px] px-3 rounded-2xl text-xs font-semibold flex items-center gap-1.5 border whitespace-nowrap shrink-0 transition-colors ${
                 resonanceOn
-                  ? 'bg-[#20284a] border-emerald-400/45 text-emerald-300'
-                  : 'bg-white/[0.04] border-[#f6c453]/22 text-[#9ca8c2]'
+                  ? 'bg-[#2a2438] border-[#5fe3c8]/45 text-[#8ff2da]'
+                  : 'bg-white/[0.04] border-[#e8b45a]/22 text-[#e2d6c2]'
               }`}
             >
-              <Sparkles className="w-3.5 h-3.5 text-[#f3ca72]" />
+              <Sparkles className="w-3.5 h-3.5 text-[#e9b45f]" />
               <span>Резонанс Ур.{resonanceLevel}</span>
             </button>
 
@@ -762,8 +762,8 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
 
           {/* Right Sort + Roster Counter + Список | Галерея Switcher */}
           <div className="flex items-center gap-2 shrink-0 ml-auto flex-wrap">
-            <div className="inline-flex items-center p-0.5 rounded-2xl bg-[#0f1629] border border-[#f6c453]/24">
-              <span className="pl-2 pr-1 text-[#7ca4bc]">
+            <div className="inline-flex items-center p-0.5 rounded-2xl bg-[#15121d] border border-[#e8b45a]/24">
+              <span className="pl-2 pr-1 text-[#8fe9da]">
                 <ArrowDownWideNarrow className="w-3.5 h-3.5" />
               </span>
               {(
@@ -782,8 +782,8 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                   }}
                   className={`min-w-[44px] min-h-[44px] px-2 rounded-xl text-[11px] font-bold transition-colors ${
                     sortBy === key
-                      ? 'bg-[#20325a] text-[#fff2d2]'
-                      : 'text-[#bcc5d9] hover:text-white'
+                      ? 'bg-[#342c45] text-[#f6efe1]'
+                      : 'text-[#e2d6c2] hover:text-white'
                   }`}
                 >
                   {label}
@@ -791,12 +791,12 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
               ))}
             </div>
 
-            <div className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0f1629] border border-[#f6c453]/24 text-xs font-bold text-[#d9eef9] tabular-nums">
-              <User className="w-3.5 h-3.5 text-[#7dd3fc]" />
+            <div className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#15121d] border border-[#e8b45a]/24 text-xs font-bold text-[#f6efe1] tabular-nums">
+              <User className="w-3.5 h-3.5 text-[#d6fbf3]" />
               {unlockedCount}/{PLAYABLE_IDS.length}
             </div>
 
-            <div className="inline-flex items-center p-1 rounded-2xl bg-[#0f1629] border border-[#f6c453]/24">
+            <div className="inline-flex items-center p-1 rounded-2xl bg-[#15121d] border border-[#e8b45a]/24">
               <button
                 type="button"
                 onClick={() => {
@@ -805,8 +805,8 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                 }}
                 className={`min-w-[44px] min-h-[44px] px-3.5 rounded-xl text-xs font-bold transition-colors ${
                   listMode === 'roster'
-                    ? 'bg-gradient-to-b from-[#2f6d99] to-[#20325a] text-white shadow'
-                    : 'text-[#bcc5d9] hover:text-white'
+                    ? 'bg-gradient-to-b from-[#1f8f86] to-[#342c45] text-white shadow'
+                    : 'text-[#e2d6c2] hover:text-white'
                 }`}
               >
                 Список
@@ -819,13 +819,13 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                 }}
                 className={`min-w-[44px] relative min-h-[44px] px-3.5 rounded-xl text-xs font-bold transition-colors ${
                   listMode === 'gallery'
-                    ? 'bg-gradient-to-b from-[#2f6d99] to-[#20325a] text-white shadow'
-                    : 'text-[#bcc5d9] hover:text-white'
+                    ? 'bg-gradient-to-b from-[#1f8f86] to-[#342c45] text-white shadow'
+                    : 'text-[#e2d6c2] hover:text-white'
                 }`}
               >
                 Галерея
                 {unclaimedGalleryIds.length > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center shadow">
+                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#ff5a6e] text-white text-[10px] font-black flex items-center justify-center shadow">
                     !
                   </span>
                 )}
@@ -838,14 +838,14 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
         <div className="mt-3 flex flex-col gap-1.5">
           <div className="flex items-center gap-1.5 sm:gap-2">
             <div className="relative flex-1 min-w-[120px] max-w-[300px]">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#7ca4bc] pointer-events-none" />
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#8fe9da] pointer-events-none" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Поиск по имени…"
                 aria-label="Поиск героя по имени"
-                className="w-full min-h-[36px] pl-8 pr-9 rounded-2xl bg-[#0f1629] border border-[#f6c453]/24 text-xs font-semibold text-[#eff2f7] placeholder:text-[#8597b2] focus:outline-none focus:border-sky-400/55"
+                className="w-full min-h-[36px] pl-8 pr-9 rounded-2xl bg-[#15121d] border border-[#e8b45a]/24 text-xs font-semibold text-[#f6efe1] placeholder:text-[#4fc9b8] focus:outline-none focus:border-[#4fd3bc]/55"
               />
               {searchQuery.length > 0 && (
                 <button
@@ -856,14 +856,14 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                   }}
                   aria-label="Очистить поиск"
                   title="Очистить поиск"
-                  className="min-w-[44px] absolute right-1 top-1/2 -translate-y-1/2 min-h-[44px] flex items-center justify-center rounded-xl text-[#bcc5d9] hover:text-white hover:bg-white/[0.06] transition-colors"
+                  className="min-w-[44px] absolute right-1 top-1/2 -translate-y-1/2 min-h-[44px] flex items-center justify-center rounded-xl text-[#e2d6c2] hover:text-white hover:bg-white/[0.06] transition-colors"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>
 
-            <div className="inline-flex items-center p-0.5 rounded-2xl bg-[#0f1629] border border-[#f6c453]/24 max-w-full shrink-0">
+            <div className="inline-flex items-center p-0.5 rounded-2xl bg-[#15121d] border border-[#e8b45a]/24 max-w-full shrink-0">
               {(
                 [
                   ['all', 'Все'],
@@ -881,8 +881,8 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                   }}
                   className={`min-w-[44px] min-h-[44px] px-2 rounded-xl text-[11px] font-bold whitespace-nowrap transition-colors ${
                     quickFilter === key
-                      ? 'bg-[#20325a] text-[#fff2d2]'
-                      : 'text-[#bcc5d9] hover:text-white'
+                      ? 'bg-[#342c45] text-[#f6efe1]'
+                      : 'text-[#e2d6c2] hover:text-white'
                   }`}
                 >
                   {label}
@@ -892,7 +892,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
           </div>
 
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-            <span className="text-[10px] font-bold uppercase tracking-wide text-[#7ca4bc] mr-0.5 shrink-0">Роль:</span>
+            <span className="text-[10px] font-bold uppercase tracking-wide text-[#8fe9da] mr-0.5 shrink-0">Роль:</span>
             {ROLE_FILTERS.map((r) => {
               const active = roleFilter === r.key;
               return (
@@ -905,8 +905,8 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                   }}
                   className={`min-w-[44px] min-h-[44px] shrink-0 px-2.5 rounded-xl text-[11px] font-bold whitespace-nowrap border transition-colors ${
                     active
-                      ? 'bg-[#20325a] border-sky-300/45 text-[#fff2d2]'
-                      : 'bg-[#0f1629] border-[#f6c453]/22 text-[#bcc5d9] hover:text-white hover:bg-white/[0.06]'
+                      ? 'bg-[#342c45] border-[#7fe6d2]/45 text-[#f6efe1]'
+                      : 'bg-[#15121d] border-[#e8b45a]/22 text-[#e2d6c2] hover:text-white hover:bg-white/[0.06]'
                   }`}
                 >
                   {r.label}
@@ -918,9 +918,9 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
 
         {/* Gallery Claim-All Banner when in Gallery tab */}
         {listMode === 'gallery' && unclaimedGalleryIds.length > 0 && (
-          <div className="mt-3 px-4 py-2.5 rounded-2xl bg-gradient-to-r from-[#2c3860]/95 via-[#252a50]/95 to-[#1f293f]/95 border border-[#f3ca72]/45 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs sm:text-sm text-[#fff2d2]">
-              <BookOpen className="w-4 h-4 text-[#f3ca72] shrink-0" />
+          <div className="mt-3 px-4 py-2.5 rounded-2xl bg-gradient-to-r from-[#342c45]/95 via-[#2a2438]/95 to-[#221d2e]/95 border border-[#e8b45a]/45 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs sm:text-sm text-[#f6efe1]">
+              <BookOpen className="w-4 h-4 text-[#e9b45f] shrink-0" />
               <span>
                 Открыто новых героев для Хроник: <strong>{unclaimedGalleryIds.length}</strong> · награда по{' '}
                 {GALLERY_REWARD_DIAMONDS} алмазов
@@ -939,7 +939,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
         {/* Split Body: Left Vertical Faction Rail + Tall Portrait Grid */}
         <div className="mt-3 flex gap-2.5 sm:gap-4 items-start flex-1">
           {/* Left Vertical Faction Sidebar */}
-          <aside className="w-[58px] sm:w-[76px] shrink-0 rounded-2xl bg-[#141924]/95 border border-[#f6c453]/22 p-1.5 flex flex-col gap-1 sticky top-[62px] sm:top-[66px]">
+          <aside className="w-[58px] sm:w-[76px] shrink-0 rounded-2xl bg-[#15121d]/95 border border-[#e8b45a]/22 p-1.5 flex flex-col gap-1 sticky top-[62px] sm:top-[66px]">
             {FACTION_RAIL.map((f) => {
               const active = factionFilter === f.key;
               return (
@@ -952,8 +952,8 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                   }}
                   className={`min-w-[44px] min-h-[44px] sm:min-h-[48px] px-1 rounded-2xl flex flex-col items-center justify-center gap-1 transition-all ${
                     active
-                      ? 'bg-gradient-to-b from-[#2c6694] to-[#2c4174] text-white shadow-[0_0_16px_rgba(56,189,248,0.3)] border border-sky-300/45'
-                      : 'text-[#9fb0ca] hover:bg-white/[0.06] hover:text-white border border-transparent'
+                      ? 'bg-gradient-to-b from-[#1f8f86] to-[#1f8f86] text-white shadow-[0_0_16px_rgba(56,189,248,0.3)] border border-[#7fe6d2]/45'
+                      : 'text-[#e2d6c2] hover:bg-white/[0.06] hover:text-white border border-transparent'
                   }`}
                 >
                   <span
@@ -974,9 +974,9 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
           {/* Tall Portrait Hero Cards Grid */}
           <div className="flex-1 min-w-0 grid grid-cols-2 min-[420px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-6 gap-2.5 sm:gap-3 pb-4">
             {filteredIds.length === 0 && (
-              <div className="col-span-full rounded-2xl bg-[#141924]/95 border border-[#f6c453]/22 p-5 flex flex-col items-center gap-3 text-center">
-                <Search className="w-5 h-5 text-[#7ca4bc]" />
-                <div className="text-xs font-semibold text-[#c8d2e6]">
+              <div className="col-span-full rounded-2xl bg-[#15121d]/95 border border-[#e8b45a]/22 p-5 flex flex-col items-center gap-3 text-center">
+                <Search className="w-5 h-5 text-[#8fe9da]" />
+                <div className="text-xs font-semibold text-[#f6efe1]">
                   Герои не найдены. Измени поиск или сбрось фильтры.
                 </div>
                 <button
@@ -988,7 +988,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                     setQuickFilter('all');
                     setSearchQuery('');
                   }}
-                  className="min-w-[44px] min-h-[44px] px-3 rounded-2xl bg-[#22264b] hover:bg-[#293763] border border-sky-400/35 text-[#eff2f7] text-xs font-bold whitespace-nowrap"
+                  className="min-w-[44px] min-h-[44px] px-3 rounded-2xl bg-[#2a2438] hover:bg-[#342c45] border border-[#4fd3bc]/35 text-[#f6efe1] text-xs font-bold whitespace-nowrap"
                 >
                   Сбросить фильтры
                 </button>
@@ -1060,7 +1060,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
       }}
     >
       {/* Top Detail Bar: ← Инфо + Squad & Advisor actions */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#f6c453]/22">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#e8b45a]/22">
         <div className="flex items-center gap-2.5 min-w-0">
           <button
             type="button"
@@ -1068,13 +1068,13 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
               SFX.play('click');
               onViewModeChange('list');
             }}
-            className="min-w-[44px] min-h-[44px] px-3 rounded-2xl bg-[#22264b] hover:bg-[#2b3966] border border-sky-300/35 text-[#f4f6f9] text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-colors shrink-0"
+            className="min-w-[44px] min-h-[44px] px-3 rounded-2xl bg-[#2a2438] hover:bg-[#40354f] border border-[#7fe6d2]/35 text-[#f6efe1] text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-colors shrink-0"
           >
-            <ArrowLeft className="w-4 h-4 text-[#7dd3fc]" />
+            <ArrowLeft className="w-4 h-4 text-[#d6fbf3]" />
             Инфо
           </button>
 
-          <div className="hidden sm:flex items-center gap-1.5 text-xs text-[#b0c4de] min-w-0">
+          <div className="hidden sm:flex items-center gap-1.5 text-xs text-[#e2d6c2] min-w-0">
             {getHeroFactions(activeId).map((f) => (
               <span
                 key={f}
@@ -1123,8 +1123,8 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
               title={isFlagship ? 'Советник' : 'Сделать советником и вернуться в Город'}
               className={`min-w-[44px] min-h-[44px] px-2.5 rounded-2xl text-xs font-semibold flex items-center justify-center gap-1.5 border transition-colors shrink-0 ${
                 isFlagship
-                  ? 'bg-[#f3ca72]/15 border-[#f3ca72]/45 text-[#f3ca72] cursor-default'
-                  : 'bg-white/[0.04] hover:bg-white/[0.1] border-[#f6c453]/22 text-[#cbd6ed] hover:text-white'
+                  ? 'bg-[#ff6f52]/15 border-[#e8b45a]/45 text-[#e9b45f] cursor-default'
+                  : 'bg-white/[0.04] hover:bg-white/[0.1] border-[#e8b45a]/22 text-[#f6efe1] hover:text-white'
               }`}
             >
               <Crown className="w-3.5 h-3.5" />
@@ -1147,22 +1147,22 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                   src={ArtStore.getPortraitSrc(activeId)}
                   alt={hero.name}
                   referrerPolicy="no-referrer"
-                  className="w-14 h-14 rounded-2xl object-cover object-top border-2 border-[#f3ca72]/80 shrink-0"
+                  className="w-14 h-14 rounded-2xl object-cover object-top border-2 border-[#e8b45a]/80 shrink-0"
                 />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <span
                       className={`font-display text-xs font-black tracking-wide ${
                         hero.tier === 'UR'
-                          ? 'text-[#f4c95d]'
+                          ? 'text-[#e9b45f]'
                           : hero.tier === 'SSR'
-                            ? 'text-[#fb7185]'
-                            : 'text-[#7dd3fc]'
+                            ? 'text-[#ffd0c4]'
+                            : 'text-[#d6fbf3]'
                       }`}
                     >
                       {hero.tier}
                     </span>
-                    <span className="font-display text-base font-bold text-[#fff6e0] leading-tight break-words">
+                    <span className="font-display text-base font-bold text-[#f6efe1] leading-tight break-words">
                       {hero.name}
                     </span>
                     {NEW_HERO_SET.has(activeId) && <NewHeroBadge />}
@@ -1172,15 +1172,15 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                       <Star
                         key={idx}
                         className={`w-3 h-3 ${
-                          idx < own.stars ? 'text-[#f4c95d] fill-[#f4c95d]' : 'text-white/15'
+                          idx < own.stars ? 'text-[#e9b45f] fill-[#e9b45f]' : 'text-white/15'
                         }`}
                       />
                     ))}
-                    <span className="text-[10px] font-bold text-[#f3ca72] ml-1 tabular-nums">
+                    <span className="text-[10px] font-bold text-[#e9b45f] ml-1 tabular-nums">
                       {own.stars}/10
                     </span>
                   </div>
-                  <div className="text-[11px] text-[#c6cfe3] tabular-nums mt-0.5">
+                  <div className="text-[11px] text-[#e2d6c2] tabular-nums mt-0.5">
                     {unlocked
                       ? `Ур. ${effLevel} · БМ ${power.toLocaleString('ru-RU')}`
                       : `Осколки ${currentShards}/${needShards}`}
@@ -1191,7 +1191,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                     type="button"
                     onClick={() => stepHero(-1)}
                     aria-label="Предыдущий герой"
-                    className="min-h-[44px] min-w-[36px] w-11 h-11 rounded-xl bg-white/[0.06] hover:bg-white/[0.14] text-[#d5e8f2] flex items-center justify-center"
+                    className="min-h-[44px] min-w-[36px] w-11 h-11 rounded-xl bg-white/[0.06] hover:bg-white/[0.14] text-[#f6efe1] flex items-center justify-center"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
@@ -1199,7 +1199,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                     type="button"
                     onClick={() => stepHero(1)}
                     aria-label="Следующий герой"
-                    className="min-h-[44px] min-w-[36px] w-11 h-11 rounded-xl bg-white/[0.06] hover:bg-white/[0.14] text-[#d5e8f2] flex items-center justify-center"
+                    className="min-h-[44px] min-w-[36px] w-11 h-11 rounded-xl bg-white/[0.06] hover:bg-white/[0.14] text-[#f6efe1] flex items-center justify-center"
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>
@@ -1213,15 +1213,15 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                     <span
                       className={`font-display text-lg font-black tracking-wide ${
                         hero.tier === 'UR'
-                          ? 'text-[#f4c95d]'
+                          ? 'text-[#e9b45f]'
                           : hero.tier === 'SSR'
-                            ? 'text-[#fb7185]'
-                            : 'text-[#7dd3fc]'
+                            ? 'text-[#ffd0c4]'
+                            : 'text-[#d6fbf3]'
                       }`}
                     >
                       {hero.tier}
                     </span>
-                    <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#fff6e0] leading-tight break-words">
+                    <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#f6efe1] leading-tight break-words">
                       {hero.name}
                     </h2>
                     {NEW_HERO_SET.has(activeId) && <NewHeroBadge />}
@@ -1233,11 +1233,11 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                       <Star
                         key={idx}
                         className={`w-3.5 h-3.5 ${
-                          idx < own.stars ? 'text-[#f4c95d] fill-[#f4c95d]' : 'text-white/15'
+                          idx < own.stars ? 'text-[#e9b45f] fill-[#e9b45f]' : 'text-white/15'
                         }`}
                       />
                     ))}
-                    <span className="text-[11px] font-bold text-[#f3ca72] ml-1 tabular-nums">
+                    <span className="text-[11px] font-bold text-[#e9b45f] ml-1 tabular-nums">
                       {own.stars}/10
                     </span>
                   </div>
@@ -1247,7 +1247,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                     {getHeroFactions(activeId).map((f) => (
                       <span
                         key={f}
-                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-white/[0.05] border border-[#f6c453]/28 text-[10px] font-bold leading-none text-[#f4f6f9] whitespace-nowrap"
+                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-white/[0.05] border border-[#e8b45a]/28 text-[10px] font-bold leading-none text-[#f6efe1] whitespace-nowrap"
                       >
                         <span
                           className="w-2 h-2 rounded-full shrink-0"
@@ -1261,17 +1261,17 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                 </div>
 
                 {/* Level & Big Golden Power */}
-                <div className="pt-2 border-t border-[#f6c453]/22">
+                <div className="pt-2 border-t border-[#e8b45a]/22">
                   <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-xs font-semibold text-[#bcc5d9]">
+                    <span className="text-xs font-semibold text-[#e2d6c2]">
                       {unlocked ? (isResonated ? 'Ур. Резонанса' : 'Уровень') : 'Осколки'}
                     </span>
                     <span
                       className={`text-lg sm:text-xl font-black tabular-nums ${
                         !unlocked
-                          ? 'text-[#ffdf94]'
+                          ? 'text-[#f8d9a8]'
                           : isResonated
-                            ? 'text-[#4ade80]'
+                            ? 'text-[#8ff2da]'
                             : 'text-white'
                       }`}
                     >
@@ -1281,8 +1281,8 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
 
                   {unlocked && (
                     <div className="mt-0.5 flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-[#d9b66c]">Боевая мощь</span>
-                      <span className="text-xl sm:text-2xl font-black text-[#f4c95d] tabular-nums drop-shadow">
+                      <span className="text-xs font-semibold text-[#e9b45f]">Боевая мощь</span>
+                      <span className="text-xl sm:text-2xl font-black text-[#e9b45f] tabular-nums drop-shadow">
                         {power.toLocaleString('ru-RU')}
                       </span>
                     </div>
@@ -1290,10 +1290,10 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                 </div>
 
                 {/* Vertical Stat Lines (HP, ATK, DEF) */}
-                <div className="pt-2 border-t border-[#f6c453]/22 space-y-1.5 sm:space-y-2 tabular-nums">
+                <div className="pt-2 border-t border-[#e8b45a]/22 space-y-1.5 sm:space-y-2 tabular-nums">
                   <div className="flex items-center justify-between text-xs sm:text-sm">
-                    <span className="flex items-center gap-2 text-[#c8d2e6]">
-                      <Heart className="w-4 h-4 text-emerald-400" /> ОЗ
+                    <span className="flex items-center gap-2 text-[#f6efe1]">
+                      <Heart className="w-4 h-4 text-[#5fe3c8]" /> ОЗ
                     </span>
                     <span className="font-bold text-white">
                       {(unlocked
@@ -1301,7 +1301,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                         : getHeroStat(activeId, 'hp', resonanceLevel, own.stars, own.soulVessel ?? 0, awakenedTier)
                       ).toLocaleString('ru-RU')}
                       {unlocked && growsOnNext && (
-                        <span className="text-emerald-400 text-xs font-semibold ml-1.5">
+                        <span className="text-[#5fe3c8] text-xs font-semibold ml-1.5">
                           +{(nextStats.hp - curStats.hp).toLocaleString('ru-RU')}
                         </span>
                       )}
@@ -1309,8 +1309,8 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                   </div>
 
                   <div className="flex items-center justify-between text-xs sm:text-sm">
-                    <span className="flex items-center gap-2 text-[#c8d2e6]">
-                      <Swords className="w-4 h-4 text-amber-400" /> АТК
+                    <span className="flex items-center gap-2 text-[#f6efe1]">
+                      <Swords className="w-4 h-4 text-[#e9b45f]" /> АТК
                     </span>
                     <span className="font-bold text-white">
                       {(unlocked
@@ -1318,7 +1318,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                         : getHeroStat(activeId, 'atk', resonanceLevel, own.stars, own.soulVessel ?? 0, awakenedTier)
                       ).toLocaleString('ru-RU')}
                       {unlocked && growsOnNext && (
-                        <span className="text-emerald-400 text-xs font-semibold ml-1.5">
+                        <span className="text-[#5fe3c8] text-xs font-semibold ml-1.5">
                           +{(nextStats.atk - curStats.atk).toLocaleString('ru-RU')}
                         </span>
                       )}
@@ -1326,8 +1326,8 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                   </div>
 
                   <div className="flex items-center justify-between text-xs sm:text-sm">
-                    <span className="flex items-center gap-2 text-[#c8d2e6]">
-                      <Shield className="w-4 h-4 text-sky-400" /> ЗАЩ
+                    <span className="flex items-center gap-2 text-[#f6efe1]">
+                      <Shield className="w-4 h-4 text-[#4fd3bc]" /> ЗАЩ
                     </span>
                     <span className="font-bold text-white">
                       {(unlocked
@@ -1335,7 +1335,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                         : getHeroStat(activeId, 'def', resonanceLevel, own.stars, own.soulVessel ?? 0, awakenedTier)
                       ).toLocaleString('ru-RU')}
                       {unlocked && growsOnNext && (
-                        <span className="text-emerald-400 text-xs font-semibold ml-1.5">
+                        <span className="text-[#5fe3c8] text-xs font-semibold ml-1.5">
                           +{(nextStats.def - curStats.def).toLocaleString('ru-RU')}
                         </span>
                       )}
@@ -1344,14 +1344,14 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                 </div>
 
                 {/* Faction counter-system hint */}
-                <div className="hidden sm:block pt-2 border-t border-[#f6c453]/22 text-[11px] leading-snug text-[#c8d2e6]">
+                <div className="hidden sm:block pt-2 border-t border-[#e8b45a]/22 text-[11px] leading-snug text-[#f6efe1]">
                   {heroCounterHint(activeId)}
                 </div>
 
                 {/* Reset Level & Resonance Helper */}
                 {unlocked && (
-                  <div className="pt-2 border-t border-[#f6c453]/22 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                    <span className="text-[#9eb0ca]">
+                  <div className="pt-2 border-t border-[#e8b45a]/22 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <span className="text-[#e2d6c2]">
                       {isResonated ? `Личный ур. ${own.level}` : heroFactionLabel(activeId)}
                     </span>
 
@@ -1363,7 +1363,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                             SFX.play('click');
                             setConfirmReset(true);
                           }}
-                          className="min-w-[44px] min-h-[44px] px-2.5 py-1 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-[#f0bfa8] font-semibold inline-flex items-center gap-1 transition-colors"
+                          className="min-w-[44px] min-h-[44px] px-2.5 py-1 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-[#ffd0c4] font-semibold inline-flex items-center gap-1 transition-colors"
                           title="Сбросить уровень до 1 и вернуть 100% золота"
                         >
                           <RotateCcw className="w-3 h-3" /> Сброс ур.
@@ -1416,22 +1416,22 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                     }}
                     className={`min-w-[44px] min-h-[44px] w-[62px] h-[62px] sm:w-[74px] sm:h-[74px] rounded-2xl border-2 flex flex-col items-center justify-center gap-0.5 transition-transform hover:scale-105 shadow-xl ${
                       equippedItem
-                        ? 'bg-gradient-to-b from-[#2c416f] to-[#191e2c] border-[#f3ca72]'
-                        : 'bg-[#161b27]/85 border-dashed border-white/25 hover:border-sky-300/60'
+                        ? 'bg-gradient-to-b from-[#40354f] to-[#1b1725] border-[#e8b45a]'
+                        : 'bg-[#15121d]/85 border-dashed border-white/25 hover:border-[#7fe6d2]/60'
                     }`}
                     title={equippedItem ? `${equippedItem.name}: ${equippedItem.desc}` : 'Выбрать артефакт'}
                   >
                     {equippedItem && equippedItemGlyph ? (
                       <>
                         <span className="text-xl sm:text-2xl leading-none">{equippedItemGlyph.icon}</span>
-                        <span className="text-[9px] sm:text-[10px] font-bold text-[#ffebc2] truncate max-w-[90%]">
+                        <span className="text-[9px] sm:text-[10px] font-bold text-[#f6efe1] truncate max-w-[90%]">
                           {equippedItemTier > 0 ? `+${equippedItemTier}` : equippedItemGlyph.short}
                         </span>
                       </>
                     ) : (
                       <>
-                        <Shield className="w-5 h-5 text-[#7ca4bc]" />
-                        <span className="text-[9px] font-semibold text-[#a3b6d0]">Артефакт</span>
+                        <Shield className="w-5 h-5 text-[#8fe9da]" />
+                        <span className="text-[9px] font-semibold text-[#e2d6c2]">Артефакт</span>
                       </>
                     )}
                   </button>
@@ -1442,11 +1442,11 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                       SFX.play('click');
                       setDetailTab('power');
                     }}
-                    className="min-w-[44px] min-h-[44px] w-[62px] h-[62px] sm:w-[74px] sm:h-[74px] rounded-2xl bg-gradient-to-b from-[#253058] to-[#161b28] border-2 border-sky-400/55 flex flex-col items-center justify-center gap-0.5 transition-transform hover:scale-105 shadow-xl"
+                    className="min-w-[44px] min-h-[44px] w-[62px] h-[62px] sm:w-[74px] sm:h-[74px] rounded-2xl bg-gradient-to-b from-[#342c45] to-[#15121d] border-2 border-[#4fd3bc]/55 flex flex-col items-center justify-center gap-0.5 transition-transform hover:scale-105 shadow-xl"
                     title={`Эмблема «${activeEmblemDef.title}» Ур. ${activeEmblemLvl}`}
                   >
                     <span className="text-xl sm:text-2xl leading-none">{activeEmblemDef.icon}</span>
-                    <span className="text-[9px] sm:text-[10px] font-extrabold text-[#93ddff] tabular-nums">
+                    <span className="text-[9px] sm:text-[10px] font-extrabold text-[#d6fbf3] tabular-nums">
                       Ур.{activeEmblemLvl}
                     </span>
                   </button>
@@ -1458,7 +1458,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                     type="button"
                     onClick={() => stepHero(-1)}
                     aria-label="Предыдущий герой"
-                    className="absolute left-0 top-1/2 -translate-y-1/2 z-20 w-11 h-12 rounded-2xl bg-[#10141e]/70 hover:bg-[#232a50]/90 border border-[#f6c453]/28 text-[#d7edf8] flex items-center justify-center transition-colors"
+                    className="absolute left-0 top-1/2 -translate-y-1/2 z-20 w-11 h-12 rounded-2xl bg-[#100e17]/70 hover:bg-[#2a2438]/90 border border-[#e8b45a]/28 text-[#f6efe1] flex items-center justify-center transition-colors"
                   >
                     <ChevronLeft className="w-5 h-5" />
                   </button>
@@ -1467,7 +1467,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                     {levelBurst && (
                       <div
                         key={levelBurst.seq}
-                        className="pointer-events-none absolute -top-7 left-1/2 -translate-x-1/2 z-30 whitespace-nowrap px-3 py-0.5 rounded-full bg-[#1c213e] border border-[#f2c864] text-xs font-bold text-emerald-300 shadow-lg animate-float-rise"
+                        className="pointer-events-none absolute -top-7 left-1/2 -translate-x-1/2 z-30 whitespace-nowrap px-3 py-0.5 rounded-full bg-[#221d2e] border border-[#e8b45a] text-xs font-bold text-[#8ff2da] shadow-lg animate-float-rise"
                       >
                         {levelBurst.hp > 0
                           ? `+${levelBurst.hp} ОЗ · +${levelBurst.atk} АТК`
@@ -1481,7 +1481,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                         unlocked
                       )}`}
                     >
-                      <div className="relative w-full h-full rounded-[23px] overflow-hidden bg-[#11151f]">
+                      <div className="relative w-full h-full rounded-[23px] overflow-hidden bg-[#100e17]">
                         <img
                           key={levelBurst ? `${activeId}-${levelBurst.seq}` : activeId}
                           src={ArtStore.getPortraitSrc(activeId)}
@@ -1491,8 +1491,8 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                             !unlocked ? 'grayscale-[65%]' : ''
                           } ${levelBurst && !prog.lite ? 'animate-level-flash' : ''}`}
                         />
-                        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#0d111b]/90 to-transparent" />
-                        <div className="absolute bottom-2.5 inset-x-0 text-center text-[11px] font-bold text-[#eceff5] drop-shadow">
+                        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#100e17]/90 to-transparent" />
+                        <div className="absolute bottom-2.5 inset-x-0 text-center text-[11px] font-bold text-[#f6efe1] drop-shadow">
                           {hero.ultName}
                         </div>
                       </div>
@@ -1503,13 +1503,13 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                     type="button"
                     onClick={() => stepHero(1)}
                     aria-label="Следующий герой"
-                    className="absolute right-0 top-1/2 -translate-y-1/2 z-20 w-11 h-12 rounded-2xl bg-[#10141e]/70 hover:bg-[#232a50]/90 border border-[#f6c453]/28 text-[#d7edf8] flex items-center justify-center transition-colors"
+                    className="absolute right-0 top-1/2 -translate-y-1/2 z-20 w-11 h-12 rounded-2xl bg-[#100e17]/70 hover:bg-[#2a2438]/90 border border-[#e8b45a]/28 text-[#f6efe1] flex items-center justify-center transition-colors"
                   >
                     <ChevronRight className="w-5 h-5" />
                   </button>
 
                   {isResonated && (
-                    <div className="mt-2 text-[11px] text-emerald-300 font-semibold text-center">
+                    <div className="mt-2 text-[11px] text-[#8ff2da] font-semibold text-center">
                       Усилен Святилищем Резонанса до Ур. {effLevel}
                     </div>
                   )}
@@ -1525,13 +1525,13 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                     }}
                     className={`min-w-[44px] min-h-[44px] relative w-[62px] h-[62px] sm:w-[74px] sm:h-[74px] rounded-2xl border-2 flex flex-col items-center justify-center gap-0.5 transition-transform hover:scale-105 shadow-xl ${
                       svUnlocked
-                        ? 'bg-gradient-to-b from-[#3d2412] to-[#1a100a] border-[#f4c95d]'
-                        : 'bg-[#161b27]/85 border-[#f6c453]/28 opacity-75'
+                        ? 'bg-gradient-to-b from-[#2a1114] to-[#1c0c10] border-[#e8b45a]'
+                        : 'bg-[#15121d]/85 border-[#e8b45a]/28 opacity-75'
                     }`}
                     title={`Сосуд Души · Ур. ${soulVessel}/${MAX_SOUL_VESSEL}`}
                   >
-                    <Flame className={`w-5 h-5 sm:w-6 sm:h-6 ${svUnlocked ? 'text-[#f4c95d]' : 'text-[#828ea8]'}`} />
-                    <span className="text-[9px] sm:text-[10px] font-black text-[#ffebc2] tabular-nums">
+                    <Flame className={`w-5 h-5 sm:w-6 sm:h-6 ${svUnlocked ? 'text-[#e9b45f]' : 'text-[#b9ac97]'}`} />
+                    <span className="text-[9px] sm:text-[10px] font-black text-[#f6efe1] tabular-nums">
                       Ур.{soulVessel}
                     </span>
                     <span className="flex items-center gap-0.5">
@@ -1539,13 +1539,13 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                         <span
                           key={d}
                           className={`w-1.5 h-1.5 rotate-45 ${
-                            d < svDiamonds ? 'bg-rose-400' : 'bg-white/20'
+                            d < svDiamonds ? 'bg-[#ff6a5e]' : 'bg-white/20'
                           }`}
                         />
                       ))}
                     </span>
                     {(canUpgradeSv || canClaimGallery) && (
-                      <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center">
+                      <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[#ff5a6e] text-white text-[9px] font-black flex items-center justify-center">
                         !
                       </span>
                     )}
@@ -1557,7 +1557,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                       SFX.play('click');
                       setDetailTab('skills');
                     }}
-                    className="min-w-[44px] min-h-[44px] w-[62px] h-[62px] sm:w-[74px] sm:h-[74px] rounded-2xl bg-gradient-to-b from-[#202a41] to-[#131822] border-2 border-[#f6c453]/32 hover:border-[#f3ca72]/60 flex flex-col items-center justify-center gap-1 transition-transform hover:scale-105 shadow-xl overflow-hidden"
+                    className="min-w-[44px] min-h-[44px] w-[62px] h-[62px] sm:w-[74px] sm:h-[74px] rounded-2xl bg-gradient-to-b from-[#221d2e] to-[#100e17] border-2 border-[#e8b45a]/32 hover:border-[#e8b45a]/60 flex flex-col items-center justify-center gap-1 transition-transform hover:scale-105 shadow-xl overflow-hidden"
                     title={
                       comboPair
                         ? `Связка «${comboPair.name}»`
@@ -1570,9 +1570,9 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                           src={ArtStore.getPortraitSrc(partnerId)}
                           alt={HERO_DB[partnerId].name}
                           referrerPolicy="no-referrer"
-                          className="w-8 h-8 rounded-full object-cover object-top border border-[#f3ca72]"
+                          className="w-8 h-8 rounded-full object-cover object-top border border-[#e8b45a]"
                         />
-                        <span className="text-[9px] font-bold text-[#f3ca72] truncate max-w-[90%]">
+                        <span className="text-[9px] font-bold text-[#e9b45f] truncate max-w-[90%]">
                           Связка
                         </span>
                       </>
@@ -1587,7 +1587,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                             />
                           ))}
                         </span>
-                        <span className="text-[9px] font-bold text-[#cde6f5] truncate max-w-[90%]">
+                        <span className="text-[9px] font-bold text-[#f6efe1] truncate max-w-[90%]">
                           {heroFactionLabel(activeId, true)}
                         </span>
                       </>
@@ -1600,22 +1600,22 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
             /* DETAILED INSPECTOR PANEL (Skills / Artifacts / Power) */
             <div className="flex-1 surface-panel rounded-2xl p-3 sm:p-5 space-y-3 sm:space-y-4 overflow-y-auto">
               {/* Compact Hero Header inside Inspector Tabs */}
-              <div className="flex items-center justify-between gap-3 pb-2.5 sm:pb-3 border-b border-[#f6c453]/22">
+              <div className="flex items-center justify-between gap-3 pb-2.5 sm:pb-3 border-b border-[#e8b45a]/22">
                 <div className="flex items-center gap-3 min-w-0">
                   <img
                     src={ArtStore.getPortraitSrc(activeId)}
                     alt={hero.name}
                     referrerPolicy="no-referrer"
-                    className="w-11 h-11 rounded-2xl object-cover object-top border border-[#f3ca72]/80 shrink-0"
+                    className="w-11 h-11 rounded-2xl object-cover object-top border border-[#e8b45a]/80 shrink-0"
                   />
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5 min-w-0">
-                      <div className="font-display text-lg sm:text-xl font-bold text-[#fff6e0] break-words">
+                      <div className="font-display text-lg sm:text-xl font-bold text-[#f6efe1] break-words">
                         {hero.name}
                       </div>
                       {NEW_HERO_SET.has(activeId) && <NewHeroBadge />}
                     </div>
-                    <div className="text-xs text-[#c6cfe3] tabular-nums">
+                    <div className="text-xs text-[#e2d6c2] tabular-nums">
                       {unlocked ? `Ур. ${effLevel} · БМ ${power.toLocaleString('ru-RU')}` : `Осколки ${currentShards}/${needShards}`}
                     </div>
                   </div>
@@ -1625,7 +1625,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                     type="button"
                     onClick={() => stepHero(-1)}
                     aria-label="Предыдущий герой"
-                    className="w-11 h-11 rounded-xl bg-white/[0.06] hover:bg-white/[0.14] text-[#d5e8f2] flex items-center justify-center"
+                    className="w-11 h-11 rounded-xl bg-white/[0.06] hover:bg-white/[0.14] text-[#f6efe1] flex items-center justify-center"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
@@ -1633,7 +1633,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                     type="button"
                     onClick={() => stepHero(1)}
                     aria-label="Следующий герой"
-                    className="w-11 h-11 rounded-xl bg-white/[0.06] hover:bg-white/[0.14] text-[#d5e8f2] flex items-center justify-center"
+                    className="w-11 h-11 rounded-xl bg-white/[0.06] hover:bg-white/[0.14] text-[#f6efe1] flex items-center justify-center"
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>
@@ -1644,20 +1644,20 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                 <div className="divide-y divide-white/8">
                   {hero.passiveName && (
                     <div className="pb-4">
-                      <div className="text-xs font-bold text-[#7dd3fc]">
+                      <div className="text-xs font-bold text-[#d6fbf3]">
                         Пассивный навык · {hero.passiveName}
                       </div>
-                      <p className="text-sm text-[#d6e9f4] mt-1 leading-relaxed">{hero.passiveDesc}</p>
+                      <p className="text-sm text-[#f6efe1] mt-1 leading-relaxed">{hero.passiveDesc}</p>
                     </div>
                   )}
 
                   <div className="py-4">
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-[#f3ca72]">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-[#e9b45f]">
                       <Sparkles className="w-3.5 h-3.5" />
                       <span>Ультимейт · {hero.ultName}</span>
                     </div>
-                    <p className="text-sm text-[#e8f4fa] mt-1 leading-relaxed">{HERO_TACTICS[activeId][0]}</p>
-                    <p className="text-xs text-[#c6cfe3] mt-1.5 leading-relaxed">
+                    <p className="text-sm text-[#f6efe1] mt-1 leading-relaxed">{HERO_TACTICS[activeId][0]}</p>
+                    <p className="text-xs text-[#e2d6c2] mt-1.5 leading-relaxed">
                       Совет: {HERO_TACTICS[activeId][1]}
                     </p>
                   </div>
@@ -1679,15 +1679,15 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                               src={ArtStore.getPortraitSrc(partnerId)}
                               alt={HERO_DB[partnerId].name}
                               referrerPolicy="no-referrer"
-                              className="w-12 h-12 rounded-full object-cover object-top border border-[#e8bc5c]"
+                              className="w-12 h-12 rounded-full object-cover object-top border border-[#e8b45a]"
                             />
                           </button>
                           <div className="min-w-0">
-                            <div className="text-xs sm:text-sm font-semibold text-[#f5d07a]">
+                            <div className="text-xs sm:text-sm font-semibold text-[#e9b45f]">
                               Связка «{comboPair.name}» · {HERO_DB[comboPair.from].name} →{' '}
                               {HERO_DB[comboPair.to].name}
                             </div>
-                            <div className="text-xs text-[#b5c5de] leading-snug mt-0.5">{comboPair.desc}</div>
+                            <div className="text-xs text-[#e2d6c2] leading-snug mt-0.5">{comboPair.desc}</div>
                           </div>
                         </div>
 
@@ -1705,7 +1705,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                         )}
                       </div>
                     ) : (
-                      <div className="text-xs sm:text-sm text-[#c8d2e6] space-y-1">
+                      <div className="text-xs sm:text-sm text-[#f6efe1] space-y-1">
                         {getHeroFactions(activeId).map((f, idx) => (
                           <div key={f}>
                             {idx === 0 ? 'Фракция' : 'Вторая фракция'}{' '}
@@ -1723,7 +1723,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
               {detailTab === 'artifacts' && (
                 <div className="space-y-2.5 sm:space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="text-[#acbcd6]">
+                    <span className="text-[#e2d6c2]">
                       {unlocked
                         ? 'Выбери артефакт (закалка общая из Кузницы)'
                         : 'Открой героя в Храме Призыва, чтобы надеть артефакт'}
@@ -1734,7 +1734,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                         SFX.play('click');
                         onOpenForge();
                       }}
-                      className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl font-bold text-[#7dd3fc] hover:text-white inline-flex items-center gap-1"
+                      className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl font-bold text-[#d6fbf3] hover:text-white inline-flex items-center gap-1"
                     >
                       <Hammer className="w-3.5 h-3.5" /> В Кузницу
                     </button>
@@ -1754,8 +1754,8 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                           onClick={() => onEquipItem(activeId, equipped ? null : item.id)}
                           className={`min-w-[44px] min-h-[44px] min-w-0 rounded-2xl px-3 py-2 text-left border transition-colors disabled:opacity-45 flex items-start justify-between gap-2 ${
                             equipped
-                              ? 'bg-[#243760] border-[#f0c05a]/85 text-white'
-                              : 'bg-white/[0.03] border-[#f6c453]/20 text-[#ebeef3] hover:bg-white/[0.07]'
+                              ? 'bg-[#342c45] border-[#e8b45a]/85 text-white'
+                              : 'bg-white/[0.03] border-[#e8b45a]/20 text-[#f6efe1] hover:bg-white/[0.07]'
                           }`}
                         >
                           <div className="flex items-start gap-2 min-w-0 flex-1">
@@ -1764,18 +1764,18 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                               <div className="text-xs sm:text-sm font-semibold leading-tight flex items-center gap-1.5 flex-wrap">
                                 <span className="break-words">{item.name}</span>
                                 {tier > 0 && (
-                                  <span className="text-xs font-bold text-[#f3ca72] tabular-nums">+{tier}</span>
+                                  <span className="text-xs font-bold text-[#e9b45f] tabular-nums">+{tier}</span>
                                 )}
                                 {isRec && (
-                                  <span className="text-[10px] font-bold text-emerald-300">★ Рек.</span>
+                                  <span className="text-[10px] font-bold text-[#8ff2da]">★ Рек.</span>
                                 )}
                               </div>
-                              <div className="text-[11px] text-[#c0c9dc] mt-0.5 leading-snug break-words">
+                              <div className="text-[11px] text-[#e2d6c2] mt-0.5 leading-snug break-words">
                                 {item.desc}
                               </div>
                             </div>
                           </div>
-                          {equipped && <Check className="w-4 h-4 text-[#f3ca72] shrink-0 mt-0.5" />}
+                          {equipped && <Check className="w-4 h-4 text-[#e9b45f] shrink-0 mt-0.5" />}
                         </button>
                       );
                     })}
@@ -1787,34 +1787,34 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                 <div className="space-y-2.5 sm:space-y-3">
                   {/* Заголовок лестницы прокачки */}
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#ffc93c]">
+                    <div className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#f8d9a8]">
                       Лестница прокачки
                     </div>
-                    <div className="flex flex-wrap items-center gap-1 text-[10px] font-bold tabular-nums text-[#cbd3e5]">
-                      <span className="px-1.5 py-0.5 rounded-full bg-white/[0.06] border border-[#f6c453]/25">3★</span>
-                      <span className="px-1.5 py-0.5 rounded-full bg-white/[0.06] border border-[#f6c453]/25">Ур. {effLevel}</span>
-                      <span className="px-1.5 py-0.5 rounded-full bg-[#ffc93c]/15 border border-[#ffc93c]/40 text-[#ffe6a8]">
+                    <div className="flex flex-wrap items-center gap-1 text-[10px] font-bold tabular-nums text-[#e2d6c2]">
+                      <span className="px-1.5 py-0.5 rounded-full bg-white/[0.06] border border-[#e8b45a]/25">3★</span>
+                      <span className="px-1.5 py-0.5 rounded-full bg-white/[0.06] border border-[#e8b45a]/25">Ур. {effLevel}</span>
+                      <span className="px-1.5 py-0.5 rounded-full bg-[#ff9a7c]/15 border border-[#e8b45a]/40 text-[#f8d9a8]">
                         Пробуждение {awakenedTier}/{AWAKEN_MAX}
                       </span>
                     </div>
                   </div>
 
                   {/* 1. Пробуждение */}
-                  <div className="rounded-2xl border border-[#f6c453]/22 bg-[#1a2641]/60 p-3 space-y-2">
+                  <div className="rounded-2xl border border-[#e8b45a]/22 bg-[#221d2e]/60 p-3 space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="text-sm font-bold text-[#f5d07a] flex items-center gap-1.5">
-                          <span className="w-4 h-4 rounded-full bg-[#ffc93c] text-[#241000] text-[10px] font-black flex items-center justify-center shrink-0">1</span>
-                          <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
+                        <div className="text-sm font-bold text-[#e9b45f] flex items-center gap-1.5">
+                          <span className="w-4 h-4 rounded-full bg-[#ff9a7c] text-[#1a0f11] text-[10px] font-black flex items-center justify-center shrink-0">1</span>
+                          <Sparkles className="w-4 h-4 text-[#eec07a] shrink-0" />
                           Пробуждение · {awakenedTier} / {AWAKEN_MAX}
                         </div>
-                        <div className="text-[11px] text-[#c8d2e6] mt-0.5 leading-snug tabular-nums">
+                        <div className="text-[11px] text-[#f6efe1] mt-0.5 leading-snug tabular-nums">
                           {awakenedTier > 0
                             ? `Параметры +${Math.round(awakenedTier * AWAKEN_STAT_PER_TIER * 100)}% · урон ульты +${Math.round(awakenedTier * AWAKEN_ULT_PER_TIER * 100)}% · золотая аура`
                             : 'На 3★: за ступень +8% параметров, +6% урона ульты'}
                         </div>
                         {!awCheck.maxed && !awCheck.ok && (
-                          <div className="text-[11px] text-amber-300/90 mt-0.5">{awCheck.reason}</div>
+                          <div className="text-[11px] text-[#eec07a]/90 mt-0.5">{awCheck.reason}</div>
                         )}
                       </div>
                       <button
@@ -1839,7 +1839,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                           key={i}
                           className={`h-1.5 flex-1 rounded-full overflow-hidden ${
                             i < awakenedTier
-                              ? 'bg-gradient-to-r from-[#f59e0b] to-[#fde047]'
+                              ? 'bg-gradient-to-r from-[#ff6f52] to-[#ff9a7c]'
                               : 'bg-white/10'
                           }`}
                         />
@@ -1848,15 +1848,15 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                   </div>
 
                   {/* 2. Сосуд Души */}
-                  <div className="rounded-2xl border border-[#f6c453]/22 bg-[#1a2641]/60 p-3 space-y-2">
+                  <div className="rounded-2xl border border-[#e8b45a]/22 bg-[#221d2e]/60 p-3 space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="min-w-0">
-                        <div className="text-sm font-bold text-[#f5d07a] flex items-center gap-1.5">
-                          <span className="w-4 h-4 rounded-full bg-[#ffc93c] text-[#241000] text-[10px] font-black flex items-center justify-center shrink-0">2</span>
-                          <Flame className="w-4 h-4 text-amber-400 shrink-0" />
+                        <div className="text-sm font-bold text-[#e9b45f] flex items-center gap-1.5">
+                          <span className="w-4 h-4 rounded-full bg-[#ff9a7c] text-[#1a0f11] text-[10px] font-black flex items-center justify-center shrink-0">2</span>
+                          <Flame className="w-4 h-4 text-[#e9b45f] shrink-0" />
                           Сосуд Души · Ур. {soulVessel} / {MAX_SOUL_VESSEL}
                         </div>
-                        <div className="text-[11px] text-[#c8d2e6] mt-0.5 leading-snug tabular-nums">
+                        <div className="text-[11px] text-[#f6efe1] mt-0.5 leading-snug tabular-nums">
                           {svUnlocked
                             ? `Параметры +${Math.round(soulVessel * 2.5)}% · урон ульты +${soulVessel * 2}%`
                             : 'Открывается на 3★ (копии — в Храме Призыва)'}
@@ -1881,22 +1881,22 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                     </div>
                     <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
                       <div
-                        className="h-full bg-gradient-to-r from-[#e69a2e] to-[#fde047] transition-[width] duration-300"
+                        className="h-full bg-gradient-to-r from-[#ff6f52] to-[#ff9a7c] transition-[width] duration-300"
                         style={{ width: `${Math.round((soulVessel / MAX_SOUL_VESSEL) * 100)}%` }}
                       />
                     </div>
                   </div>
 
                   {/* 3. Эмблема роли */}
-                  <div className="rounded-2xl border border-[#f6c453]/22 bg-[#1a2641]/60 p-3 space-y-2">
+                  <div className="rounded-2xl border border-[#e8b45a]/22 bg-[#221d2e]/60 p-3 space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <span className="text-[#f5d07a] font-bold flex items-center gap-1.5 min-w-0">
-                        <span className="w-4 h-4 rounded-full bg-[#ffc93c] text-[#241000] text-[10px] font-black flex items-center justify-center shrink-0">3</span>
+                      <span className="text-[#e9b45f] font-bold flex items-center gap-1.5 min-w-0">
+                        <span className="w-4 h-4 rounded-full bg-[#ff9a7c] text-[#1a0f11] text-[10px] font-black flex items-center justify-center shrink-0">3</span>
                         <span className="break-words">
                           Эмблема роли: {hero.role} (Ур. {activeEmbBonus.level}/{MAX_EMBLEM_LEVEL})
                         </span>
                       </span>
-                      <span className="text-[11px] text-[#c8d2e6] tabular-nums">
+                      <span className="text-[11px] text-[#f6efe1] tabular-nums">
                         +{Math.round((activeEmbBonus.hpMult - 1) * 100)}% ОЗ · +
                         {Math.round((activeEmbBonus.atkMult - 1) * 100)}% АТК · +
                         {Math.round((activeEmbBonus.defMult - 1) * 100)}% ЗАЩ
@@ -1915,19 +1915,19 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                             key={emb.id}
                             className={`min-w-0 rounded-2xl border px-3 py-2 flex items-center justify-between gap-2 ${
                               isCurrentRole
-                                ? 'bg-[#243760]/90 border-[#f0c05a]/75'
-                                : 'bg-white/[0.03] border-[#f6c453]/20'
+                                ? 'bg-[#342c45]/90 border-[#e8b45a]/75'
+                                : 'bg-white/[0.03] border-[#e8b45a]/20'
                             }`}
                           >
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-1.5">
                                 <span className="text-base leading-none shrink-0">{emb.icon}</span>
                                 <span className="text-xs font-semibold text-white break-words">{emb.title}</span>
-                                <span className="text-xs font-bold text-[#f3ca72] tabular-nums shrink-0">
+                                <span className="text-xs font-bold text-[#e9b45f] tabular-nums shrink-0">
                                   {lvl}/{MAX_EMBLEM_LEVEL}
                                 </span>
                               </div>
-                              <div className="text-[11px] text-[#c0c9dc] leading-snug break-words">{emb.desc}</div>
+                              <div className="text-[11px] text-[#e2d6c2] leading-snug break-words">{emb.desc}</div>
                             </div>
                             <button
                               type="button"
@@ -1935,7 +1935,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                               onClick={() => onUpgradeEmblem(emb.id)}
                               className={`min-h-[44px] min-w-[44px] px-2.5 rounded-xl text-xs font-bold tabular-nums shrink-0 ${
                                 isMax
-                                  ? 'bg-white/8 text-[#9eacc6] cursor-default'
+                                  ? 'bg-white/8 text-[#e2d6c2] cursor-default'
                                   : 'btn-gold disabled:opacity-35'
                               }`}
                             >
@@ -1949,11 +1949,11 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
 
                   {/* 4. Награда Галереи */}
                   {canClaimGallery && (
-                    <div className="rounded-2xl border border-[#f6c453]/22 bg-[#1a2641]/60 p-3 space-y-2">
+                    <div className="rounded-2xl border border-[#e8b45a]/22 bg-[#221d2e]/60 p-3 space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="text-xs sm:text-sm text-[#fff1cf] flex items-center gap-2 min-w-0">
-                          <BookOpen className="w-4 h-4 text-[#f3ca72] shrink-0" />
-                          <span className="w-4 h-4 rounded-full bg-[#ffc93c] text-[#241000] text-[10px] font-black flex items-center justify-center shrink-0">4</span>
+                        <div className="text-xs sm:text-sm text-[#f6efe1] flex items-center gap-2 min-w-0">
+                          <BookOpen className="w-4 h-4 text-[#e9b45f] shrink-0" />
+                          <span className="w-4 h-4 rounded-full bg-[#ff9a7c] text-[#1a0f11] text-[10px] font-black flex items-center justify-center shrink-0">4</span>
                           <span className="break-words">Награда Галереи за открытие {hero.name}</span>
                         </div>
                         <button
@@ -1973,7 +1973,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
           )}
 
           {/* BOTTOM 3-BUTTON ACTION BAR (Screenshot 1 Style: Cyan — Gold (+1 / +5) — Cyan, mobile-friendly) */}
-          <div className="sticky bottom-0 z-20 lg:static rounded-2xl p-3 border border-[#f6c453]/30 bg-[#111725]/95 backdrop-blur-md shadow-[0_14px_36px_rgba(4,2,16,0.55),inset_0_1px_0_rgba(255,255,255,0.09)] lg:bg-[#141924]/95">
+          <div className="sticky bottom-0 z-20 lg:static rounded-2xl p-3 border border-[#e8b45a]/30 bg-[#15121d]/95 backdrop-blur-md shadow-[0_14px_36px_rgba(11,10,17,0.55),inset_0_1px_0_rgba(255,255,255,0.09)] lg:bg-[#15121d]/95">
             {unlocked ? (
               <div className="grid grid-cols-12 gap-2 items-center">
                 {/* Left Cyan Button: Quick Unequip / Forge */}
@@ -1987,7 +1987,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                       onOpenForge();
                     }
                   }}
-                  className="min-w-[44px] order-2 sm:order-1 col-span-6 sm:col-span-3 min-h-[44px] sm:min-h-[46px] px-2.5 rounded-2xl bg-gradient-to-b from-[#2596be] to-[#136080] hover:from-[#30a9d4] hover:to-[#187297] border border-sky-300/45 text-white text-xs sm:text-sm font-bold transition-colors leading-tight break-words"
+                  className="min-w-[44px] order-2 sm:order-1 col-span-6 sm:col-span-3 min-h-[44px] sm:min-h-[46px] px-2.5 rounded-2xl bg-gradient-to-b from-[#2fc7ab] to-[#1f8f86] hover:from-[#2fc7ab] hover:to-[#1f8f86] border border-[#7fe6d2]/45 text-white text-xs sm:text-sm font-bold transition-colors leading-tight break-words"
                 >
                   {own.item ? 'Быстро снять' : 'Кузница'}
                 </button>
@@ -2035,7 +2035,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                 <button
                   type="button"
                   onClick={handleQuickEquipHero}
-                  className="min-w-[44px] order-3 col-span-6 sm:col-span-3 min-h-[44px] sm:min-h-[46px] px-2.5 rounded-2xl bg-gradient-to-b from-[#2596be] to-[#136080] hover:from-[#30a9d4] hover:to-[#187297] border border-sky-300/45 text-white text-xs sm:text-sm font-bold transition-colors leading-tight break-words"
+                  className="min-w-[44px] order-3 col-span-6 sm:col-span-3 min-h-[44px] sm:min-h-[46px] px-2.5 rounded-2xl bg-gradient-to-b from-[#2fc7ab] to-[#1f8f86] hover:from-[#2fc7ab] hover:to-[#1f8f86] border border-[#7fe6d2]/45 text-white text-xs sm:text-sm font-bold transition-colors leading-tight break-words"
                 >
                   Быстро надеть
                 </button>
@@ -2044,7 +2044,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
               <div className="space-y-2">
                 <div className="h-2 rounded-full bg-white/10 overflow-hidden">
                   <div
-                    className="h-full bg-gradient-to-r from-[#e6a432] to-[#fde047]"
+                    className="h-full bg-gradient-to-r from-[#ff6f52] to-[#ff9a7c]"
                     style={{ width: `${Math.min(100, Math.round((currentShards / needShards) * 100))}%` }}
                   />
                 </div>
@@ -2074,7 +2074,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
         </div>
 
         {/* RIGHT VERTICAL TAB RAIL (Desktop: right rail; Mobile: sleek 4-tab bar) */}
-        <aside className="order-first lg:order-none sticky top-[64px] sm:top-[70px] lg:static z-30 w-full lg:w-[88px] shrink-0 rounded-2xl bg-[#111725]/95 backdrop-blur-md lg:bg-[#151a26]/95 border border-[#f6c453]/22 p-1.5 grid grid-cols-4 lg:flex lg:flex-col gap-1.5">
+        <aside className="order-first lg:order-none sticky top-[64px] sm:top-[70px] lg:static z-30 w-full lg:w-[88px] shrink-0 rounded-2xl bg-[#15121d]/95 backdrop-blur-md lg:bg-[#15121d]/95 border border-[#e8b45a]/22 p-1.5 grid grid-cols-4 lg:flex lg:flex-col gap-1.5">
           {(
             [
               ['hero', 'Обзор', User, false],
@@ -2094,14 +2094,14 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                 }}
                 className={`min-w-[44px] relative min-h-[48px] lg:min-h-[68px] px-2 rounded-2xl flex flex-col items-center justify-center gap-1 transition-all ${
                   active
-                    ? 'bg-gradient-to-b from-[#fff1b8] via-[#ffc93c] to-[#f08a24] text-[#241000] border border-[#fff3c4]/70 shadow-[0_6px_16px_rgba(255,171,45,0.4)]'
-                    : 'text-[#bcc5d9] hover:bg-white/[0.06] hover:text-white border border-transparent'
+                    ? 'bg-gradient-to-b from-[#ff9a7c] via-[#ff9a7c] to-[#ff6f52] text-[#1a0f11] border border-[#f6efe1]/70 shadow-[0_6px_16px_rgba(255,90,60,0.4)]'
+                    : 'text-[#e2d6c2] hover:bg-white/[0.06] hover:text-white border border-transparent'
                 }`}
               >
                 <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
                 <span className="text-[10px] sm:text-[11px] font-bold leading-none">{label}</span>
                 {alert && (
-                  <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 shadow" />
+                  <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#ff5a6e] shadow" />
                 )}
               </button>
             );
