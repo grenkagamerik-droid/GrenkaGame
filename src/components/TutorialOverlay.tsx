@@ -35,14 +35,14 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({ step, mode, on
         mode === 'battle' ? 'top-[96px]' : 'top-[118px] sm:top-[124px]'
       }`}
     >
-      <div className="rounded-2xl bg-[#15121d]/96 border-2 border-[#e8b45a]/55 shadow-[0_16px_40px_rgba(0,0,0,0.6)] backdrop-blur-md p-3.5 text-white">
+      <div className="rounded-2xl bg-[var(--ink-800)]/96 border-2 border-[var(--brass)]/55 shadow-[0_16px_40px_rgba(0,0,0,0.6)] backdrop-blur-md p-3.5 text-white">
         <div className="flex items-start gap-2.5">
-          <span className="shrink-0 w-10 h-10 rounded-xl bg-[#ff6f52]/18 border border-[#e8b45a]/50 flex items-center justify-center">
-            <Icon className="w-5 h-5 text-[#e9b45f]" />
+          <span className="shrink-0 w-10 h-10 rounded-xl bg-[var(--cinnabar-2)]/18 border border-[var(--brass)]/50 flex items-center justify-center">
+            <Icon className="w-5 h-5 text-[var(--brass-soft)]" />
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-[11px] font-bold uppercase tracking-wide text-[#e9b45f]/90">
+              <p className="text-[11px] font-bold uppercase tracking-wide text-[var(--brass-soft)]/90">
                 Шаг {step + 1} из {TUTORIAL_TOTAL}
               </p>
               <button
@@ -65,7 +65,7 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({ step, mode, on
               <span
                 key={i}
                 className={`h-1.5 rounded-full transition-all ${
-                  i === step ? 'w-5 bg-[#ff6f52]' : i < step ? 'w-1.5 bg-[#ff6f52]/60' : 'w-1.5 bg-white/20'
+                  i === step ? 'w-5 bg-[var(--cinnabar-2)]' : i < step ? 'w-1.5 bg-[var(--cinnabar-2)]/60' : 'w-1.5 bg-white/20'
                 }`}
               />
             ))}
@@ -73,7 +73,7 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({ step, mode, on
           <button
             type="button"
             onClick={onNext}
-            className="min-h-[44px] px-4 rounded-xl bg-gradient-to-b from-[#ff6f52] to-[#e95034] text-[#1a0f11] font-bold text-sm flex items-center gap-1.5 active:scale-[0.98] transition-transform"
+            className="min-h-[44px] px-4 rounded-xl bg-gradient-to-b from-[var(--cinnabar-2)] to-[var(--cinnabar-6)] text-[var(--ink-maroon)] font-bold text-sm flex items-center gap-1.5 active:scale-[0.98] transition-transform"
           >
             {last ? <Sparkles className="w-4 h-4" /> : <Flame className="w-4 h-4" />}
             {tip.cta}

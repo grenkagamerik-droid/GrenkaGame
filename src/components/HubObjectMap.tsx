@@ -40,9 +40,9 @@ interface HubObjectMapProps {
 }
 
 const PILL_STYLES: Record<NonNullable<HubObjectDef['pillTone']>, string> = {
-  ready: 'bg-[#2fc7ab]/95 text-[#082826] border-[#b8f7ea]/80',
-  timer: 'bg-[#1b1725]/95 text-[#f6efe1] border-[#e8b45a]/40',
-  info: 'bg-[#ff6f52]/95 text-[#1a0f11] border-[#f6efe1]/80',
+  ready: 'bg-[var(--jade-mid)]/95 text-[var(--ink-teal)] border-[var(--jade-mist)]/80',
+  timer: 'bg-[var(--ink-700)]/95 text-[var(--paper)] border-[var(--brass)]/40',
+  info: 'bg-[var(--cinnabar-2)]/95 text-[var(--ink-maroon)] border-[var(--paper)]/80',
 };
 
 function trailPath(points: [number, number][]): string {
@@ -133,12 +133,12 @@ export const HubObjectMap: React.FC<HubObjectMapProps> = ({ objects, trailColor 
                   <Icon className="w-7 h-7 sm:w-8 sm:h-8 text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.65)]" />
                 </span>
                 {o.alert && (
-                  <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-[#d83d57] border-2 border-[#f6efe1] text-white text-[10px] font-black flex items-center justify-center shadow">
+                  <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-[var(--danger-deep)] border-2 border-[var(--paper)] text-white text-[10px] font-black flex items-center justify-center shadow">
                     !
                   </span>
                 )}
                 {typeof o.badgeCount === 'number' && o.badgeCount > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-[#d83d57] border-2 border-[#f6efe1] text-white text-[10px] font-black flex items-center justify-center shadow tabular-nums">
+                  <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-[var(--danger-deep)] border-2 border-[var(--paper)] text-white text-[10px] font-black flex items-center justify-center shadow tabular-nums">
                     {o.badgeCount}
                   </span>
                 )}
@@ -154,11 +154,11 @@ export const HubObjectMap: React.FC<HubObjectMapProps> = ({ objects, trailColor 
               </span>
 
               {/* Табличка-вывеска */}
-              <span className="mt-2.5 px-2 py-0.5 rounded-2xl bg-[#100e17]/85 border border-[#e8b45a]/30 backdrop-blur-md text-center shadow-lg max-w-[112px] sm:max-w-[150px]">
-                <span className="block font-display text-[11px] sm:text-xs font-bold text-[#f6efe1] leading-tight">
+              <span className="mt-2.5 px-2 py-0.5 rounded-2xl bg-[var(--ink-900)]/85 border border-[var(--brass)]/30 backdrop-blur-md text-center shadow-lg max-w-[112px] sm:max-w-[150px]">
+                <span className="block font-display text-[11px] sm:text-xs font-bold text-[var(--paper)] leading-tight">
                   {o.name}
                 </span>
-                <span className="block text-[9px] sm:text-[10px] text-[#e2d6c2] leading-[1.15] break-words">{o.sub}</span>
+                <span className="block text-[9px] sm:text-[10px] text-[var(--paper-2)] leading-[1.15] break-words">{o.sub}</span>
               </span>
             </button>
           );

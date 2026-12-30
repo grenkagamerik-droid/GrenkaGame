@@ -320,7 +320,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
   };
 
   return (
-    <section className="relative w-full h-full flex-1 flex flex-col justify-between overflow-hidden bg-[#100e17] animate-screen-in">
+    <section className="relative w-full h-full flex-1 flex flex-col justify-between overflow-hidden bg-[var(--ink-900)] animate-screen-in">
       {/* FULL-BLEED CAMPAIGN SCENIC PANORAMA */}
       {sceneSrc ? (
         <img
@@ -330,11 +330,11 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
           className={`absolute inset-0 w-full h-full object-cover ${!prog.lite ? 'animate-drift' : ''}`}
         />
       ) : (
-        <div className="absolute inset-0 bg-gradient-to-br from-[#342c45] via-[#15121d] to-[#100e17]" />
+        <div className="absolute inset-0 bg-gradient-to-br from-[var(--ink-400)] via-[var(--ink-800)] to-[var(--ink-900)]" />
       )}
 
       {/* ATMOSPHERIC VIGNETTE SCRIMS (LEAVE SCENERY VISIBLE IN CENTER) */}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#100e17]/82 via-[#100e17]/28 to-[#100e17]/92" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[var(--ink-900)]/82 via-[var(--ink-900)]/28 to-[var(--ink-900)]/92" />
 
       {/* TOP STAGE TRAIL & CHAPTER SWITCHER (UPPER PATH WITH FLAGS) */}
       <div className="relative z-10 w-full max-w-[1160px] mx-auto pl-3.5 pr-[76px] sm:pl-6 sm:pr-[98px] lg:pl-10 lg:pr-[98px] pt-16 sm:pt-[70px] space-y-2.5 sm:space-y-3">
@@ -359,10 +359,10 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                   title={`Глава ${idx + 1} · ${w.place}: пройдено ${cleared}/4`}
                   className={`shrink-0 min-w-[44px] h-11 sm:h-11 px-2 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold transition-all whitespace-nowrap border ${
                     active
-                      ? 'bg-[#ff6f52]/20 border-[#e8b45a]/70 text-[#f6efe1] shadow-sm'
+                      ? 'bg-[var(--cinnabar-2)]/20 border-[var(--brass)]/70 text-[var(--paper)] shadow-sm'
                       : unlocked
-                        ? 'bg-[#15121d]/75 border-[#e8b45a]/24 text-[#f6efe1] hover:bg-[#2a2438]'
-                        : 'bg-[#100e17]/55 border-white/5 text-[#4fc9b8] cursor-not-allowed'
+                        ? 'bg-[var(--ink-800)]/75 border-[var(--brass)]/24 text-[var(--paper)] hover:bg-[var(--ink-500)]'
+                        : 'bg-[var(--ink-900)]/55 border-white/5 text-[var(--jade-6)] cursor-not-allowed'
                   }`}
                 >
                   <span className="inline-flex items-center gap-1">
@@ -373,10 +373,10 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                     <span
                       className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md border text-[10px] font-extrabold tabular-nums leading-none ${
                         done
-                          ? 'bg-[#2fc7ab]/15 border-[#5fe3c8]/40 text-[#8ff2da]'
+                          ? 'bg-[var(--jade-mid)]/15 border-[var(--jade-2)]/40 text-[var(--jade-3)]'
                           : cleared > 0
-                            ? 'bg-[#ff6f52]/12 border-[#e8b45a]/35 text-[#f8d9a8]'
-                            : 'bg-white/5 border-[#e8b45a]/22 text-[#f6efe1]'
+                            ? 'bg-[var(--cinnabar-2)]/12 border-[var(--brass)]/35 text-[var(--brass-light)]'
+                            : 'bg-white/5 border-[var(--brass)]/22 text-[var(--paper)]'
                       }`}
                     >
                       {done && <Check className="w-2.5 h-2.5" />}
@@ -395,11 +395,11 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                 SFX.play('click');
                 setTipOpen(true);
               }}
-              className="min-w-[44px] h-11 px-2.5 rounded-xl bg-[#15121d]/75 hover:bg-[#2a2438] border border-[#e8b45a]/35 text-[11px] sm:text-xs font-semibold text-[#f8d9a8] flex items-center justify-center gap-1.5 backdrop-blur-sm transition-colors shrink-0"
+              className="min-w-[44px] h-11 px-2.5 rounded-xl bg-[var(--ink-800)]/75 hover:bg-[var(--ink-500)] border border-[var(--brass)]/35 text-[11px] sm:text-xs font-semibold text-[var(--brass-light)] flex items-center justify-center gap-1.5 backdrop-blur-sm transition-colors shrink-0"
               aria-label="Совет дня"
               title="Совет дня"
             >
-              <Lightbulb className="w-4 h-4 text-[#e9b45f]" />
+              <Lightbulb className="w-4 h-4 text-[var(--brass-soft)]" />
               <span className="hidden sm:inline">Совет дня</span>
             </button>
             <button
@@ -408,10 +408,10 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                 SFX.play('click');
                 onOpenModal({ type: 'story', chapterIdx: activeChapter });
               }}
-              className="min-w-[44px] h-11 sm:h-11 px-2.5 rounded-xl bg-[#15121d]/75 hover:bg-[#2a2438] border border-[#e8b45a]/24 text-[11px] sm:text-xs font-semibold text-[#f6efe1] flex items-center gap-1.5 backdrop-blur-sm transition-colors shrink-0"
+              className="min-w-[44px] h-11 sm:h-11 px-2.5 rounded-xl bg-[var(--ink-800)]/75 hover:bg-[var(--ink-500)] border border-[var(--brass)]/24 text-[11px] sm:text-xs font-semibold text-[var(--paper)] flex items-center gap-1.5 backdrop-blur-sm transition-colors shrink-0"
               aria-label="История главы"
             >
-              <BookOpen className="w-3.5 h-3.5 text-[#e9b45f]" />
+              <BookOpen className="w-3.5 h-3.5 text-[var(--brass-soft)]" />
               <span className="hidden sm:inline">История главы</span>
             </button>
           </div>
@@ -420,7 +420,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
         {/* 4-этапная тропа флагов */}
         <div className="relative max-w-[680px] mx-auto pt-1 pb-1">
           {/* Glowing dashed trail line */}
-          <div className="pointer-events-none absolute left-[12%] right-[12%] top-[22px] h-[3px] rounded-full bg-gradient-to-r from-[#5fe3c8]/50 via-[#ff6f52]/60 to-[#a988f5]/40" />
+          <div className="pointer-events-none absolute left-[12%] right-[12%] top-[22px] h-[3px] rounded-full bg-gradient-to-r from-[var(--jade-2)]/50 via-[var(--cinnabar-2)]/60 to-[var(--violet)]/40" />
           <div className="relative grid grid-cols-4 gap-2">
             {[0, 1, 2, 3].map((i) => {
               const stNum = chapterStartStage + i;
@@ -456,12 +456,12 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                   <span
                     className={`relative w-9 h-9 sm:w-10 sm:h-10 rounded-2xl flex items-center justify-center font-display text-xs sm:text-sm font-bold transition-transform group-hover:scale-110 shadow-lg border ${
                       isNow
-                        ? 'bg-gradient-to-b from-[#ff9a7c] to-[#e95034] text-[#1a0f11] border-[#f6efe1] ring-4 ring-[#ff6f52]/30 scale-105'
+                        ? 'bg-gradient-to-b from-[var(--cinnabar-4)] to-[var(--cinnabar-6)] text-[var(--ink-maroon)] border-[var(--paper)] ring-4 ring-[var(--cinnabar-2)]/30 scale-105'
                         : isDone
-                          ? 'bg-[#1f9d8c]/90 text-white border-[#b8f7ea]/70'
+                          ? 'bg-[var(--jade-deep-3)]/90 text-white border-[var(--jade-mist)]/70'
                           : isBoss
-                            ? 'bg-[#160e2e]/90 text-[#e9b45f] border-[#a988f5]/60'
-                            : 'bg-[#1b1725]/90 text-[#f6efe1] border-white/25'
+                            ? 'bg-[var(--ink-night)]/90 text-[var(--brass-soft)] border-[var(--violet)]/60'
+                            : 'bg-[var(--ink-700)]/90 text-[var(--paper)] border-white/25'
                     }`}
                   >
                     {isDone ? (
@@ -473,15 +473,15 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                     )}
                   </span>
                   {isNext && (
-                    <span className="px-1.5 py-0.5 rounded-md bg-[#ff6f52]/20 border border-[#e8b45a]/55 text-[9px] font-extrabold uppercase tracking-wide text-[#f8d9a8] leading-none">
+                    <span className="px-1.5 py-0.5 rounded-md bg-[var(--cinnabar-2)]/20 border border-[var(--brass)]/55 text-[9px] font-extrabold uppercase tracking-wide text-[var(--brass-light)] leading-none">
                       Дальше
                     </span>
                   )}
                   <span
                     className={`px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold whitespace-nowrap max-w-full backdrop-blur-sm ${
                       isNow
-                        ? 'bg-[#100e17]/90 text-[#f8d9a8] border border-[#e8b45a]/50'
-                        : 'bg-[#100e17]/65 text-[#f6efe1]'
+                        ? 'bg-[var(--ink-900)]/90 text-[var(--brass-light)] border border-[var(--brass)]/50'
+                        : 'bg-[var(--ink-900)]/65 text-[var(--paper)]'
                     }`}
                   >
                     {getStageLabel(stNum)}
@@ -499,7 +499,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                             key={si}
                             className={`w-3 h-3 ${
                               si < stStars
-                                ? 'text-[#e9b45f] fill-[#e9b45f]'
+                                ? 'text-[var(--brass-soft)] fill-[var(--brass-soft)]'
                                 : 'text-white/20'
                             }`}
                           />
@@ -522,7 +522,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                           />
                           {marker?.beatsSquad && (
                             <span
-                              className="text-[8px] font-black leading-none text-[#ff8f7c]"
+                              className="text-[8px] font-black leading-none text-[var(--cinnabar-5)]"
                               aria-label="сильнее отряда"
                             >
                               ▲
@@ -530,7 +530,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                           )}
                           {marker?.losesToSquad && (
                             <span
-                              className="text-[8px] font-black leading-none text-[#8ff2da]"
+                              className="text-[8px] font-black leading-none text-[var(--jade-3)]"
                               aria-label="слабее отряда"
                             >
                               ▼
@@ -542,7 +542,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                   </span>
                   {isDone ? (
                     isStageEliteUnlocked(prog, stNum) ? null : (
-                      <span className="text-[9px] sm:text-[10px] font-bold text-[#8ff2da]/90 leading-none">
+                      <span className="text-[9px] sm:text-[10px] font-bold text-[var(--jade-3)]/90 leading-none">
                         Пройден
                       </span>
                     )
@@ -550,10 +550,10 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                     <span
                       className={`text-[9px] sm:text-[10px] font-extrabold tabular-nums leading-none ${
                         deltaPct >= 5
-                          ? 'text-[#8ff2da]'
+                          ? 'text-[var(--jade-3)]'
                           : deltaPct >= -15
-                            ? 'text-[#eec07a]'
-                            : 'text-[#ff8f7c]'
+                            ? 'text-[var(--brass-3)]'
+                            : 'text-[var(--cinnabar-5)]'
                       }`}
                       title={`БМ отряда ${squadPower.toLocaleString('ru-RU')} · БМ этапа ${enemyPower.toLocaleString(
                         'ru-RU'
@@ -578,8 +578,8 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                     }`}
                     className={`min-w-[44px] min-h-[44px] px-2 rounded-xl text-[10px] font-extrabold inline-flex items-center justify-center gap-1 border transition-colors whitespace-nowrap ${
                       isStageEliteCleared(prog, stNum)
-                        ? 'bg-[#8b68e8]/15 border-[#a988f5]/45 text-[#d9c4ff]'
-                        : 'bg-[#160e2e]/75 border-[#a988f5]/55 text-[#f8d9a8] hover:bg-[#281b4d]/70'
+                        ? 'bg-[var(--violet-deep)]/15 border-[var(--violet)]/45 text-[var(--violet-pale)]'
+                        : 'bg-[var(--ink-night)]/75 border-[var(--violet)]/55 text-[var(--brass-light)] hover:bg-[var(--ink-indigo)]/70'
                     }`}
                   >
                     <Skull className="w-3 h-3 shrink-0" />
@@ -599,8 +599,8 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                     }`}
                     className={`min-w-[44px] min-h-[44px] px-2 rounded-xl text-[10px] font-extrabold inline-flex items-center justify-center gap-1 border transition-colors whitespace-nowrap ${
                       isStageHardCleared(prog, stNum)
-                        ? 'bg-[#d98f3e]/20 border-[#e9b45f]/50 text-[#f6d6a0]'
-                        : 'bg-[#2a170d]/75 border-[#e9b45f]/55 text-[#f8d9a8] hover:bg-[#452714]/70'
+                        ? 'bg-[var(--brass-4)]/20 border-[var(--brass-soft)]/50 text-[var(--brass-2)]'
+                        : 'bg-[var(--ink-umber)]/75 border-[var(--brass-soft)]/55 text-[var(--brass-light)] hover:bg-[var(--ink-bark)]/70'
                     }`}
                   >
                     <Shield className="w-3 h-3 shrink-0" />
@@ -620,8 +620,8 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                     }`}
                     className={`min-w-[44px] min-h-[44px] px-2 rounded-xl text-[10px] font-extrabold inline-flex items-center justify-center gap-1 border transition-colors whitespace-nowrap ${
                       isStageNightCleared(prog, stNum)
-                        ? 'bg-[#ff5a6e]/25 border-[#ff6a5e]/60 text-[#ffd9d0]'
-                        : 'bg-[#2c0c15]/80 border-[#ff6a5e]/60 text-[#f6efe1] hover:bg-[#521726]/70'
+                        ? 'bg-[var(--danger)]/25 border-[var(--cinnabar-3)]/60 text-[var(--cinnabar-mist)]'
+                        : 'bg-[var(--ink-wine)]/80 border-[var(--cinnabar-3)]/60 text-[var(--paper)] hover:bg-[var(--ink-crimson)]/70'
                     }`}
                   >
                     <Skull className="w-3 h-3 shrink-0" />
@@ -648,9 +648,9 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
               onOpenModal({ type: 'scout', stageNum: currentStageNum });
             }}
             title={completedAll ? undefined : 'Нажми, чтобы разведать состав врагов этапа'}
-            className="min-w-[44px] min-h-[44px] inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#15121d]/86 hover:bg-[#2a2438]/95 disabled:hover:bg-[#15121d]/86 border border-[#e8b45a]/28 hover:border-[#e8b45a]/55 backdrop-blur-md shadow-lg transition-colors"
+            className="min-w-[44px] min-h-[44px] inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[var(--ink-800)]/86 hover:bg-[var(--ink-500)]/95 disabled:hover:bg-[var(--ink-800)]/86 border border-[var(--brass)]/28 hover:border-[var(--brass)]/55 backdrop-blur-md shadow-lg transition-colors"
           >
-            <span className="font-display text-base sm:text-xl font-bold text-[#f6efe1]">
+            <span className="font-display text-base sm:text-xl font-bold text-[var(--paper)]">
               {completedAll
                 ? 'Все главы пройдены'
                 : `${getStageLabel(prog.stage)} · ${getStageName(prog.stage)}`}
@@ -660,26 +660,26 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                 <span
                   className={`text-[11px] sm:text-xs font-extrabold tabular-nums ${
                     powerRatio >= 1.05
-                      ? 'text-[#8ff2da]'
+                      ? 'text-[var(--jade-3)]'
                       : powerRatio >= 0.85
-                        ? 'text-[#eec07a]'
-                        : 'text-[#ff8f7c]'
+                        ? 'text-[var(--brass-3)]'
+                        : 'text-[var(--cinnabar-5)]'
                   }`}
                 >
                   БМ {stageEnemyPower.toLocaleString('ru-RU')}
                 </span>
-                <Eye className="w-3.5 h-3.5 text-[#d6fbf3] shrink-0" />
+                <Eye className="w-3.5 h-3.5 text-[var(--jade-pale)] shrink-0" />
               </>
             )}
           </button>
-          <p className="text-[11px] sm:text-xs text-[#f6efe1] drop-shadow line-clamp-2">
+          <p className="text-[11px] sm:text-xs text-[var(--paper)] drop-shadow line-clamp-2">
             {completedAll ? WORLDS[WORLDS.length - 1].epilogue : getStageTip(prog.stage)}
           </p>
           {!completedAll && (
             <div className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 pt-1">
               {!hasFactionClash ? (
                 <span
-                  className="px-2 py-0.5 rounded-full bg-white/8 border border-[#e8b45a]/24 text-[#e2d6c2] text-[10px] sm:text-[11px] font-semibold whitespace-nowrap"
+                  className="px-2 py-0.5 rounded-full bg-white/8 border border-[var(--brass)]/24 text-[var(--paper-2)] text-[10px] sm:text-[11px] font-semibold whitespace-nowrap"
                   title="Нет активных контр-пар: фракции отряда и врагов нейтральны друг к другу"
                 >
                   Фракции: нейтрально
@@ -688,7 +688,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                 <>
                   {currentMatchup.advHeroCount > 0 && (
                     <span
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#2fc7ab]/15 border border-[#5fe3c8]/40 text-[#b8f7ea] text-[10px] sm:text-[11px] font-bold whitespace-nowrap tabular-nums"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--jade-mid)]/15 border border-[var(--jade-2)]/40 text-[var(--jade-mist)] text-[10px] sm:text-[11px] font-bold whitespace-nowrap tabular-nums"
                       title={advTooltip}
                     >
                       <span aria-hidden>▲</span>
@@ -702,7 +702,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                   )}
                   {currentMatchup.vulnEnemyCount > 0 && (
                     <span
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#ff5a6e]/15 border border-[#ff6a5e]/40 text-[#ffb3a4] text-[10px] sm:text-[11px] font-bold whitespace-nowrap tabular-nums"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--danger)]/15 border border-[var(--cinnabar-3)]/40 text-[var(--cinnabar-pale)] text-[10px] sm:text-[11px] font-bold whitespace-nowrap tabular-nums"
                       title={vulnTooltip}
                     >
                       <span aria-hidden>▼</span>
@@ -744,7 +744,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                     }}
                   >
                     <span
-                      className="pointer-events-none absolute inset-[2px] flex items-center justify-center rounded-[14px] bg-[#15121d] text-2xl leading-none"
+                      className="pointer-events-none absolute inset-[2px] flex items-center justify-center rounded-[14px] bg-[var(--ink-800)] text-2xl leading-none"
                       aria-hidden
                     >
                       {h.emblem}
@@ -756,22 +756,22 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                       onError={(e) => {
                         e.currentTarget.style.visibility = 'hidden';
                       }}
-                      className={`relative rounded-[14px] object-cover object-top bg-[#15121d] ${
+                      className={`relative rounded-[14px] object-cover object-top bg-[var(--ink-800)] ${
                         activeSquadIds.length <= 3
                           ? 'w-16 h-16 sm:w-20 sm:h-20'
                           : 'w-13 h-13 sm:w-16 sm:h-16'
                       }`}
                     />
                     {canUp && (
-                      <span className="absolute -top-1.5 -right-1.5 w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-[#2fc7ab] border border-[#100e17] text-white text-[10px] font-black flex items-center justify-center shadow">
+                      <span className="absolute -top-1.5 -right-1.5 w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-[var(--jade-mid)] border border-[var(--ink-900)] text-white text-[10px] font-black flex items-center justify-center shadow">
                         ↑
                       </span>
                     )}
-                    <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded bg-[#100e17]/95 border border-[#e8b45a]/50 text-[9px] sm:text-[10px] font-extrabold text-[#f6efe1] tabular-nums whitespace-nowrap shadow">
+                    <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded bg-[var(--ink-900)]/95 border border-[var(--brass)]/50 text-[9px] sm:text-[10px] font-extrabold text-[var(--paper)] tabular-nums whitespace-nowrap shadow">
                       Ур.{effLvl}
                     </span>
                   </div>
-                  <span className="mt-2.5 text-[10px] sm:text-xs font-bold text-[#f6efe1] drop-shadow truncate max-w-[68px]">
+                  <span className="mt-2.5 text-[10px] sm:text-xs font-bold text-[var(--paper)] drop-shadow truncate max-w-[68px]">
                     {h.name}
                   </span>
                 </button>
@@ -784,37 +784,37 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
             {afkBurst && (
               <div
                 key={afkBurst.seq}
-                className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#2a2438] border border-[#e8b45a] text-xs font-bold text-[#f8d9a8] shadow-xl whitespace-nowrap animate-float-rise"
+                className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 px-3.5 py-1 rounded-full bg-[var(--ink-500)] border border-[var(--brass)] text-xs font-bold text-[var(--brass-light)] shadow-xl whitespace-nowrap animate-float-rise"
               >
                 <span>+{formatCash(afkBurst.gold)} зол.</span>
-                {afkBurst.dia > 0 && <span className="text-[#b0f4e6]">+{afkBurst.dia} алм.</span>}
+                {afkBurst.dia > 0 && <span className="text-[var(--jade-7)]">+{afkBurst.dia} алм.</span>}
               </div>
             )}
 
             <button
               type="button"
               onClick={handleChestClick}
-              className="min-w-[44px] min-h-[44px] group relative flex items-center gap-3 px-4 sm:px-5 py-2 sm:py-2.5 rounded-2xl bg-[#15121d]/90 hover:bg-[#342c45] border border-[#e8b45a]/55 shadow-[0_0_28px_rgba(255,106,77,0.22)] backdrop-blur-md transition-all active:scale-95"
+              className="min-w-[44px] min-h-[44px] group relative flex items-center gap-3 px-4 sm:px-5 py-2 sm:py-2.5 rounded-2xl bg-[var(--ink-800)]/90 hover:bg-[var(--ink-400)] border border-[var(--brass)]/55 shadow-[0_0_28px_rgba(255,106,77,0.22)] backdrop-blur-md transition-all active:scale-95"
               title="Нажми, чтобы забрать накопленную AFK-добычу"
             >
-              <span className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-b from-[#ff9a7c] via-[#ff6f52] to-[#e95034] text-[#1a0f11] flex items-center justify-center shadow-inner shrink-0 group-hover:scale-105 transition-transform">
+              <span className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-b from-[var(--cinnabar-4)] via-[var(--cinnabar-2)] to-[var(--cinnabar-6)] text-[var(--ink-maroon)] flex items-center justify-center shadow-inner shrink-0 group-hover:scale-105 transition-transform">
                 <Gift className="w-5 h-5 sm:w-6 sm:h-6" />
                 {afk.gold > 0 && (
-                  <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-[#ff5a6e] border border-[#f6efe1] animate-pulse" />
+                  <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-[var(--danger)] border border-[var(--paper)] animate-pulse" />
                 )}
               </span>
 
               <div className="text-left leading-tight">
-                <div className="flex items-center gap-2 text-[11px] sm:text-xs font-bold text-[#e9b45f]">
+                <div className="flex items-center gap-2 text-[11px] sm:text-xs font-bold text-[var(--brass-soft)]">
                   <span>{afk.gold > 0 ? 'Сундук добычи' : 'Добыча копится'}</span>
-                  <span className="text-[#f6efe1] font-semibold tabular-nums">{afkMinStr}</span>
+                  <span className="text-[var(--paper)] font-semibold tabular-nums">{afkMinStr}</span>
                 </div>
                 <div className="mt-0.5 flex items-center gap-3 text-xs sm:text-sm font-extrabold text-white tabular-nums">
                   <span className="inline-flex items-center gap-1">
-                    <Coins className="w-3.5 h-3.5 text-[#e9b45f]" /> {formatCash(afk.gold)}
+                    <Coins className="w-3.5 h-3.5 text-[var(--brass-soft)]" /> {formatCash(afk.gold)}
                   </span>
-                  <span className="inline-flex items-center gap-1 text-[#b0f4e6]">
-                    <Gem className="w-3.5 h-3.5 text-[#d6fbf3]" /> {formatCash(afk.dia)}
+                  <span className="inline-flex items-center gap-1 text-[var(--jade-7)]">
+                    <Gem className="w-3.5 h-3.5 text-[var(--jade-pale)]" /> {formatCash(afk.dia)}
                   </span>
                 </div>
               </div>
@@ -822,7 +822,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
             {/* Chapter Progress 4-Crystal Strip + +300💎 Chapter Chest */}
             <div className="mt-2 flex flex-wrap items-center justify-center gap-2.5">
               <div
-                className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#100e17]/82 border border-[#e8b45a]/24 backdrop-blur-sm"
+                className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--ink-900)]/82 border border-[var(--brass)]/24 backdrop-blur-sm"
                 title={`Пройдено этапов в главе ${activeChapter + 1}: ${chapterClearedCount} из 4`}
               >
                 {[0, 1, 2, 3].map((i) => {
@@ -832,13 +832,13 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                       key={i}
                       className={`w-3 h-3 rotate-45 rounded-[2px] border transition-all ${
                         filled
-                          ? 'bg-gradient-to-b from-[#7fe6d2] to-[#ff6f52] border-[#e8b45a] shadow-[0_0_8px_rgba(217,70,239,0.75)]'
-                          : 'bg-[#15121d] border-white/25'
+                          ? 'bg-gradient-to-b from-[var(--jade-soft)] to-[var(--cinnabar-2)] border-[var(--brass)] shadow-[0_0_8px_rgba(217,70,239,0.75)]'
+                          : 'bg-[var(--ink-800)] border-white/25'
                       }`}
                     />
                   );
                 })}
-                <span className="ml-1 text-[10px] sm:text-[11px] font-bold text-[#f6efe1] tabular-nums">
+                <span className="ml-1 text-[10px] sm:text-[11px] font-bold text-[var(--paper)] tabular-nums">
                   Гл.{activeChapter + 1}: {chapterClearedCount}/4
                 </span>
               </div>
@@ -854,20 +854,20 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                   <span>
                     +{CHAPTER_CHEST_DIAMONDS} · +{CHAPTER_CHEST_SCROLLS} свит.
                   </span>
-                  <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[#ff5a6e] border border-white text-white text-[9px] font-black flex items-center justify-center">
+                  <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[var(--danger)] border border-white text-white text-[9px] font-black flex items-center justify-center">
                     !
                   </span>
                 </button>
               ) : chapterChestClaimed ? (
-                <span className="px-2.5 py-1 rounded-full bg-[#2fc7ab]/18 border border-[#5fe3c8]/35 text-[#8ff2da] text-[10px] sm:text-[11px] font-bold">
+                <span className="px-2.5 py-1 rounded-full bg-[var(--jade-mid)]/18 border border-[var(--jade-2)]/35 text-[var(--jade-3)] text-[10px] sm:text-[11px] font-bold">
                   Награда главы получена ✓
                 </span>
               ) : (
-                <span className="px-2.5 py-1 rounded-full bg-[#100e17]/82 border border-[#a988f5]/35 text-[#f6efe1] text-[10px] sm:text-[11px] font-bold inline-flex items-center gap-1.5 tabular-nums backdrop-blur-sm">
-                  <Gem className="w-3 h-3 text-[#f6efe1]" />
+                <span className="px-2.5 py-1 rounded-full bg-[var(--ink-900)]/82 border border-[var(--violet)]/35 text-[var(--paper)] text-[10px] sm:text-[11px] font-bold inline-flex items-center gap-1.5 tabular-nums backdrop-blur-sm">
+                  <Gem className="w-3 h-3 text-[var(--paper)]" />
                   <span>+{CHAPTER_CHEST_DIAMONDS}</span>
-                  <ScrollText className="w-3 h-3 text-[#e9b45f]" />
-                  <span className="text-[#f6efe1] font-semibold">
+                  <ScrollText className="w-3 h-3 text-[var(--brass-soft)]" />
+                  <span className="text-[var(--paper)] font-semibold">
                     {remainingInChapter > 0 ? `· ост. ${remainingInChapter}` : `· элит ${chapterElites}/4`}
                   </span>
                 </span>
@@ -881,8 +881,8 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
       <div className="relative z-10 w-full max-w-[1160px] mx-auto px-3.5 sm:px-6 lg:px-8 pb-3 sm:pb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-2.5">
         {/* Left: Compact Tactical Ribbon */}
         <div className="flex flex-wrap items-center justify-between sm:justify-start gap-2">
-          <div className="px-3 py-1.5 rounded-2xl bg-[#15121d]/82 border border-[#e8b45a]/22 backdrop-blur-md text-[11px] sm:text-xs text-[#f6efe1] flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
-            <span className="text-[#e9b45f] font-semibold">
+          <div className="px-3 py-1.5 rounded-2xl bg-[var(--ink-800)]/82 border border-[var(--brass)]/22 backdrop-blur-md text-[11px] sm:text-xs text-[var(--paper)] flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+            <span className="text-[var(--brass-soft)] font-semibold">
               {activeSynergies.length > 0
                 ? activeSynergies.map((f) => FACTIONS[f].name).join(' · ')
                 : theme.accentLabel}
@@ -899,9 +899,9 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
           <button
             type="button"
             onClick={onOpenSquadBoard}
-            className="min-w-[44px] h-12 sm:h-[52px] px-3.5 sm:px-4 rounded-full bg-[#2a2438]/90 hover:bg-[#342c45] border border-[#7fe6d2]/35 text-[#f6efe1] text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 backdrop-blur-md transition-colors whitespace-nowrap shadow-lg"
+            className="min-w-[44px] h-12 sm:h-[52px] px-3.5 sm:px-4 rounded-full bg-[var(--ink-500)]/90 hover:bg-[var(--ink-400)] border border-[var(--jade-soft)]/35 text-[var(--paper)] text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 backdrop-blur-md transition-colors whitespace-nowrap shadow-lg"
           >
-            <Shield className="w-4 h-4 text-[#e9b45f]" />
+            <Shield className="w-4 h-4 text-[var(--brass-soft)]" />
             <span>Строй · {prog.format} гер.</span>
           </button>
 
@@ -919,13 +919,13 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
             }
             className={`min-w-[44px] relative h-12 sm:h-[52px] px-3 sm:px-3.5 rounded-full border backdrop-blur-md flex items-center gap-1.5 transition-all whitespace-nowrap shadow-lg ${
               instant.remaining > 0
-                ? 'bg-[#2a2438]/92 hover:bg-[#40354f] border-[#e8b45a]/55 text-[#f6efe1] active:scale-95'
-                : 'bg-[#100e17]/70 border-[#e8b45a]/22 text-[#b9ac97] cursor-not-allowed'
+                ? 'bg-[var(--ink-500)]/92 hover:bg-[var(--ink-300)] border-[var(--brass)]/55 text-[var(--paper)] active:scale-95'
+                : 'bg-[var(--ink-900)]/70 border-[var(--brass)]/22 text-[var(--muted)] cursor-not-allowed'
             }`}
           >
-            <Hourglass className="w-4 h-4 text-[#e9b45f] shrink-0" />
+            <Hourglass className="w-4 h-4 text-[var(--brass-soft)] shrink-0" />
             <div className="text-left leading-tight">
-              <div className="text-[10px] font-bold text-[#f6efe1]">Мгнов.</div>
+              <div className="text-[10px] font-bold text-[var(--paper)]">Мгнов.</div>
               <div className="text-[10px] sm:text-[11px] font-extrabold tabular-nums">
                 {instant.remaining <= 0
                   ? '0/3'
@@ -935,7 +935,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
               </div>
             </div>
             {instant.remaining > 0 && instant.nextCost === 0 && (
-              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#ff5a6e] border border-white text-white text-[9px] font-black flex items-center justify-center shadow">
+              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[var(--danger)] border border-white text-white text-[9px] font-black flex items-center justify-center shadow">
                 !
               </span>
             )}
@@ -944,7 +944,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
           <button
             type="button"
             onClick={completedAll ? onOpenChallenges : onLaunchCampaign}
-            className="flex-1 sm:flex-initial min-w-[138px] sm:min-w-[205px] h-12 sm:h-[54px] px-5 sm:px-9 rounded-full bg-gradient-to-b from-[#ff9a7c] via-[#ff6f52] to-[#e95034] hover:brightness-105 active:scale-[0.98] text-[#1a0f11] border-2 border-[#f6efe1]/80 font-display text-xl sm:text-2xl font-extrabold tracking-wide flex items-center justify-center gap-2 shadow-[0_6px_26px_rgba(255,90,60,0.4)] transition-all whitespace-nowrap"
+            className="flex-1 sm:flex-initial min-w-[138px] sm:min-w-[205px] h-12 sm:h-[54px] px-5 sm:px-9 rounded-full bg-gradient-to-b from-[var(--cinnabar-4)] via-[var(--cinnabar-2)] to-[var(--cinnabar-6)] hover:brightness-105 active:scale-[0.98] text-[var(--ink-maroon)] border-2 border-[var(--paper)]/80 font-display text-xl sm:text-2xl font-extrabold tracking-wide flex items-center justify-center gap-2 shadow-[0_6px_26px_rgba(255,90,60,0.4)] transition-all whitespace-nowrap"
           >
             {completedAll ? (
               <>
@@ -962,7 +962,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
       {/* СОВЕТ ДНЯ: смена в полночь по UTC, карточка поверх карты */}
       {tipOpen && (
         <div
-          className="absolute inset-0 z-40 bg-[#0b0a11]/70 backdrop-blur-sm flex items-center justify-center px-4"
+          className="absolute inset-0 z-40 bg-[var(--ink-950)]/70 backdrop-blur-sm flex items-center justify-center px-4"
           role="dialog"
           aria-modal="true"
           aria-label="Совет дня"
@@ -971,16 +971,16 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
           <div
             {...tipSwipe.swipeHandlers}
             style={tipSwipe.swipeStyle}
-            className="w-full max-w-[420px] rounded-3xl bg-gradient-to-b from-[#1b1725] to-[#100e17] border border-[#e8b45a]/45 shadow-2xl p-4 sm:p-5"
+            className="w-full max-w-[420px] rounded-3xl bg-gradient-to-b from-[var(--ink-700)] to-[var(--ink-900)] border border-[var(--brass)]/45 shadow-2xl p-4 sm:p-5"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center gap-2 mb-2">
-              <span className="w-9 h-9 rounded-2xl bg-[#ff6f52]/15 border border-[#e8b45a]/45 flex items-center justify-center shrink-0">
-                <Lightbulb className="w-5 h-5 text-[#e9b45f]" />
+              <span className="w-9 h-9 rounded-2xl bg-[var(--cinnabar-2)]/15 border border-[var(--brass)]/45 flex items-center justify-center shrink-0">
+                <Lightbulb className="w-5 h-5 text-[var(--brass-soft)]" />
               </span>
               <div className="min-w-0">
-                <div className="text-sm font-extrabold text-[#f8d9a8]">Совет дня</div>
-                <div className="text-[10px] text-[#e2d6c2]">
+                <div className="text-sm font-extrabold text-[var(--brass-light)]">Совет дня</div>
+                <div className="text-[10px] text-[var(--paper-2)]">
                   № {dailyTip.index + 1} из {dailyTip.total} · новый совет каждый день
                 </div>
               </div>
@@ -991,12 +991,12 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                   setTipOpen(false);
                 }}
                 aria-label="Закрыть совет дня"
-                className="ml-auto min-w-[44px] h-11 px-3 rounded-2xl bg-[#2a2438]/80 hover:bg-[#342c45] border border-[#e8b45a]/35 text-[#f6efe1] text-xs font-bold"
+                className="ml-auto min-w-[44px] h-11 px-3 rounded-2xl bg-[var(--ink-500)]/80 hover:bg-[var(--ink-400)] border border-[var(--brass)]/35 text-[var(--paper)] text-xs font-bold"
               >
                 Понятно
               </button>
             </div>
-            <p className="text-[13px] leading-relaxed text-[#f6efe1] m-0">{dailyTip.text}</p>
+            <p className="text-[13px] leading-relaxed text-[var(--paper)] m-0">{dailyTip.text}</p>
           </div>
         </div>
       )}

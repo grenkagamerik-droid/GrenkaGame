@@ -59,38 +59,38 @@ const RewardCell: React.FC<{ bundle: SeasonRewardBundle; premium?: boolean; clai
 }) => (
   <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] leading-tight tabular-nums">
     {(bundle.gold ?? 0) > 0 && (
-      <span className="inline-flex items-center gap-0.5 text-[#e9b45f]">
-        <Coins className="w-3 h-3 text-[#e9b45f]" />+{bundle.gold}
+      <span className="inline-flex items-center gap-0.5 text-[var(--brass-soft)]">
+        <Coins className="w-3 h-3 text-[var(--brass-soft)]" />+{bundle.gold}
       </span>
     )}
     {(bundle.diamonds ?? 0) > 0 && (
-      <span className="inline-flex items-center gap-0.5 text-[#7fe6d2]">
-        <Gem className="w-3 h-3 text-[#4fd3bc]" />+{bundle.diamonds}
+      <span className="inline-flex items-center gap-0.5 text-[var(--jade-soft)]">
+        <Gem className="w-3 h-3 text-[var(--jade-4)]" />+{bundle.diamonds}
       </span>
     )}
     {bundle.scrolls ? (
-      <span className="inline-flex items-center gap-0.5 text-[#c5a8ff]">
-        <ScrollText className="w-3 h-3 text-[#a988f5]" />+{bundle.scrolls}
+      <span className="inline-flex items-center gap-0.5 text-[var(--violet-2)]">
+        <ScrollText className="w-3 h-3 text-[var(--violet)]" />+{bundle.scrolls}
       </span>
     ) : null}
     {bundle.emblem ? (
-      <span className="inline-flex items-center gap-0.5 text-[#f6d6a0]">
-        <Star className="w-3 h-3 text-[#eec07a]" />эмбл.
+      <span className="inline-flex items-center gap-0.5 text-[var(--brass-2)]">
+        <Star className="w-3 h-3 text-[var(--brass-3)]" />эмбл.
       </span>
     ) : null}
     {bundle.forge ? (
-      <span className="inline-flex items-center gap-0.5 text-[#b0f4e6]">
-        <Hammer className="w-3 h-3 text-[#7fe6d2]" />+{bundle.forge}
+      <span className="inline-flex items-center gap-0.5 text-[var(--jade-7)]">
+        <Hammer className="w-3 h-3 text-[var(--jade-soft)]" />+{bundle.forge}
       </span>
     ) : null}
     {bundle.shards ? (
-      <span className="inline-flex items-center gap-0.5 text-[#f8d9a8]">
-        <Sparkles className="w-3 h-3 text-[#e9b45f]" />{bundle.shards.count} оск.
+      <span className="inline-flex items-center gap-0.5 text-[var(--brass-light)]">
+        <Sparkles className="w-3 h-3 text-[var(--brass-soft)]" />{bundle.shards.count} оск.
       </span>
     ) : null}
-    {claimed && <Check className="w-3 h-3 text-[#5fe3c8]" />}
-    {locked && <Lock className="w-3 h-3 text-[#4fc9b8]" />}
-    {premium && !claimed && !locked && <Crown className="w-3 h-3 text-[#e9b45f]" />}
+    {claimed && <Check className="w-3 h-3 text-[var(--jade-2)]" />}
+    {locked && <Lock className="w-3 h-3 text-[var(--jade-6)]" />}
+    {premium && !claimed && !locked && <Crown className="w-3 h-3 text-[var(--brass-soft)]" />}
   </span>
 );
 
@@ -108,37 +108,37 @@ const MissionRow: React.FC<{
     <div
       className={`rounded-2xl p-3 border transition-colors ${
         claimed
-          ? 'bg-white/[0.02] border-[#e8b45a]/20 opacity-65'
+          ? 'bg-white/[0.02] border-[var(--brass)]/20 opacity-65'
           : done
-            ? 'bg-[#2a2438] border-[#e8b45a]/55'
-            : 'bg-white/[0.04] border-[#e8b45a]/22'
+            ? 'bg-[var(--ink-500)] border-[var(--brass)]/55'
+            : 'bg-white/[0.04] border-[var(--brass)]/22'
       }`}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <div className="font-bold text-xs text-[#f6efe1] flex items-center gap-1.5">
+          <div className="font-bold text-xs text-[var(--paper)] flex items-center gap-1.5">
             {tag && (
-              <span className="px-1.5 py-0.5 rounded-md bg-[#ff6f52]/15 border border-[#e8b45a]/40 text-[9px] font-extrabold text-[#e9b45f]">
+              <span className="px-1.5 py-0.5 rounded-md bg-[var(--cinnabar-2)]/15 border border-[var(--brass)]/40 text-[9px] font-extrabold text-[var(--brass-soft)]">
                 {tag}
               </span>
             )}
             {def.title}
           </div>
-          <div className="text-[11px] text-[#e2d6c2] leading-snug mt-0.5">{def.desc}</div>
+          <div className="text-[11px] text-[var(--paper-2)] leading-snug mt-0.5">{def.desc}</div>
           <div className="flex flex-wrap items-center gap-2.5 text-[11px] font-bold tabular-nums pt-1">
-            <span className="text-[#e9b45f]">+{def.gp} GP</span>
-            {(def.gold ?? 0) > 0 && <span className="text-[#e9b45f] inline-flex items-center gap-0.5"><Coins className="w-3 h-3" />+{def.gold}</span>}
-            {(def.diamonds ?? 0) > 0 && <span className="text-[#7fe6d2] inline-flex items-center gap-0.5"><Gem className="w-3 h-3" />+{def.diamonds}</span>}
-            {def.scrolls ? <span className="text-[#c5a8ff] inline-flex items-center gap-0.5"><ScrollText className="w-3 h-3" />+{def.scrolls}</span> : null}
+            <span className="text-[var(--brass-soft)]">+{def.gp} GP</span>
+            {(def.gold ?? 0) > 0 && <span className="text-[var(--brass-soft)] inline-flex items-center gap-0.5"><Coins className="w-3 h-3" />+{def.gold}</span>}
+            {(def.diamonds ?? 0) > 0 && <span className="text-[var(--jade-soft)] inline-flex items-center gap-0.5"><Gem className="w-3 h-3" />+{def.diamonds}</span>}
+            {def.scrolls ? <span className="text-[var(--violet-2)] inline-flex items-center gap-0.5"><ScrollText className="w-3 h-3" />+{def.scrolls}</span> : null}
           </div>
         </div>
         <div className="shrink-0 flex flex-col items-end gap-1">
-          <span className="text-[11px] font-bold text-[#e2d6c2] tabular-nums">
+          <span className="text-[11px] font-bold text-[var(--paper-2)] tabular-nums">
             {val}/{def.target}
           </span>
           {claimed ? (
-            <span className="min-h-[36px] px-2.5 rounded-xl bg-white/[0.06] text-[#e2d6c2] text-[11px] font-bold inline-flex items-center gap-1">
-              <Check className="w-3.5 h-3.5 text-[#5fe3c8]" /> Взято
+            <span className="min-h-[36px] px-2.5 rounded-xl bg-white/[0.06] text-[var(--paper-2)] text-[11px] font-bold inline-flex items-center gap-1">
+              <Check className="w-3.5 h-3.5 text-[var(--jade-2)]" /> Взято
             </span>
           ) : done ? (
             <button
@@ -149,7 +149,7 @@ const MissionRow: React.FC<{
               Забрать
             </button>
           ) : (
-            <span className="min-h-[36px] px-2.5 rounded-xl bg-white/[0.04] border border-[#e8b45a]/20 text-[#b9ac97] text-[11px] font-semibold inline-flex items-center">
+            <span className="min-h-[36px] px-2.5 rounded-xl bg-white/[0.04] border border-[var(--brass)]/20 text-[var(--muted)] text-[11px] font-semibold inline-flex items-center">
               {pct}%
             </span>
           )}
@@ -157,7 +157,7 @@ const MissionRow: React.FC<{
       </div>
       <div className="mt-2 h-1.5 rounded-full bg-white/10 overflow-hidden">
         <div
-          className={`h-full transition-[width] duration-300 ${done ? 'bg-gradient-to-r from-[#2fc7ab] to-[#8ff2da]' : 'bg-[#7fe6d2]'}`}
+          className={`h-full transition-[width] duration-300 ${done ? 'bg-gradient-to-r from-[var(--jade-mid)] to-[var(--jade-3)]' : 'bg-[var(--jade-soft)]'}`}
           style={{ width: `${pct}%` }}
         />
       </div>
@@ -200,31 +200,31 @@ export const SeasonPassView: React.FC<SeasonPassViewProps> = ({
   const levelPct = Math.min(100, Math.round((progress.into / Math.max(1, progress.into + progress.need)) * 100));
 
   return (
-    <div className="flex flex-col max-h-[88dvh] bg-[#2a2438] text-[#f6efe1]">
+    <div className="flex flex-col max-h-[88dvh] bg-[var(--ink-500)] text-[var(--paper)]">
       {/* Header */}
-      <div className="px-4 sm:px-5 py-4 bg-[#15121d] border-b border-[#e8b45a]/22">
+      <div className="px-4 sm:px-5 py-4 bg-[var(--ink-800)] border-b border-[var(--brass)]/22">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <div className="text-[11px] font-bold text-[#e9b45f] uppercase tracking-wider">Сезон Пламени</div>
-            <h2 className="font-display text-xl sm:text-2xl font-bold text-[#f6efe1] leading-tight">
+            <div className="text-[11px] font-bold text-[var(--brass-soft)] uppercase tracking-wider">Сезон Пламени</div>
+            <h2 className="font-display text-xl sm:text-2xl font-bold text-[var(--paper)] leading-tight">
               Сезон №{info.number} · День {info.day} из 28
             </h2>
-            <div className="text-[11px] text-[#e2d6c2] mt-0.5 leading-snug">
-              До конца сезона: {info.daysLeft} дн. · Неделя {info.week}/4 · Сегодня ×2: <strong className="text-[#e9b45f]">{DAILY_BONUS_LABELS[dailyBonus]}</strong>
+            <div className="text-[11px] text-[var(--paper-2)] mt-0.5 leading-snug">
+              До конца сезона: {info.daysLeft} дн. · Неделя {info.week}/4 · Сегодня ×2: <strong className="text-[var(--brass-soft)]">{DAILY_BONUS_LABELS[dailyBonus]}</strong>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Закрыть"
-            className="w-11 h-11 rounded-xl flex items-center justify-center bg-[#100e17]/80 hover:bg-[#221d2e] border border-[#e8b45a]/30 text-[#f6efe1] hover:text-[#ff7a58] shrink-0 transition-colors"
+            className="w-11 h-11 rounded-xl flex items-center justify-center bg-[var(--ink-900)]/80 hover:bg-[var(--ink-600)] border border-[var(--brass)]/30 text-[var(--paper)] hover:text-[var(--cinnabar-bright)] shrink-0 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Rank + GP summary */}
-        <div className="mt-3 rounded-2xl bg-[#1b1725] border border-[#e8b45a]/25 p-3 space-y-2">
+        <div className="mt-3 rounded-2xl bg-[var(--ink-700)] border border-[var(--brass)]/25 p-3 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <span
@@ -237,7 +237,7 @@ export const SeasonPassView: React.FC<SeasonPassViewProps> = ({
                 <div className="font-display text-sm font-bold" style={{ color: rank.color }}>
                   {rank.name}
                 </div>
-                <div className="text-[10px] text-[#e2d6c2] tabular-nums">
+                <div className="text-[10px] text-[var(--paper-2)] tabular-nums">
                   {season.gp} GP · до след. ранга {nextRank ? `${nextRank.gp - season.gp} GP (${nextRank.name})` : '— максимум'}
                 </div>
               </div>
@@ -258,9 +258,9 @@ export const SeasonPassView: React.FC<SeasonPassViewProps> = ({
         </div>
 
         {/* Level + tabs */}
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#e2d6c2] tabular-nums">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--paper-2)] tabular-nums">
           <span>
-            <strong className="text-[#f6efe1]">Ур. {level}</strong> / {SEASON_PASS_LEVELS}
+            <strong className="text-[var(--paper)]">Ур. {level}</strong> / {SEASON_PASS_LEVELS}
             {progress.nextAt !== null ? ` · ещё ${progress.need} GP до ур. ${level + 1}` : ' · максимум'}
           </span>
           <span>
@@ -269,7 +269,7 @@ export const SeasonPassView: React.FC<SeasonPassViewProps> = ({
         </div>
         <div className="mt-1.5 h-2 rounded-full bg-white/10 overflow-hidden">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-[#ff6f52] to-[#ff9a7c] transition-[width] duration-300"
+            className="h-full rounded-full bg-gradient-to-r from-[var(--cinnabar-2)] to-[var(--cinnabar-4)] transition-[width] duration-300"
             style={{ width: `${level >= SEASON_PASS_LEVELS ? 100 : levelPct}%` }}
           />
         </div>
@@ -288,8 +288,8 @@ export const SeasonPassView: React.FC<SeasonPassViewProps> = ({
               onClick={() => setTab(key)}
               className={`min-w-[44px] min-h-[44px] px-2 rounded-2xl text-[11px] sm:text-xs font-bold transition-colors ${
                 tab === key
-                  ? 'bg-[#ff6f52] text-[#1a0f11]'
-                  : 'bg-white/[0.05] text-[#f6efe1] border border-[#e8b45a]/22 hover:bg-white/[0.09]'
+                  ? 'bg-[var(--cinnabar-2)] text-[var(--ink-maroon)]'
+                  : 'bg-white/[0.05] text-[var(--paper)] border border-[var(--brass)]/22 hover:bg-white/[0.09]'
               }`}
             >
               {label}
@@ -304,12 +304,12 @@ export const SeasonPassView: React.FC<SeasonPassViewProps> = ({
           <>
             {/* Premium CTA */}
             {!season.premium ? (
-              <div className="rounded-2xl bg-gradient-to-r from-[#2a2438] to-[#1b1725] border border-[#e8b45a]/45 p-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="rounded-2xl bg-gradient-to-r from-[var(--ink-500)] to-[var(--ink-700)] border border-[var(--brass)]/45 p-3 flex flex-wrap items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="text-xs font-bold text-[#e9b45f] flex items-center gap-1.5">
+                  <div className="text-xs font-bold text-[var(--brass-soft)] flex items-center gap-1.5">
                     <Crown className="w-4 h-4" /> Премиум-ветка сезона
                   </div>
-                  <div className="text-[11px] text-[#e2d6c2] leading-snug">
+                  <div className="text-[11px] text-[var(--paper-2)] leading-snug">
                     Вторая награда на каждом из 30 уровней + крупный приз на 30-м. Один раз за сезон.
                   </div>
                 </div>
@@ -322,11 +322,11 @@ export const SeasonPassView: React.FC<SeasonPassViewProps> = ({
                 </button>
               </div>
             ) : (
-              <div className="rounded-2xl bg-[#2a2438] border border-[#e8b45a]/55 p-3 flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-[#e9b45f] flex items-center gap-1.5">
+              <div className="rounded-2xl bg-[var(--ink-500)] border border-[var(--brass)]/55 p-3 flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-[var(--brass-soft)] flex items-center gap-1.5">
                   <Crown className="w-4 h-4" /> Премиум-ветка открыта
                 </span>
-                <span className="text-[11px] text-[#e2d6c2]">Сезон №{info.number}</span>
+                <span className="text-[11px] text-[var(--paper-2)]">Сезон №{info.number}</span>
               </div>
             )}
 
@@ -353,17 +353,17 @@ export const SeasonPassView: React.FC<SeasonPassViewProps> = ({
                     key={rw.level}
                     className={`rounded-2xl border p-2.5 space-y-1.5 ${
                       freeReady || premReady
-                        ? 'bg-[#2a2438] border-[#e8b45a]/55'
+                        ? 'bg-[var(--ink-500)] border-[var(--brass)]/55'
                         : unlocked
-                          ? 'bg-white/[0.03] border-[#e8b45a]/22'
-                          : 'bg-white/[0.02] border-[#e8b45a]/15 opacity-80'
+                          ? 'bg-white/[0.03] border-[var(--brass)]/22'
+                          : 'bg-white/[0.02] border-[var(--brass)]/15 opacity-80'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className={`font-display text-sm font-bold ${unlocked ? 'text-[#f6efe1]' : 'text-[#b9ac97]'}`}>
+                      <span className={`font-display text-sm font-bold ${unlocked ? 'text-[var(--paper)]' : 'text-[var(--muted)]'}`}>
                         Уровень {rw.level}
                       </span>
-                      <span className="text-[10px] text-[#e2d6c2] tabular-nums">
+                      <span className="text-[10px] text-[var(--paper-2)] tabular-nums">
                         {SEASON_LEVEL_THRESHOLDS[rw.level - 1]} GP
                       </span>
                     </div>
@@ -381,7 +381,7 @@ export const SeasonPassView: React.FC<SeasonPassViewProps> = ({
                         </button>
                       ) : null}
                     </div>
-                    <div className="flex items-start justify-between gap-2 pt-1 border-t border-[#e8b45a]/15">
+                    <div className="flex items-start justify-between gap-2 pt-1 border-t border-[var(--brass)]/15">
                       <div className="min-w-0">
                         <RewardCell bundle={rw.premium} premium claimed={premClaimed} locked={!unlocked || !season.premium} />
                       </div>
@@ -404,7 +404,7 @@ export const SeasonPassView: React.FC<SeasonPassViewProps> = ({
 
         {tab === 'weekly' && (
           <>
-            <div className="text-[11px] text-[#e2d6c2] leading-snug">
+            <div className="text-[11px] text-[var(--paper-2)] leading-snug">
               {weekly.defs.length} миссии на неделю {info.week}/4. Сброс в начале следующей недели. Осталось забрать: {claimableMissions}.
             </div>
             <div className="space-y-2">
@@ -424,7 +424,7 @@ export const SeasonPassView: React.FC<SeasonPassViewProps> = ({
 
         {tab === 'missions' && (
           <>
-            <div className="text-[11px] text-[#e2d6c2] leading-snug">
+            <div className="text-[11px] text-[var(--paper-2)] leading-snug">
               Сезонные цели на все 28 дней. Награды крупные — забирай по мере выполнения.
             </div>
             <div className="space-y-2">
@@ -442,7 +442,7 @@ export const SeasonPassView: React.FC<SeasonPassViewProps> = ({
           </>
         )}
 
-        <div className="text-[10px] text-[#b9ac97] leading-snug pt-1 flex items-center gap-1">
+        <div className="text-[10px] text-[var(--muted)] leading-snug pt-1 flex items-center gap-1">
           <ChevronRight className="w-3 h-3" /> GP начисляются за все режимы: кампания, элита, сложность, башня, фракции,
           лабиринт, Лорд, лига и испытания.
         </div>

@@ -322,7 +322,7 @@ const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, num
   const RecIcon = recommendation.icon;
 
   return (
-    <section className="relative w-full h-full flex-1 flex flex-col justify-between overflow-hidden bg-[#100e17] animate-screen-in">
+    <section className="relative w-full h-full flex-1 flex flex-col justify-between overflow-hidden bg-[var(--ink-900)] animate-screen-in">
       {/* FULL-BLEED CITADEL CITY PANORAMA */}
       {cityBg ? (
         <img
@@ -332,17 +332,17 @@ const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, num
           className={`absolute inset-0 w-full h-full object-cover ${!prog.lite ? 'animate-drift' : ''}`}
         />
       ) : (
-        <div className="absolute inset-0 bg-gradient-to-br from-[#342c45] via-[#15121d] to-[#100e17]" />
+        <div className="absolute inset-0 bg-gradient-to-br from-[var(--ink-400)] via-[var(--ink-800)] to-[var(--ink-900)]" />
       )}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#100e17]/75 via-[#100e17]/25 to-[#100e17]/88" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[var(--ink-900)]/75 via-[var(--ink-900)]/25 to-[var(--ink-900)]/88" />
 
       {/* TOP TITLE STRIP */}
       <div className="relative z-10 w-full max-w-[920px] mx-auto pl-4 pr-[76px] sm:pl-6 sm:pr-[98px] lg:pl-6 lg:pr-[98px] pt-16 sm:pt-[70px] flex items-center justify-between">
         <div>
-          <div className="text-[11px] font-bold text-[#e9b45f] uppercase tracking-wider">
+          <div className="text-[11px] font-bold text-[var(--brass-soft)] uppercase tracking-wider">
             Город · Цитадель Астреи
           </div>
-          <p className="text-xs text-[#f6efe1] mt-0.5">
+          <p className="text-xs text-[var(--paper)] mt-0.5">
             Выбери здание, чтобы призвать героев, заточить артефакты или открыть лавку
           </p>
         </div>
@@ -350,8 +350,8 @@ const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, num
 
       {/* «ДЕНЬ РЕЖИМА ×2» ПЛАШКА */}
       <div className="relative z-10 w-full max-w-[920px] mx-auto px-3.5 sm:px-6 lg:px-6 -mt-1">
-        <div className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 px-3 py-1.5 rounded-2xl bg-[#1b1725]/90 border border-[#e8b45a]/45 backdrop-blur-md text-[11px] sm:text-xs text-[#f8d9a8] shadow-lg">
-          <Trophy className="w-3.5 h-3.5 text-[#e9b45f] shrink-0" />
+        <div className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 px-3 py-1.5 rounded-2xl bg-[var(--ink-700)]/90 border border-[var(--brass)]/45 backdrop-blur-md text-[11px] sm:text-xs text-[var(--brass-light)] shadow-lg">
+          <Trophy className="w-3.5 h-3.5 text-[var(--brass-soft)] shrink-0" />
           <span className="font-bold">
             Сезон №{seasonInfo.number} · день {seasonInfo.day}/28 · ×2 сегодня: {DAILY_BONUS_LABELS[dailyBonusMode]}
           </span>
@@ -363,8 +363,8 @@ const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, num
         <div className="min-h-full flex flex-col justify-center gap-2.5 py-2">
           {/* RECOMMENDED ACTION: for AFK a thin hint, since the card below has the same action */}
           {recommendation.kind === 'afk' ? (
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-[#221d2e]/80 border border-[#e8b45a]/30 backdrop-blur-md text-[11px] text-[#f8d9a8]">
-              <Gift className="w-3.5 h-3.5 text-[#e9b45f] shrink-0" />
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-[var(--ink-600)]/80 border border-[var(--brass)]/30 backdrop-blur-md text-[11px] text-[var(--brass-light)]">
+              <Gift className="w-3.5 h-3.5 text-[var(--brass-soft)] shrink-0" />
               <span className="min-w-0 leading-snug">
                 <span className="font-bold">AFK-добыча ждёт</span> — забери в карточке ниже.
               </span>
@@ -376,26 +376,26 @@ const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, num
               SFX.play('click');
               recommendation.onClick();
             }}
-            className="min-w-[44px] w-full text-left rounded-2xl bg-[#221d2e]/90 hover:bg-[#342c45] border border-[#e8b45a]/45 backdrop-blur-md px-3 py-2.5 sm:px-4 sm:py-3 flex items-center gap-3 shadow-xl active:scale-[0.99] transition-all min-h-[58px]"
+            className="min-w-[44px] w-full text-left rounded-2xl bg-[var(--ink-600)]/90 hover:bg-[var(--ink-400)] border border-[var(--brass)]/45 backdrop-blur-md px-3 py-2.5 sm:px-4 sm:py-3 flex items-center gap-3 shadow-xl active:scale-[0.99] transition-all min-h-[58px]"
           >
             <span
-              className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl flex items-center justify-center shrink-0 border border-[#e8b45a]/28"
+              className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl flex items-center justify-center shrink-0 border border-[var(--brass)]/28"
               style={{ backgroundColor: `${recommendation.accent}22`, color: recommendation.accent }}
             >
               <RecIcon className="w-5 h-5" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[10px] font-bold text-[#e9b45f] uppercase tracking-wider">
+              <span className="block text-[10px] font-bold text-[var(--brass-soft)] uppercase tracking-wider">
                 Рекомендуемое действие
               </span>
-              <span className="block text-xs sm:text-sm font-bold text-[#f6efe1] leading-snug">
+              <span className="block text-xs sm:text-sm font-bold text-[var(--paper)] leading-snug">
                 {recommendation.title}
               </span>
-              <span className="block text-[10px] sm:text-[11px] text-[#f6efe1] leading-snug">
+              <span className="block text-[10px] sm:text-[11px] text-[var(--paper)] leading-snug">
                 {recommendation.sub}
               </span>
             </span>
-            <span className="shrink-0 inline-flex items-center gap-1 px-2.5 h-8 rounded-2xl bg-[#ff6f52]/15 border border-[#e8b45a]/40 text-[11px] font-bold text-[#f8d9a8] whitespace-nowrap">
+            <span className="shrink-0 inline-flex items-center gap-1 px-2.5 h-8 rounded-2xl bg-[var(--cinnabar-2)]/15 border border-[var(--brass)]/40 text-[11px] font-bold text-[var(--brass-light)] whitespace-nowrap">
               {recommendation.cta}
               <ChevronRight className="w-3.5 h-3.5" />
             </span>
@@ -410,28 +410,28 @@ const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, num
               onOpenModal({ type: 'supplies', tab: 'afk' });
             }}
             title="Открыть AFK-сундук"
-            className="min-w-[44px] w-full text-left rounded-2xl bg-[#221d2e]/88 hover:bg-[#342c45] border border-[#e8b45a]/24 backdrop-blur-md px-3 py-2.5 sm:px-4 flex flex-col gap-1.5 shadow-lg active:scale-[0.99] transition-all min-h-[64px]"
+            className="min-w-[44px] w-full text-left rounded-2xl bg-[var(--ink-600)]/88 hover:bg-[var(--ink-400)] border border-[var(--brass)]/24 backdrop-blur-md px-3 py-2.5 sm:px-4 flex flex-col gap-1.5 shadow-lg active:scale-[0.99] transition-all min-h-[64px]"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="flex items-center gap-2 min-w-0">
-                <span className="w-8 h-8 rounded-xl bg-[#ff6f52]/15 border border-[#e8b45a]/35 text-[#e9b45f] flex items-center justify-center shrink-0">
+                <span className="w-8 h-8 rounded-xl bg-[var(--cinnabar-2)]/15 border border-[var(--brass)]/35 text-[var(--brass-soft)] flex items-center justify-center shrink-0">
                   <Gift className="w-4 h-4" />
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-[11px] sm:text-xs font-bold text-[#f6efe1] leading-tight">
+                  <span className="block text-[11px] sm:text-xs font-bold text-[var(--paper)] leading-tight">
                     AFK-добыча
                   </span>
-                  <span className="block text-[10px] sm:text-[11px] text-[#f6efe1] leading-tight tabular-nums">
+                  <span className="block text-[10px] sm:text-[11px] text-[var(--paper)] leading-tight tabular-nums">
                     +{formatCash(afkPerHour.gold)} зол./ч
                     {afkPerHour.dia > 0 ? ` · +${formatCash(afkPerHour.dia)} алм./ч` : ''}
                   </span>
                 </span>
               </span>
               <span className="shrink-0 text-right leading-tight">
-                <span className="block text-[11px] sm:text-xs font-extrabold text-[#f8d9a8] tabular-nums whitespace-nowrap">
+                <span className="block text-[11px] sm:text-xs font-extrabold text-[var(--brass-light)] tabular-nums whitespace-nowrap">
                   {formatCash(afk.gold)} зол.
                 </span>
-                <span className="block text-[10px] text-[#b0f4e6] tabular-nums whitespace-nowrap">
+                <span className="block text-[10px] text-[var(--jade-7)] tabular-nums whitespace-nowrap">
                   {formatCash(afk.dia)} алм.
                 </span>
               </span>
@@ -439,11 +439,11 @@ const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, num
             <div className="flex items-center gap-2">
               <div className="flex-1 h-1.5 rounded-full bg-white/10 overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#ff6f52] to-[#ff9a7c]"
+                  className="h-full rounded-full bg-gradient-to-r from-[var(--cinnabar-2)] to-[var(--cinnabar-4)]"
                   style={{ width: `${afkPct}%` }}
                 />
               </div>
-              <span className="text-[10px] text-[#f6efe1] tabular-nums whitespace-nowrap">
+              <span className="text-[10px] text-[var(--paper)] tabular-nums whitespace-nowrap">
                 {afkAtCap ? 'Кап 12 ч ✓' : `${formatAfkDuration(afk.sec)} / 12 ч`}
               </span>
             </div>
@@ -475,7 +475,7 @@ const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, num
 
       {/* BOTTOM-LEFT QUIET ADVISOR WHISPER BOX (CHAT BOX POSITION) */}
       <div className="relative z-10 w-full max-w-[920px] mx-auto px-3.5 sm:px-6 lg:px-6 pb-3 sm:pb-4 flex items-end justify-between gap-3">
-        <div className="w-full sm:max-w-[380px] rounded-2xl bg-[#100e17]/84 border border-[#e8b45a]/24 px-3 py-2 backdrop-blur-md shadow-lg">
+        <div className="w-full sm:max-w-[380px] rounded-2xl bg-[var(--ink-900)]/84 border border-[var(--brass)]/24 px-3 py-2 backdrop-blur-md shadow-lg">
           <div className="flex items-center gap-2.5">
             <button
               type="button"
@@ -483,7 +483,7 @@ const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, num
                 SFX.play('click');
                 setPickerOpen((v) => !v);
               }}
-              className="min-w-[44px] min-h-[44px] shrink-0 rounded-full ring-2 ring-[#ff6f52]/75 hover:scale-105 transition-transform"
+              className="min-w-[44px] min-h-[44px] shrink-0 rounded-full ring-2 ring-[var(--cinnabar-2)]/75 hover:scale-105 transition-transform"
               title="Сменить советника"
             >
               <img
@@ -501,17 +501,17 @@ const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, num
               }}
               className="min-w-[44px] min-h-[44px] min-w-0 flex-1 text-left"
             >
-              <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#e9b45f]">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold text-[var(--brass-soft)]">
                 <MessageCircle className="w-3 h-3" />
                 <span>{flagshipHero.name}</span>
-                <span className="text-[#e2d6c2] font-normal">· Советник</span>
+                <span className="text-[var(--paper-2)] font-normal">· Советник</span>
               </div>
-              <p className="text-xs text-[#f6efe1] leading-snug line-clamp-2">«{currentQuote}»</p>
+              <p className="text-xs text-[var(--paper)] leading-snug line-clamp-2">«{currentQuote}»</p>
             </button>
           </div>
 
           {pickerOpen && (
-            <div className="mt-2 pt-2 border-t border-[#e8b45a]/22 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <div className="mt-2 pt-2 border-t border-[var(--brass)]/22 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
               {unlockedHeroes.map((id) => (
                 <button
                   key={id}
@@ -524,7 +524,7 @@ const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, num
                   }}
                   title={HERO_DB[id].name}
                   className={`min-w-[44px] min-h-[44px] p-0.5 rounded-full shrink-0 ${
-                    id === flagshipId ? 'ring-2 ring-[#ff6f52]' : 'opacity-70 hover:opacity-100'
+                    id === flagshipId ? 'ring-2 ring-[var(--cinnabar-2)]' : 'opacity-70 hover:opacity-100'
                   }`}
                 >
                   <img

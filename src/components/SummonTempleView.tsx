@@ -191,9 +191,9 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
       <div className={fullPage ? 'lg:col-span-4 space-y-3' : 'grid grid-cols-4 gap-1.5'}>
         {fullPage && (
           <div className="surface-panel rounded-2xl p-4 sm:p-5 space-y-4">
-            <div className="flex items-baseline justify-between gap-2 pb-3 border-b border-[#e8b45a]/22">
-              <h1 className="font-display text-2xl font-bold text-[#f6efe1]">Храм Призыва</h1>
-              <span className="text-xs font-semibold text-[#e9b45f] tabular-nums">
+            <div className="flex items-baseline justify-between gap-2 pb-3 border-b border-[var(--brass)]/22">
+              <h1 className="font-display text-2xl font-bold text-[var(--paper)]">Храм Призыва</h1>
+              <span className="text-xs font-semibold text-[var(--brass-soft)] tabular-nums">
                 {unlockedCount} / {PLAYABLE_IDS.length}
               </span>
             </div>
@@ -212,8 +212,8 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
                     }}
                     className={`min-w-[44px] min-h-[48px] px-1.5 py-1.5 rounded-2xl text-[11px] leading-tight font-semibold text-center border transition-colors ${
                       active
-                        ? 'bg-gradient-to-b from-[#342c45] to-[#2a2438] text-[#f6efe1] border-[#e8b45a]/80'
-                        : 'bg-white/[0.04] text-[#e2d6c2] border-[#e8b45a]/22 hover:text-white'
+                        ? 'bg-gradient-to-b from-[var(--ink-400)] to-[var(--ink-500)] text-[var(--paper)] border-[var(--brass)]/80'
+                        : 'bg-white/[0.04] text-[var(--paper-2)] border-[var(--brass)]/22 hover:text-white'
                     }`}
                   >
                     {BANNER_INFO[m].title}
@@ -236,13 +236,13 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
                     className={`min-w-[44px] min-h-[44px] w-full p-3.5 rounded-2xl text-left border transition-colors ${
                       active
                         ? m === 'sacred'
-                          ? 'bg-gradient-to-r from-[#2a2438] to-[#2a2438] text-[#f6efe1] border-[#e8b45a]/80'
-                          : 'bg-[#342c45] text-[#f6efe1] border-[#e8b45a]/70'
-                        : 'bg-white/[0.03] text-[#f6efe1] border-[#e8b45a]/20 hover:bg-white/[0.07]'
+                          ? 'bg-gradient-to-r from-[var(--ink-500)] to-[var(--ink-500)] text-[var(--paper)] border-[var(--brass)]/80'
+                          : 'bg-[var(--ink-400)] text-[var(--paper)] border-[var(--brass)]/70'
+                        : 'bg-white/[0.03] text-[var(--paper)] border-[var(--brass)]/20 hover:bg-white/[0.07]'
                     }`}
                   >
                     <div className="text-sm font-bold">{BANNER_INFO[m].title}</div>
-                    <div className={`text-xs mt-0.5 ${active ? 'text-[#f6efe1]' : 'text-[#e2d6c2]'}`}>
+                    <div className={`text-xs mt-0.5 ${active ? 'text-[var(--paper)]' : 'text-[var(--paper-2)]'}`}>
                       {BANNER_INFO[m].subtitle}
                     </div>
                   </button>
@@ -250,12 +250,12 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
               })}
             </div>
 
-            <div className="pt-3 border-t border-[#e8b45a]/22 flex items-center justify-between text-xs sm:text-sm font-semibold text-[#f6efe1] tabular-nums">
+            <div className="pt-3 border-t border-[var(--brass)]/22 flex items-center justify-between text-xs sm:text-sm font-semibold text-[var(--paper)] tabular-nums">
               <span className="inline-flex items-center gap-1.5">
-                <ScrollText className="w-4 h-4 text-[#e9b45f]" /> Свитки: {scrolls}
+                <ScrollText className="w-4 h-4 text-[var(--brass-soft)]" /> Свитки: {scrolls}
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <Gem className="w-4 h-4 text-[#d6fbf3]" /> {prog.diamonds.toLocaleString('ru-RU')}
+                <Gem className="w-4 h-4 text-[var(--jade-pale)]" /> {prog.diamonds.toLocaleString('ru-RU')}
               </span>
             </div>
           </div>
@@ -274,8 +274,8 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
                 }}
                 className={`min-w-[44px] min-h-[45px] px-2 rounded-2xl text-xs font-semibold border transition-colors ${
                   active
-                    ? 'bg-[#342c45] text-[#f6efe1] border-[#e8b45a]/75'
-                    : 'bg-white/[0.04] text-[#e2d6c2] border-[#e8b45a]/22 hover:text-white'
+                    ? 'bg-[var(--ink-400)] text-[var(--paper)] border-[var(--brass)]/75'
+                    : 'bg-white/[0.04] text-[var(--paper-2)] border-[var(--brass)]/22 hover:text-white'
                 }`}
               >
                 {BANNER_INFO[m].shortTitle}
@@ -289,28 +289,28 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
         <div
           className={`relative rounded-2xl border p-5 sm:p-6 text-white overflow-hidden transition-colors shadow-xl ${
             isSacred
-              ? 'bg-gradient-to-b from-[#15121d] via-[#1b1725] to-[#100e17] border-[#e8b45a]/60'
-              : 'bg-gradient-to-b from-[#1b1725] via-[#2a2438] to-[#100e17] border-white/14'
+              ? 'bg-gradient-to-b from-[var(--ink-800)] via-[var(--ink-700)] to-[var(--ink-900)] border-[var(--brass)]/60'
+              : 'bg-gradient-to-b from-[var(--ink-700)] via-[var(--ink-500)] to-[var(--ink-900)] border-white/14'
           }`}
         >
           {/* Top Altar Header + Pity bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#e8b45a]/22">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--brass)]/22">
             <div>
-              <div className="font-display text-2xl font-bold text-[#f6efe1] leading-tight">
+              <div className="font-display text-2xl font-bold text-[var(--paper)] leading-tight">
                 {BANNER_INFO[banner].title}
               </div>
-              <div className="text-xs sm:text-sm text-[#e2d6c2] mt-0.5">
+              <div className="text-xs sm:text-sm text-[var(--paper-2)] mt-0.5">
                 {BANNER_INFO[banner].subtitle}
               </div>
             </div>
             <div className="text-right">
-              <div className="text-xs font-semibold text-[#e9b45f] tabular-nums flex items-center justify-end gap-1.5">
+              <div className="text-xs font-semibold text-[var(--brass-soft)] tabular-nums flex items-center justify-end gap-1.5">
                 <Crown className="w-4 h-4" />
                 {isSacred ? `Гарант UR/SSR через ${pityLeft}` : `До Мифика: ${pityLeft}`}
               </div>
               <div className="w-36 h-1.5 rounded-full bg-white/10 mt-1.5 overflow-hidden ml-auto">
                 <div
-                  className="h-full bg-gradient-to-r from-[#ff6f52] to-[#ff9a7c] transition-[width] duration-300"
+                  className="h-full bg-gradient-to-r from-[var(--cinnabar-2)] to-[var(--cinnabar-4)] transition-[width] duration-300"
                   style={{ width: `${(pity / pityMax) * 100}%` }}
                 />
               </div>
@@ -320,9 +320,9 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
           {/* Sacred Oath Featured Legend Strip */}
           {banner === 'sacred' && (
             <div className="mt-4 space-y-2.5">
-              <div className="flex items-center justify-between text-xs text-[#f6efe1]">
+              <div className="flex items-center justify-between text-xs text-[var(--paper)]">
                 <span>Легенды алтаря (Порядок, Хаос и редкие SSR)</span>
-                <span className="font-semibold text-[#e9b45f] tabular-nums">
+                <span className="font-semibold text-[var(--brass-soft)] tabular-nums">
                   Открыто {unlockedCount}/{PLAYABLE_IDS.length}
                 </span>
               </div>
@@ -337,8 +337,8 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
                       key={id}
                       className={`p-2 rounded-2xl border flex flex-col items-center text-center ${
                         h.tier === 'UR'
-                          ? 'bg-[#221d2e]/80 border-[#e8b45a]/55'
-                          : 'bg-white/[0.04] border-[#e8b45a]/22'
+                          ? 'bg-[var(--ink-600)]/80 border-[var(--brass)]/55'
+                          : 'bg-white/[0.04] border-[var(--brass)]/22'
                       }`}
                     >
                       <div className="relative">
@@ -347,19 +347,19 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
                           alt={h.name}
                           referrerPolicy="no-referrer"
                           className={`w-11 h-11 rounded-full object-cover object-top border-2 ${
-                            h.tier === 'UR' ? 'border-[#e8b45a]' : 'border-[#4fc7b3]'
+                            h.tier === 'UR' ? 'border-[var(--brass)]' : 'border-[var(--jade-8)]'
                           } ${unlocked ? '' : 'opacity-80'}`}
                         />
                         {!unlocked && (
-                          <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-[#100e17] border border-[#e8b45a] flex items-center justify-center">
-                            <Lock className="w-2.5 h-2.5 text-[#f8d9a8]" />
+                          <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-[var(--ink-900)] border border-[var(--brass)] flex items-center justify-center">
+                            <Lock className="w-2.5 h-2.5 text-[var(--brass-light)]" />
                           </span>
                         )}
                       </div>
                       <div className="text-xs font-semibold text-white truncate max-w-full mt-1.5">
                         {h.name}
                       </div>
-                      <div className="text-[11px] font-semibold text-[#e9b45f] tabular-nums">
+                      <div className="text-[11px] font-semibold text-[var(--brass-soft)] tabular-nums">
                         {unlocked ? `★${prog.owned[id].stars}` : `${shards}/${req}`}
                       </div>
                       {onTestHero && (
@@ -369,7 +369,7 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
                             SFX.play('click');
                             onTestHero(id);
                           }}
-                          className="min-w-[44px] mt-1.5 min-h-[44px] w-full py-1 rounded-xl bg-white/10 hover:bg-[#ff6f52] hover:text-[#1a0f11] text-[11px] font-bold text-[#f6efe1] transition-colors"
+                          className="min-w-[44px] mt-1.5 min-h-[44px] w-full py-1 rounded-xl bg-white/10 hover:bg-[var(--cinnabar-2)] hover:text-[var(--ink-maroon)] text-[11px] font-bold text-[var(--paper)] transition-colors"
                           title={`Испытать ${h.name} в пробном бою`}
                         >
                           Тест
@@ -397,12 +397,12 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
                     }}
                     className={`min-w-[44px] min-h-[44px] p-2.5 rounded-2xl text-left border transition-colors ${
                       active
-                        ? 'bg-[#ff6f52] text-[#1a0f11] border-[#e8b45a]'
-                        : 'bg-white/[0.04] text-[#f6efe1] border-[#e8b45a]/22 hover:bg-white/[0.08]'
+                        ? 'bg-[var(--cinnabar-2)] text-[var(--ink-maroon)] border-[var(--brass)]'
+                        : 'bg-white/[0.04] text-[var(--paper)] border-[var(--brass)]/22 hover:bg-white/[0.08]'
                     }`}
                   >
                     <div className="text-xs font-bold">{FACTIONS[f].name}</div>
-                    <div className={`text-[11px] mt-0.5 ${active ? 'text-[#1a0f11]' : 'text-[#e2d6c2]'}`}>
+                    <div className={`text-[11px] mt-0.5 ${active ? 'text-[var(--ink-maroon)]' : 'text-[var(--paper-2)]'}`}>
                       {FACTIONS[f].bonus}
                     </div>
                   </button>
@@ -414,10 +414,10 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
           {/* Wish List Selector */}
           {banner === 'wish' && (
             <div className="mt-4 space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#f6efe1]">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--paper)]">
                 <span>Избранный герой (100% на 10-м гаранте)</span>
                 <div className="flex items-center gap-2.5">
-                  <span className="font-semibold text-[#e9b45f]">
+                  <span className="font-semibold text-[var(--brass-soft)]">
                     {HERO_DB[wishHeroId].name} ·{' '}
                     {isHeroUnlocked(prog, wishHeroId) ? `★${prog.owned[wishHeroId].stars}` : 'Не открыт'}
                   </span>
@@ -450,8 +450,8 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
                       title={HERO_DB[id].name}
                       className={`min-w-[44px] min-h-[44px] p-1.5 rounded-2xl flex flex-col items-center border transition-colors ${
                         active
-                          ? 'bg-[#40354f] border-[#e8b45a]'
-                          : 'bg-white/[0.03] border-[#e8b45a]/20 hover:bg-white/[0.08]'
+                          ? 'bg-[var(--ink-300)] border-[var(--brass)]'
+                          : 'bg-white/[0.03] border-[var(--brass)]/20 hover:bg-white/[0.08]'
                       }`}
                     >
                       <div className="relative">
@@ -459,15 +459,15 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
                           src={ArtStore.getPortraitSrc(id)}
                           alt={HERO_DB[id].name}
                           referrerPolicy="no-referrer"
-                          className={`w-9 h-9 rounded-full object-cover object-top border border-[#c08a4a]/70 ${
+                          className={`w-9 h-9 rounded-full object-cover object-top border border-[var(--brass-5)]/70 ${
                             unlocked ? '' : 'opacity-70'
                           }`}
                         />
                         {!unlocked && (
-                          <Lock className="w-3 h-3 text-[#e9b45f] absolute -bottom-0.5 -right-0.5 bg-[#15121d] rounded-full p-0.5" />
+                          <Lock className="w-3 h-3 text-[var(--brass-soft)] absolute -bottom-0.5 -right-0.5 bg-[var(--ink-800)] rounded-full p-0.5" />
                         )}
                       </div>
-                      <span className="text-[10px] font-semibold text-[#f6efe1] truncate max-w-full mt-1">
+                      <span className="text-[10px] font-semibold text-[var(--paper)] truncate max-w-full mt-1">
                         {HERO_DB[id].name}
                       </span>
                     </button>
@@ -481,7 +481,7 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
           <div className="mt-5 min-h-[180px] flex flex-col items-center justify-center">
             {phase === 'idle' && (
               <div className="text-center space-y-3 py-3">
-                <div className="relative mx-auto w-24 h-24 rounded-full border-2 border-[#e8b45a]/80 bg-[#15121d] flex items-center justify-center shadow-[0_0_32px_rgba(232,188,92,0.28)]">
+                <div className="relative mx-auto w-24 h-24 rounded-full border-2 border-[var(--brass)]/80 bg-[var(--ink-800)] flex items-center justify-center shadow-[0_0_32px_rgba(232,188,92,0.28)]">
                   {banner === 'wish' ? (
                     <img
                       src={ArtStore.getPortraitSrc(wishHeroId)}
@@ -497,13 +497,13 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
                       className="w-20 h-20 rounded-full object-cover object-top"
                     />
                   ) : (
-                    <Compass className="w-10 h-10 text-[#e9b45f]" />
+                    <Compass className="w-10 h-10 text-[var(--brass-soft)]" />
                   )}
                 </div>
-                <p className="text-xs sm:text-sm text-[#f6efe1] max-w-[440px] leading-relaxed">
+                <p className="text-xs sm:text-sm text-[var(--paper)] max-w-[440px] leading-relaxed">
                   {BANNER_INFO[banner].oddsNote}
                 </p>
-                <div className="flex items-center justify-center gap-4 text-xs font-semibold text-[#e2d6c2] tabular-nums">
+                <div className="flex items-center justify-center gap-4 text-xs font-semibold text-[var(--paper-2)] tabular-nums">
                   <span>Свитков: {scrolls}</span>
                   <span className="text-white/25">·</span>
                   <span>Всего призывов: {prog.totalSummons ?? 0}</span>
@@ -516,13 +516,13 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
                 <div
                   className={`w-20 h-20 rounded-full border-4 flex items-center justify-center animate-summon-charge ${
                     hasHighRarity
-                      ? 'border-[#e8b45a] bg-[#ff9a7c]/25 shadow-[0_0_40px_rgba(255,211,92,0.9)]'
-                      : 'border-[#4fc7b3] bg-[#7fe6d2]/20 shadow-[0_0_28px_rgba(103,216,247,0.65)]'
+                      ? 'border-[var(--brass)] bg-[var(--cinnabar-4)]/25 shadow-[0_0_40px_rgba(255,211,92,0.9)]'
+                      : 'border-[var(--jade-8)] bg-[var(--jade-soft)]/20 shadow-[0_0_28px_rgba(103,216,247,0.65)]'
                   }`}
                 >
                   <Sparkles className="w-9 h-9 text-white" />
                 </div>
-                <div className="font-display text-lg font-bold text-[#f8d9a8]">
+                <div className="font-display text-lg font-bold text-[var(--brass-light)]">
                   {hasHighRarity ? 'Сияние легендарной печати!' : 'Призыв героя из Астреи...'}
                 </div>
               </div>
@@ -532,7 +532,7 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
               <div className="w-full space-y-3.5">
                 {!allRevealed && pulls.length > 1 && (
                   <div className="flex items-center justify-between text-xs sm:text-sm">
-                    <span className="text-[#f6efe1]">Нажми на печати, чтобы открыть героев</span>
+                    <span className="text-[var(--paper)]">Нажми на печати, чтобы открыть героев</span>
                     <button
                       type="button"
                       onClick={revealAllCards}
@@ -563,22 +563,22 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
                           onClick={() => revealCard(idx)}
                           className={`min-w-[44px] min-h-[136px] p-2.5 rounded-2xl border-2 flex flex-col items-center justify-center gap-2 transition-transform hover:-translate-y-1 active:scale-95 ${
                             isUR || isMythic
-                              ? 'bg-gradient-to-b from-[#9c2c1c] to-[#1c0c10] border-[#e8b45a] shadow-[0_0_20px_rgba(255,218,107,0.65)]'
+                              ? 'bg-gradient-to-b from-[var(--cinnabar-7)] to-[var(--ink-coal)] border-[var(--brass)] shadow-[0_0_20px_rgba(255,218,107,0.65)]'
                               : isRadiant
-                                ? 'bg-gradient-to-b from-[#2a2438] to-[#15121d] border-[#e2d6c2]'
-                                : 'bg-gradient-to-b from-[#342c45] to-[#15121d] border-[#4fc7b3]/70'
+                                ? 'bg-gradient-to-b from-[var(--ink-500)] to-[var(--ink-800)] border-[var(--paper-2)]'
+                                : 'bg-gradient-to-b from-[var(--ink-400)] to-[var(--ink-800)] border-[var(--jade-8)]/70'
                           }`}
                         >
                           <Sparkles
                             className={`w-6 h-6 ${
                               isUR || isMythic
-                                ? 'text-[#f8d9a8]'
+                                ? 'text-[var(--brass-light)]'
                                 : isRadiant
-                                  ? 'text-[#f6efe1]'
-                                  : 'text-[#d6fbf3]'
+                                  ? 'text-[var(--paper)]'
+                                  : 'text-[var(--jade-pale)]'
                             }`}
                           />
-                          <span className="text-xs font-bold text-[#f6efe1]">
+                          <span className="text-xs font-bold text-[var(--paper)]">
                             {item.isNewUnlock ? 'Новый!' : isUR ? 'UR!' : isMythic ? 'Мифик!' : isRadiant ? 'SSR' : 'Открыть'}
                           </span>
                         </button>
@@ -590,42 +590,42 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
                         key={`${item.id}-${idx}`}
                         className={`p-2.5 rounded-2xl border-2 flex flex-col items-center text-center animate-card-reveal ${
                           isUR
-                            ? 'bg-gradient-to-b from-[#342c45] to-[#15121d] border-[#e8b45a]'
+                            ? 'bg-gradient-to-b from-[var(--ink-400)] to-[var(--ink-800)] border-[var(--brass)]'
                             : isMythic
-                              ? 'bg-gradient-to-b from-[#2a1114] to-[#1c0c10] border-[#e8b45a]'
+                              ? 'bg-gradient-to-b from-[var(--ink-ember)] to-[var(--ink-coal)] border-[var(--brass)]'
                               : isRadiant
-                                ? 'bg-gradient-to-b from-[#221d2e] to-[#100e17] border-[#e2d6c2]'
-                                : 'bg-[#2a2438] border-[#e8b45a]/32'
+                                ? 'bg-gradient-to-b from-[var(--ink-600)] to-[var(--ink-900)] border-[var(--paper-2)]'
+                                : 'bg-[var(--ink-500)] border-[var(--brass)]/32'
                         }`}
                       >
-                        <div className="text-[10px] font-bold mb-1.5 text-[#e9b45f]">
+                        <div className="text-[10px] font-bold mb-1.5 text-[var(--brass-soft)]">
                           {item.isNewUnlock ? 'Новый герой' : `${item.tier} · ${FACTIONS[hero.faction].name}`}
                         </div>
                         <img
                           src={ArtStore.getPortraitSrc(item.id)}
                           alt={hero.name}
                           referrerPolicy="no-referrer"
-                          className="w-14 h-14 rounded-full object-cover object-top border-2 border-[#e8b45a]"
+                          className="w-14 h-14 rounded-full object-cover object-top border-2 border-[var(--brass)]"
                         />
                         <div className="text-xs font-bold text-white truncate max-w-full mt-1.5">
                           {hero.name}
                         </div>
                         {item.isNewUnlock ? (
-                          <div className="text-xs font-bold text-[#8ff2da] mt-0.5">
+                          <div className="text-xs font-bold text-[var(--jade-3)] mt-0.5">
                             Открыт · ★{item.starsAfter}
                           </div>
                         ) : item.shardsGained > 0 ? (
-                          <div className="text-xs font-bold text-[#8ff2da] tabular-nums mt-0.5">
+                          <div className="text-xs font-bold text-[var(--jade-3)] tabular-nums mt-0.5">
                             +{item.shardsGained} оск.
                           </div>
                         ) : (
-                          <div className="text-xs font-bold text-[#f8d9a8] tabular-nums flex items-center gap-0.5 mt-0.5">
-                            <Star className="w-3 h-3 fill-[#f8d9a8]" />
+                          <div className="text-xs font-bold text-[var(--brass-light)] tabular-nums flex items-center gap-0.5 mt-0.5">
+                            <Star className="w-3 h-3 fill-[var(--brass-light)]" />
                             {item.starsGained > 0 ? `+${item.starsGained} (★${item.starsAfter})` : 'МАКС'}
                           </div>
                         )}
                         {item.bonusGold > 0 && (
-                          <div className="text-[11px] font-semibold text-[#8ff2da] tabular-nums mt-0.5 flex items-center gap-0.5">
+                          <div className="text-[11px] font-semibold text-[var(--jade-3)] tabular-nums mt-0.5 flex items-center gap-0.5">
                             <Coins className="w-3 h-3" /> +{item.bonusGold}
                           </div>
                         )}
@@ -635,9 +635,9 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
                 </div>
 
                 {featuredHero && (
-                  <div className="rounded-2xl bg-white/[0.05] border border-[#e8b45a]/22 px-4 py-2.5 text-xs sm:text-sm text-[#f6efe1] flex items-center justify-between gap-3">
+                  <div className="rounded-2xl bg-white/[0.05] border border-[var(--brass)]/22 px-4 py-2.5 text-xs sm:text-sm text-[var(--paper)] flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <span className="font-bold text-[#e9b45f]">{HERO_DB[featuredHero.id].name}:</span>{' '}
+                      <span className="font-bold text-[var(--brass-soft)]">{HERO_DB[featuredHero.id].name}:</span>{' '}
                       «{HERO_GREETINGS[featuredHero.id][0]}»
                     </div>
                     {onOpenHeroStudio && isHeroUnlocked(prog, featuredHero.id) && (
@@ -657,7 +657,7 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
         </div>
 
         {/* 3. Summon Action Buttons — на мобиле закреплены у нижнего края скролла */}
-        <div className="sticky bottom-0 z-30 -mx-1 px-1 pt-3 pb-2 bg-gradient-to-t from-[#100e17] via-[#100e17]/95 to-transparent sm:static sm:p-0 sm:bg-none">
+        <div className="sticky bottom-0 z-30 -mx-1 px-1 pt-3 pb-2 bg-gradient-to-t from-[var(--ink-900)] via-[var(--ink-900)]/95 to-transparent sm:static sm:p-0 sm:bg-none">
           <div className="grid grid-cols-3 gap-2 sm:gap-3">
             <button
               type="button"
@@ -666,7 +666,7 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
               className={`min-w-[44px] min-h-[56px] px-1.5 sm:px-4 rounded-2xl flex flex-col items-center justify-center ${
                 freeReady
                   ? 'btn-emerald'
-                  : 'bg-white/[0.04] border border-[#e8b45a]/22 text-[#b9ac97] cursor-not-allowed'
+                  : 'bg-white/[0.04] border border-[var(--brass)]/22 text-[var(--muted)] cursor-not-allowed'
               }`}
             >
               <span className="text-[13px] sm:text-sm font-bold leading-tight text-center">
@@ -684,10 +684,10 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
               className="min-w-[44px] min-h-[56px] px-1.5 sm:px-4 rounded-2xl btn-teal disabled:opacity-40 flex flex-col items-center justify-center"
             >
               <span className="text-[13px] sm:text-sm font-bold leading-tight text-center">Призыв ×1</span>
-              <span className="text-[11px] sm:text-xs text-[#d6fbf3] tabular-nums inline-flex items-center gap-1 leading-tight">
+              <span className="text-[11px] sm:text-xs text-[var(--jade-pale)] tabular-nums inline-flex items-center gap-1 leading-tight">
                 {scrolls >= 1 ? (
                   <>
-                    <ScrollText className="w-3.5 h-3.5 text-[#e9b45f]" /> 1 свиток
+                    <ScrollText className="w-3.5 h-3.5 text-[var(--brass-soft)]" /> 1 свиток
                   </>
                 ) : (
                   <>

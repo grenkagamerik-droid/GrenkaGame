@@ -213,42 +213,42 @@ export const CombatView: React.FC<CombatViewProps> = ({
   const src = `${import.meta.env.BASE_URL}blood-battle.html`;
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-center bg-[#0b0a11] select-none overflow-hidden">
-      <div className="relative w-full max-w-[480px] h-full bg-[#100e17] overflow-hidden">
+    <div className="fixed inset-0 z-40 flex justify-center bg-[var(--ink-950)] select-none overflow-hidden">
+      <div className="relative w-full max-w-[480px] h-full bg-[var(--ink-900)] overflow-hidden">
         <iframe
           key={iframeNonce}
           ref={iframeRef}
           src={src}
           title="Астрея — бой"
           allow="autoplay; fullscreen"
-          className="w-full h-full border-0 block bg-[#0b0a11]"
+          className="w-full h-full border-0 block bg-[var(--ink-950)]"
         />
         {(phase === 'loading' || phase === 'waiting') && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#100e17] text-[#e9b45f]">
-            <div className="w-10 h-10 rounded-full border-2 border-[#e8b45a]/25 border-t-[#e8b45a] animate-spin" />
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[var(--ink-900)] text-[var(--brass-soft)]">
+            <div className="w-10 h-10 rounded-full border-2 border-[var(--brass)]/25 border-t-[var(--brass)] animate-spin" />
             <div className="font-display text-sm tracking-[0.2em] uppercase">Загрузка боя…</div>
           </div>
         )}
         {phase === 'error' && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-[#100e17] px-6 text-center text-[#f6efe1]">
-            <div className="font-display text-base tracking-[0.12em] text-[#e9b45f]">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-[var(--ink-900)] px-6 text-center text-[var(--paper)]">
+            <div className="font-display text-base tracking-[0.12em] text-[var(--brass-soft)]">
               Не удалось загрузить бой
             </div>
-            <div className="text-xs text-[#8fe9da]">
+            <div className="text-xs text-[var(--jade-5)]">
               Движок не подтвердил запуск. Награды не начислены.
             </div>
             <div className="flex gap-2">
               <button
                 type="button"
                 onClick={retry}
-                className="min-h-[44px] min-w-[120px] rounded-xl bg-[#ff6f52] px-4 text-sm font-bold text-[#1a0f11]"
+                className="min-h-[44px] min-w-[120px] rounded-xl bg-[var(--cinnabar-2)] px-4 text-sm font-bold text-[var(--ink-maroon)]"
               >
                 Повторить
               </button>
               <button
                 type="button"
                 onClick={() => onQuitRef.current()}
-                className="min-h-[44px] min-w-[120px] rounded-xl border border-[#e8b45a]/40 px-4 text-sm font-bold text-[#f6efe1]"
+                className="min-h-[44px] min-w-[120px] rounded-xl border border-[var(--brass)]/40 px-4 text-sm font-bold text-[var(--paper)]"
               >
                 Вернуться
               </button>

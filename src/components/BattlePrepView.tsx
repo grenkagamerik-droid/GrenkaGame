@@ -145,7 +145,7 @@ const formatDelta = (delta: number): string => {
 };
 
 const deltaTextClass = (delta: number): string =>
-  delta > 0 ? 'text-[#8ff2da]' : delta < 0 ? 'text-[#ff8f7c]' : 'text-[#e2d6c2]';
+  delta > 0 ? 'text-[var(--jade-3)]' : delta < 0 ? 'text-[var(--cinnabar-5)]' : 'text-[var(--paper-2)]';
 
 type PowerVerdict = 'strong' | 'edge' | 'even' | 'weak' | 'none';
 
@@ -160,33 +160,33 @@ const getPowerVerdict = (mine: number, enemy: number): PowerVerdict => {
 const VERDICT_META: Record<PowerVerdict, { label: string; chip: string; number: string; enemy: string }> = {
   strong: {
     label: 'Уверенное преимущество',
-    chip: 'bg-[#2fc7ab]/15 border-[#5fe3c8]/45 text-[#b8f7ea]',
-    number: 'text-[#8ff2da]',
-    enemy: 'text-[#ffb3a4]',
+    chip: 'bg-[var(--jade-mid)]/15 border-[var(--jade-2)]/45 text-[var(--jade-mist)]',
+    number: 'text-[var(--jade-3)]',
+    enemy: 'text-[var(--cinnabar-pale)]',
   },
   edge: {
     label: 'Небольшой перевес',
-    chip: 'bg-[#2fc7ab]/10 border-[#5fe3c8]/35 text-[#b8f7ea]',
-    number: 'text-[#8ff2da]',
-    enemy: 'text-[#ffb3a4]',
+    chip: 'bg-[var(--jade-mid)]/10 border-[var(--jade-2)]/35 text-[var(--jade-mist)]',
+    number: 'text-[var(--jade-3)]',
+    enemy: 'text-[var(--cinnabar-pale)]',
   },
   even: {
     label: 'Почти на равных — решит расстановка',
-    chip: 'bg-[#d98f3e]/15 border-[#e9b45f]/45 text-[#f6d6a0]',
-    number: 'text-[#eec07a]',
-    enemy: 'text-[#ffb3a4]',
+    chip: 'bg-[var(--brass-4)]/15 border-[var(--brass-soft)]/45 text-[var(--brass-2)]',
+    number: 'text-[var(--brass-3)]',
+    enemy: 'text-[var(--cinnabar-pale)]',
   },
   weak: {
     label: 'Враг сильнее — усиль отряд',
-    chip: 'bg-[#ff5a6e]/15 border-[#ff6a5e]/45 text-[#ffb3a4]',
-    number: 'text-[#ff8f7c]',
-    enemy: 'text-[#ffb3a4]',
+    chip: 'bg-[var(--danger)]/15 border-[var(--cinnabar-3)]/45 text-[var(--cinnabar-pale)]',
+    number: 'text-[var(--cinnabar-5)]',
+    enemy: 'text-[var(--cinnabar-pale)]',
   },
   none: {
     label: '',
-    chip: 'bg-white/5 border-[#e8b45a]/22 text-[#e2d6c2]',
-    number: 'text-[#8ff2da]',
-    enemy: 'text-[#ffb3a4]',
+    chip: 'bg-white/5 border-[var(--brass)]/22 text-[var(--paper-2)]',
+    number: 'text-[var(--jade-3)]',
+    enemy: 'text-[var(--cinnabar-pale)]',
   },
 };
 
@@ -200,12 +200,12 @@ const advantageText = (mine: number, enemy: number): string => {
 };
 
 const rewardIcon = (kind: PrepReward['kind']) => {
-  if (kind === 'gold') return <Coins className="w-3.5 h-3.5 text-[#e9b45f]" />;
-  if (kind === 'diamonds') return <Gem className="w-3.5 h-3.5 text-[#8fe9da]" />;
-  if (kind === 'scrolls') return <ScrollText className="w-3.5 h-3.5 text-[#c5a8ff]" />;
-  if (kind === 'shards') return <Sparkles className="w-3.5 h-3.5 text-[#ffb3a4]" />;
-  if (kind === 'chest') return <Gift className="w-3.5 h-3.5 text-[#eec07a]" />;
-  return <Info className="w-3.5 h-3.5 text-[#e2d6c2]" />;
+  if (kind === 'gold') return <Coins className="w-3.5 h-3.5 text-[var(--brass-soft)]" />;
+  if (kind === 'diamonds') return <Gem className="w-3.5 h-3.5 text-[var(--jade-5)]" />;
+  if (kind === 'scrolls') return <ScrollText className="w-3.5 h-3.5 text-[var(--violet-2)]" />;
+  if (kind === 'shards') return <Sparkles className="w-3.5 h-3.5 text-[var(--cinnabar-pale)]" />;
+  if (kind === 'chest') return <Gift className="w-3.5 h-3.5 text-[var(--brass-3)]" />;
+  return <Info className="w-3.5 h-3.5 text-[var(--paper-2)]" />;
 };
 
 const comboStateLabel = (c: PrepCombo): string => {
@@ -574,27 +574,27 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
   return (
     <>
       <div
-        className="fixed inset-0 z-40 bg-[#0b0a11]/88 backdrop-blur-md overflow-y-auto p-2.5 sm:p-5 flex items-start sm:items-center justify-center"
+        className="fixed inset-0 z-40 bg-[var(--ink-950)]/88 backdrop-blur-md overflow-y-auto p-2.5 sm:p-5 flex items-start sm:items-center justify-center"
         onPointerMove={handleBoardPointerMove}
         onPointerUp={handleBoardPointerUp}
         onPointerCancel={cancelDrag}
       >
-      <div className="w-full max-w-[1120px] rounded-2xl bg-[#1b1725] border border-[#e8b45a]/35 shadow-2xl overflow-hidden text-[#f6efe1] my-auto animate-screen-in">
+      <div className="w-full max-w-[1120px] rounded-2xl bg-[var(--ink-700)] border border-[var(--brass)]/35 shadow-2xl overflow-hidden text-[var(--paper)] my-auto animate-screen-in">
         {/* Top Dark Sapphire Header */}
-        <div className="bg-[#15121d] px-4 sm:px-6 py-3.5 border-b border-[#e8b45a]/22 flex flex-wrap items-center justify-between gap-3">
+        <div className="bg-[var(--ink-800)] px-4 sm:px-6 py-3.5 border-b border-[var(--brass)]/22 flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
-              <span className="font-display text-xl sm:text-2xl font-bold text-[#f6efe1] leading-none">
+              <span className="font-display text-xl sm:text-2xl font-bold text-[var(--paper)] leading-none">
                 {context.title}
               </span>
               {context.modLabel && (
-                <span className="px-2 py-0.5 rounded-md bg-[#ff6f52]/15 border border-[#e8b45a]/40 text-xs font-bold text-[#e9b45f]">
+                <span className="px-2 py-0.5 rounded-md bg-[var(--cinnabar-2)]/15 border border-[var(--brass)]/40 text-xs font-bold text-[var(--brass-soft)]">
                   {context.modLabel}
                 </span>
               )}
 
             </div>
-            <div className="text-xs text-[#e2d6c2] mt-1">{context.subtitle}</div>
+            <div className="text-xs text-[var(--paper-2)] mt-1">{context.subtitle}</div>
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
@@ -605,7 +605,7 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                 onClose();
               }}
               aria-label="Закрыть расстановку"
-              className="w-11 h-11 rounded-2xl bg-white/[0.06] hover:bg-white/[0.12] border border-[#e8b45a]/22 flex items-center justify-center text-[#f6efe1] hover:text-white transition-colors shrink-0"
+              className="w-11 h-11 rounded-2xl bg-white/[0.06] hover:bg-white/[0.12] border border-[var(--brass)]/22 flex items-center justify-center text-[var(--paper)] hover:text-white transition-colors shrink-0"
             >
               <X className="w-5 h-5" />
             </button>
@@ -613,20 +613,20 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
         </div>
 
         {/* Power Verdict Strip: Твой БМ vs Враг БМ + оценка шансов */}
-        <div className="bg-[#100e17] px-4 sm:px-6 py-3 border-b border-[#e8b45a]/22">
+        <div className="bg-[var(--ink-900)] px-4 sm:px-6 py-3 border-b border-[var(--brass)]/22">
           <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4">
             <div className="flex items-end gap-3 sm:gap-4 tabular-nums shrink-0">
               <div>
-                <div className="text-[11px] text-[#e2d6c2] font-semibold">Твой БМ</div>
+                <div className="text-[11px] text-[var(--paper-2)] font-semibold">Твой БМ</div>
                 <div className={`text-2xl font-extrabold leading-none ${verdictMeta.number}`}>
                   {myPower.toLocaleString('ru-RU')}
                 </div>
               </div>
               {context.enemyPower > 0 && (
                 <>
-                  <span className="text-xs font-extrabold text-[#e9b45f] pb-0.5">VS</span>
+                  <span className="text-xs font-extrabold text-[var(--brass-soft)] pb-0.5">VS</span>
                   <div>
-                    <div className="text-[11px] text-[#ffb3a4]/75 font-semibold">Враг БМ</div>
+                    <div className="text-[11px] text-[var(--cinnabar-pale)]/75 font-semibold">Враг БМ</div>
                     <div className={`text-2xl font-extrabold leading-none ${verdictMeta.enemy}`}>
                       {context.enemyPower.toLocaleString('ru-RU')}
                     </div>
@@ -638,18 +638,18 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
               {context.enemyPower > 0 ? (
                 <>
                   <div className="h-2 rounded-full bg-white/10 overflow-hidden flex">
-                    <div className="h-full bg-[#5fe3c8]/85" style={{ width: `${myBarPct}%` }} />
-                    <div className="h-full bg-[#ff6a5e]/80" style={{ width: `${100 - myBarPct}%` }} />
+                    <div className="h-full bg-[var(--jade-2)]/85" style={{ width: `${myBarPct}%` }} />
+                    <div className="h-full bg-[var(--cinnabar-3)]/80" style={{ width: `${100 - myBarPct}%` }} />
                   </div>
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px]">
                     <span className={`px-2 py-0.5 rounded-md border font-bold ${verdictMeta.chip}`}>
                       {verdictMeta.label}
                     </span>
-                    <span className="text-[#e2d6c2] font-medium">{advantageLine} · оценка по соотношению БМ</span>
+                    <span className="text-[var(--paper-2)] font-medium">{advantageLine} · оценка по соотношению БМ</span>
                   </div>
                 </>
               ) : (
-                <div className="text-[11px] text-[#e2d6c2]">
+                <div className="text-[11px] text-[var(--paper-2)]">
                   Сила отряда перед боем · враг появится на арене
                 </div>
               )}
@@ -659,13 +659,13 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
 
         {/* Threat Radar Strip */}
         {context.threats.length > 0 && (
-          <div className="bg-[#2a170d]/45 text-[#f8d9a8] px-4 sm:px-6 py-2 border-b border-[#e9b45f]/20 flex flex-wrap items-center gap-2 text-xs">
-            <span className="font-bold text-[#e9b45f] flex items-center gap-1.5 shrink-0">
+          <div className="bg-[var(--ink-umber)]/45 text-[var(--brass-light)] px-4 sm:px-6 py-2 border-b border-[var(--brass-soft)]/20 flex flex-wrap items-center gap-2 text-xs">
+            <span className="font-bold text-[var(--brass-soft)] flex items-center gap-1.5 shrink-0">
               <AlertTriangle className="w-3.5 h-3.5" /> Радар угроз:
             </span>
             <div className="flex flex-wrap gap-x-4 gap-y-1">
               {context.threats.map((t, idx) => (
-                <span key={idx} className="text-[#f6efe1]">
+                <span key={idx} className="text-[var(--paper)]">
                   • {t}
                 </span>
               ))}
@@ -677,13 +677,13 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
         {rewards.length > 0 && (
           <div
             data-prep-rewards
-            className="bg-[#15121d]/80 px-4 sm:px-6 py-2.5 border-b border-[#e8b45a]/22"
+            className="bg-[var(--ink-800)]/80 px-4 sm:px-6 py-2.5 border-b border-[var(--brass)]/22"
           >
             <div className="flex items-center justify-between gap-2 mb-1.5">
-              <span className="text-[11px] font-bold text-[#e9b45f] flex items-center gap-1.5 uppercase tracking-wide">
+              <span className="text-[11px] font-bold text-[var(--brass-soft)] flex items-center gap-1.5 uppercase tracking-wide">
                 <Gift className="w-3.5 h-3.5" /> Награда за победу
               </span>
-              <span className="text-[10px] text-[#e2d6c2]/75">начисления после боя</span>
+              <span className="text-[10px] text-[var(--paper-2)]/75">начисления после боя</span>
             </div>
             <div
               className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0 custom-scroll"
@@ -696,24 +696,24 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                   data-reward-kind={r.kind}
                   className={`shrink-0 sm:shrink rounded-xl border px-2.5 py-1.5 min-w-[132px] max-w-[240px] ${
                     r.firstClear
-                      ? 'bg-[#2fc7ab]/10 border-[#5fe3c8]/40'
-                      : 'bg-white/[0.035] border-[#e8b45a]/22'
+                      ? 'bg-[var(--jade-mid)]/10 border-[var(--jade-2)]/40'
+                      : 'bg-white/[0.035] border-[var(--brass)]/22'
                   }`}
                 >
-                  <div className="flex items-center gap-1.5 text-[10px] font-semibold text-[#e2d6c2]">
+                  <div className="flex items-center gap-1.5 text-[10px] font-semibold text-[var(--paper-2)]">
                     {rewardIcon(r.kind)}
                     <span className="truncate">{r.label}</span>
                     {r.firstClear && (
-                      <span className="ml-auto px-1 py-px rounded bg-[#2fc7ab]/20 text-[#b8f7ea] text-[9px] font-extrabold shrink-0">
+                      <span className="ml-auto px-1 py-px rounded bg-[var(--jade-mid)]/20 text-[var(--jade-mist)] text-[9px] font-extrabold shrink-0">
                         1-я
                       </span>
                     )}
                   </div>
-                  <div className="text-sm font-extrabold text-[#f6efe1] tabular-nums leading-tight mt-0.5 break-words">
+                  <div className="text-sm font-extrabold text-[var(--paper)] tabular-nums leading-tight mt-0.5 break-words">
                     {r.value}
                   </div>
                   {r.note && (
-                    <div className="text-[10px] text-[#e2d6c2]/70 leading-snug mt-0.5 break-words">
+                    <div className="text-[10px] text-[var(--paper-2)]/70 leading-snug mt-0.5 break-words">
                       {r.note}
                     </div>
                   )}
@@ -728,10 +728,10 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
           {/* 3x3 Player Board vs 3x3 Enemy Board */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
             {/* Left: Player 3x3 Draggable Formation */}
-            <div className="lg:col-span-6 rounded-2xl bg-[#15121d] border border-[#e8b45a]/22 p-3.5 flex flex-col justify-between gap-3">
+            <div className="lg:col-span-6 rounded-2xl bg-[var(--ink-800)] border border-[var(--brass)]/22 p-3.5 flex flex-col justify-between gap-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <div className="text-sm font-bold text-[#f6efe1] flex items-center gap-2 flex-wrap">
+                  <div className="text-sm font-bold text-[var(--paper)] flex items-center gap-2 flex-wrap">
                     <span>
                       Твой строй ({squadIds.length}/{prog.format})
                     </span>
@@ -748,7 +748,7 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                       </span>
                     )}
                   </div>
-                  <div className="text-xs text-[#e2d6c2]">
+                  <div className="text-xs text-[var(--paper-2)]">
                     Перетяни героя в клетку или коснись двух клеток
                   </div>
                 </div>
@@ -783,7 +783,7 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                     className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl btn-teal text-xs font-bold flex items-center gap-1 whitespace-nowrap"
                     title="Надеть лучшие артефакты"
                   >
-                    <Wand2 className="w-3.5 h-3.5 text-[#7fe6d2]" /> Экип
+                    <Wand2 className="w-3.5 h-3.5 text-[var(--jade-soft)]" /> Экип
                   </button>
                 </div>
               </div>
@@ -794,10 +794,10 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                   <div key={r} className="space-y-1">
                     <div
                       className={`text-[11px] font-semibold flex items-center gap-1 ${
-                        activeRowIdx === r ? 'text-[#e9b45f]' : 'text-[#e2d6c2]'
+                        activeRowIdx === r ? 'text-[var(--brass-soft)]' : 'text-[var(--paper-2)]'
                       }`}
                     >
-                      {activeRowIdx === r && <span className="text-[#e9b45f]">▸</span>}
+                      {activeRowIdx === r && <span className="text-[var(--brass-soft)]">▸</span>}
                       <span>{ROW_BONUS_LABELS[r]}</span>
                     </div>
                     <div className="grid grid-cols-3 gap-2">
@@ -842,32 +842,32 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                             }}
                             className={`min-w-[44px] min-h-[44px] relative h-[70px] rounded-2xl border p-1 sm:p-1.5 flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-0.5 sm:gap-2 text-center sm:text-left transition-all ${
                               isHovered
-                                ? 'bg-[#2fc7ab]/20 border-[#5fe3c8] scale-[1.02] ring-2 ring-[#5fe3c8]/60'
+                                ? 'bg-[var(--jade-mid)]/20 border-[var(--jade-2)] scale-[1.02] ring-2 ring-[var(--jade-2)]/60'
                                 : isDraggedCell
-                                  ? 'bg-[#342c45]/60 border-[#e8b45a]/22 text-white opacity-40'
+                                  ? 'bg-[var(--ink-400)]/60 border-[var(--brass)]/22 text-white opacity-40'
                                   : dragActive
                                     ? heroId
-                                      ? 'bg-[#342c45] border-[#e8b45a]/45 text-white ring-1 ring-[#ff6f52]/35 hover:border-[#e8b45a]'
-                                      : 'bg-[#082826]/30 border-dashed border-[#5fe3c8]/60 text-[#b8f7ea] ring-1 ring-[#5fe3c8]/30'
+                                      ? 'bg-[var(--ink-400)] border-[var(--brass)]/45 text-white ring-1 ring-[var(--cinnabar-2)]/35 hover:border-[var(--brass)]'
+                                      : 'bg-[var(--ink-teal)]/30 border-dashed border-[var(--jade-2)]/60 text-[var(--jade-mist)] ring-1 ring-[var(--jade-2)]/30'
                                     : isSelected
-                                      ? 'bg-[#342c45] border-[#e8b45a] text-white shadow-md'
+                                      ? 'bg-[var(--ink-400)] border-[var(--brass)] text-white shadow-md'
                                       : isSwapTarget
                                         ? heroId
-                                          ? 'bg-[#2a2438] border-[#e8b45a]/50 text-white hover:border-[#e8b45a]'
-                                          : 'bg-[#082826]/30 border-dashed border-[#5fe3c8]/50 text-[#b8f7ea] hover:bg-[#0d3f3d]/35'
+                                          ? 'bg-[var(--ink-500)] border-[var(--brass)]/50 text-white hover:border-[var(--brass)]'
+                                          : 'bg-[var(--ink-teal)]/30 border-dashed border-[var(--jade-2)]/50 text-[var(--jade-mist)] hover:bg-[var(--ink-lagoon)]/35'
                                         : heroId
                                           ? cellThreats.length > 0
-                                            ? 'bg-[#100e17] border-[#ff6a5e]/75 text-white hover:border-[#e8b45a]'
-                                            : 'bg-[#342c45] border-[#e8b45a]/28 text-white hover:border-[#e8b45a]/70'
+                                            ? 'bg-[var(--ink-900)] border-[var(--cinnabar-3)]/75 text-white hover:border-[var(--brass)]'
+                                            : 'bg-[var(--ink-400)] border-[var(--brass)]/28 text-white hover:border-[var(--brass)]/70'
                                           : cellThreats.length > 0
-                                            ? 'bg-[#2c0c15]/35 border-dashed border-[#ff6a5e]/50 text-[#ffb3a4] hover:bg-[#2c0c15]/55'
-                                            : 'bg-white/[0.025] border-dashed border-[#e8b45a]/28 text-[#e2d6c2] hover:bg-white/[0.06]'
+                                            ? 'bg-[var(--ink-wine)]/35 border-dashed border-[var(--cinnabar-3)]/50 text-[var(--cinnabar-pale)] hover:bg-[var(--ink-wine)]/55'
+                                            : 'bg-white/[0.025] border-dashed border-[var(--brass)]/28 text-[var(--paper-2)] hover:bg-white/[0.06]'
                             }`}
                           >
                             {cellThreats.length > 0 && (
                               <span
                                 title={cellThreats.join(' · ')}
-                                className="absolute -top-2 right-1 px-1.5 py-0.5 rounded bg-[#d83d57] text-white text-[9px] font-extrabold leading-none shadow truncate max-w-[92%]"
+                                className="absolute -top-2 right-1 px-1.5 py-0.5 rounded bg-[var(--danger-deep)] text-white text-[9px] font-extrabold leading-none shadow truncate max-w-[92%]"
                               >
                                 {cellThreats[0]}
                               </span>
@@ -879,14 +879,14 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                                     src={ArtStore.getPortraitSrc(heroId)}
                                     alt={HERO_DB[heroId].name}
                                     referrerPolicy="no-referrer"
-                                    className={`w-8 h-8 sm:w-11 sm:h-11 rounded-xl object-cover object-top border border-[#e8b45a]/60 shrink-0 ${
+                                    className={`w-8 h-8 sm:w-11 sm:h-11 rounded-xl object-cover object-top border border-[var(--brass)]/60 shrink-0 ${
                                       hpPct <= 0 ? 'grayscale opacity-50' : ''
                                     }`}
                                   />
                                   {blessingApplies && isHeroBlessedToday(heroId) && (
                                     <span
                                       title={`Благословение дня (${dailyBlessing.name}): +15% АТК и Энергии`}
-                                      className="absolute -top-1.5 -left-1.5 w-4 h-4 rounded-full bg-[#ff6f52] text-[#1a0f11] text-[10px] font-black flex items-center justify-center shadow"
+                                      className="absolute -top-1.5 -left-1.5 w-4 h-4 rounded-full bg-[var(--cinnabar-2)] text-[var(--ink-maroon)] text-[10px] font-black flex items-center justify-center shadow"
                                     >
                                       ✦
                                     </span>
@@ -896,13 +896,13 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                                   <div className="text-[10px] sm:text-[11px] font-bold truncate leading-tight flex items-center justify-center sm:justify-start gap-1">
                                     <span className="truncate">{HERO_DB[heroId].name}</span>
                                     {isMerc && (
-                                      <span className="text-[9px] font-extrabold text-[#e9b45f] shrink-0">★Н</span>
+                                      <span className="text-[9px] font-extrabold text-[var(--brass-soft)] shrink-0">★Н</span>
                                     )}
                                   </div>
                                   <div
                                     title={rowMismatch && cellHint ? cellHint.warn : undefined}
                                     className={`text-[9px] sm:text-[11px] tabular-nums leading-tight truncate ${
-                                      rowMismatch ? 'text-[#eec07a]' : 'text-[#e2d6c2]'
+                                      rowMismatch ? 'text-[var(--brass-3)]' : 'text-[var(--paper-2)]'
                                     }`}
                                   >
                                     Ур.{displayLvl} · {HERO_DB[heroId].role}
@@ -911,7 +911,7 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                                     <div className="w-full h-1.5 bg-black/45 rounded-full mt-1 overflow-hidden">
                                       <div
                                         className={`h-full ${
-                                          hpPct <= 0.3 ? 'bg-[#ff6a5e]' : 'bg-[#5fe3c8]'
+                                          hpPct <= 0.3 ? 'bg-[var(--cinnabar-3)]' : 'bg-[var(--jade-2)]'
                                         }`}
                                         style={{ width: `${Math.round(hpPct * 100)}%` }}
                                       />
@@ -937,8 +937,8 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                 <div
                   className={`rounded-xl border px-2.5 py-1.5 text-xs leading-snug flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 ${
                     adviceMatch
-                      ? 'bg-[#2fc7ab]/[0.07] border-[#5fe3c8]/30 text-[#b8f7ea]'
-                      : 'bg-[#d98f3e]/[0.08] border-[#e9b45f]/35 text-[#f6d6a0]'
+                      ? 'bg-[var(--jade-mid)]/[0.07] border-[var(--jade-2)]/30 text-[var(--jade-mist)]'
+                      : 'bg-[var(--brass-4)]/[0.08] border-[var(--brass-soft)]/35 text-[var(--brass-2)]'
                   }`}
                 >
                   <span className="font-bold">{HERO_DB[adviceHeroId].name}</span>
@@ -949,16 +949,16 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                   </span>
                 </div>
               ) : (
-                <div className="rounded-xl border border-[#e8b45a]/22 bg-white/[0.025] px-2.5 py-1.5 text-xs text-[#e2d6c2] leading-snug">
+                <div className="rounded-xl border border-[var(--brass)]/22 bg-white/[0.025] px-2.5 py-1.5 text-xs text-[var(--paper-2)] leading-snug">
                   Выбери героя на доске — покажу бонус ряда и рекомендацию по роли.
                 </div>
               )}
 
               {/* Active Faction Synergies, Eclipse & Daily Blessing + превью новой синергии */}
-              <div className="pt-2.5 border-t border-[#e8b45a]/22 flex flex-wrap items-center gap-1.5 text-xs">
-                <span className="font-semibold text-[#e2d6c2]">Синергии:</span>
+              <div className="pt-2.5 border-t border-[var(--brass)]/22 flex flex-wrap items-center gap-1.5 text-xs">
+                <span className="font-semibold text-[var(--paper-2)]">Синергии:</span>
                 {synergies.length === 0 && !eclipse && blessedCount === 0 && !hoveredInfo ? (
-                  <span className="text-[#b9ac97]">Возьми 2+ героя одной фракции для бонуса</span>
+                  <span className="text-[var(--muted)]">Возьми 2+ героя одной фракции для бонуса</span>
                 ) : (
                   <>
                     {synergies.map((f) => (
@@ -975,12 +975,12 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                       </span>
                     ))}
                     {eclipse && (
-                      <span className="px-2 py-0.5 rounded-md bg-[#281b4d]/60 border border-[#a988f5]/40 text-[#f6d6a0] font-semibold">
+                      <span className="px-2 py-0.5 rounded-md bg-[var(--ink-indigo)]/60 border border-[var(--violet)]/40 text-[var(--brass-2)] font-semibold">
                         ☯ Затмение (+15% ульт)
                       </span>
                     )}
                     {blessingApplies && blessedCount > 0 && (
-                      <span className="px-2 py-0.5 rounded-md bg-[#ff6f52]/15 border border-[#e8b45a]/40 text-[#f8d9a8] font-semibold">
+                      <span className="px-2 py-0.5 rounded-md bg-[var(--cinnabar-2)]/15 border border-[var(--brass)]/40 text-[var(--brass-light)] font-semibold">
                         ✦ Дар дня: {dailyBlessing.name} ×{blessedCount} (+15% АТК/Энергия)
                       </span>
                     )}
@@ -989,7 +989,7 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                 {hoveredInfo && hoveredInfo.addedSyn.map((f) => (
                   <span
                     key={`add-${f}`}
-                    className="px-2 py-0.5 rounded-md border border-dashed border-[#5fe3c8]/70 bg-[#2fc7ab]/10 text-[#b8f7ea] font-bold"
+                    className="px-2 py-0.5 rounded-md border border-dashed border-[var(--jade-2)]/70 bg-[var(--jade-mid)]/10 text-[var(--jade-mist)] font-bold"
                   >
                     +{FACTIONS[f].name}
                   </span>
@@ -997,13 +997,13 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                 {hoveredInfo && hoveredInfo.lostSyn.map((f) => (
                   <span
                     key={`lost-${f}`}
-                    className="px-2 py-0.5 rounded-md border border-dashed border-[#ff6a5e]/60 bg-[#ff5a6e]/10 text-[#ffb3a4] font-bold"
+                    className="px-2 py-0.5 rounded-md border border-dashed border-[var(--cinnabar-3)]/60 bg-[var(--danger)]/10 text-[var(--cinnabar-pale)] font-bold"
                   >
                     −{FACTIONS[f].name}
                   </span>
                 ))}
                 {hoveredInfo && hoveredInfo.eclipseGained && (
-                  <span className="px-2 py-0.5 rounded-md border border-dashed border-[#a988f5]/70 bg-[#8b68e8]/15 text-[#d9c4ff] font-bold">
+                  <span className="px-2 py-0.5 rounded-md border border-dashed border-[var(--violet)]/70 bg-[var(--violet-deep)]/15 text-[var(--violet-pale)] font-bold">
                     +Затмение
                   </span>
                 )}
@@ -1011,13 +1011,13 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
             </div>
 
             {/* Right: Enemy 3x3 Formation Scout */}
-            <div className="lg:col-span-6 rounded-2xl bg-[#0b0a11] border border-[#ff6a5e]/20 p-3.5 text-white flex flex-col justify-between gap-3">
+            <div className="lg:col-span-6 rounded-2xl bg-[var(--ink-950)] border border-[var(--cinnabar-3)]/20 p-3.5 text-white flex flex-col justify-between gap-3">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="text-sm font-bold text-[#ffb3a4]">
+                  <div className="text-sm font-bold text-[var(--cinnabar-pale)]">
                     Строй противника ({context.enemies.length})
                   </div>
-                  <div className="text-xs text-[#ffd9d0]/65">
+                  <div className="text-xs text-[var(--cinnabar-mist)]/65">
                     Разведка позиций · Уровень врагов ~{context.enemyLevel}
                   </div>
                   {(enemyPreview.roles.length > 0 || enemyPreview.factions.length > 0) && (
@@ -1025,7 +1025,7 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                       {enemyPreview.roles.map(([role, count]) => (
                         <span
                           key={role}
-                          className="px-1.5 py-0.5 rounded-md bg-white/[0.06] border border-[#e8b45a]/22 text-[10px] font-semibold text-[#ffd9d0]/85"
+                          className="px-1.5 py-0.5 rounded-md bg-white/[0.06] border border-[var(--brass)]/22 text-[10px] font-semibold text-[var(--cinnabar-mist)]/85"
                         >
                           {role} ×{count}
                         </span>
@@ -1046,7 +1046,7 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                     </div>
                   )}
                 </div>
-                <span className="px-2.5 py-1 rounded-xl bg-[#ff5a6e]/15 border border-[#ff6a5e]/30 text-xs font-bold text-[#ffb3a4] tabular-nums shrink-0">
+                <span className="px-2.5 py-1 rounded-xl bg-[var(--danger)]/15 border border-[var(--cinnabar-3)]/30 text-xs font-bold text-[var(--cinnabar-pale)] tabular-nums shrink-0">
                   Ур. {context.enemyLevel}
                 </span>
               </div>
@@ -1055,7 +1055,7 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
               <div className="space-y-2">
                 {[0, 1, 2].map((r) => (
                   <div key={r} className="space-y-1">
-                    <div className="text-[11px] font-semibold text-[#ffb3a4]/60">
+                    <div className="text-[11px] font-semibold text-[var(--cinnabar-pale)]/60">
                       {r === 0 ? 'Передовая врага' : r === 1 ? 'Центр врага' : 'Тыл врага'}
                     </div>
                     <div className="grid grid-cols-3 gap-2">
@@ -1067,10 +1067,10 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                             key={`${c}-${r}`}
                             className={`h-[70px] rounded-2xl border p-1 sm:p-1.5 flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-0.5 sm:gap-2 text-center sm:text-left ${
                               cell?.isBoss
-                                ? 'bg-[#15121d] border-[#e8b45a]/80 shadow-[0_0_12px_rgba(255,106,77,0.2)]'
+                                ? 'bg-[var(--ink-800)] border-[var(--brass)]/80 shadow-[0_0_12px_rgba(255,106,77,0.2)]'
                                 : cell
-                                  ? 'bg-[#100e17] border-[#ff6a5e]/30'
-                                  : 'bg-white/[0.025] border-dashed border-[#e8b45a]/22'
+                                  ? 'bg-[var(--ink-900)] border-[var(--cinnabar-3)]/30'
+                                  : 'bg-white/[0.025] border-dashed border-[var(--brass)]/22'
                             }`}
                           >
                             {cell && eCfg ? (
@@ -1080,17 +1080,17 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                                     src={ArtStore.getPortraitSrc(cell.id)}
                                     alt={eCfg.name}
                                     referrerPolicy="no-referrer"
-                                    className="w-8 h-8 sm:w-11 sm:h-11 rounded-xl object-cover object-top border border-[#ff8f7c]/60"
+                                    className="w-8 h-8 sm:w-11 sm:h-11 rounded-xl object-cover object-top border border-[var(--cinnabar-5)]/60"
                                   />
                                   {cell.isBoss && (
-                                    <Crown className="w-3.5 h-3.5 text-[#e9b45f] absolute -top-1.5 -right-1.5 drop-shadow" />
+                                    <Crown className="w-3.5 h-3.5 text-[var(--brass-soft)] absolute -top-1.5 -right-1.5 drop-shadow" />
                                   )}
                                 </div>
                                 <div className="min-w-0 w-full sm:w-auto sm:flex-1">
-                                  <div className="text-[10px] sm:text-[11px] font-bold text-[#fff0ec] truncate leading-tight">
+                                  <div className="text-[10px] sm:text-[11px] font-bold text-[var(--paper-blush)] truncate leading-tight">
                                     {eCfg.name}
                                   </div>
-                                  <div className="text-[9px] sm:text-[11px] text-[#ffb3a4]/75 truncate leading-tight">
+                                  <div className="text-[9px] sm:text-[11px] text-[var(--cinnabar-pale)]/75 truncate leading-tight">
                                     {cell.isBoss
                                       ? 'Босс'
                                       : eCfg.assassin
@@ -1112,17 +1112,17 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                 ))}
               </div>
 
-              <div className="pt-2.5 border-t border-[#e8b45a]/22 text-xs text-[#f6efe1] leading-relaxed">
-                <span className="font-bold text-[#e9b45f]">Совет разведки:</span> {context.tip}
+              <div className="pt-2.5 border-t border-[var(--brass)]/22 text-xs text-[var(--paper)] leading-relaxed">
+                <span className="font-bold text-[var(--brass-soft)]">Совет разведки:</span> {context.tip}
               </div>
             </div>
           </div>
 
           {/* Tactics Controls Strip */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center bg-white/[0.035] border border-[#e8b45a]/22 rounded-2xl p-3">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center bg-white/[0.035] border border-[var(--brass)]/22 rounded-2xl p-3">
             {/* Battle Spell Picker */}
             <div className="lg:col-span-5 flex flex-wrap items-center gap-1.5">
-              <span className="text-xs font-bold text-[#e2d6c2] mr-1">Заклинание:</span>
+              <span className="text-xs font-bold text-[var(--paper-2)] mr-1">Заклинание:</span>
               {BATTLE_SPELLS.map((sp) => {
                 const active = prog.activeSpell === sp.id;
                 return (
@@ -1133,14 +1133,14 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                     title={sp.desc}
                     className={`min-w-[44px] min-h-[44px] px-2.5 rounded-xl text-xs font-bold flex items-center gap-1 transition-colors border ${
                       active
-                        ? 'bg-[#ff6f52]/18 border-[#e8b45a]/60 text-[#f6efe1]'
-                        : 'bg-white/[0.04] border-[#e8b45a]/22 text-[#f6efe1] hover:bg-white/[0.09]'
+                        ? 'bg-[var(--cinnabar-2)]/18 border-[var(--brass)]/60 text-[var(--paper)]'
+                        : 'bg-white/[0.04] border-[var(--brass)]/22 text-[var(--paper)] hover:bg-white/[0.09]'
                     }`}
                   >
-                    {sp.id === 'aegis' && <Shield className="w-3.5 h-3.5 text-[#7fe6d2]" />}
-                    {sp.id === 'inspire' && <Zap className="w-3.5 h-3.5 text-[#eec07a]" />}
-                    {sp.id === 'execute' && <Swords className="w-3.5 h-3.5 text-[#ff8f7c]" />}
-                    {sp.id === 'purify' && <Sparkles className="w-3.5 h-3.5 text-[#8ff2da]" />}
+                    {sp.id === 'aegis' && <Shield className="w-3.5 h-3.5 text-[var(--jade-soft)]" />}
+                    {sp.id === 'inspire' && <Zap className="w-3.5 h-3.5 text-[var(--brass-3)]" />}
+                    {sp.id === 'execute' && <Swords className="w-3.5 h-3.5 text-[var(--cinnabar-5)]" />}
+                    {sp.id === 'purify' && <Sparkles className="w-3.5 h-3.5 text-[var(--jade-3)]" />}
                     <span>{sp.name}</span>
                   </button>
                 );
@@ -1149,7 +1149,7 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
 
             {/* Tactical Plan Picker */}
             <div className="lg:col-span-4 flex flex-wrap items-center gap-1.5">
-              <span className="text-xs font-bold text-[#e2d6c2] mr-1">План:</span>
+              <span className="text-xs font-bold text-[var(--paper-2)] mr-1">План:</span>
               {TACTICAL_PLANS.map((p, idx) => {
                 const active = (prog.plan ?? 0) === idx;
                 return (
@@ -1160,8 +1160,8 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                     title={p.bonus}
                     className={`min-w-[44px] min-h-[44px] px-2.5 rounded-xl text-xs font-bold transition-colors border ${
                       active
-                        ? 'bg-[#ff6f52] border-[#e8b45a] text-[#1a0f11]'
-                        : 'bg-white/[0.04] border-[#e8b45a]/22 text-[#f6efe1] hover:bg-white/[0.09]'
+                        ? 'bg-[var(--cinnabar-2)] border-[var(--brass)] text-[var(--ink-maroon)]'
+                        : 'bg-white/[0.04] border-[var(--brass)]/22 text-[var(--paper)] hover:bg-white/[0.09]'
                     }`}
                   >
                     {p.name}
@@ -1184,9 +1184,9 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                 <button
                   type="button"
                   onClick={onOpenPresets}
-                  className="min-w-[44px] min-h-[44px] px-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-[#e8b45a]/24 text-[#f6efe1] text-xs font-bold flex items-center gap-1 whitespace-nowrap transition-colors"
+                  className="min-w-[44px] min-h-[44px] px-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-[var(--brass)]/24 text-[var(--paper)] text-xs font-bold flex items-center gap-1 whitespace-nowrap transition-colors"
                 >
-                  <Bookmark className="w-3.5 h-3.5 text-[#e9b45f]" /> Пресеты
+                  <Bookmark className="w-3.5 h-3.5 text-[var(--brass-soft)]" /> Пресеты
                 </button>
               )}
             </div>
@@ -1197,24 +1197,24 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
             {/* Альманах связок */}
             <section
               data-prep-combos
-              className="lg:col-span-6 rounded-2xl bg-[#15121d] border border-[#e8b45a]/22 p-3 min-w-0"
+              className="lg:col-span-6 rounded-2xl bg-[var(--ink-800)] border border-[var(--brass)]/22 p-3 min-w-0"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                <span className="text-sm font-bold text-[#f6efe1] flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-[#e9b45f]" /> Альманах связок
+                <span className="text-sm font-bold text-[var(--paper)] flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-[var(--brass-soft)]" /> Альманах связок
                 </span>
                 <span
                   data-prep-combo-count
                   className={`px-2 py-0.5 rounded-md border text-[10px] font-extrabold tabular-nums ${
                     combos.count > 0
-                      ? 'bg-[#2fc7ab]/15 border-[#5fe3c8]/45 text-[#b8f7ea]'
-                      : 'bg-white/[0.04] border-[#e8b45a]/22 text-[#e2d6c2]'
+                      ? 'bg-[var(--jade-mid)]/15 border-[var(--jade-2)]/45 text-[var(--jade-mist)]'
+                      : 'bg-white/[0.04] border-[var(--brass)]/22 text-[var(--paper-2)]'
                   }`}
                 >
                   {combos.count} / {combos.total} готово
                 </span>
               </div>
-              <div className="text-[10px] text-[#e2d6c2]/75 mb-2 leading-snug">
+              <div className="text-[10px] text-[var(--paper-2)]/75 mb-2 leading-snug">
                 Связка срабатывает, если ульта инициатора → ульта напарника в окне 7 с. Каждая
                 связка в цепочке усиливает «Созвучие».
               </div>
@@ -1232,46 +1232,46 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                       title={c.desc}
                       className={`w-[196px] shrink-0 rounded-xl border p-2 flex flex-col gap-0.5 ${
                         ready
-                          ? 'bg-[#2fc7ab]/[0.09] border-[#5fe3c8]/45'
+                          ? 'bg-[var(--jade-mid)]/[0.09] border-[var(--jade-2)]/45'
                           : partial
-                            ? 'bg-[#2a2438]/70 border-[#e8b45a]/35'
-                            : 'bg-white/[0.025] border-[#e8b45a]/18 opacity-85'
+                            ? 'bg-[var(--ink-500)]/70 border-[var(--brass)]/35'
+                            : 'bg-white/[0.025] border-[var(--brass)]/18 opacity-85'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1">
                         <span
                           className={`text-[10px] font-bold truncate ${
-                            ready ? 'text-[#b8f7ea]' : 'text-[#e2d6c2]'
+                            ready ? 'text-[var(--jade-mist)]' : 'text-[var(--paper-2)]'
                           }`}
                         >
-                          {HERO_DB[c.from].name} <span className="text-[#e9b45f]">→</span>{' '}
+                          {HERO_DB[c.from].name} <span className="text-[var(--brass-soft)]">→</span>{' '}
                           {HERO_DB[c.to].name}
                         </span>
                         <span
                           className={`px-1.5 py-px rounded text-[9px] font-extrabold shrink-0 ${
                             ready
-                              ? 'bg-[#2fc7ab]/25 text-[#b8f7ea]'
+                              ? 'bg-[var(--jade-mid)]/25 text-[var(--jade-mist)]'
                               : partial
-                                ? 'bg-[#e9b45f]/15 text-[#f6d6a0]'
-                                : 'bg-white/[0.06] text-[#e2d6c2]/70'
+                                ? 'bg-[var(--brass-soft)]/15 text-[var(--brass-2)]'
+                                : 'bg-white/[0.06] text-[var(--paper-2)]/70'
                           }`}
                         >
                           {ready ? '✓' : `${c.fromPos >= 0 ? '1' : '0'}/${c.toPos >= 0 ? '2' : '0'}`}
                         </span>
                       </div>
-                      <div className={`text-xs font-bold leading-tight ${ready ? 'text-[#f6efe1]' : 'text-[#f6efe1]/85'}`}>
+                      <div className={`text-xs font-bold leading-tight ${ready ? 'text-[var(--paper)]' : 'text-[var(--paper)]/85'}`}>
                         {c.name}
                       </div>
-                      <div className="text-[10px] text-[#e2d6c2]/75 leading-snug line-clamp-2">
+                      <div className="text-[10px] text-[var(--paper-2)]/75 leading-snug line-clamp-2">
                         {c.desc}
                       </div>
                       <div
                         className={`text-[10px] font-semibold mt-auto pt-1 ${
                           ready
-                            ? 'text-[#8ff2da]'
+                            ? 'text-[var(--jade-3)]'
                             : partial
-                              ? 'text-[#f6d6a0]'
-                              : 'text-[#e2d6c2]/60'
+                              ? 'text-[var(--brass-2)]'
+                              : 'text-[var(--paper-2)]/60'
                         }`}
                       >
                         {ready
@@ -1287,47 +1287,47 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
             {/* Приказы, фокус и активные тактики */}
             <section
               data-prep-briefing
-              className="lg:col-span-3 rounded-2xl bg-[#15121d] border border-[#e8b45a]/22 p-3 min-w-0 flex flex-col gap-2"
+              className="lg:col-span-3 rounded-2xl bg-[var(--ink-800)] border border-[var(--brass)]/22 p-3 min-w-0 flex flex-col gap-2"
             >
-              <div className="text-sm font-bold text-[#f6efe1] flex items-center gap-1.5">
-                <Target className="w-3.5 h-3.5 text-[#e9b45f]" /> Приказы и фокус
+              <div className="text-sm font-bold text-[var(--paper)] flex items-center gap-1.5">
+                <Target className="w-3.5 h-3.5 text-[var(--brass-soft)]" /> Приказы и фокус
               </div>
               <div className="space-y-1">
                 {briefing.orders.map((o) => (
                   <div key={o.mode} className="flex items-start gap-1.5 text-[10px] leading-snug">
-                    <kbd className="px-1 py-px rounded bg-white/10 border border-[#e8b45a]/30 text-[#f8d9a8] font-bold shrink-0">
+                    <kbd className="px-1 py-px rounded bg-white/10 border border-[var(--brass)]/30 text-[var(--brass-light)] font-bold shrink-0">
                       {o.key}
                     </kbd>
-                    <span className="text-[#f6efe1]">
+                    <span className="text-[var(--paper)]">
                       <b>{o.name}</b>{' '}
-                      <span className="text-[#e2d6c2]/75">— {o.desc}</span>
+                      <span className="text-[var(--paper-2)]/75">— {o.desc}</span>
                     </span>
                   </div>
                 ))}
               </div>
               {briefing.focus && (
-                <div className="rounded-xl bg-[#2a170d]/50 border border-[#e9b45f]/30 px-2 py-1.5 text-[10px] leading-snug">
-                  <div className="font-bold text-[#f8d9a8] flex items-center gap-1">
+                <div className="rounded-xl bg-[var(--ink-umber)]/50 border border-[var(--brass-soft)]/30 px-2 py-1.5 text-[10px] leading-snug">
+                  <div className="font-bold text-[var(--brass-light)] flex items-center gap-1">
                     <Crown className="w-3 h-3" /> Совет фокуса: {briefing.focus.name}
                   </div>
-                  <div className="text-[#e2d6c2]/80 mt-0.5">{briefing.focus.reason}</div>
-                  <div className="text-[#e2d6c2]/60 mt-0.5">
-                    Клик по врагу — фокус · <b className="text-[#f8d9a8]">X</b> — снять
+                  <div className="text-[var(--paper-2)]/80 mt-0.5">{briefing.focus.reason}</div>
+                  <div className="text-[var(--paper-2)]/60 mt-0.5">
+                    Клик по врагу — фокус · <b className="text-[var(--brass-light)]">X</b> — снять
                   </div>
                 </div>
               )}
-              <div className="pt-1.5 border-t border-[#e8b45a]/22 space-y-1 text-[10px] leading-snug text-[#e2d6c2]">
+              <div className="pt-1.5 border-t border-[var(--brass)]/22 space-y-1 text-[10px] leading-snug text-[var(--paper-2)]">
                 <div>
-                  <span className="font-bold text-[#f6efe1]">{briefing.spell.name}</span>{' '}
-                  <span className="text-[#e2d6c2]/60">· КД {briefing.spell.cd} с</span>
-                  <div className="text-[#e2d6c2]/75">{briefing.spell.desc}</div>
+                  <span className="font-bold text-[var(--paper)]">{briefing.spell.name}</span>{' '}
+                  <span className="text-[var(--paper-2)]/60">· КД {briefing.spell.cd} с</span>
+                  <div className="text-[var(--paper-2)]/75">{briefing.spell.desc}</div>
                 </div>
                 <div>
-                  <span className="font-bold text-[#f6efe1]">План «{briefing.plan.name}»</span>
-                  <div className="text-[#e2d6c2]/75">{briefing.plan.bonus}</div>
+                  <span className="font-bold text-[var(--paper)]">План «{briefing.plan.name}»</span>
+                  <div className="text-[var(--paper-2)]/75">{briefing.plan.bonus}</div>
                 </div>
                 {briefing.notes.map((note, i) => (
-                  <div key={i} className="text-[#f6d6a0]/85">
+                  <div key={i} className="text-[var(--brass-2)]/85">
                     {note}
                   </div>
                 ))}
@@ -1337,10 +1337,10 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
             {/* Досье бойца */}
             <section
               data-prep-hero={dossierHero?.id ?? ''}
-              className="lg:col-span-3 rounded-2xl bg-[#15121d] border border-[#e8b45a]/22 p-3 min-w-0 flex flex-col gap-1.5"
+              className="lg:col-span-3 rounded-2xl bg-[var(--ink-800)] border border-[var(--brass)]/22 p-3 min-w-0 flex flex-col gap-1.5"
             >
-              <div className="text-sm font-bold text-[#f6efe1] flex items-center gap-1.5">
-                <Info className="w-3.5 h-3.5 text-[#e9b45f]" /> Досье бойца
+              <div className="text-sm font-bold text-[var(--paper)] flex items-center gap-1.5">
+                <Info className="w-3.5 h-3.5 text-[var(--brass-soft)]" /> Досье бойца
               </div>
               {dossierHero ? (
                 <>
@@ -1349,34 +1349,34 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                       src={ArtStore.getPortraitSrc(dossierHero.id)}
                       alt={dossierHero.name}
                       referrerPolicy="no-referrer"
-                      className="w-10 h-10 rounded-xl object-cover object-top border border-[#e8b45a]/50 shrink-0"
+                      className="w-10 h-10 rounded-xl object-cover object-top border border-[var(--brass)]/50 shrink-0"
                     />
                     <div className="min-w-0">
-                      <div className="text-sm font-bold text-[#f6efe1] truncate flex items-center gap-1.5">
+                      <div className="text-sm font-bold text-[var(--paper)] truncate flex items-center gap-1.5">
                         {dossierHero.name}
-                        <span className="text-[9px] px-1 py-px rounded bg-[#e9b45f]/15 text-[#e9b45f] font-extrabold">
+                        <span className="text-[9px] px-1 py-px rounded bg-[var(--brass-soft)]/15 text-[var(--brass-soft)] font-extrabold">
                           {dossierHero.tier}
                         </span>
                       </div>
-                      <div className="text-[10px] text-[#e2d6c2] truncate">
+                      <div className="text-[10px] text-[var(--paper-2)] truncate">
                         Ур.{dossierHero.level} · {dossierHero.role}
                         {dossierHero.itemName ? ` · ${dossierHero.itemName}` : ''}
                       </div>
                     </div>
                   </div>
                   <div className="text-[10px] leading-snug">
-                    <span className="text-[#e9b45f] font-bold">Ульта:</span>{' '}
-                    <span className="text-[#f6efe1] font-semibold">{dossierHero.ultName}</span>
+                    <span className="text-[var(--brass-soft)] font-bold">Ульта:</span>{' '}
+                    <span className="text-[var(--paper)] font-semibold">{dossierHero.ultName}</span>
                   </div>
                   <div className="text-[10px] leading-snug">
-                    <span className="text-[#e9b45f] font-bold">{dossierHero.passiveName}:</span>{' '}
-                    <span className="text-[#e2d6c2]/85">{dossierHero.passiveDesc}</span>
+                    <span className="text-[var(--brass-soft)] font-bold">{dossierHero.passiveName}:</span>{' '}
+                    <span className="text-[var(--paper-2)]/85">{dossierHero.passiveDesc}</span>
                   </div>
                   {dossierHero.tactic && (
-                    <div className="text-[10px] leading-snug text-[#e2d6c2]/75 pt-1 border-t border-[#e8b45a]/22">
+                    <div className="text-[10px] leading-snug text-[var(--paper-2)]/75 pt-1 border-t border-[var(--brass)]/22">
                       {dossierHero.tactic}
                       {dossierHero.advice && (
-                        <span className="block text-[#ffb3a4]/80 mt-0.5">
+                        <span className="block text-[var(--cinnabar-pale)]/80 mt-0.5">
                           Совет: {dossierHero.advice}
                         </span>
                       )}
@@ -1384,7 +1384,7 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                   )}
                 </>
               ) : (
-                <div className="text-[10px] text-[#e2d6c2]/70">
+                <div className="text-[10px] text-[var(--paper-2)]/70">
                   Наведи или выбери героя — здесь появятся ульта, пассивка и тактика.
                 </div>
               )}
@@ -1392,21 +1392,21 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
           </div>
 
           {/* Candidate / Slot Hint: дельта БМ, синергии и подсказка по роли */}
-          <div className="rounded-2xl bg-white/[0.035] border border-[#e8b45a]/22 px-3 py-2 text-[11px] leading-snug min-h-[46px]">
+          <div className="rounded-2xl bg-white/[0.035] border border-[var(--brass)]/22 px-3 py-2 text-[11px] leading-snug min-h-[46px]">
             {hoverHeroId && hoveredInfo ? (
               <div className="space-y-0.5">
                 <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                  <span className="font-bold text-[#f6efe1]">{HERO_DB[hoverHeroId].name}</span>
+                  <span className="font-bold text-[var(--paper)]">{HERO_DB[hoverHeroId].name}</span>
                   {hoveredInfo.inSquad ? (
                     <>
-                      <span className="text-[#e2d6c2]">уже в строю · убрать:</span>
+                      <span className="text-[var(--paper-2)]">уже в строю · убрать:</span>
                       <span className={`font-bold tabular-nums ${deltaTextClass(hoveredInfo.swapDelta)}`}>
                         {formatDelta(hoveredInfo.swapDelta)}
                       </span>
                     </>
                   ) : (
                     <>
-                      <span className="text-[#e2d6c2]">
+                      <span className="text-[var(--paper-2)]">
                         {replaceHeroId ? `вместо ${HERO_DB[replaceHeroId].name}` : 'в свободный слот'}:
                       </span>
                       <span className={`font-bold tabular-nums ${deltaTextClass(hoveredInfo.swapDelta)}`}>
@@ -1415,11 +1415,11 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                     </>
                   )}
                 </div>
-                <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[#e2d6c2]">
+                <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[var(--paper-2)]">
                   {hoveredInfo.addedSyn.map((f) => (
                     <span
                       key={f}
-                      className="px-1.5 py-px rounded border border-[#5fe3c8]/45 bg-[#2fc7ab]/10 text-[#b8f7ea] font-bold"
+                      className="px-1.5 py-px rounded border border-[var(--jade-2)]/45 bg-[var(--jade-mid)]/10 text-[var(--jade-mist)] font-bold"
                     >
                       +{FACTIONS[f].name}
                     </span>
@@ -1427,13 +1427,13 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                   {hoveredInfo.lostSyn.map((f) => (
                     <span
                       key={f}
-                      className="px-1.5 py-px rounded border border-[#ff6a5e]/45 bg-[#ff5a6e]/10 text-[#ffb3a4] font-bold"
+                      className="px-1.5 py-px rounded border border-[var(--cinnabar-3)]/45 bg-[var(--danger)]/10 text-[var(--cinnabar-pale)] font-bold"
                     >
                       −{FACTIONS[f].name}
                     </span>
                   ))}
                   {hoveredInfo.eclipseGained && (
-                    <span className="px-1.5 py-px rounded border border-[#a988f5]/45 bg-[#8b68e8]/10 text-[#d9c4ff] font-bold">
+                    <span className="px-1.5 py-px rounded border border-[var(--violet)]/45 bg-[var(--violet-deep)]/10 text-[var(--violet-pale)] font-bold">
                       +Затмение
                     </span>
                   )}
@@ -1444,7 +1444,7 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                         {formatDelta(hoveredInfo.clickDelta)}
                       </span>
                       {(hoveredInfo.clickAddedSyn.length > 0 || hoveredInfo.clickEclipse) && (
-                        <span className="text-[#8ff2da] font-bold">
+                        <span className="text-[var(--jade-3)] font-bold">
                           {' '}
                           ·{' '}
                           {[
@@ -1458,15 +1458,15 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                 </div>
               </div>
             ) : selectedSlot !== null && squadIds[selectedSlot] ? (
-              <div className="text-[#f6efe1]">
-                <span className="font-bold text-[#e9b45f]">Слот выбран:</span>{' '}
+              <div className="text-[var(--paper)]">
+                <span className="font-bold text-[var(--brass-soft)]">Слот выбран:</span>{' '}
                 <span className="font-semibold">{HERO_DB[squadIds[selectedSlot]].name}</span> — клик по
                 герою ниже заменит его, клик по пустой клетке переставит.
               </div>
             ) : (
-              <div className="text-[#e2d6c2]">
-                Под героем — <span className="text-[#8ff2da] font-bold">+N БМ</span> /{' '}
-                <span className="text-[#ff8f7c] font-bold">−N БМ</span> при замене{' '}
+              <div className="text-[var(--paper-2)]">
+                Под героем — <span className="text-[var(--jade-3)] font-bold">+N БМ</span> /{' '}
+                <span className="text-[var(--cinnabar-5)] font-bold">−N БМ</span> при замене{' '}
                 {replaceHeroId ? `слота ${HERO_DB[replaceHeroId].name}` : 'свободного слота'}. Удержи или наведи на бойца в строю, чтобы увидеть эффект снятия. Выбери клетку на доске, чтобы заменить именно её.
               </div>
             )}
@@ -1507,11 +1507,11 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                     }}
                     className={`min-w-[44px] min-h-[44px] relative w-[70px] shrink-0 rounded-2xl p-1 border transition-all active:scale-95 ${
                       inMain
-                        ? 'bg-[#2a2438] border-[#e8b45a] text-white'
+                        ? 'bg-[var(--ink-500)] border-[var(--brass)] text-white'
                         : newSynergy
-                          ? 'bg-[#2a2438] border-[#5fe3c8]/70 text-white opacity-95 hover:opacity-100 ring-1 ring-[#5fe3c8]/40'
-                          : 'bg-white/[0.03] border-[#e8b45a]/22 text-[#e2d6c2] opacity-80 hover:opacity-100 hover:bg-white/[0.06]'
-                    } ${hovered ? 'ring-2 ring-[#ff6f52]/70' : ''}`}
+                          ? 'bg-[var(--ink-500)] border-[var(--jade-2)]/70 text-white opacity-95 hover:opacity-100 ring-1 ring-[var(--jade-2)]/40'
+                          : 'bg-white/[0.03] border-[var(--brass)]/22 text-[var(--paper-2)] opacity-80 hover:opacity-100 hover:bg-white/[0.06]'
+                    } ${hovered ? 'ring-2 ring-[var(--cinnabar-2)]/70' : ''}`}
                     title={`${HERO_DB[id].name} (${inMain ? 'убрать из строя' : 'добавить в строй'})${
                       info ? ` · ${formatDelta(info.swapDelta)}` : ''
                     }${blessed ? ' · Дар дня +15%' : ''}${
@@ -1519,14 +1519,14 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                     }`}
                   >
                     {blessed && (
-                      <span className="absolute top-0.5 right-0.5 w-3.5 h-3.5 rounded-full bg-[#ff6f52] text-[#1a0f11] text-[9px] font-black flex items-center justify-center shadow z-10">
+                      <span className="absolute top-0.5 right-0.5 w-3.5 h-3.5 rounded-full bg-[var(--cinnabar-2)] text-[var(--ink-maroon)] text-[9px] font-black flex items-center justify-center shadow z-10">
                         ✦
                       </span>
                     )}
                     {newSynergy && (
                       <span
                         title={`Активирует синергию: ${synergyNames.join(', ')}`}
-                        className="absolute -top-1 -left-1 w-4 h-4 rounded-full bg-[#2fc7ab] text-[#1a0f11] text-[9px] font-black flex items-center justify-center shadow z-10"
+                        className="absolute -top-1 -left-1 w-4 h-4 rounded-full bg-[var(--jade-mid)] text-[var(--ink-maroon)] text-[9px] font-black flex items-center justify-center shadow z-10"
                       >
                         ✦
                       </span>
@@ -1548,7 +1548,7 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                           ? inMain
                             ? hovered
                               ? deltaTextClass(info.swapDelta)
-                              : 'text-[#e9b45f]/80'
+                              : 'text-[var(--brass-soft)]/80'
                             : deltaTextClass(info.swapDelta)
                           : ''
                       }`}
@@ -1564,7 +1564,7 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                     {isLab && (
                       <div className="w-full h-1 bg-black/40 rounded-full mt-0.5 overflow-hidden">
                         <div
-                          className={`h-full ${hpPct <= 0.3 ? 'bg-[#ff6a5e]' : 'bg-[#5fe3c8]'}`}
+                          className={`h-full ${hpPct <= 0.3 ? 'bg-[var(--cinnabar-3)]' : 'bg-[var(--jade-2)]'}`}
                           style={{ width: `${Math.round(hpPct * 100)}%` }}
                         />
                       </div>
@@ -1582,7 +1582,7 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
           className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-1.5"
           style={{ left: dragPos.x, top: dragPos.y }}
         >
-          <div className="rounded-2xl bg-[#342c45] border-2 border-[#e8b45a] p-1.5 shadow-[0_18px_38px_rgba(0,0,0,0.65)] rotate-2 flex items-center gap-2 text-white">
+          <div className="rounded-2xl bg-[var(--ink-400)] border-2 border-[var(--brass)] p-1.5 shadow-[0_18px_38px_rgba(0,0,0,0.65)] rotate-2 flex items-center gap-2 text-white">
             <img
               src={ArtStore.getPortraitSrc(squadIds[dragSlot])}
               alt={HERO_DB[squadIds[dragSlot]].name}
@@ -1592,7 +1592,7 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
             <span className="text-xs font-bold pr-1">{HERO_DB[squadIds[dragSlot]].name}</span>
           </div>
           {hoverCell && !Number.isNaN(Number(hoverCell.split('-')[1])) && (
-            <span className="px-2 py-0.5 rounded-md bg-[#100e17]/95 border border-[#e8b45a]/45 text-[10px] font-bold text-[#f8d9a8] whitespace-nowrap shadow-lg">
+            <span className="px-2 py-0.5 rounded-md bg-[var(--ink-900)]/95 border border-[var(--brass)]/45 text-[10px] font-bold text-[var(--brass-light)] whitespace-nowrap shadow-lg">
               {ROW_BONUS_LABELS[Number(hoverCell.split('-')[1])]}
             </span>
           )}
@@ -1602,9 +1602,9 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
 
       {/* Sticky CTA Footer — всегда видна кнопка старта боя */}
       <div className="fixed inset-x-0 bottom-0 z-50 pointer-events-none">
-        <div className="bg-gradient-to-t from-[#0b0a11] via-[#0b0a11]/90 to-transparent pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="bg-gradient-to-t from-[var(--ink-950)] via-[var(--ink-950)]/90 to-transparent pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <div className="mx-auto w-full max-w-[1120px] px-2.5 sm:px-5 flex items-center justify-end gap-3">
-            <span className="hidden md:flex items-center gap-1.5 text-xs font-semibold text-[#f6efe1]/90 whitespace-nowrap drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
+            <span className="hidden md:flex items-center gap-1.5 text-xs font-semibold text-[var(--paper)]/90 whitespace-nowrap drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
               <kbd className="px-1.5 py-0.5 rounded-md bg-white/15 border border-white/35 text-[11px] font-bold text-white">Enter</kbd> начать бой
               <span className="opacity-60">·</span>
               <kbd className="px-1.5 py-0.5 rounded-md bg-white/15 border border-white/35 text-[11px] font-bold text-white">Esc</kbd> назад
