@@ -155,18 +155,26 @@ cp apps/bloodify-arena/web/battle.html /root/projects/GrenkaGame/public/blood-ba
   — по условиям провайдера. Пилот: один герой (idle/attack 6–8 кадров) или один
   эффект ульта, сравнить с текущим спрайтом.
 - **ui-ux-pro-max** (`nextlevelbuilder/ui-ux-pro-max-skill`, MIT) — установлен
-  глобально для OpenCode (`~/.config/opencode/skills`): `ui-ux-pro-max`,
-  `ui-styling`, `design-system`, `brand`, `banner-design`, `design`, `slides`.
-  Использовать для UI/UX-ревью, новых экранов, токенов, доступности, типографики;
-  не отменяет наш phone-only navy/gold/cyan дизайн и `ui-audit`/`visual-audit`.
-- **Обзор GitHub Trending (2026-12-30):** на будущее — `Leonxlnx/cinetic`
-  (промо/launch-ролики, MIT, нужны ffmpeg + skia/opencv), `anhao/ai-pose-gallery-zh`
-  (MIT, референсы персонажей 3-view/pose/depth/костюмы для консистентности
-  спрайтов; чужие картинки не перепаковывать), `anomalyco/rune` (нативный UI от
-  org Blood — следить), `opendatalab/MinerU` (PDF/Office → Markdown),
-  `anthropics/sandbox-runtime` (песочница для чужого кода). Остальное из
-  trending (Agent-Reach, pixijs, GNM, NOCA, Deep-Live-Cam, Decepticon и т.п.)
-  для нас не нужно. Подробности — в `docs/HANDOFF.md`.
+  глобально для OpenCode (`~/.opencode/skills`): оставлены только
+  `ui-ux-pro-max` и `ui-styling` (остальные скиллы пакета удалены как
+  нерелевантные). Использовать для UI/UX-ревью, новых экранов, доступности,
+  типографики; не отменяет наш phone-only navy/gold/cyan дизайн и
+  `ui-audit`/`visual-audit`.
+- **Agent-Reach** (`Panniantong/Agent-Reach`, MIT, ~130k★) — **не берём:**
+  это чтение китайских соцсетей/видео и login-gated страниц через фоновый
+  браузер с cookies из Chrome; у нас уже есть webfetch/websearch, Blood Browser,
+  Chrome и GitHub API, а китайские платформы и лишние логины/зависимости не
+  нужны. Может понадобиться только для контента китайских сообществ/видео или
+  закрытых логином обсуждений — ставить отдельно и на отдельный аккаунт.
+- **Итоговый стек (после сравнения):** 2D-арт — Agent Sprite Forge + текущие
+  `scripts/sprites/*`; UI/UX — ui-ux-pro-max + ui-styling (советники, не вместо
+  нашего дизайна/аудитов); браузер — Chrome для аудитов и Blood Browser для
+  быстрых проверок; промо — существующие `render-reel`/`frame-capture`.
+  Не ставим: `cinetic` (пересекается с render-reel/frame-capture),
+  `ai-pose-gallery-zh` (только при реальной проблеме консистентности),
+  `rune` (наблюдать), `MinerU`, `sandbox-runtime`. Остальное из trending
+  (Agent-Reach, pixijs, GNM, NOCA, Deep-Live-Cam, Decepticon и т.п.) отклонено.
+  Подробности — в `docs/HANDOFF.md`.
 - **Контент только Астреи:** 21 герой, оригинальные имена/ids; никаких названий и
   ассетов MLBB/MLA/Moonton.
 - Blood-конвенции: тесты `*_tests.blood`, явная видимость, без `let mut`, без

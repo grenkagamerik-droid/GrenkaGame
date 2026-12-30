@@ -226,29 +226,42 @@ cp apps/bloodify-arena/web/index.html /root/projects/GrenkaGame/bloodify-arena.h
   герой (idle/attack 6–8 кадров) или один эффект ульта, сравнить с текущим
   спрайтом по качеству, весу и скорости, без переписывания всего пайплайна.
 - **ui-ux-pro-max** (`nextlevelbuilder/ui-ux-pro-max-skill`, MIT, ~176k★) —
-  **установлен** глобально для OpenCode (`~/.config/opencode/skills`, пакет
-  `ui-ux-pro-max-cli` + `uipro init --ai opencode --global`): скиллы
-  `ui-ux-pro-max`, `ui-styling`, `design-system`, `brand`, `banner-design`,
-  `design`, `slides`. Использовать для UI/UX-ревью, новых экранов, токенов,
-  доступности, типографики; **не отменяет** наш phone-only navy/gold/cyan
-  дизайн и проверки `ui-audit`/`visual-audit`.
-- **Обзор GitHub Trending (2026-12-30, weekly/daily + TS/Python/Rust):**
-  полезные кандидаты на будущее (не установлены): `Leonxlnx/cinetic` (MIT,
-  ~16k★, motion-design skill для промо/launch-роликов; ffmpeg уже есть, нужны
-  Python skia/opencv; пересекается с render-reel/frame-capture),
-  `anhao/ai-pose-gallery-zh` (MIT, ~13k★, локальная галерея референсов
-  персонажей: 3-view/pose/depth/костюмы + ComfyUI — дополнение к Forge для
-  консистентности героев; картинки галереи не перепаковывать/не нарушать
-  чужие права), `anomalyco/rune` (нативный UI-фреймворк от org Blood — следить
-  на будущее), `opendatalab/MinerU` (PDF/Office → Markdown для доков),
-  `anthropics/sandbox-runtime` (OS-песочница для запуска чужого кода).
-  Не нужны сейчас: `Panniantong/Agent-Reach` (веб-ридер; у нас webfetch/
-  websearch/Blood Browser), `pixijs/pixijs` (бой рисует Blood), `google/GNM`
-  (3D-головы), `NVIDIA/NOCA`, `kalil0321/reverse-api-engineer`,
-  `Deep-Live-Cam`, `Decepticon`, `Vibe-Trading`, `linkedin-skills`,
-  `echo-dot-assist`, `anarlog`, `Horizon`, `ant-design`/`ionic`/`solid`/
-  `hono`/`nestjs`/`chakra` (стек фиксирован). `sickn33/agentic-awesome-skills`
-  — каталог скиллов, можно листать позже.
+  **установлен** глобально для OpenCode (`~/.opencode/skills`, пакет
+  `ui-ux-pro-max-cli` + `uipro init --ai opencode --global`): оставлены только
+  `ui-ux-pro-max` и `ui-styling`; нерелевантные скиллы пакета (`banner-design`,
+  `brand`, `design`, `design-system`, `slides`) удалены. Использовать для
+  UI/UX-ревью, новых экранов, доступности, типографики; **не отменяет** наш
+  phone-only navy/gold/cyan дизайн и проверки `ui-audit`/`visual-audit`.
+- **Agent-Reach** (`Panniantong/Agent-Reach`, MIT, ~130k★) — **не берём.**
+  Это CLI/skill для чтения китайских соцсетей и видео (Xiaohongshu, Bilibili,
+  V2EX, Xueqiu, Boss) и login-gated страниц (Reddit/X/YouTube/LinkedIn) через
+  отдельный фоновый браузер с копированием cookies из Chrome; ставит `uv` и
+  инструменты по каналам. Для GrenkaGame избыточен: у нас уже есть
+  webfetch/websearch, Blood Browser, Chrome и GitHub API; не нужны китайские
+  платформы, логины/куки и лишние зависимости. Может пригодиться только если
+  когда-то понадобится контент китайских сообществ/видео или закрытые логином
+  обсуждения — тогда ставить отдельно и на отдельный аккаунт.
+- **Итоговый выбранный стек инструментов (после сравнения всего):**
+  - **2D-арт/анимации/эффекты/карты:** Agent Sprite Forge (установлен) +
+    существующие `scripts/sprites/*` / `process-sprites.mjs` для статичных
+    спрайтов; наш Blood-бой и `host_render.js` — движок, не заменяется.
+  - **UI/UX:** ui-ux-pro-max + ui-styling (установлены) как советники; источник
+    истины — наш дизайн и `ui-audit`/`visual-audit`.
+  - **Браузер/проверки:** Chrome для `ui-audit`/`visual-audit`, Blood Browser
+    для быстрых HTML/страничных проверок и смоуков; webfetch/websearch — для
+    документации и поиска.
+  - **Промо/видео:** существующие `render-reel`/`frame-capture`; `cinetic`
+    не ставим (пересекается, требует skia/opencv — вернуться, если понадобится
+    именно launch-ролик).
+  - **Не ставим/наблюдаем:** `anhao/ai-pose-gallery-zh` (только если реально
+    понадобится консистентность референсов; чужие картинки не перепаковывать),
+    `anomalyco/rune` (нативный UI от org Blood — наблюдать),
+    `opendatalab/MinerU`, `anthropics/sandbox-runtime` (не нужны сейчас).
+  - **Отклонено как нерелевантное:** Agent-Reach, `pixijs/pixijs` (бой рисует
+    Blood), `google/GNM` (3D-головы), `NVIDIA/NOCA`,
+    `kalil0321/reverse-api-engineer`, `Deep-Live-Cam`, `Decepticon`,
+    `Vibe-Trading`, `linkedin-skills`, `echo-dot-assist`, `anarlog`, `Horizon`,
+    `ant-design`/`ionic`/`solid`/`hono`/`nestjs`/`chakra` (стек фиксирован).
 - **Напоминать пользователю** при подходящих задачах: если речь зайдёт о
   переписывании оболочки/UI на Blood, о весе приложения, о 3D/анимации/кат-инах,
   промо-видео, 2D-спрайтах/эффектах/картах, браузерной автоматизации/скрейпинге/
