@@ -246,6 +246,68 @@ try {
       record(`tide-lane-${bits}`, telegraphLane >= 0 && telegraphLane === impactLane,
         `Прилив: предупреждение и удар совпадают (mask=${bits})`, { telegraphLane, impactLane });
     }
+
+    // V10: world boss phases (damage thresholds), archetype helpers and cast
+    // duration shortening; bossCastMax is exposed as snapshot float 61.
+    for (const [mode, helpers] of [[2, [5, 9]], [3, [7, 3]], [4, [8, 4]]]) {
+      const a = makeArena(exports);
+      a.start(31, 0, mode, 0, 1, 424242);
+      a.exports.arena_set_auto(a.h, 1);
+      let s = a.snap();
+      const castMax0 = s[61];
+      const phases = [0, 0, 0];
+      let helperSeen = false;
+      let minCastMax = castMax0;
+      let castPhase3 = false;
+      const notices = new Set();
+      for (let i = 0; i < 3000; i += 1) {
+        a.step(1 / 60);
+        s = a.snap();
+        const ph = Math.round(s[25]);
+        for (let p = 1; p <= 3; p += 1) if (ph >= p && !phases[p - 1]) phases[p - 1] = i + 1;
+        if (s[34] >= 21 && s[34] <= 23 && s[36] > 0) notices.add(Math.round(s[34]));
+        if (ph >= 1 && !helperSeen) {
+          const heroes = a.units(s).filter((u) => u.alive && u.team > 0.5 && !u.isBoss).map((u) => u.hero);
+          helperSeen = helpers.every((h) => heroes.includes(h));
+        }
+        if (ph >= 3 && s[23] > 0) {
+          castPhase3 = true;
+          if (s[61] > 0.1) minCastMax = Math.min(minCastMax, s[61]);
+        }
+        if (castPhase3 && Math.round(s[0]) !== 1) break;
+        if (Math.round(s[0]) !== 1) break;
+      }
+      record(`boss-world-phases-${mode}`,
+        castMax0 === 3 && phases[0] > 0 && phases[1] > phases[0] && phases[2] > phases[1] && helperSeen && notices.has(21) && notices.has(22) && notices.has(23),
+        `Мировой босс ${mode}: три фазы, свои наёмники и уведомления`, { castMax0, phases, helperSeen, notices: [...notices] });
+      record(`boss-world-castmax-${mode}`, castPhase3 && minCastMax < 2.45 && minCastMax > 1.8,
+        `Мировой босс ${mode}: телеграф ускоряется в поздних фазах`, { castMax0, minCastMax, castPhase3 });
+    }
+
+    // V10: campaign / legend / trial bosses phase at 66% and 33% HP.
+    for (const [mode, code] of [[5, 24], [6, 25], [7, 26]]) {
+      const a = makeArena(exports);
+      a.start(31, 0, mode, 0, 1, 424242);
+      a.exports.arena_set_auto(a.h, 1);
+      let s = a.snap();
+      const phases = [0, 0];
+      const notices = new Set();
+      let minCastMax = 3;
+      for (let i = 0; i < 2200; i += 1) {
+        a.step(1 / 60);
+        s = a.snap();
+        const ph = Math.round(s[25]);
+        for (let p = 1; p <= 2; p += 1) if (ph >= p && !phases[p - 1]) phases[p - 1] = i + 1;
+        if (s[34] >= 24 && s[34] <= 26 && s[36] > 0) notices.add(Math.round(s[34]));
+        if (ph >= 1 && s[23] > 0 && s[61] > 0.1) minCastMax = Math.min(minCastMax, s[61]);
+        if (Math.round(s[0]) !== 1) break;
+      }
+      record(`boss-normal-phases-${mode}`,
+        phases[0] > 0 && phases[1] > phases[0] && notices.has(code) && notices.has(code + 0),
+        `Босс режима ${mode}: фазы на 66% и 33% ОЗ`, { phases, notices: [...notices] });
+      record(`boss-normal-castmax-${mode}`, minCastMax < 2.8,
+        `Босс режима ${mode}: телеграф короче в фазе`, { minCastMax });
+    }
   }
 
   if (wants('audio')) {
