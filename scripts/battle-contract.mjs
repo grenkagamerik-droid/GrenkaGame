@@ -346,6 +346,116 @@ try {
     }
   }
 
+  if (wants('tactics')) {
+    const hasTactics = typeof exports.arena_set_focus === 'function'
+      && typeof exports.arena_set_order === 'function'
+      && typeof exports.arena_tap_unit === 'function';
+    record('tactics-exports', hasTactics, 'WASM экспортирует приказы фокуса и строя');
+    if (hasTactics) {
+      const startTactic = () => {
+        const a = makeArena(exports);
+        a.start(31, 0, 0, 0, 1, 424242);
+        a.exports.arena_set_auto(a.h, 0);
+        return a;
+      };
+      // Focus marks a living enemy, is packed in the snapshot and drives ally targets.
+      {
+        const a = startTactic();
+        let s = a.snap();
+        const enemy = a.units(s).find((u) => u.team > 0.5 && u.alive);
+        const ally = a.units(s).find((u) => u.team < 0.5 && u.alive);
+        const setOk = a.exports.arena_set_focus(a.h, enemy.idx) === 1;
+        s = a.snap();
+        const packed = Math.round(s[37]) === enemy.idx;
+        for (let i = 0; i < 30; i += 1) { a.step(1 / 60); s = a.snap(); }
+        const n = Math.min(16, Math.round(s[48]));
+        let allies = 0, onFocus = 0;
+        for (let i = 0; i < n; i += 1) {
+          const w = HEADER + i * UNIT_STRIDE;
+          if (s[w + 1] < 0.5 && s[w + 2] > 0.5) {
+            allies += 1;
+            if (Math.round(s[w + 42]) === enemy.idx) onFocus += 1;
+          }
+        }
+        record('tactics-focus-target', setOk && packed && allies > 0 && onFocus === allies,
+          'фокус врага сохраняется в снапшоте и перенацеливает весь отряд', {
+            enemy: enemy.idx, focus: Math.round(s[37]), allies, onFocus,
+          });
+        const cleared = a.exports.arena_set_focus(a.h, -1) === 1 && Math.round(a.snap()[37]) === -1;
+        const allyRefused = a.exports.arena_set_focus(a.h, ally.idx) === 0;
+        record('tactics-focus-clear', cleared && allyRefused,
+          'фокус снимается, союзника отметить нельзя');
+      }
+      // Tap toggles enemy focus and ignores allies.
+      {
+        const a = startTactic();
+        const s0 = a.snap();
+        const enemy = a.units(s0).find((u) => u.team > 0.5 && u.alive);
+        const ally = a.units(s0).find((u) => u.team < 0.5 && u.alive);
+        a.exports.arena_tap_unit(a.h, enemy.idx);
+        const first = Math.round(a.snap()[37]);
+        a.exports.arena_tap_unit(a.h, ally.idx);
+        const afterAlly = Math.round(a.snap()[37]);
+        a.exports.arena_tap_unit(a.h, enemy.idx);
+        const second = Math.round(a.snap()[37]);
+        record('tactics-tap-toggle', first === enemy.idx && afterAlly === enemy.idx && second === -1,
+          'повторное нажатие на врага снимает фокус, союзник его не меняет', { first, afterAlly, second });
+      }
+      // Orders clamp to 0..2, pack into snapshot[57] and change deterministic combat.
+      {
+        const a = startTactic();
+        const set2 = a.exports.arena_set_order(a.h, 2) === 1 && Math.round(a.snap()[57]) === 2;
+        const clampHi = a.exports.arena_set_order(a.h, 99) === 1 && Math.round(a.snap()[57]) === 2;
+        const clampLo = a.exports.arena_set_order(a.h, -5) === 1 && Math.round(a.snap()[57]) === 0;
+        record('tactics-order-pack', set2 && clampHi && clampLo,
+          'приказ строя ограничен 0..2 и попадает в снапшот');
+        const runOrder = (order, seed = 424242) => {
+          const b = startTactic();
+          b.exports.arena_set_order(b.h, order);
+          let st = b.snap();
+          for (let i = 0; i < 600; i += 1) { b.step(1 / 60); st = b.snap(); }
+          return stableState(st);
+        };
+        const freeA = runOrder(0);
+        const freeB = runOrder(0);
+        const assault = runOrder(2);
+        const formation = runOrder(1);
+        record('tactics-order-deterministic', JSON.stringify(freeA) === JSON.stringify(freeB),
+          'одинаковые приказы и сид дают одинаковый бой');
+        record('tactics-order-impact', JSON.stringify(freeA) !== JSON.stringify(assault)
+          && JSON.stringify(freeA) !== JSON.stringify(formation),
+        'смена строя меняет исход боя, а не только подпись кнопки');
+      }
+      // Focus + order commands are deterministic when repeated.
+      {
+        const runCmd = () => {
+          const a = startTactic();
+          const s0 = a.snap();
+          const enemy = a.units(s0).find((u) => u.team > 0.5 && u.alive);
+          a.exports.arena_set_focus(a.h, enemy.idx);
+          a.exports.arena_set_order(a.h, 1);
+          let st = a.snap();
+          for (let i = 0; i < 240; i += 1) { a.step(1 / 60); st = a.snap(); }
+          return stableState(st);
+        };
+        record('tactics-command-deterministic', JSON.stringify(runCmd()) === JSON.stringify(runCmd()),
+          'фокус и строй воспроизводимы при одинаковых командах');
+      }
+      // Restart resets focus and order.
+      {
+        const a = startTactic();
+        const s0 = a.snap();
+        const enemy = a.units(s0).find((u) => u.team > 0.5 && u.alive);
+        a.exports.arena_set_focus(a.h, enemy.idx);
+        a.exports.arena_set_order(a.h, 2);
+        a.start(31, 0, 0, 0, 1, 424242);
+        const s1 = a.snap();
+        record('tactics-restart-reset', Math.round(s1[37]) === -1 && Math.round(s1[57]) === 0,
+          'новый бой сбрасывает фокус и строй');
+      }
+    }
+  }
+
   if (wants('abilities')) {
     const a = makeArena(exports);
     a.start(31, 0, 0, 0, 2, 424242);
