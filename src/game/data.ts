@@ -21,7 +21,7 @@ import type {
   SaveBackupEntry,
   StandardFactionId,
   UnitId,
-} from './types';
+} from './types.ts';
 import {
   MAX_SAVE_BACKUPS,
   configureStorageKeys,

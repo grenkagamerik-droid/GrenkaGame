@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  unit:
+    name: Lint, unit tests, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  browser:
+    name: Chrome smoke/e2e + Blood Browser light smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs: unit
+    env:
+      CHROME_PATH: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Ensure Google Chrome
+        run: |
+          if [ ! -x "$CHROME_PATH" ]; then
+            sudo apt-get update
+            sudo apt-get install -y google-chrome-stable
+          fi
+          "$CHROME_PATH" --version
+      - name: Chrome battle smoke
+        run: npm run smoke:battle -- --dist=dist
+      - name: Chrome e2e — all modes
+        run: npm run test:e2e -- --dist=dist
+      - name: Blood Browser light smoke (CDP)
+        run: npm run smoke:blood-browser -- --dist=dist

@@ -29,7 +29,7 @@ const TOP_FIELDS = ['w', 'h', 'format', 'lite', 'shake', 'units'] as const;
 // Слепок того же набора, что вернёт движок: держит список полей
 // синхронным с кодом через типизацию (tsc упадёт, если поле исчезло).
 type RenderState = ReturnType<
-  typeof import('../src/game/engine.ts').CombatEngine.prototype.getRenderState
+  typeof import('./engine.ts').CombatEngine.prototype.getRenderState
 >;
 type RenderUnit = RenderState['units'][number];
 

@@ -1,4 +1,4 @@
-import type { BattleReplay } from './rng';
+import type { BattleReplay } from './rng.ts';
 export type FactionId = 'light' | 'tech' | 'nature' | 'dark' | 'order' | 'chaos';
 export type StandardFactionId = 'light' | 'tech' | 'nature' | 'dark';
 export type HeroTier = 'SR' | 'SSR' | 'UR';
@@ -553,6 +553,43 @@ export interface CombatHudSnapshot {
   enemyLineup?: { id: UnitId; name: string; isBoss: boolean }[];
   labyrinthRelics?: LabyrinthRelicId[];
   dailyBlessingLabel?: string;
+}
+
+/**
+ * Конфиг запуска боя из оболочки. Раньше жил в legacy-движке
+ * (archive/legacy-engine/engine.ts), теперь это общий тип моста с Blood.
+ */
+export interface BattleStartConfig {
+  prog: GameProgress;
+  training: boolean;
+  practice: number;
+  trial: number;
+  leagueMatch: LeagueDraft | null;
+  towerFloor?: number;
+  factionTower?: {
+    faction: StandardFactionId;
+    floor: number;
+    squadIds: PlayableHeroId[];
+  };
+  worldBoss?: boolean;
+  /** Номер этапа кампании, чей элитный вариант играем (враги +5 уровней, особые награды). */
+  eliteStage?: number;
+  /** Номер этапа кампании для обычного/усложнённого боя (если не текущий этап прогресса). */
+  stage?: number;
+  /** Индекс босса-легенды из LEGEND_BOSSES (3.4). */
+  legendBoss?: number;
+  /** Сложность кампании: 'hard' (враги ×1.25, награды ×1.5, GP ×2) | 'night' (×1.5, ×2, GP ×3). */
+  difficulty?: CampaignDifficulty;
+  labyrinthRoom?: number;
+  labyrinthBranch?: 'standard' | 'elite';
+  labyrinthRelics?: LabyrinthRelicId[];
+  labyrinthHpPct?: Partial<Record<PlayableHeroId, number>>;
+  labyrinthMercenary?: PlayableHeroId | null;
+  trialHeroId?: PlayableHeroId;
+  /** 6.3: сид ГПСЧ боя (без него выбирается случайный; результат несёт его в replay). */
+  seed?: number;
+  /** 6.3: воспроизвести бой по записи (сид + ввод игрока) — «Повтор боя». */
+  replay?: BattleReplay;
 }
 
 export interface BattleResultData {

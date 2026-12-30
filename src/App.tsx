@@ -182,10 +182,10 @@ import {
 import { claimAllReadyRewards, getClaimAllCount } from './game/claimAll';
 import { debugSeedProgress, isDebugEnabled } from './game/debug';
 import { DebugOverlay } from './components/DebugOverlay';
-import type { BattleStartConfig } from './game/engine';
 import type {
   BattleHistoryEntry,
   BattleResultData,
+  BattleStartConfig,
   BattleSpellId,
   FactionId,
   GameProgress,
@@ -498,6 +498,7 @@ export function App() {
         practice: 4,
         trial: -1,
         leagueMatch: null,
+        stage: ctx.stageNum,
         difficulty: ctx.difficulty,
       });
     } else if (ctx.mode === 'elite') {
@@ -743,6 +744,20 @@ export function App() {
       return { ...p, speedMode: nextSpeed, fast: nextSpeed > 1 };
     });
   }, [updateProg]);
+
+  /** HUD Blood сообщил о смене Авто/скорости — сохраняем в прогресс. */
+  const handleBloodSettings = useCallback(
+    (settings: { auto: boolean; speed: number }) => {
+      const speedMode: 1 | 2 | 3 = settings.speed >= 4 ? 3 : settings.speed >= 2 ? 2 : 1;
+      updateProg((p) => {
+        const prevSpeedMode = p.speedMode ?? (p.fast ? 2 : 1);
+        const prevAuto = p.auto !== false;
+        if (prevAuto === settings.auto && prevSpeedMode === speedMode) return p;
+        return { ...p, auto: settings.auto, speedMode, fast: speedMode > 1 };
+      });
+    },
+    [updateProg]
+  );
 
   const lastBattleConfigRef = useRef<BattleStartConfig | null>(null);
 
@@ -2551,6 +2566,7 @@ export function App() {
           config={battleConfig}
           prog={prog}
           tutorialHold={tutorialVisibleStep === 1}
+          onSettingsChange={handleBloodSettings}
           onToggleAuto={() => updateProg((p) => ({ ...p, auto: !p.auto }))}
           onToggleSpeed={handleToggleSpeed}
           onToggleRenderMode={() =>

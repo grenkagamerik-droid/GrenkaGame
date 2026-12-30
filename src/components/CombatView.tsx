@@ -4,14 +4,15 @@ import {
   buildBloodStartCfg,
   type BloodRawResult,
 } from '../game/bloodBridge';
-import type { BattleStartConfig } from '../game/engine';
-import type { BattleResultData, GameProgress } from '../game/types';
+import type { BattleResultData, BattleStartConfig, GameProgress } from '../game/types';
 
 interface CombatViewProps {
   config: BattleStartConfig;
   prog: GameProgress;
   onToggleAuto: () => void;
   onToggleSpeed: () => void;
+  /** Синхронизация Авто/скорости из HUD Blood обратно в прогресс оболочки. */
+  onSettingsChange?: (settings: { auto: boolean; speed: number }) => void;
   onBattleEnd: (res: BattleResultData) => void;
   onRestartBattle: () => void;
   onRetreatToSquad: () => void;
@@ -29,6 +30,8 @@ interface CombatViewProps {
 export const CombatView: React.FC<CombatViewProps> = ({
   config,
   prog,
+  tutorialHold,
+  onSettingsChange,
   onBattleEnd,
   onRetreatToSquad,
 }) => {
@@ -38,12 +41,20 @@ export const CombatView: React.FC<CombatViewProps> = ({
   const endedRef = useRef(false);
   const cfgRef = useRef(config);
   const progRef = useRef(prog);
+  const holdRef = useRef(Boolean(tutorialHold));
   const onEndRef = useRef(onBattleEnd);
   const onQuitRef = useRef(onRetreatToSquad);
+  const onSettingsRef = useRef(onSettingsChange);
   cfgRef.current = config;
   progRef.current = prog;
+  holdRef.current = Boolean(tutorialHold);
   onEndRef.current = onBattleEnd;
   onQuitRef.current = onRetreatToSquad;
+  onSettingsRef.current = onSettingsChange;
+
+  const postToFrame = (msg: unknown) => {
+    iframeRef.current?.contentWindow?.postMessage(msg, '*');
+  };
 
   useEffect(() => {
     startedRef.current = false;
@@ -55,15 +66,25 @@ export const CombatView: React.FC<CombatViewProps> = ({
       startedRef.current = true;
       const cfg = buildBloodStartCfg({ ...cfgRef.current, prog: progRef.current });
       win.postMessage({ type: 'arena:start', cfg }, '*');
+      if (holdRef.current) win.postMessage({ type: 'arena:pause' }, '*');
       setReady(true);
     };
 
     const onMessage = (ev: MessageEvent) => {
-      const d = ev.data as { type?: string; raw?: BloodRawResult } | null;
+      const d = ev.data as {
+        type?: string;
+        raw?: BloodRawResult;
+        auto?: boolean;
+        speed?: number;
+      } | null;
       if (!d || typeof d !== 'object' || typeof d.type !== 'string') return;
       if (ev.source !== iframeRef.current?.contentWindow) return;
       if (d.type === 'arena:ready') {
         sendStart();
+      } else if (d.type === 'arena:settings') {
+        if (typeof d.auto === 'boolean' && typeof d.speed === 'number') {
+          onSettingsRef.current?.({ auto: d.auto, speed: d.speed });
+        }
       } else if (d.type === 'arena:end' && !endedRef.current && d.raw) {
         endedRef.current = true;
         const result = buildBattleResult(
@@ -79,6 +100,12 @@ export const CombatView: React.FC<CombatViewProps> = ({
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
   }, []);
+
+  // 5.1: карточка обучения держит бой на паузе, пока игрок её читает.
+  useEffect(() => {
+    if (!ready) return;
+    postToFrame({ type: tutorialHold ? 'arena:pause' : 'arena:resume' });
+  }, [tutorialHold, ready]);
 
   const src = `${import.meta.env.BASE_URL}blood-battle.html`;
 
@@ -98,6 +125,7 @@ export const CombatView: React.FC<CombatViewProps> = ({
               startedRef.current = true;
               const cfg = buildBloodStartCfg({ ...cfgRef.current, prog: progRef.current });
               win.postMessage({ type: 'arena:start', cfg }, '*');
+              if (holdRef.current) win.postMessage({ type: 'arena:pause' }, '*');
               setReady(true);
             }, 120);
           }}

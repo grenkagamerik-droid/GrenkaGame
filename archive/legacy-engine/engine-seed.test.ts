@@ -82,8 +82,8 @@ let rafQueue: ((t: number) => void)[] = [];
 };
 (globalThis as any).cancelAnimationFrame = () => {};
 
-const { CombatEngine } = await import('../src/game/engine.ts');
-const { createDefaultProgress } = await import('../src/game/data.ts');
+const { CombatEngine } = await import('./engine.ts');
+const { createDefaultProgress } = await import('../../src/game/data.ts');
 (CombatEngine.prototype as any).render = () => {};
 
 const STEP_MS = 25;

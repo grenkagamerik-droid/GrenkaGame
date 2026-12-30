@@ -5,6 +5,7 @@ import {
   LEGEND_BOSSES,
   PLAYABLE_IDS,
   getActiveSquadIds,
+  getEffectiveSpeed,
   getDifficultyFirstClearReward,
   getEliteRewards,
   getFactionTowerFloorDef,
@@ -12,16 +13,16 @@ import {
   getStageDifficultyRewards,
   getStageRewards,
   getTowerFloorDef,
-} from './data';
-import { battleStars } from './combatRules';
-import type { BattleStartConfig } from './engine';
+} from './data.ts';
+import { battleStars } from './combatRules.ts';
 import type {
   BattleResultData,
   BattleSpellId,
+  BattleStartConfig,
   CombatEventsSummary,
   PlayableHeroId,
   UnitId,
-} from './types';
+} from './types.ts';
 
 export interface BloodStartCfg {
   squad: number[];
@@ -107,7 +108,7 @@ export function buildBloodStartCfg(config: BattleStartConfig): BloodStartCfg {
 
   if (config.difficulty) {
     difficulty = config.difficulty === 'night' ? 2 : 1;
-    stage = clampInt(p.stage, 1, 24);
+    stage = clampInt(config.stage ?? p.stage, 1, 24);
   } else if (config.eliteStage) {
     mode = 1;
     stage = clampInt(config.eliteStage, 1, 24);
@@ -149,7 +150,7 @@ export function buildBloodStartCfg(config: BattleStartConfig): BloodStartCfg {
     config.replay?.seed ??
     config.seed ??
     (((Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0) || 12345);
-  const effSpeed = p.speedMode === 3 || p.fast ? 4 : p.speedMode === 2 ? 2 : 1;
+  const effSpeed = getEffectiveSpeed(p) === 3 ? 4 : getEffectiveSpeed(p) === 2 ? 2 : 1;
 
   return {
     squad,
@@ -221,7 +222,7 @@ export function buildBattleResult(config: BattleStartConfig, raw: BloodRawResult
       ? LEGEND_BOSSES[config.legendBoss]?.stage ?? 24
       : config.training
         ? config.practice
-        : config.eliteStage ?? Math.min(24, p.stage);
+        : config.eliteStage ?? config.stage ?? Math.min(24, p.stage);
 
   const stageRewards = getStageRewards(runStage);
   const isElite = config.eliteStage !== undefined;

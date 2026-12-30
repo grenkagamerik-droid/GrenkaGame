@@ -29,6 +29,24 @@ npm run build    # dist/
 npm run preview  # предпросмотр собранной версии
 ```
 
+## Проверки и CI
+
+```bash
+npm test                              # unit-тесты (node --test)
+npm run smoke:battle -- --dist=dist   # Chrome: бой Blood/WASM в iframe
+npm run test:e2e -- --dist=dist       # Chrome: все режимы через реальный UI
+npm run smoke:blood-browser -- --dist=dist  # Blood Browser (CDP): лёгкий смоук
+npm run audit:ui -- --dist=dist       # DOM-геометрия экранов и HUD боя
+npm run audit:visual -- --dist=dist   # визуальные эталоны (Chrome)
+```
+
+В `.github/workflows/ci.yml` два джоба: `unit` (lint, unit-тесты, сборка) и
+`browser` (Chrome: `smoke:battle` + `e2e-modes`; Blood Browser: лёгкий смоук через
+`serve --cdp` + `puppeteer.connect`). Chrome остаётся основным браузером для
+рендера боя, `ui-audit` и `visual-audit`; Blood Browser — вспомогательный
+инструмент для быстрых проверок и CI. `public/sw.js` использует версию кэша
+`grenka-v5` и отдельную network-first стратегию для `blood-battle.html`.
+
 ## Структура
 
 ```
@@ -40,7 +58,7 @@ src/
     data.ts             контент и правила: герои, предметы, комбо, башни, боссы, лига,
                         маркет, квесты, сейв/бэкапы, нормализация прогресса
     bloodBridge.ts      мост оболочки и Blood/WASM: конфиг боя и разбор результата/наград
-    engine.ts           legacy TS-движок (типы/константы; бой теперь в Blood/WASM)
+    types.ts            BattleStartConfig, BattleResultData, GameProgress и др.
     art.ts              ArtStore — спрайты/портреты/фоны, кэш и предзагрузка
     audio.ts            SFX на WebAudio (без файлов, синтез)
   components/
@@ -56,6 +74,9 @@ src/
     RelicForgeView      кузница реликвий
     ProfileQuestsModals профиль, квесты, достижения, галерея
     GameModals          модалки: маркет, настройки, импорт/экспорт сейва, бэкапы
+archive/legacy-engine/  прежний TS/Canvas-движок и three.js-слой (в сборку не входит)
+scripts/                QA: smoke-battle, e2e-modes, smoke-blood-browser, ui/visual-audit
+promo/bloodshot-pilot/  пилот кат-ина ульта на Bob + разбор применимости Bloodshot
 ```
 
 ## Ассеты и 3D: Bob (движок для агентов)
@@ -101,6 +122,10 @@ CPU path tracer с HDRI/небом, DOF, bloom, AgX/ACES, `render(transparent=tr
   соединены, добавь `add()` или сдвинь, иначе это не одна твёрдая деталь;
 - скрипты Sculta-Pipe совместимы (652/719), но нет `nurbs/unwrap/remesh/decimate/bisect/group/pivot`;
 - денойзер простой; тяжёлые кадры лучше добивать в Blender, если он есть.
+
+Пилот промо/кат-ина на Bob и разбор применимости Bloodshot (на VPS без Rust,
+FFmpeg и GPU Bloodshot не запускается) — в
+[`promo/bloodshot-pilot/README.md`](promo/bloodshot-pilot/README.md).
 
 ## Сохранение
 

@@ -1,7 +1,7 @@
 // Чистые боевые правила без DOM/Canvas — импортируются движком, UI и тестами Node.
 // Здесь только математика: контр-система фракций, тип урона, MDEF и константы механик
 // новых героев (kaede / morveyn / erida / torn / kaine).
-import type { FactionId } from './types';
+import type { FactionId } from './types.ts';
 
 /** Бонус урона при превосходстве фракции атакующего над фракцией цели. */
 export const COUNTER_BONUS = 1.3;

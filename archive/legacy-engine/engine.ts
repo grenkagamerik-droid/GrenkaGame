@@ -1,6 +1,6 @@
-import { ArtStore } from './art';
-import { createRng, normalizeSeed, randomSeed, type BattleReplay, type ReplayEvent, type Rng } from './rng';
-import { SFX } from './audio';
+import { ArtStore } from '../../src/game/art';
+import { createRng, normalizeSeed, randomSeed, type BattleReplay, type ReplayEvent, type Rng } from '../../src/game/rng';
+import { SFX } from '../../src/game/audio';
 import {
   ARENA_NX_TO_NY,
   ATK_PHASE_DUR,
@@ -21,8 +21,8 @@ import {
   isoVector,
   lungeLength,
   lungeProfile,
-} from './combatSpace';
-import { getHeroTile } from './heroSprites';
+} from '../../src/game/combatSpace';
+import { getHeroTile } from '../../src/game/heroSprites';
 import {
   KAEDE_BLEED_DUR,
   KAEDE_BLEED_HEAL_PCT,
@@ -57,8 +57,8 @@ import {
   resolveDmgType,
   roleBadge,
   type ProjKind,
-} from './combatRules';
-import { drawRoleIcon, roleIcon } from './roleIcon';
+} from '../../src/game/combatRules';
+import { drawRoleIcon, roleIcon } from '../../src/game/roleIcon';
 import {
   BATTLE_SPELLS,
   COMBO_PAIRS,
@@ -104,8 +104,8 @@ import {
   getWorldBossPhase,
   WORLD_BOSS_PHASES,
   LEGEND_BOSSES,
-} from './data';
-import { getDifficultyEnemyLevelBonus } from './season.ts';
+} from '../../src/game/data';
+import { getDifficultyEnemyLevelBonus } from '../../src/game/season.ts';
 import type {
   BattleResultData,
   CombatEventsSummary,
@@ -119,8 +119,8 @@ import type {
   PlayableHeroId,
   StandardFactionId,
   UnitId,
-} from './types';
-import type { CampaignDifficulty } from './season.ts';
+} from '../../src/game/types';
+import type { CampaignDifficulty } from '../../src/game/season.ts';
 
 interface Projectile {
   x: number;

@@ -19,16 +19,16 @@
  *   - полосы здоровья и числа урона рисуются в 3D.
  */
 import * as THREE from 'three';
-import { HERO_DB } from './data';
-import type { HeroConfig } from './types';
-import { buildFighter, fightersStatus, preloadFighters } from './fighters';
-import { deformSprite, spritePose, SPRITE_ATK_DUR } from './spriteAnim';
-import { isMeleeRange, lungeProfile } from './combatSpace';
-import { pickBoxAt, roleBadge } from './combatRules';
-import { drawRoleIcon, roleIcon, type RoleIcon } from './roleIcon';
-import type { FighterRig } from './fighters';
-import { Arena3DVfx } from './arena3dVfx';
-import type { Arena3DVfxItem, Arena3DProjItem } from './arena3dVfx';
+import { HERO_DB } from '../../src/game/data';
+import type { HeroConfig } from '../../src/game/types';
+import { buildFighter, fightersStatus, preloadFighters } from '../../src/game/fighters';
+import { deformSprite, spritePose, SPRITE_ATK_DUR } from '../../src/game/spriteAnim';
+import { isMeleeRange, lungeProfile } from '../../src/game/combatSpace';
+import { pickBoxAt, roleBadge } from '../../src/game/combatRules';
+import { drawRoleIcon, roleIcon, type RoleIcon } from '../../src/game/roleIcon';
+import type { FighterRig } from '../../src/game/fighters';
+import { Arena3DVfx } from '../../src/game/arena3dVfx';
+import type { Arena3DVfxItem, Arena3DProjItem } from '../../src/game/arena3dVfx';
 
 export interface Arena3DUnit {
   uid: string;

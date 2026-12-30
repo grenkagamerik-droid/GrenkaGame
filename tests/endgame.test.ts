@@ -25,6 +25,7 @@ import {
   CAMPAIGN_DIFFICULTY_MULT,
   CAMPAIGN_DIFFICULTY_NAME,
 } from '../src/game/data.ts';
+import { buildBattleResult, buildBloodStartCfg } from '../src/game/bloodBridge.ts';
 
 test('tower: выше 40 ярус не капится и растёт по кривой 8900·1.0578^(f−1) (+3% босс)', () => {
   const p40 = getTowerTargetPower(40);
@@ -135,6 +136,52 @@ test('difficulty: buildPreBattleContext для сложности — сила �
   const normalCtx = buildPreBattleContext('campaign', prog, 5);
   assert.equal(normalCtx.difficulty, undefined);
   assert.equal(normalCtx.enemyPower, getStageEnemyPower(5, prog.format));
+});
+
+test('difficulty: бой на выбранном этапе (не текущем) передаёт stage в Blood и считает награды по нему', () => {
+  const prog = { ...createDefaultProgress(), stage: 21, hardCleared: [17], nightCleared: [] };
+  const base = {
+    prog,
+    training: false,
+    practice: 4,
+    trial: -1,
+    leagueMatch: null,
+    stage: 17,
+    difficulty: 'hard' as const,
+  };
+  const cfg = buildBloodStartCfg(base);
+  assert.equal(cfg.mode, 0);
+  assert.equal(cfg.difficulty, 1);
+  assert.equal(cfg.stage, 17);
+  assert.equal(buildBloodStartCfg({ ...base, difficulty: 'night' }).stage, 17);
+  // Без явного stage (старые вызовы) fallback — текущий этап прогресса.
+  assert.equal(buildBloodStartCfg({ ...base, stage: undefined }).stage, 21);
+
+  const res = buildBattleResult(base, {
+    win: true,
+    mode: 0,
+    difficulty: 1,
+    stage: 17,
+    time: 20,
+    timer: 0,
+    duration: 20,
+    elapsed: 20,
+    kills: 3,
+    combos: 0,
+    interrupts: 0,
+    allyDeaths: 0,
+    stars: 3,
+    score: 0,
+    wbDmg: 0,
+    bossPhase: 0,
+    bossAlive: 0,
+    spellId: 0,
+    allies: [],
+    enemies: [],
+  });
+  assert.equal(res.stage, 17);
+  assert.equal(res.difficulty, 'hard');
+  assert.equal(res.goldEarned, getStageDifficultyRewards(17, 'hard').gold);
 });
 
 test('difficulty: normalizeProgress санитизирует hardCleared/nightCleared и дефолты', () => {
