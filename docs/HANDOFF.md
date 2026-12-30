@@ -79,8 +79,9 @@ archive/legacy-engine/      прежний TS/Canvas-движок (исключ�
   (= index.html + inline bridge). `battle.html` копируется в
   `public/blood-battle.html` оболочки.
 - Исходники и wasm закоммичены локально в `/root/blood` (ветка `dev`, коммиты
-  `6e43ebf31` + `6389a47f8 feat(bloodify-arena): auto camera fit/zoom with
-  cinematic ult and event framing`); сгенерированные
+  `6e43ebf31`, `6389a47f8 feat(bloodify-arena): auto camera fit/zoom with
+  cinematic ult and event framing`, `a59defc08 feat(bloodify-arena): role attack
+  curves, impact feel, chip bars, ash and float declutter`); сгенерированные
   `web/index.html` и `web/battle.html` исключены через `web/.gitignore`, наверх
   `anomalyco/blood` не пушились.
 
