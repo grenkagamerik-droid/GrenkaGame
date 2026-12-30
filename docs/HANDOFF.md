@@ -41,7 +41,14 @@ archive/legacy-engine/      прежний TS/Canvas-движок (исключ�
   `setAuto`, `setSpeed`, `emitSettings` (CustomEvent `bloodify:settings`); при
   `S.paused` кадр пропускает шаг симуляции.
 - `web/src/host_render.js` — рендер; `host.js` = точная конкатенация
-  `cat host_core.js host_render.js > host.js`.
+  `cat host_core.js host_render.js > host.js`. Авто-камера боя (B+C):
+  `worldBase` → нейтральная проекция, `CAM` (`zoom/fx/fy/anchorX/anchorY`)
+  подгоняет живых бойцов в HUD-безопасный прямоугольник (`camSafeRect`),
+  плавно зумит/панорамирует (быстрее отъезжает, медленнее наезжает), на
+  ульте (`cutinHero`) наезжает на кастера и кадрирует его в правой полосе
+  рядом с баннером, на комбо-баннере/фазе босса/первой крови — событийный
+  акцент; `prefers-reduced-motion` отключает движение камеры. Фон/передний
+  план следуют параллаксом, `drawCutIn` добавляет узкие кинополосы.
 - `web/src/bridge.js` — мост для iframe:
   - прячет `#menu` и `#result`;
   - `tryStart()` применяет cfg (squad, spell, mode, difficulty, stage, seed, auto,
@@ -58,8 +65,9 @@ archive/legacy-engine/      прежний TS/Canvas-движок (исключ�
 - `web/build.mjs` собирает `web/index.html` (standalone) и `web/battle.html`
   (= index.html + inline bridge). `battle.html` копируется в
   `public/blood-battle.html` оболочки.
-- Исходники и wasm закоммичены локально в `/root/blood` (ветка `dev`, коммит
-  `6e43ebf31 feat(apps): add Bloodify Astrea Arena integration source`); сгенерированные
+- Исходники и wasm закоммичены локально в `/root/blood` (ветка `dev`, коммиты
+  `6e43ebf31` + `6389a47f8 feat(bloodify-arena): auto camera fit/zoom with
+  cinematic ult and event framing`); сгенерированные
   `web/index.html` и `web/battle.html` исключены через `web/.gitignore`, наверх
   `anomalyco/blood` не пушились.
 
@@ -162,7 +170,10 @@ cp apps/bloodify-arena/web/index.html /root/projects/GrenkaGame/bloodify-arena.h
 ## Проверено
 
 - `tsc --noEmit` — чисто; `npm test` — 210/210; `npm run build` — успешно.
-- `smoke:battle --dist=dist` — PASS 8/8.
+- `smoke:battle --dist=dist` — PASS 8/8 (420×820; также 390×844 и 430×932).
+- Авто-камера проверена по скриншотам боя 420×820 (обычный бой, босс,
+  ульт-кат-ин): герои крупнее, не перекрывают HUD, кастер виден справа от
+  кат-ина.
 - `e2e-modes.mjs --dist=dist` — PASS 13/13 (12 режимов + консоль без ошибок).
 - `smoke-blood-browser.mjs --dist=dist` — PASS 6/6 (Blood Browser CDP:
   хаб → расстановка → Blood/WASM в iframe → canvas #stage, 0 ошибок).
@@ -187,7 +198,7 @@ cp apps/bloodify-arena/web/index.html /root/projects/GrenkaGame/bloodify-arena.h
 - Старый TS-движок перенесён в `archive/legacy-engine/` (`git mv`), импорты
   поправлены, `archive` исключён в `tsconfig.json`; `docs/ENGINE.md` переписан
   под Blood/WASM. `BattleStartConfig` живёт в `src/game/types.ts`.
-- В `/root/blood` каталог `apps/bloodify-arena/` закоммичен локально (`6e43ebf31`,
+- В `/root/blood` каталог `apps/bloodify-arena/` закоммичен локально (`6389a47f8`,
   ветка `dev`, без push); сгенерированные `web/index.html` и `web/battle.html`
   исключены через `web/.gitignore`. Не удалять.
 - В `GrenkaGame` есть старые untracked-файлы `sprites_v2/heroes3/*` и
