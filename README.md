@@ -10,7 +10,14 @@
 - **React 19** + **TypeScript 7** (`tsc --noEmit` как линтер типов)
 - **Vite 8** (rolldown) + **Tailwind CSS 4** через `@tailwindcss/vite`
 - **lucide-react** для иконок, **motion** для анимаций
-- Рендер боя — нативный **Canvas 2D** (`src/game/engine.ts`), без игровых движков
+- Бой — **Blood/WASM** (`/root/blood/apps/bloodify-arena`) в iframe
+  `public/blood-battle.html`, оболочка общается с ним через `postMessage`
+  (`src/game/bloodBridge.ts`, `src/components/CombatView.tsx`)
+- Интерфейс — **только телефон, портрет**: на широких окнах игра остаётся
+  центрированной колонкой 430 px, десктопные брейкпоинты отключены в `src/index.css`
+
+Подробный статус интеграции, команды сборки Blood и заметки для продолжения —
+в [`docs/HANDOFF.md`](docs/HANDOFF.md).
 
 ## Запуск
 
@@ -32,7 +39,8 @@ src/
     types.ts            все типы: юниты, прогресс, снапшоты HUD, результаты боя
     data.ts             контент и правила: герои, предметы, комбо, башни, боссы, лига,
                         маркет, квесты, сейв/бэкапы, нормализация прогресса
-    engine.ts           боевой движок: тики, ИИ, скиллы, ульты, комбо, VFX, HUD-снапшоты
+    bloodBridge.ts      мост оболочки и Blood/WASM: конфиг боя и разбор результата/наград
+    engine.ts           legacy TS-движок (типы/константы; бой теперь в Blood/WASM)
     art.ts              ArtStore — спрайты/портреты/фоны, кэш и предзагрузка
     audio.ts            SFX на WebAudio (без файлов, синтез)
   components/
@@ -43,7 +51,7 @@ src/
     SummonTempleView    призыв (баннеры, pity, клятва UR)
     SquadBoardView      расстановка строя 3×3 (3/5 героев)
     BattlePrepView      подготовка к бою (угрозы, план, порядок)
-    CombatView          канвас боя + HUD
+    CombatView          iframe боя Blood/WASM + мост postMessage
     ArenaLeagueView     Лига, кубок, башни, испытания, босс
     RelicForgeView      кузница реликвий
     ProfileQuestsModals профиль, квесты, достижения, галерея

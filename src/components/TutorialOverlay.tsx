@@ -35,7 +35,7 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({ step, mode, on
         mode === 'battle' ? 'top-[96px]' : 'top-[118px] sm:top-[124px]'
       }`}
     >
-      <div className="rounded-2xl bg-[#1d1638]/96 border-2 border-[#f3ca72]/55 shadow-[0_16px_40px_rgba(0,0,0,0.6)] backdrop-blur-md p-3.5 text-white">
+      <div className="rounded-2xl bg-[#131925]/96 border-2 border-[#f3ca72]/55 shadow-[0_16px_40px_rgba(0,0,0,0.6)] backdrop-blur-md p-3.5 text-white">
         <div className="flex items-start gap-2.5">
           <span className="shrink-0 w-10 h-10 rounded-xl bg-[#f3ca72]/18 border border-[#f3ca72]/50 flex items-center justify-center">
             <Icon className="w-5 h-5 text-[#f3ca72]" />

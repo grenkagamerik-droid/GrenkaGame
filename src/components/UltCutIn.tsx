@@ -69,7 +69,7 @@ export default function UltCutIn({ cutIn }: { cutIn: UltCutInData }) {
         </div>
         <div className="mt-1 flex items-center gap-2">
           <span className="h-px w-8" style={{ background: accent }} />
-          <span className="text-[13px] font-bold text-[#f6f1ff] drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]">
+          <span className="text-[13px] font-bold text-[#f6f7fa] drop-shadow-[0_1px_3px_rgba(0,0,0,0.95)]">
             {cutIn.name}
           </span>
           <span className="h-px w-8" style={{ background: accent }} />

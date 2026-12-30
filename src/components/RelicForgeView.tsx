@@ -45,7 +45,7 @@ export const RelicForgeView: React.FC<RelicForgeViewProps> = ({
   return (
     <div className="space-y-4 sm:space-y-6 animate-screen-in">
       {/* CLEAN FORGE HEADER STRIP */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4 pb-3 sm:pb-5 border-b border-[#b08aff]/22">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4 pb-3 sm:pb-5 border-b border-[#f6c453]/22">
         <div className="space-y-1.5">
           <div className="text-xs font-semibold text-[#f2c864]">
             Закалка действует сразу на всех героев отряда
@@ -87,7 +87,7 @@ export const RelicForgeView: React.FC<RelicForgeViewProps> = ({
           return (
             <div
               key={item.id}
-              className="surface-panel rounded-2xl p-3 sm:p-5 flex flex-col justify-between gap-2.5 sm:gap-4 hover:border-[#b08aff]/32 transition-colors"
+              className="surface-panel rounded-2xl p-3 sm:p-5 flex flex-col justify-between gap-2.5 sm:gap-4 hover:border-[#f6c453]/32 transition-colors"
             >
               <div className="flex items-start justify-between gap-2 sm:gap-3">
                 <div className="min-w-0 space-y-1">
@@ -103,7 +103,7 @@ export const RelicForgeView: React.FC<RelicForgeViewProps> = ({
                       +{tier} / {MAX_ITEM_TIER}
                     </span>
                   </div>
-                  <p className="text-[11px] sm:text-sm text-[#cfbaf4] leading-snug sm:leading-relaxed">
+                  <p className="text-[11px] sm:text-sm text-[#c8d2e6] leading-snug sm:leading-relaxed">
                     {ITEM_FORGE_DETAIL[item.id](tier)}
                   </p>
                 </div>
@@ -121,7 +121,7 @@ export const RelicForgeView: React.FC<RelicForgeViewProps> = ({
                 </div>
               </div>
 
-              <div className="pt-2.5 sm:pt-3.5 border-t border-[#b08aff]/20 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
+              <div className="pt-2.5 sm:pt-3.5 border-t border-[#f6c453]/20 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
                 <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-wrap">
                   <span className="text-xs text-[#92a2bd] shrink-0">Носят:</span>
                   {wearers.length === 0 ? (
@@ -155,7 +155,7 @@ export const RelicForgeView: React.FC<RelicForgeViewProps> = ({
                   onClick={() => onForgeItem(item.id)}
                   className={`w-full sm:w-auto min-w-[44px] min-h-[44px] px-3 sm:px-4 rounded-2xl text-[11px] sm:text-sm font-bold flex items-center justify-center gap-1 sm:gap-1.5 shrink-0 tabular-nums whitespace-nowrap ${
                     isMax
-                      ? 'bg-white/8 text-[#cfbaf4] cursor-default'
+                      ? 'bg-white/8 text-[#c8d2e6] cursor-default'
                       : canAfford
                         ? 'btn-gold'
                         : 'bg-white/6 text-[#8893ab] cursor-not-allowed'

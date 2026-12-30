@@ -121,7 +121,7 @@ export const SuburbHubView: React.FC<SuburbHubViewProps> = ({
         name: 'Арена · Лига ИИ',
         sub: 'Дуэли, Кубок и Вызов недели',
         icon: Swords,
-        accent: '#c084fc',
+        accent: '#f6c453',
         posClass: 'md:left-[67%] md:top-[33%]',
       },
     ],
@@ -144,7 +144,7 @@ export const SuburbHubView: React.FC<SuburbHubViewProps> = ({
   }));
 
   return (
-    <section className="relative w-full h-full flex-1 flex flex-col justify-between overflow-hidden bg-[#1e0832] animate-screen-in">
+    <section className="relative w-full h-full flex-1 flex flex-col justify-between overflow-hidden bg-[#0a1120] animate-screen-in">
       {/* FULL-BLEED FLOATING PEAKS PANORAMA */}
       {suburbBg ? (
         <img
@@ -154,9 +154,9 @@ export const SuburbHubView: React.FC<SuburbHubViewProps> = ({
           className={`absolute inset-0 w-full h-full object-cover ${!prog.lite ? 'animate-drift' : ''}`}
         />
       ) : (
-        <div className="absolute inset-0 bg-gradient-to-br from-[#2d2757] via-[#1e183c] to-[#1f0934]" />
+        <div className="absolute inset-0 bg-gradient-to-br from-[#212b42] via-[#151b28] to-[#0b1221]" />
       )}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#1f0934]/75 via-[#1a1337]/30 to-[#1f0934]/90" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0b1221]/75 via-[#111724]/30 to-[#0b1221]/90" />
 
       {/* TOP TITLE STRIP */}
       <div className="relative z-10 w-full max-w-[1200px] mx-auto pl-4 pr-[76px] sm:pl-6 sm:pr-[98px] lg:pl-8 lg:pr-[98px] pt-16 sm:pt-[70px] flex flex-wrap items-center justify-between gap-2">
@@ -177,19 +177,19 @@ export const SuburbHubView: React.FC<SuburbHubViewProps> = ({
 
       {/* «ДЕНЬ РЕЖИМА ×2» ПЛАШКА */}
       <div className="relative z-10 w-full max-w-[1200px] mx-auto px-3.5 sm:px-6 lg:px-8 pb-1 flex justify-center sm:justify-start">
-        <div className="inline-flex flex-wrap items-center gap-2 px-3.5 py-2 rounded-2xl bg-[#191332]/86 border border-[#f3ca72]/45 backdrop-blur-md text-[11px] sm:text-xs text-[#ffe8b0] shadow-lg">
+        <div className="inline-flex flex-wrap items-center gap-2 px-3.5 py-2 rounded-2xl bg-[#111621]/86 border border-[#f3ca72]/45 backdrop-blur-md text-[11px] sm:text-xs text-[#ffe8b0] shadow-lg">
           <Sparkles className="w-4 h-4 text-[#f3ca72] shrink-0" />
           <span>
             <strong>Сезон №{seasonInfo.number} · день {seasonInfo.day}/28 · ×2 сегодня:</strong>{' '}
             <span className="text-white font-bold">{DAILY_BONUS_LABELS[dailyBonusMode]}</span>{' '}
-            <span className="text-[#cfbaf4]">— награды и GP режима удвоены</span>
+            <span className="text-[#c8d2e6]">— награды и GP режима удвоены</span>
           </span>
         </div>
       </div>
 
       {/* BOTTOM DAILY BLESSING BANNER */}
       <div className="relative z-10 w-full max-w-[1200px] mx-auto px-3.5 sm:px-6 lg:px-8 pb-3 sm:pb-4 flex justify-center sm:justify-start">
-        <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-[#191332]/86 border border-[#f3ca72]/35 backdrop-blur-md text-xs text-[#ffe8b0] shadow-lg">
+        <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-[#111621]/86 border border-[#f3ca72]/35 backdrop-blur-md text-xs text-[#ffe8b0] shadow-lg">
           <Sparkles className="w-4 h-4 text-[#f3ca72] shrink-0" />
           <span>
             <strong>Благословение дня · {dailyBlessing.name} (+ Эвира, гибриды):</strong>{' '}

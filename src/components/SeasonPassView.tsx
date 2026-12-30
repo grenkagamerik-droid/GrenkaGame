@@ -89,7 +89,7 @@ const RewardCell: React.FC<{ bundle: SeasonRewardBundle; premium?: boolean; clai
       </span>
     ) : null}
     {claimed && <Check className="w-3 h-3 text-emerald-400" />}
-    {locked && <Lock className="w-3 h-3 text-[#7c6da3]" />}
+    {locked && <Lock className="w-3 h-3 text-[#707fa0]" />}
     {premium && !claimed && !locked && <Crown className="w-3 h-3 text-[#f3ca72]" />}
   </span>
 );
@@ -108,15 +108,15 @@ const MissionRow: React.FC<{
     <div
       className={`rounded-2xl p-3 border transition-colors ${
         claimed
-          ? 'bg-white/[0.02] border-[#b08aff]/20 opacity-65'
+          ? 'bg-white/[0.02] border-[#f6c453]/20 opacity-65'
           : done
             ? 'bg-[#292d50] border-[#f3ca72]/55'
-            : 'bg-white/[0.04] border-[#b08aff]/22'
+            : 'bg-white/[0.04] border-[#f6c453]/22'
       }`}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <div className="font-bold text-xs text-[#f3f1ff] flex items-center gap-1.5">
+          <div className="font-bold text-xs text-[#f6f7fa] flex items-center gap-1.5">
             {tag && (
               <span className="px-1.5 py-0.5 rounded-md bg-[#f3ca72]/15 border border-[#f3ca72]/40 text-[9px] font-extrabold text-[#f5d58b]">
                 {tag}
@@ -133,11 +133,11 @@ const MissionRow: React.FC<{
           </div>
         </div>
         <div className="shrink-0 flex flex-col items-end gap-1">
-          <span className="text-[11px] font-bold text-[#ccb7f2] tabular-nums">
+          <span className="text-[11px] font-bold text-[#c6cfe3] tabular-nums">
             {val}/{def.target}
           </span>
           {claimed ? (
-            <span className="min-h-[36px] px-2.5 rounded-xl bg-white/[0.06] text-[#c4b2ea] text-[11px] font-bold inline-flex items-center gap-1">
+            <span className="min-h-[36px] px-2.5 rounded-xl bg-white/[0.06] text-[#c0c9dc] text-[11px] font-bold inline-flex items-center gap-1">
               <Check className="w-3.5 h-3.5 text-emerald-400" /> Взято
             </span>
           ) : done ? (
@@ -149,7 +149,7 @@ const MissionRow: React.FC<{
               Забрать
             </button>
           ) : (
-            <span className="min-h-[36px] px-2.5 rounded-xl bg-white/[0.04] border border-[#b08aff]/20 text-[#94a3bd] text-[11px] font-semibold inline-flex items-center">
+            <span className="min-h-[36px] px-2.5 rounded-xl bg-white/[0.04] border border-[#f6c453]/20 text-[#94a3bd] text-[11px] font-semibold inline-flex items-center">
               {pct}%
             </span>
           )}
@@ -200,16 +200,16 @@ export const SeasonPassView: React.FC<SeasonPassViewProps> = ({
   const levelPct = Math.min(100, Math.round((progress.into / Math.max(1, progress.into + progress.need)) * 100));
 
   return (
-    <div className="flex flex-col max-h-[88dvh] bg-[#30175e] text-[#f0eeff]">
+    <div className="flex flex-col max-h-[88dvh] bg-[#172646] text-[#f4f6f9]">
       {/* Header */}
-      <div className="px-4 sm:px-5 py-4 bg-[#220b3a] border-b border-[#b08aff]/22">
+      <div className="px-4 sm:px-5 py-4 bg-[#0d1425] border-b border-[#f6c453]/22">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="text-[11px] font-bold text-[#f3ca72] uppercase tracking-wider">Сезон Пламени</div>
-            <h2 className="font-display text-xl sm:text-2xl font-bold text-[#fbfaff] leading-tight">
+            <h2 className="font-display text-xl sm:text-2xl font-bold text-[#fafbfc] leading-tight">
               Сезон №{info.number} · День {info.day} из 28
             </h2>
-            <div className="text-[11px] text-[#c4b2ea] mt-0.5 leading-snug">
+            <div className="text-[11px] text-[#c0c9dc] mt-0.5 leading-snug">
               До конца сезона: {info.daysLeft} дн. · Неделя {info.week}/4 · Сегодня ×2: <strong className="text-[#f5d58b]">{DAILY_BONUS_LABELS[dailyBonus]}</strong>
             </div>
           </div>
@@ -217,14 +217,14 @@ export const SeasonPassView: React.FC<SeasonPassViewProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Закрыть"
-            className="w-11 h-11 rounded-2xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] border border-[#b08aff]/22 text-[#e1ccfa] hover:text-white shrink-0 transition-colors"
+            className="w-11 h-11 rounded-2xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] border border-[#f6c453]/22 text-[#dbe0eb] hover:text-white shrink-0 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Rank + GP summary */}
-        <div className="mt-3 rounded-2xl bg-[#2c1650] border border-[#b08aff]/25 p-3 space-y-2">
+        <div className="mt-3 rounded-2xl bg-[#161f34] border border-[#f6c453]/25 p-3 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <span
@@ -237,7 +237,7 @@ export const SeasonPassView: React.FC<SeasonPassViewProps> = ({
                 <div className="font-display text-sm font-bold" style={{ color: rank.color }}>
                   {rank.name}
                 </div>
-                <div className="text-[10px] text-[#c4b2ea] tabular-nums">
+                <div className="text-[10px] text-[#c0c9dc] tabular-nums">
                   {season.gp} GP · до след. ранга {nextRank ? `${nextRank.gp - season.gp} GP (${nextRank.name})` : '— максимум'}
                 </div>
               </div>
@@ -258,9 +258,9 @@ export const SeasonPassView: React.FC<SeasonPassViewProps> = ({
         </div>
 
         {/* Level + tabs */}
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#c4b2ea] tabular-nums">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#c0c9dc] tabular-nums">
           <span>
-            <strong className="text-[#f3f1ff]">Ур. {level}</strong> / {SEASON_PASS_LEVELS}
+            <strong className="text-[#f6f7fa]">Ур. {level}</strong> / {SEASON_PASS_LEVELS}
             {progress.nextAt !== null ? ` · ещё ${progress.need} GP до ур. ${level + 1}` : ' · максимум'}
           </span>
           <span>
@@ -289,7 +289,7 @@ export const SeasonPassView: React.FC<SeasonPassViewProps> = ({
               className={`min-w-[44px] min-h-[44px] px-2 rounded-2xl text-[11px] sm:text-xs font-bold transition-colors ${
                 tab === key
                   ? 'bg-[#f3ca72] text-[#281604]'
-                  : 'bg-white/[0.05] text-[#e1ccfa] border border-[#b08aff]/22 hover:bg-white/[0.09]'
+                  : 'bg-white/[0.05] text-[#dbe0eb] border border-[#f6c453]/22 hover:bg-white/[0.09]'
               }`}
             >
               {label}
@@ -304,12 +304,12 @@ export const SeasonPassView: React.FC<SeasonPassViewProps> = ({
           <>
             {/* Premium CTA */}
             {!season.premium ? (
-              <div className="rounded-2xl bg-gradient-to-r from-[#3a1e6e] to-[#2a1450] border border-[#f3ca72]/45 p-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="rounded-2xl bg-gradient-to-r from-[#1c2c4f] to-[#141e34] border border-[#f3ca72]/45 p-3 flex flex-wrap items-center justify-between gap-2">
                 <div className="min-w-0">
                   <div className="text-xs font-bold text-[#f5d58b] flex items-center gap-1.5">
                     <Crown className="w-4 h-4" /> Премиум-ветка сезона
                   </div>
-                  <div className="text-[11px] text-[#c4b2ea] leading-snug">
+                  <div className="text-[11px] text-[#c0c9dc] leading-snug">
                     Вторая награда на каждом из 30 уровней + крупный приз на 30-м. Один раз за сезон.
                   </div>
                 </div>
@@ -326,7 +326,7 @@ export const SeasonPassView: React.FC<SeasonPassViewProps> = ({
                 <span className="text-xs font-bold text-[#f5d58b] flex items-center gap-1.5">
                   <Crown className="w-4 h-4" /> Премиум-ветка открыта
                 </span>
-                <span className="text-[11px] text-[#c4b2ea]">Сезон №{info.number}</span>
+                <span className="text-[11px] text-[#c0c9dc]">Сезон №{info.number}</span>
               </div>
             )}
 
@@ -355,15 +355,15 @@ export const SeasonPassView: React.FC<SeasonPassViewProps> = ({
                       freeReady || premReady
                         ? 'bg-[#292d50] border-[#f3ca72]/55'
                         : unlocked
-                          ? 'bg-white/[0.03] border-[#b08aff]/22'
-                          : 'bg-white/[0.02] border-[#b08aff]/15 opacity-80'
+                          ? 'bg-white/[0.03] border-[#f6c453]/22'
+                          : 'bg-white/[0.02] border-[#f6c453]/15 opacity-80'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className={`font-display text-sm font-bold ${unlocked ? 'text-[#fff6e0]' : 'text-[#9d8cc4]'}`}>
+                      <span className={`font-display text-sm font-bold ${unlocked ? 'text-[#fff6e0]' : 'text-[#97a2b9]'}`}>
                         Уровень {rw.level}
                       </span>
-                      <span className="text-[10px] text-[#b9a7e0] tabular-nums">
+                      <span className="text-[10px] text-[#b5bed2] tabular-nums">
                         {SEASON_LEVEL_THRESHOLDS[rw.level - 1]} GP
                       </span>
                     </div>
@@ -381,7 +381,7 @@ export const SeasonPassView: React.FC<SeasonPassViewProps> = ({
                         </button>
                       ) : null}
                     </div>
-                    <div className="flex items-start justify-between gap-2 pt-1 border-t border-[#b08aff]/15">
+                    <div className="flex items-start justify-between gap-2 pt-1 border-t border-[#f6c453]/15">
                       <div className="min-w-0">
                         <RewardCell bundle={rw.premium} premium claimed={premClaimed} locked={!unlocked || !season.premium} />
                       </div>
@@ -404,7 +404,7 @@ export const SeasonPassView: React.FC<SeasonPassViewProps> = ({
 
         {tab === 'weekly' && (
           <>
-            <div className="text-[11px] text-[#c4b2ea] leading-snug">
+            <div className="text-[11px] text-[#c0c9dc] leading-snug">
               {weekly.defs.length} миссии на неделю {info.week}/4. Сброс в начале следующей недели. Осталось забрать: {claimableMissions}.
             </div>
             <div className="space-y-2">
@@ -424,7 +424,7 @@ export const SeasonPassView: React.FC<SeasonPassViewProps> = ({
 
         {tab === 'missions' && (
           <>
-            <div className="text-[11px] text-[#c4b2ea] leading-snug">
+            <div className="text-[11px] text-[#c0c9dc] leading-snug">
               Сезонные цели на все 28 дней. Награды крупные — забирай по мере выполнения.
             </div>
             <div className="space-y-2">
@@ -442,7 +442,7 @@ export const SeasonPassView: React.FC<SeasonPassViewProps> = ({
           </>
         )}
 
-        <div className="text-[10px] text-[#9d8cc4] leading-snug pt-1 flex items-center gap-1">
+        <div className="text-[10px] text-[#97a2b9] leading-snug pt-1 flex items-center gap-1">
           <ChevronRight className="w-3 h-3" /> GP начисляются за все режимы: кампания, элита, сложность, башня, фракции,
           лабиринт, Лорд, лига и испытания.
         </div>

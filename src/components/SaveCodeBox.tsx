@@ -77,11 +77,11 @@ export const SaveCodeBox: React.FC<SaveCodeBoxProps> = ({ prog, onPendingImport,
   };
 
   return (
-    <div className="rounded-2xl bg-white/[0.035] border border-[#b08aff]/22 p-4 space-y-2.5">
+    <div className="rounded-2xl bg-white/[0.035] border border-[#f6c453]/22 p-4 space-y-2.5">
       <div className="text-xs font-bold text-[#f3ca72] flex items-center gap-1.5">
         <KeyRound className="w-4 h-4" /> Код сохранения
       </div>
-      <p className="text-xs text-[#c4b2ea]">
+      <p className="text-xs text-[#c0c9dc]">
         Короткий текст вместо файла: скопируй код здесь и вставь его в настройках на другом устройстве.
       </p>
 
@@ -107,7 +107,7 @@ export const SaveCodeBox: React.FC<SaveCodeBoxProps> = ({ prog, onPendingImport,
             <button
               type="button"
               onClick={() => setCode(null)}
-              className="min-w-[44px] min-h-[44px] px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-[#b08aff]/22 text-[#e1ccfa] text-xs font-semibold flex items-center gap-1.5"
+              className="min-w-[44px] min-h-[44px] px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-[#f6c453]/22 text-[#dbe0eb] text-xs font-semibold flex items-center gap-1.5"
             >
               <EyeOff className="w-3.5 h-3.5" /> Скрыть
             </button>
@@ -122,12 +122,12 @@ export const SaveCodeBox: React.FC<SaveCodeBoxProps> = ({ prog, onPendingImport,
           value={code}
           aria-label="Код сохранения"
           onFocus={(e) => e.currentTarget.select()}
-          className="w-full h-24 rounded-xl bg-[#190a30] border border-[#b08aff]/30 px-3 py-2 text-[10px] leading-snug font-mono text-[#d9cff7] break-all resize-none select-all"
+          className="w-full h-24 rounded-xl bg-[#0b111f] border border-[#f6c453]/30 px-3 py-2 text-[10px] leading-snug font-mono text-[#dce1ea] break-all resize-none select-all"
         />
       )}
 
       <div className="pt-1 border-t border-white/10 space-y-2">
-        <label className="block text-[11px] font-semibold text-[#c4b2ea]" htmlFor="save-code-in">
+        <label className="block text-[11px] font-semibold text-[#c0c9dc]" htmlFor="save-code-in">
           Импорт по коду
         </label>
         <textarea
@@ -138,7 +138,7 @@ export const SaveCodeBox: React.FC<SaveCodeBoxProps> = ({ prog, onPendingImport,
             if (error) setError(null);
           }}
           placeholder={`Вставь код ${SAVE_CODE_PREFIX}…`}
-          className="w-full h-16 rounded-xl bg-[#190a30] border border-[#b08aff]/30 px-3 py-2 text-[10px] leading-snug font-mono text-[#d9cff7] break-all resize-none"
+          className="w-full h-16 rounded-xl bg-[#0b111f] border border-[#f6c453]/30 px-3 py-2 text-[10px] leading-snug font-mono text-[#dce1ea] break-all resize-none"
         />
         {error && (
           <div role="alert" className="text-xs text-[#ff9aa8] font-semibold">

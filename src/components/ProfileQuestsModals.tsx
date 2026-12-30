@@ -59,11 +59,11 @@ export const DailyQuestsModalContent: React.FC<DailyQuestsModalProps> = ({
   const completedCount = quests.claimed.filter(Boolean).length;
 
   return (
-    <div className="flex flex-col bg-[#30175e] text-[#f0eeff]">
-      <div className="flex items-center justify-between px-5 py-4 bg-[#220b3a] border-b border-[#b08aff]/22">
+    <div className="flex flex-col bg-[#172646] text-[#f4f6f9]">
+      <div className="flex items-center justify-between px-5 py-4 bg-[#0d1425] border-b border-[#f6c453]/22">
         <div>
-          <h2 className="font-display text-xl font-bold text-[#fbfaff]">Поручения дня</h2>
-          <div className="text-xs text-[#c4b2ea] tabular-nums mt-0.5">
+          <h2 className="font-display text-xl font-bold text-[#fafbfc]">Поручения дня</h2>
+          <div className="text-xs text-[#c0c9dc] tabular-nums mt-0.5">
             Выполнено сегодня: {completedCount} / {DAILY_QUEST_DEFS.length}
           </div>
         </div>
@@ -71,7 +71,7 @@ export const DailyQuestsModalContent: React.FC<DailyQuestsModalProps> = ({
           type="button"
           onClick={onClose}
           aria-label="Закрыть"
-          className="w-11 h-11 rounded-2xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] border border-[#b08aff]/22 text-[#e1ccfa] hover:text-white transition-colors"
+          className="w-11 h-11 rounded-2xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] border border-[#f6c453]/22 text-[#dbe0eb] hover:text-white transition-colors"
         >
           <X className="w-4 h-4" />
         </button>
@@ -89,15 +89,15 @@ export const DailyQuestsModalContent: React.FC<DailyQuestsModalProps> = ({
               key={def.id}
               className={`rounded-2xl p-4 border transition-colors ${
                 claimed
-                  ? 'bg-white/[0.02] border-[#b08aff]/20 opacity-65'
+                  ? 'bg-white/[0.02] border-[#f6c453]/20 opacity-65'
                   : done
                     ? 'bg-[#292d50] border-[#f3ca72]/55 shadow-sm'
-                    : 'bg-white/[0.04] border-[#b08aff]/22'
+                    : 'bg-white/[0.04] border-[#f6c453]/22'
               }`}
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1 space-y-1">
-                  <div className="font-bold text-sm text-[#f3f1ff]">{def.title}</div>
+                  <div className="font-bold text-sm text-[#f6f7fa]">{def.title}</div>
                   <p className="text-xs text-[#acbcd6] leading-relaxed">{def.desc}</p>
                   <div className="flex flex-wrap items-center gap-3 text-xs font-bold tabular-nums pt-1">
                     <span className="inline-flex items-center gap-1 text-[#f5d078]">
@@ -115,11 +115,11 @@ export const DailyQuestsModalContent: React.FC<DailyQuestsModalProps> = ({
                 </div>
 
                 <div className="shrink-0 flex flex-col items-end gap-1.5">
-                  <span className="text-xs font-bold text-[#ccb7f2] tabular-nums">
+                  <span className="text-xs font-bold text-[#c6cfe3] tabular-nums">
                     {val} / {def.target}
                   </span>
                   {claimed ? (
-                    <span className="min-h-[34px] px-3 rounded-xl bg-white/[0.06] text-[#c4b2ea] text-xs font-bold inline-flex items-center gap-1">
+                    <span className="min-h-[34px] px-3 rounded-xl bg-white/[0.06] text-[#c0c9dc] text-xs font-bold inline-flex items-center gap-1">
                       <Check className="w-3.5 h-3.5 text-emerald-400" /> Получено
                     </span>
                   ) : done ? (
@@ -131,7 +131,7 @@ export const DailyQuestsModalContent: React.FC<DailyQuestsModalProps> = ({
                       Забрать
                     </button>
                   ) : (
-                    <span className="min-h-[34px] px-3 rounded-xl bg-white/[0.04] border border-[#b08aff]/20 text-[#94a3bd] text-xs font-semibold inline-flex items-center">
+                    <span className="min-h-[34px] px-3 rounded-xl bg-white/[0.04] border border-[#f6c453]/20 text-[#94a3bd] text-xs font-semibold inline-flex items-center">
                       В пути
                     </span>
                   )}
@@ -217,9 +217,9 @@ export const CommanderProfileModalContent: React.FC<CommanderProfileModalProps> 
   }
 
   return (
-    <div className="flex flex-col max-h-[88dvh] bg-[#30175e] text-[#f0eeff]">
+    <div className="flex flex-col max-h-[88dvh] bg-[#172646] text-[#f4f6f9]">
       {/* Header Banner */}
-      <div className="px-5 py-4 bg-[#220b3a] border-b border-[#b08aff]/22">
+      <div className="px-5 py-4 bg-[#0d1425] border-b border-[#f6c453]/22">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3.5 min-w-0">
             <img
@@ -230,10 +230,10 @@ export const CommanderProfileModalContent: React.FC<CommanderProfileModalProps> 
             />
             <div className="min-w-0">
               <div className="text-xs font-semibold text-[#f3ca72]">Профиль командира</div>
-              <h2 className="font-display text-2xl font-bold text-[#fbfaff] leading-tight truncate">
+              <h2 className="font-display text-2xl font-bold text-[#fafbfc] leading-tight truncate">
                 {prog.stage > MAX_CAMPAIGN_STAGE ? 'Хранитель Пламени' : `Этап ${getStageLabel(prog.stage)}`}
               </h2>
-              <div className="text-xs font-medium text-[#ccb7f2] tabular-nums mt-0.5">
+              <div className="text-xs font-medium text-[#c6cfe3] tabular-nums mt-0.5">
                 БМ {squadPower.toLocaleString('ru-RU')} · Башня: Ярус {prog.towerFloor ?? 1} · Призывов: {prog.totalSummons ?? 0}
               </div>
               {(() => {
@@ -248,10 +248,10 @@ export const CommanderProfileModalContent: React.FC<CommanderProfileModalProps> 
                     >
                       {sRank.name} Пламени · {sStatus.season.gp} GP
                     </span>
-                    <span className="px-2 py-0.5 rounded-full bg-white/[0.05] border border-[#b08aff]/25 text-[#c4b2ea]">
+                    <span className="px-2 py-0.5 rounded-full bg-white/[0.05] border border-[#f6c453]/25 text-[#c0c9dc]">
                       Сезон №{sInfo.number} · ур. {getSeasonLevel(sStatus.season.gp)}/{30}
                     </span>
-                    <span className="px-2 py-0.5 rounded-full bg-white/[0.05] border border-[#b08aff]/25 text-[#c4b2ea]">
+                    <span className="px-2 py-0.5 rounded-full bg-white/[0.05] border border-[#f6c453]/25 text-[#c0c9dc]">
                       Рекорд башни: Ярус {Math.max(prog.towerBest ?? 0, prog.towerFloor ?? 1)}
                     </span>
                     {(prog.titles || []).length > 0 && (
@@ -263,7 +263,7 @@ export const CommanderProfileModalContent: React.FC<CommanderProfileModalProps> 
                 );
               })()}
               {(prog.titles || []).length > 1 && (
-                <div className="mt-1 text-[10px] text-[#b9a7e0] leading-snug">
+                <div className="mt-1 text-[10px] text-[#b5bed2] leading-snug">
                   Титулы: {prog.titles!.join(' · ')}
                 </div>
               )}
@@ -274,7 +274,7 @@ export const CommanderProfileModalContent: React.FC<CommanderProfileModalProps> 
             type="button"
             onClick={onClose}
             aria-label="Закрыть"
-            className="w-11 h-11 rounded-2xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] border border-[#b08aff]/22 text-[#e1ccfa] hover:text-white shrink-0 transition-colors"
+            className="w-11 h-11 rounded-2xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] border border-[#f6c453]/22 text-[#dbe0eb] hover:text-white shrink-0 transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -288,7 +288,7 @@ export const CommanderProfileModalContent: React.FC<CommanderProfileModalProps> 
             className={`min-w-[44px] min-h-[44px] rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
               tab === 'stats'
                 ? 'bg-[#f3ca72] text-[#281604]'
-                : 'bg-white/[0.05] text-[#e1ccfa] border border-[#b08aff]/22 hover:bg-white/[0.09]'
+                : 'bg-white/[0.05] text-[#dbe0eb] border border-[#f6c453]/22 hover:bg-white/[0.09]'
             }`}
           >
             <Trophy className="w-3.5 h-3.5 shrink-0" /> Сводка
@@ -299,7 +299,7 @@ export const CommanderProfileModalContent: React.FC<CommanderProfileModalProps> 
             className={`min-w-[44px] min-h-[44px] rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
               tab === 'achievements'
                 ? 'bg-[#f3ca72] text-[#281604]'
-                : 'bg-white/[0.05] text-[#e1ccfa] border border-[#b08aff]/22 hover:bg-white/[0.09]'
+                : 'bg-white/[0.05] text-[#dbe0eb] border border-[#f6c453]/22 hover:bg-white/[0.09]'
             }`}
           >
             <Award className="w-3.5 h-3.5 shrink-0" />
@@ -316,7 +316,7 @@ export const CommanderProfileModalContent: React.FC<CommanderProfileModalProps> 
             className={`min-w-[44px] min-h-[44px] rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
               tab === 'history'
                 ? 'bg-[#f3ca72] text-[#281604]'
-                : 'bg-white/[0.05] text-[#e1ccfa] border border-[#b08aff]/22 hover:bg-white/[0.09]'
+                : 'bg-white/[0.05] text-[#dbe0eb] border border-[#f6c453]/22 hover:bg-white/[0.09]'
             }`}
           >
             <History className="w-3.5 h-3.5 shrink-0" /> Бои ({history.length})
@@ -330,8 +330,8 @@ export const CommanderProfileModalContent: React.FC<CommanderProfileModalProps> 
           <>
             {/* Key Metrics Grid — Hairline Divided */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="rounded-2xl bg-white/[0.04] border border-[#b08aff]/22 p-3 text-center">
-                <div className="text-xs text-[#c4b2ea]">Победы / Бои</div>
+              <div className="rounded-2xl bg-white/[0.04] border border-[#f6c453]/22 p-3 text-center">
+                <div className="text-xs text-[#c0c9dc]">Победы / Бои</div>
                 <div className="font-display text-xl font-bold text-[#f3f8fc] tabular-nums mt-0.5">
                   {stats.wins} / {stats.battles}
                 </div>
@@ -340,8 +340,8 @@ export const CommanderProfileModalContent: React.FC<CommanderProfileModalProps> 
                 </div>
               </div>
 
-              <div className="rounded-2xl bg-white/[0.04] border border-[#b08aff]/22 p-3 text-center">
-                <div className="text-xs text-[#c4b2ea]">Герои и звёзды</div>
+              <div className="rounded-2xl bg-white/[0.04] border border-[#f6c453]/22 p-3 text-center">
+                <div className="text-xs text-[#c0c9dc]">Герои и звёзды</div>
                 <div className="font-display text-xl font-bold text-[#f3f8fc] tabular-nums mt-0.5">
                   {unlockedIds.length}/{PLAYABLE_IDS.length}
                 </div>
@@ -350,29 +350,29 @@ export const CommanderProfileModalContent: React.FC<CommanderProfileModalProps> 
                 </div>
               </div>
 
-              <div className="rounded-2xl bg-white/[0.04] border border-[#b08aff]/22 p-3 text-center">
-                <div className="text-xs text-[#c4b2ea]">Башня и Лорд</div>
+              <div className="rounded-2xl bg-white/[0.04] border border-[#f6c453]/22 p-3 text-center">
+                <div className="text-xs text-[#c0c9dc]">Башня и Лорд</div>
                 <div className="font-display text-xl font-bold text-[#f3ca72] tabular-nums mt-0.5">
                   Ярус {prog.towerFloor ?? 1}
                 </div>
-                <div className="text-[11px] font-medium text-[#ccb7f2] tabular-nums">
+                <div className="text-[11px] font-medium text-[#c6cfe3] tabular-nums">
                   Лорд: {(prog.worldBossBest ?? 0).toLocaleString('ru-RU')}
                 </div>
               </div>
 
-              <div className="rounded-2xl bg-white/[0.04] border border-[#b08aff]/22 p-3 text-center">
-                <div className="text-xs text-[#c4b2ea]">Связки и Лига</div>
+              <div className="rounded-2xl bg-white/[0.04] border border-[#f6c453]/22 p-3 text-center">
+                <div className="text-xs text-[#c0c9dc]">Связки и Лига</div>
                 <div className="font-display text-xl font-bold text-[#f3f8fc] tabular-nums mt-0.5">
                   {stats.combosTriggered}
                 </div>
-                <div className="text-[11px] font-medium text-[#ccb7f2] tabular-nums">
+                <div className="text-[11px] font-medium text-[#c6cfe3] tabular-nums">
                   Медали {medalsCount}/{TRIALS.length} · Лига {leagueWins}
                 </div>
               </div>
             </div>
 
             {/* Favorite Hero Card */}
-            <div className="rounded-2xl bg-white/[0.04] border border-[#b08aff]/22 p-3.5 flex items-center justify-between gap-3">
+            <div className="rounded-2xl bg-white/[0.04] border border-[#f6c453]/22 p-3.5 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
                 <img
                   src={ArtStore.getPortraitSrc(favoriteId)}
@@ -387,7 +387,7 @@ export const CommanderProfileModalContent: React.FC<CommanderProfileModalProps> 
                   <div className="font-display text-lg font-bold text-[#f3f8fc] truncate">
                     {HERO_DB[favoriteId].name}
                   </div>
-                  <div className="text-xs text-[#c4b2ea] tabular-nums">
+                  <div className="text-xs text-[#c0c9dc] tabular-nums">
                     Ур. {getEffectiveHeroLevel(prog, favoriteId)} · ★{prog.owned[favoriteId].stars}
                     {maxUses > 0 ? ` · Боёв: ${maxUses}` : ''}
                   </div>
@@ -408,7 +408,7 @@ export const CommanderProfileModalContent: React.FC<CommanderProfileModalProps> 
                 <div className="text-xs font-bold text-[#f3ca72] flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5" /> Книга связок ультимейтов
                 </div>
-                <span className="text-xs font-semibold text-[#c4b2ea] tabular-nums">
+                <span className="text-xs font-semibold text-[#c0c9dc] tabular-nums">
                   {COMBO_PAIRS.length} комбинаций
                 </span>
               </div>
@@ -416,7 +416,7 @@ export const CommanderProfileModalContent: React.FC<CommanderProfileModalProps> 
                 {COMBO_PAIRS.map((pair) => (
                   <div
                     key={pair.name}
-                    className="rounded-2xl bg-white/[0.035] border border-[#b08aff]/22 p-2.5 flex items-center gap-2.5"
+                    className="rounded-2xl bg-white/[0.035] border border-[#f6c453]/22 p-2.5 flex items-center gap-2.5"
                   >
                     <div className="flex -space-x-2 shrink-0">
                       <img
@@ -433,8 +433,8 @@ export const CommanderProfileModalContent: React.FC<CommanderProfileModalProps> 
                       />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-xs font-bold text-[#f3f1ff] truncate">{pair.name}</div>
-                      <div className="text-[11px] text-[#c4b2ea] truncate">
+                      <div className="text-xs font-bold text-[#f6f7fa] truncate">{pair.name}</div>
+                      <div className="text-[11px] text-[#c0c9dc] truncate">
                         {HERO_DB[pair.from].name} → {HERO_DB[pair.to].name}
                       </div>
                     </div>
@@ -447,7 +447,7 @@ export const CommanderProfileModalContent: React.FC<CommanderProfileModalProps> 
 
         {tab === 'achievements' && (
           <div className="space-y-2.5">
-            <div className="flex items-center justify-between text-xs font-semibold text-[#c4b2ea]">
+            <div className="flex items-center justify-between text-xs font-semibold text-[#c0c9dc]">
               <span>Долгие вехи командира</span>
               <span className="tabular-nums">
                 Выполнено {claimedSet.size} / {ACHIEVEMENT_DEFS.length}
@@ -466,16 +466,16 @@ export const CommanderProfileModalContent: React.FC<CommanderProfileModalProps> 
                   key={ach.id}
                   className={`rounded-2xl p-3.5 border transition-colors ${
                     claimed
-                      ? 'bg-white/[0.02] border-[#b08aff]/20 opacity-65'
+                      ? 'bg-white/[0.02] border-[#f6c453]/20 opacity-65'
                       : done
                         ? 'bg-[#292d50] border-[#f3ca72]/55'
-                        : 'bg-white/[0.04] border-[#b08aff]/22'
+                        : 'bg-white/[0.04] border-[#f6c453]/22'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1 space-y-0.5">
-                      <div className="font-bold text-sm text-[#f3f1ff]">{ach.title}</div>
-                      <div className="text-xs text-[#c4b2ea]">{ach.desc}</div>
+                      <div className="font-bold text-sm text-[#f6f7fa]">{ach.title}</div>
+                      <div className="text-xs text-[#c0c9dc]">{ach.desc}</div>
                       <div className="flex flex-wrap items-center gap-3 text-xs font-bold tabular-nums pt-1">
                         <span className="text-[#f5d078] inline-flex items-center gap-1">
                           <Coins className="w-3.5 h-3.5 text-[#f0be54]" /> +{ach.gold}
@@ -490,11 +490,11 @@ export const CommanderProfileModalContent: React.FC<CommanderProfileModalProps> 
                     </div>
 
                     <div className="shrink-0 flex flex-col items-end gap-1.5">
-                      <span className="text-xs font-semibold text-[#c4b2ea] tabular-nums">
+                      <span className="text-xs font-semibold text-[#c0c9dc] tabular-nums">
                         {val.toLocaleString('ru-RU')} / {pr.target.toLocaleString('ru-RU')}
                       </span>
                       {claimed ? (
-                        <span className="min-h-[32px] px-2.5 rounded-xl bg-white/[0.06] text-[#c4b2ea] text-xs font-bold inline-flex items-center gap-1">
+                        <span className="min-h-[32px] px-2.5 rounded-xl bg-white/[0.06] text-[#c0c9dc] text-xs font-bold inline-flex items-center gap-1">
                           <Check className="w-3.5 h-3.5 text-emerald-400" /> Взято
                         </span>
                       ) : done ? (
@@ -506,7 +506,7 @@ export const CommanderProfileModalContent: React.FC<CommanderProfileModalProps> 
                           Забрать
                         </button>
                       ) : (
-                        <span className="text-xs font-semibold text-[#b09eda] tabular-nums">
+                        <span className="text-xs font-semibold text-[#adb6cb] tabular-nums">
                           {pct}%
                         </span>
                       )}
@@ -529,10 +529,10 @@ export const CommanderProfileModalContent: React.FC<CommanderProfileModalProps> 
 
         {tab === 'history' &&
           (history.length === 0 ? (
-            <div className="rounded-2xl bg-white/[0.03] border border-[#b08aff]/22 p-8 text-center space-y-2">
+            <div className="rounded-2xl bg-white/[0.03] border border-[#f6c453]/22 p-8 text-center space-y-2">
               <Swords className="w-8 h-8 text-[#f3ca72] mx-auto opacity-70" />
-              <div className="font-display text-lg font-bold text-[#f3f1ff]">Лента боёв пока пуста</div>
-              <p className="text-xs text-[#c4b2ea] leading-relaxed">
+              <div className="font-display text-lg font-bold text-[#f6f7fa]">Лента боёв пока пуста</div>
+              <p className="text-xs text-[#c0c9dc] leading-relaxed">
                 Проведи бой в кампании, Башне Зари, Мировом Лорде или лиге — и результат с MVP
                 сохранится здесь.
               </p>
@@ -542,7 +542,7 @@ export const CommanderProfileModalContent: React.FC<CommanderProfileModalProps> 
               {history.map((entry, idx) => (
                 <div
                   key={`${entry.ts}-${idx}`}
-                  className="rounded-2xl bg-white/[0.04] border border-[#b08aff]/22 p-3 flex items-center justify-between gap-3"
+                  className="rounded-2xl bg-white/[0.04] border border-[#f6c453]/22 p-3 flex items-center justify-between gap-3"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     {entry.mvpId ? (
@@ -570,7 +570,7 @@ export const CommanderProfileModalContent: React.FC<CommanderProfileModalProps> 
                           {MODE_LABELS[entry.mode]} · {entry.title}
                         </span>
                       </div>
-                      <div className="text-xs text-[#c4b2ea] tabular-nums mt-0.5">
+                      <div className="text-xs text-[#c0c9dc] tabular-nums mt-0.5">
                         {entry.mvpName ? `MVP: ${entry.mvpName} · ` : ''}
                         Урон: {entry.totalDmg.toLocaleString('ru-RU')}
                         {entry.combos > 0 ? ` · Связок: ${entry.combos}` : ''}

@@ -1,5 +1,15 @@
 @import "tailwindcss";
 
+/* Phone-only project: disable desktop breakpoints so responsive utilities
+   always render the base portrait-phone layout, even in a wide window. */
+@theme {
+  --breakpoint-sm: 200rem;
+  --breakpoint-md: 200rem;
+  --breakpoint-lg: 200rem;
+  --breakpoint-xl: 200rem;
+  --breakpoint-2xl: 200rem;
+}
+
 @layer base {
   :root {
     --font-display: 'Russo One', 'Philosopher', Georgia, serif;
@@ -19,19 +29,17 @@
     margin: 0;
     padding: 0;
     font-family: var(--font-sans);
-    background-color: #0a0820;
-    color: #f5f2ff;
+    background-color: #03050c;
+    color: #eef3ff;
     touch-action: manipulation;
     -webkit-font-smoothing: antialiased;
   }
 
   body {
-    background-color: #0a0820;
+    background-color: #03050c;
     background-image:
-      radial-gradient(1100px 780px at 8% -10%, rgba(124, 92, 255, 0.34), transparent 60%),
-      radial-gradient(900px 700px at 110% 4%, rgba(236, 72, 153, 0.22), transparent 58%),
-      radial-gradient(900px 640px at 50% 116%, rgba(34, 211, 238, 0.16), transparent 62%),
-      repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.022) 0 2px, transparent 2px 22px);
+      radial-gradient(900px 600px at 15% -10%, rgba(88, 230, 255, 0.10), transparent 60%),
+      radial-gradient(800px 620px at 100% 0%, rgba(154, 107, 255, 0.12), transparent 62%);
     background-attachment: fixed;
   }
 
@@ -58,15 +66,15 @@
 
 /* Unified Midnight-Aurora Surfaces (Theme v3) */
 .surface-panel {
-  background: linear-gradient(180deg, rgba(42, 34, 92, 0.9), rgba(22, 17, 56, 0.94));
-  border: 1px solid rgba(154, 134, 255, 0.3);
-  box-shadow: 0 14px 36px rgba(4, 2, 16, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  background: linear-gradient(180deg, rgba(16, 24, 50, 0.9), rgba(9, 14, 31, 0.94));
+  border: 1px solid rgba(246, 196, 83, 0.24);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
 
 .surface-elevated {
-  background: linear-gradient(180deg, rgba(56, 44, 122, 0.88), rgba(30, 23, 74, 0.92));
-  border: 1px solid rgba(154, 134, 255, 0.36);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  background: linear-gradient(180deg, rgba(24, 35, 68, 0.9), rgba(13, 20, 42, 0.94));
+  border: 1px solid rgba(246, 196, 83, 0.32);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 /* Subtle organic world art drift */
@@ -192,7 +200,7 @@
 .ult-cine-bar,
 .ult-cine-bar-b {
   height: 6.5%;
-  background: linear-gradient(#05030a, #0b0616);
+  background: linear-gradient(#05080c, #06080e);
   opacity: 0.92;
   pointer-events: none;
 }
@@ -296,10 +304,10 @@
 
 /* Tactile / Астрея Action Buttons (10% Accent Discipline) */
 .btn-gold {
-  background: linear-gradient(180deg, #fff1b8 0%, #ffc93c 46%, #f08a24 100%);
-  color: #2b1502;
-  border: 1px solid rgba(255, 250, 225, 0.9);
-  box-shadow: 0 4px 0 #9c4f0c, 0 12px 26px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  background: linear-gradient(180deg, #ffe9a8 0%, #f6c453 52%, #c98a20 100%);
+  color: #2a1a00;
+  border: 1px solid rgba(255, 246, 220, 0.85);
+  box-shadow: 0 4px 0 #7a4d0e, 0 12px 26px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.6);
   transition: transform 100ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 100ms ease, filter 120ms ease;
 }
 
@@ -309,14 +317,14 @@
 
 .btn-gold:active:not(:disabled) {
   transform: translateY(2px);
-  box-shadow: 0 1px 0 #9c4f0c, 0 3px 10px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 1px 0 #7a4d0e, 0 3px 10px rgba(0, 0, 0, 0.3);
 }
 
 .btn-teal {
-  background: linear-gradient(180deg, #4a3aa8 0%, #2b2170 100%);
-  color: #f0edff;
-  border: 1px solid rgba(180, 160, 255, 0.4);
-  box-shadow: 0 3px 0 #170f3d, 0 8px 16px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  background: linear-gradient(180deg, #1a2a52 0%, #0e1830 100%);
+  color: #eef3ff;
+  border: 1px solid rgba(246, 196, 83, 0.38);
+  box-shadow: 0 3px 0 #060b17, 0 8px 16px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.1);
   transition: transform 100ms cubic-bezier(0.16, 1, 0.3, 1), background-color 120ms ease, border-color 120ms ease;
 }
 
@@ -475,17 +483,19 @@
 /* ===== Theme v3 «Midnight Aurora»: общие примитивы ===== */
 .u-aurora {
   background:
-    radial-gradient(1200px 820px at 8% -12%, rgba(124, 92, 255, 0.34), transparent 60%),
-    radial-gradient(960px 720px at 110% 2%, rgba(236, 72, 153, 0.2), transparent 58%),
-    radial-gradient(980px 640px at 50% 118%, rgba(34, 211, 238, 0.16), transparent 64%),
-    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.022) 0 2px, transparent 2px 22px),
-    linear-gradient(180deg, #0d0a28 0%, #090718 100%);
+    radial-gradient(700px 460px at 12% -8%, rgba(88, 230, 255, 0.14), transparent 62%),
+    radial-gradient(640px 460px at 100% 0%, rgba(154, 107, 255, 0.16), transparent 60%),
+    radial-gradient(640px 420px at 50% 115%, rgba(246, 196, 83, 0.08), transparent 64%),
+    linear-gradient(rgba(246, 196, 83, 0.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(246, 196, 83, 0.028) 1px, transparent 1px),
+    linear-gradient(180deg, #0a1028 0%, #070b1a 55%, #050814 100%);
+  background-size: auto, auto, auto, 34px 34px, 34px 34px, auto;
 }
 
 .u-glass {
-  background: linear-gradient(180deg, rgba(44, 35, 98, 0.82), rgba(20, 15, 52, 0.86));
-  border: 1px solid rgba(154, 134, 255, 0.32);
-  box-shadow: 0 12px 30px rgba(4, 2, 16, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  background: linear-gradient(180deg, rgba(18, 28, 58, 0.86), rgba(9, 14, 31, 0.9));
+  border: 1px solid rgba(246, 196, 83, 0.26);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.07);
   backdrop-filter: blur(12px);
 }
 
@@ -495,8 +505,8 @@
   gap: 0.3rem;
   padding: 0.1rem 0.5rem;
   border-radius: 9999px;
-  background: rgba(148, 168, 255, 0.12);
-  border: 1px solid rgba(148, 168, 255, 0.22);
+  background: rgba(246, 196, 83, 0.10);
+  border: 1px solid rgba(246, 196, 83, 0.26);
   font-weight: 700;
   font-size: 0.65rem;
   line-height: 1.2;
@@ -512,20 +522,20 @@
 
 .u-hair {
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(148, 168, 255, 0.28), transparent);
+  background: linear-gradient(90deg, transparent, rgba(246, 196, 83, 0.24), transparent);
 }
 
 .u-card {
   border-radius: 1.25rem;
-  background: linear-gradient(180deg, rgba(48, 38, 108, 0.78), rgba(24, 18, 62, 0.84));
-  border: 1px solid rgba(154, 134, 255, 0.3);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 10px 26px rgba(4, 2, 16, 0.45);
+  background: linear-gradient(180deg, rgba(18, 28, 58, 0.82), rgba(9, 14, 31, 0.88));
+  border: 1px solid rgba(246, 196, 83, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 10px 26px rgba(0, 0, 0, 0.45);
   transition: border-color 140ms ease, transform 140ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 140ms ease;
 }
 
 .u-card:hover {
-  border-color: rgba(255, 201, 60, 0.6);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 12px 30px rgba(4, 2, 16, 0.55);
+  border-color: rgba(246, 196, 83, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 30px rgba(0, 0, 0, 0.55);
 }
 
 .u-press:active {
@@ -572,4 +582,19 @@
   22% { opacity: 1; transform: scale(1); letter-spacing: 0.08em; }
   80% { opacity: 1; transform: scale(1.03); }
   100% { opacity: 0; transform: scale(1.1); }
+}
+
+
+/* Phone-only shell: on wide windows the game stays a centered phone column. */
+#root {
+  display: flex;
+  justify-content: center;
+  background: #03050c;
+}
+@media (min-width: 481px) {
+  body {
+    background:
+      radial-gradient(900px 600px at 50% -10%, rgba(88, 230, 255, 0.08), transparent 65%),
+      #03050c;
+  }
 }

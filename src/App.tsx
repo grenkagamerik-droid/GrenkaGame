@@ -2542,7 +2542,7 @@ export function App() {
   }, []);
 
   return (
-    <div className="h-dvh w-full u-aurora text-[#f0eeff] flex flex-col overflow-hidden">
+    <div className="relative h-dvh w-full max-w-[430px] mx-auto u-aurora text-[#eef3ff] flex flex-col overflow-hidden shadow-[0_0_90px_rgba(0,0,0,0.75)] [transform:translateZ(0)]">
       {/* Live 2.5D Combat View */}
       {battleConfig && (
         <Suspense fallback={<BattleFallback />}>
@@ -2675,8 +2675,8 @@ export function App() {
         <header
           className={`absolute top-2 left-2 right-2 sm:left-3 sm:right-3 lg:left-4 lg:right-4 z-30 flex items-center justify-between gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 h-[52px] sm:h-[56px] rounded-2xl transition-colors ${
             isScenicHub
-              ? 'bg-gradient-to-b from-[#1d0632]/88 via-[#1d0632]/40 to-transparent border border-transparent backdrop-blur-[2px] pointer-events-none'
-              : 'bg-gradient-to-b from-[#3c2076]/95 via-[#30165e]/94 to-[#29104e]/92 border border-[#b08aff]/28 backdrop-blur-xl shadow-[0_12px_32px_rgba(4,2,18,0.55),inset_0_1px_0_rgba(255,255,255,0.09)]'
+              ? 'bg-gradient-to-b from-[#09101f]/88 via-[#09101f]/40 to-transparent border border-transparent backdrop-blur-[2px] pointer-events-none'
+              : 'bg-gradient-to-b from-[#1e2f53]/95 via-[#172646]/94 to-[#121b32]/92 border border-[#f6c453]/28 backdrop-blur-xl shadow-[0_12px_32px_rgba(4,2,18,0.55),inset_0_1px_0_rgba(255,255,255,0.09)]'
           }`}
         >
           {/* Left: Commander Mini-Profile + Golden БМ */}
@@ -2735,12 +2735,12 @@ export function App() {
             <button
               type="button"
               onClick={() => goScreen('summon')}
-              className="min-w-[44px] min-h-[44px] flex items-center gap-1 sm:gap-2 pl-1 pr-1.5 sm:pl-1.5 sm:pr-3 py-1 rounded-full bg-gradient-to-b from-[#3a1e6e]/85 to-[#250d3f]/85 hover:from-[#412482]/90 hover:to-[#2b124e]/90 border border-[#b08aff]/20 backdrop-blur-xl text-[11px] sm:text-xs font-bold tabular-nums transition-colors whitespace-nowrap shadow-[0_8px_22px_rgba(0,0,0,0.45)]"
+              className="min-w-[44px] min-h-[44px] flex items-center gap-1 sm:gap-2 pl-1 pr-1.5 sm:pl-1.5 sm:pr-3 py-1 rounded-full bg-gradient-to-b from-[#1c2c4f]/85 to-[#0e1628]/85 hover:from-[#21335a]/90 hover:to-[#131c32]/90 border border-[#f6c453]/20 backdrop-blur-xl text-[11px] sm:text-xs font-bold tabular-nums transition-colors whitespace-nowrap shadow-[0_8px_22px_rgba(0,0,0,0.45)]"
               title="Открыть Храм Призыва"
             >
-              <span className="hidden min-[480px]:flex items-center gap-1 rounded-full bg-[#3d1d60]/70 border border-[#c084fc]/35 pl-1 pr-1.5 py-0.5 text-[#ffdfff]">
-                <span className="w-4 h-4 rounded-full bg-gradient-to-br from-[#f8ccff] to-[#8b3dff] flex items-center justify-center shadow-inner">
-                  <ScrollText className="w-2.5 h-2.5 text-[#3c115e]" />
+              <span className="hidden min-[480px]:flex items-center gap-1 rounded-full bg-[#1b2947]/70 border border-[#f6c453]/35 pl-1 pr-1.5 py-0.5 text-[#eaedf4]">
+                <span className="w-4 h-4 rounded-full bg-gradient-to-br from-[#dee3ed] to-[#f6c453] flex items-center justify-center shadow-inner">
+                  <ScrollText className="w-2.5 h-2.5 text-[#14203c]" />
                 </span>
                 {scrollsCount}
               </span>
@@ -2766,7 +2766,7 @@ export function App() {
               }}
               aria-label="Настройки и сохранения"
               title="Настройки и Сейв-Хранилище"
-              className="w-11 h-11 rounded-full flex items-center justify-center bg-gradient-to-b from-[#3a1e6e]/85 to-[#250d3f]/85 hover:from-[#412482]/90 hover:to-[#2b124e]/90 border border-[#b08aff]/20 backdrop-blur-xl text-[#dfcbfc] hover:text-[#ffe6a8] transition-colors shrink-0 shadow-[0_8px_22px_rgba(0,0,0,0.45)]"
+              className="w-11 h-11 rounded-full flex items-center justify-center bg-gradient-to-b from-[#1c2c4f]/85 to-[#0e1628]/85 hover:from-[#21335a]/90 hover:to-[#131c32]/90 border border-[#f6c453]/20 backdrop-blur-xl text-[#dbe1ec] hover:text-[#ffe6a8] transition-colors shrink-0 shadow-[0_8px_22px_rgba(0,0,0,0.45)]"
             >
               <Settings className="w-4 h-4" />
             </button>
@@ -2776,7 +2776,7 @@ export function App() {
         {/* COLLAPSIBLE RIGHT VERTICAL GLASS DOCK (Scenic Hubs only) */}
         {isScenicHub && !battleConfig && !preBattle && !modal && (
           <aside className="absolute right-2 sm:right-3.5 top-[64px] sm:top-[72px] z-20 flex flex-col items-center">
-            <div className="rounded-2xl bg-[#191433]/76 border border-[#b08aff]/28 backdrop-blur-md shadow-[0_12px_32px_rgba(0,0,0,0.5)] p-1.5 flex flex-col items-center gap-1">
+            <div className="rounded-2xl bg-[#121622]/76 border border-[#f6c453]/28 backdrop-blur-md shadow-[0_12px_32px_rgba(0,0,0,0.5)] p-1.5 flex flex-col items-center gap-1">
               {claimAllCount > 0 && (
                 <button
                   type="button"
@@ -2803,13 +2803,13 @@ export function App() {
                       SFX.play('click');
                       setModal({ type: 'quests' });
                     }}
-                    className="min-h-[44px] relative w-12 sm:w-14 py-1.5 rounded-2xl hover:bg-white/10 text-[#e5e3fb] flex flex-col items-center justify-center gap-0.5 transition-colors"
+                    className="min-h-[44px] relative w-12 sm:w-14 py-1.5 rounded-2xl hover:bg-white/10 text-[#ebeef3] flex flex-col items-center justify-center gap-0.5 transition-colors"
                     title="Ежедневные поручения"
                   >
                     <ClipboardList className="w-4 h-4 sm:w-5 sm:h-5 text-[#7dd3fc]" />
                     <span className="text-[9px] sm:text-[10px] font-bold leading-none">Задания</span>
                     {claimableQuests > 0 && (
-                      <span className="absolute top-0.5 right-1 w-4 h-4 rounded-full bg-rose-500 border border-[#b08aff]/200 text-white text-[9px] font-black flex items-center justify-center shadow">
+                      <span className="absolute top-0.5 right-1 w-4 h-4 rounded-full bg-rose-500 border border-[#f6c453]/200 text-white text-[9px] font-black flex items-center justify-center shadow">
                         !
                       </span>
                     )}
@@ -2821,13 +2821,13 @@ export function App() {
                       SFX.play('click');
                       setModal({ type: 'road' });
                     }}
-                    className="min-h-[44px] relative w-12 sm:w-14 py-1.5 rounded-2xl hover:bg-white/10 text-[#e5e3fb] flex flex-col items-center justify-center gap-0.5 transition-colors"
+                    className="min-h-[44px] relative w-12 sm:w-14 py-1.5 rounded-2xl hover:bg-white/10 text-[#ebeef3] flex flex-col items-center justify-center gap-0.5 transition-colors"
                     title="Путь Пламени — вехи прогресса"
                   >
                     <Flag className="w-4 h-4 sm:w-5 sm:h-5 text-[#f3ca72]" />
                     <span className="text-[9px] sm:text-[10px] font-bold leading-none">Путь</span>
                     {claimableRoad > 0 && (
-                      <span className="absolute top-0.5 right-1 w-4 h-4 rounded-full bg-rose-500 border border-[#b08aff]/200 text-white text-[9px] font-black flex items-center justify-center shadow">
+                      <span className="absolute top-0.5 right-1 w-4 h-4 rounded-full bg-rose-500 border border-[#f6c453]/200 text-white text-[9px] font-black flex items-center justify-center shadow">
                         !
                       </span>
                     )}
@@ -2839,7 +2839,7 @@ export function App() {
                       SFX.play('click');
                       setModal({ type: 'supplies', tab: 'shop' });
                     }}
-                    className="min-h-[44px] w-12 sm:w-14 py-1.5 rounded-2xl hover:bg-white/10 text-[#e5e3fb] flex flex-col items-center justify-center gap-0.5 transition-colors"
+                    className="min-h-[44px] w-12 sm:w-14 py-1.5 rounded-2xl hover:bg-white/10 text-[#ebeef3] flex flex-col items-center justify-center gap-0.5 transition-colors"
                     title="Походная Лавка дня"
                   >
                     <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-300" />
@@ -2855,7 +2855,7 @@ export function App() {
                       setMusicEnabled((v) => !v);
                     }}
                     className={`min-h-[44px] w-12 sm:w-14 py-1.5 rounded-2xl hover:bg-white/10 flex flex-col items-center justify-center gap-0.5 transition-colors ${
-                      musicEnabled ? 'text-[#f3ca72]' : 'text-[#bfade8]'
+                      musicEnabled ? 'text-[#f3ca72]' : 'text-[#bcc5d9]'
                     }`}
                     title={musicEnabled ? 'Выключить музыку' : 'Включить музыку'}
                   >
@@ -2867,7 +2867,7 @@ export function App() {
                     type="button"
                     onClick={() => updateProg((p) => ({ ...p, muted: !p.muted }))}
                     className={`min-h-[44px] w-12 sm:w-14 py-1.5 rounded-2xl hover:bg-white/10 flex flex-col items-center justify-center gap-0.5 transition-colors ${
-                      prog.muted ? 'text-[#828ea8]' : 'text-[#e5e3fb]'
+                      prog.muted ? 'text-[#828ea8]' : 'text-[#ebeef3]'
                     }`}
                     title={prog.muted ? 'Включить звук' : 'Выключить звук'}
                   >
@@ -2889,7 +2889,7 @@ export function App() {
               >
                 {rightDockOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                 {!rightDockOpen && (claimAllCount > 0 || claimableQuests > 0 || claimableRoad > 0) && (
-                  <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-rose-500 border border-[#b08aff]/200" />
+                  <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-rose-500 border border-[#f6c453]/200" />
                 )}
               </button>
             </div>
@@ -2947,7 +2947,7 @@ export function App() {
             <div className="w-full max-w-[1280px] mx-auto px-3 sm:px-6 lg:px-8 pt-[68px] sm:pt-[74px] pb-6 flex-1 flex flex-col">
               {/* DRILL-DOWN BACK BARS for City / Suburb / Campaign sub-screens */}
               {(screen === 'summon' || screen === 'forge' || screen === 'team' || (screen === 'arena' && suburbMode !== null)) && (
-                <div className="flex items-center justify-between gap-2 mb-3 pb-2.5 border-b border-[#b08aff]/22">
+                <div className="flex items-center justify-between gap-2 mb-3 pb-2.5 border-b border-[#f6c453]/22">
                   <button
                     type="button"
                     onClick={() => {
@@ -2960,7 +2960,7 @@ export function App() {
                         goScreen('home');
                       }
                     }}
-                    className="min-w-[44px] min-h-[44px] px-3 rounded-2xl bg-[#22264b] hover:bg-[#2b3966] border border-sky-300/35 text-[#efeeff] text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+                    className="min-w-[44px] min-h-[44px] px-3 rounded-2xl bg-[#22264b] hover:bg-[#2b3966] border border-sky-300/35 text-[#f4f6f9] text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
                   >
                     <ArrowLeft className="w-4 h-4 text-[#7dd3fc]" />
                     {screen === 'arena'
@@ -2970,7 +2970,7 @@ export function App() {
                         : 'Город'}
                   </button>
 
-                  <span className="text-xs font-semibold text-[#bfade8]">
+                  <span className="text-xs font-semibold text-[#bcc5d9]">
                     {screen === 'summon'
                       ? 'Храм Призыва и Клятва UR'
                       : screen === 'forge'
@@ -3103,7 +3103,7 @@ export function App() {
               {/* 5TH TAB: КОДЕКС (Clean Codex, Combos, History, Achievements, Assets & Saves) */}
               {screen === 'more' && (
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start animate-screen-in">
-                  <div className="lg:col-span-5 relative min-h-[210px] lg:min-h-[420px] rounded-2xl bg-[#1e1a38] overflow-hidden border border-[#b08aff]/24 shadow-xl">
+                  <div className="lg:col-span-5 relative min-h-[210px] lg:min-h-[420px] rounded-2xl bg-[#151a26] overflow-hidden border border-[#f6c453]/24 shadow-xl">
                     {ArtStore.bundle.scenes[3] ? (
                       <img
                         src={ArtStore.bundle.scenes[3]}
@@ -3112,14 +3112,14 @@ export function App() {
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <div className="w-full h-full bg-gradient-to-br from-[#283658] to-[#240d3e]" />
+                      <div className="w-full h-full bg-gradient-to-br from-[#283658] to-[#0e1628]" />
                     )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#1e0832]/92 via-transparent to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0a1120]/92 via-transparent to-transparent" />
                     <div className="absolute left-4 right-4 bottom-4 space-y-1">
                       <div className="font-display text-2xl font-bold text-[#fff5dc]">
                         Кодекс Астреи
                       </div>
-                      <div className="text-xs sm:text-sm text-[#e1ccfa]">
+                      <div className="text-xs sm:text-sm text-[#dbe0eb]">
                         Открыто {unlockedCount}/{PLAYABLE_IDS.length} героев · {COMBO_PAIRS.length} связок ульт ·{' '}
                         {backups.length}/4 сейвов
                       </div>
@@ -3205,15 +3205,15 @@ export function App() {
                           }}
                           className="min-w-[44px] min-h-[44px] relative surface-panel hover:bg-white/[0.06] p-3.5 rounded-2xl text-left flex items-start gap-3 transition-colors group"
                         >
-                          <span className="w-10 h-10 rounded-2xl bg-white/[0.06] border border-[#b08aff]/22 text-[#f3ca72] flex items-center justify-center shrink-0">
+                          <span className="w-10 h-10 rounded-2xl bg-white/[0.06] border border-[#f6c453]/22 text-[#f3ca72] flex items-center justify-center shrink-0">
                             <Icon className="w-5 h-5" />
                           </span>
                           <div className="min-w-0 flex-1">
-                            <div className="font-bold text-sm text-[#f3f1ff] flex items-center justify-between gap-1">
+                            <div className="font-bold text-sm text-[#f6f7fa] flex items-center justify-between gap-1">
                               <span className="truncate">{item.title}</span>
                               <ArrowUpRight className="w-4 h-4 text-[#f3ca72] opacity-60 group-hover:opacity-100 shrink-0" />
                             </div>
-                            <p className="text-xs text-[#c4b2ea] mt-0.5 leading-snug">{item.sub}</p>
+                            <p className="text-xs text-[#c0c9dc] mt-0.5 leading-snug">{item.sub}</p>
                           </div>
                           {item.alert && (
                             <span className="absolute top-2.5 right-2.5 w-2.5 h-2.5 rounded-full bg-rose-500 shadow" />
@@ -3229,8 +3229,8 @@ export function App() {
         </main>
 
         {/* UNIFIED PERSISTENT 5-TAB BOTTOM NAVIGATION BAR (Desktop & Mobile) */}
-        <nav className="relative shrink-0 z-30 bg-gradient-to-t from-[#190428] via-[#190428]/70 to-transparent pt-2 px-2.5 pb-[max(8px,env(safe-area-inset-bottom))] text-[#cfbaf4]">
-          <div className="max-w-[640px] mx-auto grid grid-cols-5 items-stretch gap-1 rounded-[26px] bg-gradient-to-b from-[#3c2076]/95 via-[#301660]/95 to-[#270f46]/95 border border-[#b08aff]/30 backdrop-blur-xl shadow-[0_14px_36px_rgba(4,2,18,0.6),inset_0_1px_0_rgba(255,255,255,0.1)] p-1">
+        <nav className="relative shrink-0 z-30 bg-gradient-to-t from-[#070c19] via-[#070c19]/70 to-transparent pt-2 px-2.5 pb-[max(8px,env(safe-area-inset-bottom))] text-[#c8d2e6]">
+          <div className="max-w-[640px] mx-auto grid grid-cols-5 items-stretch gap-1 rounded-[26px] bg-gradient-to-b from-[#1e2f53]/95 via-[#172647]/95 to-[#10192d]/95 border border-[#f6c453]/30 backdrop-blur-xl shadow-[0_14px_36px_rgba(4,2,18,0.6),inset_0_1px_0_rgba(255,255,255,0.1)] p-1">
             {(
               [
                 {
@@ -3285,9 +3285,9 @@ export function App() {
                 className={`min-w-[44px] relative min-h-[54px] sm:min-h-[56px] flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 px-1 rounded-[20px] transition-all ${
                   active
                     ? center
-                      ? 'bg-[#341964]/85 text-white'
+                      ? 'bg-[#192849]/85 text-white'
                       : 'bg-gradient-to-b from-[#fff1b8] via-[#ffc93c] to-[#f08a24] text-[#241000] shadow-[0_6px_18px_rgba(255,171,45,0.5),inset_0_1px_0_rgba(255,255,255,0.65)]'
-                    : 'hover:bg-white/[0.07] hover:text-[#e5e3fb]'
+                    : 'hover:bg-white/[0.07] hover:text-[#ebeef3]'
                 }`}
               >
                 <span
@@ -3295,7 +3295,7 @@ export function App() {
                     center
                       ? active
                         ? 'w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-b from-[#fff1b8] via-[#ffc93c] to-[#f08a24] text-[#2b1502] shadow-[0_0_26px_rgba(255,181,46,0.7)] ring-2 ring-[#fff6d8]/80 -mt-1 sm:mt-0'
-                        : 'w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#341964] border border-[#b08aff]/35 text-[#ffe6a8]'
+                        : 'w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#192849] border border-[#f6c453]/35 text-[#ffe6a8]'
                       : ''
                   }`}
                 >
@@ -3309,13 +3309,13 @@ export function App() {
                     }
                   />
                   {alert && (
-                    <span className="absolute -top-1.5 -right-2 w-4 h-4 rounded-full bg-rose-500 border border-[#b08aff]/205 text-white text-[9px] font-black flex items-center justify-center shadow">
+                    <span className="absolute -top-1.5 -right-2 w-4 h-4 rounded-full bg-rose-500 border border-[#f6c453]/205 text-white text-[9px] font-black flex items-center justify-center shadow">
                       !
                     </span>
                   )}
                 </span>
                 <span
-                  className={`text-[10px] sm:text-xs font-bold tracking-tight truncate max-w-full ${
+                  className={`text-[9px] sm:text-xs font-bold tracking-tight truncate max-w-full ${
                     active ? (center ? 'text-white' : 'text-[#241000]') : ''
                   }`}
                 >
@@ -3552,7 +3552,7 @@ export function App() {
 
       {/* Floating Toast Notification */}
       {toast && (
-        <div className="fixed top-20 sm:top-16 left-1/2 -translate-x-1/2 z-[70] max-w-[92vw] px-4 py-2 rounded-2xl bg-[#2e1456]/95 border border-[#f6c667]/55 backdrop-blur-xl text-[#fff2cf] text-xs font-bold shadow-[0_12px_30px_rgba(0,0,0,0.55)] text-center pointer-events-none">
+        <div className="fixed top-20 sm:top-16 left-1/2 -translate-x-1/2 z-[70] max-w-[92vw] px-4 py-2 rounded-2xl bg-[#151f37]/95 border border-[#f6c667]/55 backdrop-blur-xl text-[#fff2cf] text-xs font-bold shadow-[0_12px_30px_rgba(0,0,0,0.55)] text-center pointer-events-none">
           {toast}
         </div>
       )}
@@ -3562,10 +3562,10 @@ export function App() {
 
 function BattleFallback() {
   return (
-    <div className="h-dvh w-full bg-[#1e0832] text-[#f0eeff] flex items-center justify-center">
+    <div className="h-dvh w-full max-w-[430px] mx-auto bg-[#070b1a] text-[#eef3ff] flex items-center justify-center">
       <div className="flex flex-col items-center gap-3">
         <div className="w-8 h-8 rounded-full border-2 border-[#e6be72]/30 border-t-[#e6be72] animate-spin" />
-        <span className="text-xs font-bold text-[#bfade8]">Загрузка арены…</span>
+        <span className="text-xs font-bold text-[#bcc5d9]">Загрузка арены…</span>
       </div>
     </div>
   );

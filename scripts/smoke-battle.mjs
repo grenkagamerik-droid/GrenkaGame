@@ -1,14 +1,15 @@
 #!/usr/bin/env node
-// Смоук-проверка боя: открывает игру, чистит сохранение, заходит в бой
-// («Старт» → «НАЧАТЬ БОЙ») и проверяет ключевые инварианты боевого экрана:
-//   - бой открылся, HUD-кнопка «Пауза» видна и topmost, переключателя ракурса
-//     («Режим боя») в HUD нет — бой всегда идёт в виде сбоку (2.5D);
-//   - canvas всегда два: снизу 2D-canvas-страховка, сверху 3D-слой с живым
-//     WebGL-контекстом; CSS-размер ненулевой, атрибутный = CSS×DPR;
-//   - «Пауза» открывает меню с кнопкой «Продолжить»;
-//   - нет console errors / pageerror;
-//   - видимые (topmost) кнопки не выходят за вьюпорт и не перекрываются
-//     более чем на 20% площади.
+// Смоук-проверка боя Blood/WASM: открывает игру, чистит сохранение, заходит
+// в бой («Старт» → «НАЧАТЬ БОЙ») и проверяет ключевые инварианты боевого экрана:
+//   - в оболочке поднялся iframe blood-battle.html, движок Blood загружен
+//     (BLOODIFY.state.booted), экран 'battle', в снапшоте есть юниты;
+//   - iframe вписан в телефонную колонку и не вылезает за вьюпорт;
+//   - HUD-кнопки Blood (Авто, ×1/×2, заклинание, переигровка, выход) видны,
+//     topmost и не перекрываются больше чем на 20% площади;
+//   - canvas #stage имеет ненулевой CSS-размер и атрибутный = CSS × DPR;
+//   - переключатели Авто и скорости меняют состояние движка;
+//   - выход из боя возвращает к расстановке (НАЧАТЬ БОЙ);
+//   - нет console errors / pageerror.
 //
 // Запуск:
 //   node scripts/smoke-battle.mjs                          # живой сайт
@@ -16,11 +17,6 @@
 //   node scripts/smoke-battle.mjs --url=http://... --json  # свой URL, JSON-вывод
 //   Опции: --width=420 --height=820 --timeout=60000 --json
 //   Chrome: CHROME_PATH=/path/to/chrome (по умолчанию — кэш, см. ниже)
-//
-// Почему так: бой — единственный экран с WebGL, двумя наложенными canvas и
-// собственным HUD поверх шапки оболочки. Регрессии здесь ловятся только
-// реальным браузером: геометрию кнопок проверяем через elementFromPoint
-// (topmost), а не по offsetParent, иначе перекрытие шапкой z-30 не видно.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -150,18 +146,21 @@ try {
   browser = await puppeteer.launch({
     executablePath: process.env.CHROME_PATH || DEFAULT_CHROME,
     headless: 'new',
-    args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--disable-dev-shm-usage'],
+    args: [
+      '--no-sandbox',
+      '--disable-dev-shm-usage',
+      '--autoplay-policy=no-user-gesture-required',
+      '--enable-unsafe-swiftshader',
+    ],
   });
   const page = await browser.newPage();
-  await page.setViewport({ width: WIDTH, height: HEIGHT });
+  await page.setViewport({ width: WIDTH, height: HEIGHT, isMobile: true, hasTouch: true });
   page.on('pageerror', (e) => errs.push('PAGEERROR: ' + e.message));
   page.on('console', (m) => {
     if (m.type() === 'error') errs.push('CONSOLE: ' + m.text());
   });
 
   // Чистое сохранение → перезагрузка → карта → подготовка → бой.
-  // Перезагрузку после clear() иногда срывает detached-навигацией (SW/медленная
-  // сеть) — тогда просто идём на URL заново.
   const gotoHome = async () => {
     for (let attempt = 1; attempt <= 3; attempt += 1) {
       try {
@@ -180,12 +179,15 @@ try {
   } catch {
     await gotoHome();
   }
-  await sleep(2500);
+  await sleep(1500);
 
-  const clickByText = async (reSource, settle = 1200) => {
+  const clickByText = async (reSource, settle = 700) => {
     const ok = await page.evaluate((src) => {
       const rx = new RegExp(src);
-      const b = [...document.querySelectorAll('button')].find((x) => rx.test((x.innerText || '').trim()));
+      const norm = (s) => (s || '').replace(/\s+/g, ' ').trim();
+      const b = [...document.querySelectorAll('button')].find(
+        (x) => !x.disabled && rx.test(norm(x.textContent || x.innerText))
+      );
       if (!b) return false;
       b.click();
       return true;
@@ -202,236 +204,293 @@ try {
     return false;
   };
 
-  const clickedStart = await clickByText('^Старт', 1300);
-  const clickedBegin = clickedStart && (await clickByText('НАЧАТЬ БОЙ', 1300));
-  // Карточка обучения «Шаг 2 из 4» держит бой на тихой паузе (tutorialHold):
-  // без пропуска клик по «Паузе» лишь снимает эту паузу и меню не открывает.
-  if (clickedBegin) await clickByText('Пропустить', 900);
-  // Ждём появления HUD-кнопки «Пауза» и canvas (бой — всегда вид сбоку, 2.5D;
-  // переключателя ракурса в HUD больше нет).
-  const battleReady =
-    clickedStart &&
-    clickedBegin &&
-    (await waitFor(
-      () =>
-        !!document.querySelector('button[aria-label="Пауза"]') &&
-        document.querySelectorAll('canvas').length >= 1,
-      Math.min(TIMEOUT, 15000),
-    ));
-  await sleep(1500);
+  // Обучение на свежем сейве не мешает кликам (карточка не модальная),
+  // но пропускаем его, чтобы не перекрывала верх боя.
+  for (let i = 0; i < 4; i += 1) {
+    if (!(await clickByText('Пропустить', 250))) break;
+  }
 
-  // Сбор снимка состояния боя: кнопки, canvas, renderMode, меню паузы.
-  // Кнопка считается видимой, только если она topmost в своей центральной
-  // точке (elementFromPoint) — так ловятся перекрытия шапкой оболочки (z-30).
-  const snapshot = async () =>
-    page.evaluate((saveKey) => {
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      const isTopmost = (el) => {
-        const r = el.getBoundingClientRect();
-        if (r.width < 1 || r.height < 1) return false;
-        const cx = Math.min(vw - 2, Math.max(2, r.x + r.width / 2));
-        const cy = Math.min(vh - 2, Math.max(2, r.y + r.height / 2));
-        const hit = document.elementFromPoint(cx, cy);
-        return !!hit && (hit === el || el.contains(hit));
+  const clickedStart = await clickByText('^Старт$', 1100);
+  const clickedBegin = clickedStart && (await clickByText('НАЧАТЬ БОЙ', 900));
+
+  const getFrame = () => page.frames().find((f) => f.url().includes('blood-battle'));
+  let battleFrame = null;
+  const frameDeadline = Date.now() + Math.min(TIMEOUT, 20000);
+  while (Date.now() < frameDeadline) {
+    const f = getFrame();
+    if (f) {
+      try {
+        const booted = await f.evaluate(
+          () => !!(window.BLOODIFY && window.BLOODIFY.state && window.BLOODIFY.state.booted)
+        );
+        if (booted) {
+          battleFrame = f;
+          break;
+        }
+      } catch {
+        // iframe ещё грузится / перезагружается
+      }
+    }
+    await sleep(250);
+  }
+
+  // Снимок боевого экрана: iframe + HUD Blood + canvas.
+  const snapshot = async () => {
+    const frame = getFrame();
+    const shell = await page.evaluate(() => {
+      const ifr = document.querySelector('iframe[title="Астрея — бой"]');
+      if (!ifr) return { iframe: null, prepVisible: /НАЧАТЬ БОЙ/.test(document.body.innerText) };
+      const r = ifr.getBoundingClientRect();
+      return {
+        iframe: { x: r.x, y: r.y, w: r.width, h: r.height },
+        vw: window.innerWidth,
+        vh: window.innerHeight,
+        prepVisible: /НАЧАТЬ БОЙ/.test(document.body.innerText),
       };
-      const label = (b) =>
-        (b.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 24) ||
-        (b.getAttribute('aria-label') || '?').slice(0, 24);
-      const buttons = [];
-      for (const b of document.querySelectorAll('button')) {
-        if (b.offsetParent === null && getComputedStyle(b).position !== 'fixed') continue;
-        const r = b.getBoundingClientRect();
-        if (r.width < 1 || r.height < 1) continue;
-        if (!isTopmost(b)) continue;
-        buttons.push({
-          label: label(b),
-          aria: b.getAttribute('aria-label') || '',
-          x: r.x,
-          y: r.y,
-          w: r.width,
-          h: r.height,
-        });
-      }
-      const outOfView = buttons
-        .filter((b) => b.x < -1 || b.y < -1 || b.x + b.w > vw + 1 || b.y + b.h > vh + 1)
-        .map((b) => `${b.label} (${Math.round(b.x)},${Math.round(b.y)} ${Math.round(b.w)}x${Math.round(b.h)})`);
-      const overlaps = [];
-      for (let i = 0; i < buttons.length; i += 1) {
-        for (let j = i + 1; j < buttons.length; j += 1) {
-          const a = buttons[i];
-          const b = buttons[j];
-          const ox = Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x));
-          const oy = Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
-          const ratio = (ox * oy) / Math.min(a.w * a.h, b.w * b.h);
-          if (ratio > 0.2) overlaps.push(`${a.label} <> ${b.label} (${Math.round(ratio * 100)}%)`);
+    });
+    let battle = null;
+    if (frame) {
+      battle = await frame.evaluate(() => {
+        const B = window.BLOODIFY;
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const isTopmost = (el) => {
+          const r = el.getBoundingClientRect();
+          if (r.width < 1 || r.height < 1) return false;
+          const cx = Math.min(vw - 2, Math.max(2, r.x + r.width / 2));
+          const cy = Math.min(vh - 2, Math.max(2, r.y + r.height / 2));
+          const hit = document.elementFromPoint(cx, cy);
+          return !!hit && (hit === el || el.contains(hit));
+        };
+        const ids = ['auto-btn', 'speed-btn', 'speed4-btn', 'spell-btn', 'restart-btn', 'quit-btn'];
+        const buttons = [];
+        for (const id of ids) {
+          const el = document.getElementById(id);
+          if (!el) {
+            buttons.push({ id, present: false });
+            continue;
+          }
+          const r = el.getBoundingClientRect();
+          buttons.push({
+            id,
+            present: true,
+            topmost: isTopmost(el),
+            x: r.x,
+            y: r.y,
+            w: r.width,
+            h: r.height,
+            text: (el.textContent || '').trim(),
+          });
         }
-      }
-      const dpr = window.devicePixelRatio || 1;
-      const canvases = [...document.querySelectorAll('canvas')].map((c, idx) => {
-        const cs = getComputedStyle(c);
-        const cssW = c.clientWidth;
-        const cssH = c.clientHeight;
-        const rect = c.getBoundingClientRect();
-        let gl = false;
-        try {
-          gl = !!(c.getContext('webgl2') || c.getContext('webgl'));
-        } catch {
-          gl = false;
+        const outOfView = buttons
+          .filter((b) => b.present && (b.x < -1 || b.y < -1 || b.x + b.w > vw + 1 || b.y + b.h > vh + 1))
+          .map((b) => `${b.id} (${Math.round(b.x)},${Math.round(b.y)} ${Math.round(b.w)}x${Math.round(b.h)})`);
+        const overlaps = [];
+        const vis = buttons.filter((b) => b.present && b.topmost);
+        for (let i = 0; i < vis.length; i += 1) {
+          for (let j = i + 1; j < vis.length; j += 1) {
+            const a = vis[i];
+            const b = vis[j];
+            const ox = Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x));
+            const oy = Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+            const ratio = (ox * oy) / Math.min(a.w * a.h, b.w * b.h);
+            if (ratio > 0.2) overlaps.push(`${a.id} <> ${b.id} (${Math.round(ratio * 100)}%)`);
+          }
         }
+        const cv = document.getElementById('stage');
+        let canvas = null;
+        if (cv) {
+          const cs = getComputedStyle(cv);
+          const r = cv.getBoundingClientRect();
+          canvas = {
+            cssW: cv.clientWidth,
+            cssH: cv.clientHeight,
+            attrW: cv.width,
+            attrH: cv.height,
+            shownW: Math.round(r.width),
+            shownH: Math.round(r.height),
+            display: cs.display,
+            dpr: window.devicePixelRatio || 1,
+          };
+        }
+        const S = B && B.state ? B.state : {};
+        const snap = S.lastSnap || null;
         return {
-          idx,
-          attrW: c.width,
-          attrH: c.height,
-          cssW,
-          cssH,
-          shownW: Math.round(rect.width),
-          shownH: Math.round(rect.height),
-          display: cs.display,
-          gl,
+          booted: !!S.booted,
+          screen: S.screen || null,
+          mode: S.mode,
+          stage: S.stage,
+          spell: S.spell,
+          auto: S.autoUlt,
+          speed: S.speed,
+          nUnits: snap ? snap.nUnits : 0,
+          phase: snap ? snap.phase : null,
+          buttons,
+          outOfView,
+          overlaps,
+          canvas,
         };
       });
-      let mode = null;
-      let rawPresent = false;
-      try {
-        const raw = localStorage.getItem(saveKey);
-        rawPresent = raw !== null;
-        const parsed = JSON.parse(raw);
-        mode = parsed && parsed.battleView !== undefined ? parsed.battleView : null;
-      } catch {
-        mode = null;
-      }
-      const hasButton = (aria) => {
-        const b = document.querySelector(`button[aria-label="${aria}"]`);
-        return !!b && isTopmost(b);
-      };
-      const resumeBtn = [...document.querySelectorAll('button')].find(
-        (b) => (b.innerText || '').trim() === 'Продолжить',
-      );
-      const pauseMenuButtons = ['Продолжить', 'Переиграть', 'К строю', 'Выйти в штаб'].filter((t) =>
-        [...document.querySelectorAll('button')].some((b) => (b.innerText || '').trim() === t),
-      );
-      return {
-        viewport: { vw, vh, dpr },
-        buttons,
-        outOfView,
-        overlaps,
-        canvases,
-        mode,
-        rawPresent,
-        hasBattleModeBtn: hasButton('Режим боя'),
-        hasPauseBtn: hasButton('Пауза'),
-        resumeVisible: !!resumeBtn && isTopmost(resumeBtn),
-        pauseMenuButtons,
-      };
-    }, SAVE_KEY);
+    }
+    return { shell, battle };
+  };
 
-  // 1. Бой открылся, HUD-кнопка «Пауза» на месте и topmost; переключателя
-  // ракурса «Режим боя» в HUD нет — бой всегда боковой.
+  // Ждём, пока Blood отрисует первый бой (появятся юниты).
+  if (battleFrame) {
+    const unitsDeadline = Date.now() + Math.min(TIMEOUT, 15000);
+    while (Date.now() < unitsDeadline) {
+      const n = await battleFrame
+        .evaluate(() => {
+          const S = window.BLOODIFY?.state;
+          return S?.screen === 'battle' && S.lastSnap ? S.lastSnap.nUnits : 0;
+        })
+        .catch(() => 0);
+      if (n > 0) break;
+      await sleep(200);
+    }
+  }
+  await sleep(900);
+
+  // 1. Бой открылся: iframe Blood, движок загружен, экран battle, есть юниты.
   let s = await snapshot();
+  const iframeInColumn =
+    !!s.shell.iframe &&
+    s.shell.iframe.w > 0 &&
+    s.shell.iframe.h > 0 &&
+    s.shell.iframe.x >= -1 &&
+    s.shell.iframe.x + s.shell.iframe.w <= s.shell.vw + 1 &&
+    s.shell.iframe.w <= Math.min(s.shell.vw, 480) + 1;
+  const opened = !!s.battle && s.battle.booted && s.battle.screen === 'battle' && s.battle.nUnits > 0;
   record(
     'battle-opened',
-    battleReady && s.hasPauseBtn && !s.hasBattleModeBtn,
-    (battleReady && s.hasPauseBtn && !s.hasBattleModeBtn ? 'бой открылся, «Пауза» есть и topmost, переключателя ракурса нет' : 'бой не открылся, «Пауза» отсутствует/перекрыта или в HUD лишняя кнопка «Режим боя»') +
-      ` (Старт=${clickedStart}, НАЧАТЬ БОЙ=${clickedBegin}, canvas: ${s.canvases.length}, battleView: ${JSON.stringify(s.mode)})`,
-    { battleReady, clickedStart, clickedBegin, canvases: s.canvases.length, renderMode: s.mode, battleModeBtn: s.hasBattleModeBtn },
+    clickedStart && clickedBegin && opened && iframeInColumn,
+    opened
+      ? `бой Blood открылся в iframe (экран=${s.battle.screen}, юнитов=${s.battle.nUnits}, фаза=${s.battle.phase}, iframe ${Math.round(s.shell.iframe.w)}×${Math.round(s.shell.iframe.h)})`
+      : `бой не открылся (Старт=${clickedStart}, НАЧАТЬ БОЙ=${clickedBegin}, booted=${s.battle?.booted}, screen=${s.battle?.screen}, nUnits=${s.battle?.nUnits}, iframe=${JSON.stringify(s.shell.iframe)})`,
+    {
+      clickedStart,
+      clickedBegin,
+      iframe: s.shell.iframe,
+      booted: s.battle?.booted,
+      screen: s.battle?.screen,
+      nUnits: s.battle?.nUnits,
+      phase: s.battle?.phase,
+    }
   );
+  record(
+    'iframe-in-phone-column',
+    iframeInColumn,
+    `iframe боя вписан в телефонную колонку: ${JSON.stringify(s.shell.iframe)} при вьюпорте ${s.shell.vw}×${s.shell.vh}`,
+    s.shell
+  );
+
+  // 2. HUD Blood: кнопки на месте, topmost, в пределах iframe и без перекрытий.
+  const present = (s.battle?.buttons || []).filter((b) => b.present);
+  const topmost = present.filter((b) => b.topmost);
+  const hudOk = present.length === 6 && topmost.length === 6;
   record(
     'hud-topmost',
-    s.hasPauseBtn,
-    `HUD-кнопка «Пауза» перехватывает клик (topmost, не под шапкой): пауза=${s.hasPauseBtn}`,
-    { pause: s.hasPauseBtn },
+    hudOk,
+    `HUD Blood на месте и topmost (${topmost.length}/${present.length}): ${present.map((b) => `${b.id}=${b.topmost ? 'ok' : 'скрыт'}`).join(', ')}`,
+    present
   );
-
-  // 2. Проверка размеров canvas: CSS-размер ненулевой, атрибут = CSS × DPR.
-  const sizeReport = (canvases, dpr) =>
-    canvases.map((c) => {
-      const expW = Math.round(c.cssW * dpr);
-      const expH = Math.round(c.cssH * dpr);
-      const okW = c.cssW > 0 && Math.abs(c.attrW - expW) <= 2;
-      const okH = c.cssH > 0 && Math.abs(c.attrH - expH) <= 2;
-      return { ...c, expW, expH, ok: okW && okH };
-    });
-  // Оба ракурса боя рисует 3D-слой: 2D-canvas лежит под ним (страховка на
-  // случай падения WebGL) и в кадре не тратится. Поэтому canvas всегда два.
-  const sideCanvases = s.canvases.length === 2 && s.canvases.some((c) => c.gl) && s.canvases.some((c) => !c.gl);
-  const sized2d = sizeReport(s.canvases, s.viewport.dpr);
-  const sizesOk = sideCanvases && sized2d.every((c) => c.ok);
-  record(
-    'canvas-sizes',
-    sizesOk,
-    `бой сбоку (по умолчанию) — 3D-слой поверх 2D: canvas=${s.canvases.length}, WebGL=${s.canvases.some((c) => c.gl)}, ` +
-      `размеры совпадают с атрибутными (×DPR=${s.viewport.dpr}): ` +
-      sized2d.map((c) => `#${c.idx} css=${c.cssW}x${c.cssH} attr=${c.attrW}x${c.attrH} gl=${c.gl} ok=${c.ok}`).join('; '),
-    sized2d,
-  );
-
-  // 3. У верхнего (3D) canvas живой WebGL-контекст, 2D-canvas — без него.
-  // Ракурс не переключается: бой всегда боковой, сцена та же, что при открытии.
-  const s3d = s;
-  const glCanvas = s3d.canvases.find((c) => c.gl);
-  record(
-    'webgl-context',
-    s3d.canvases.length === 2 && !!glCanvas && s3d.canvases.some((c) => !c.gl),
-    `3D-canvas имеет WebGL-контекст (2D-canvas — нет): ` +
-      s3d.canvases.map((c) => `#${c.idx} gl=${c.gl}`).join(', '),
-    s3d.canvases.map((c) => ({ idx: c.idx, gl: c.gl })),
-  );
-
-  // 4. Вид боя фиксирован: в localStorage не появляется '3d', переключателя нет.
-  const resized3d = sizeReport(s3d.canvases, s3d.viewport.dpr);
-  record(
-    'view-fixed-side',
-    s3d.mode !== '3d' && !s3d.hasBattleModeBtn && s3d.canvases.length === 2 && resized3d.every((c) => c.ok),
-    `вид боя фиксирован (side): battleView в localStorage=${JSON.stringify(s3d.mode)}, кнопка «Режим боя»=${s3d.hasBattleModeBtn}, ` +
-      `размеры обоих canvas корректны: ` +
-      resized3d.map((c) => `#${c.idx} css=${c.cssW}x${c.cssH} attr=${c.attrW}x${c.attrH} ok=${c.ok}`).join('; '),
-    resized3d,
-  );
-  const s2d = s;
-
-  // 5. Кнопки в бою: в пределах вьюпорта и без перекрытий >20%.
-  const layoutBattle = s2d;
   record(
     'layout-battle-buttons',
-    layoutBattle.buttons.length > 0 && layoutBattle.outOfView.length === 0 && layoutBattle.overlaps.length === 0,
-    `видимые (topmost) кнопки боя в пределах вьюпорта (${layoutBattle.buttons.length} шт.) и без перекрытий >20%` +
-      (layoutBattle.outOfView.length ? `; вне экрана: ${layoutBattle.outOfView.join(', ')}` : '') +
-      (layoutBattle.overlaps.length ? `; перекрытия: ${layoutBattle.overlaps.join(', ')}` : ''),
-    { buttons: layoutBattle.buttons.map((b) => b.label), outOfView: layoutBattle.outOfView, overlaps: layoutBattle.overlaps },
+    !!s.battle &&
+      present.length > 0 &&
+      s.battle.outOfView.length === 0 &&
+      s.battle.overlaps.length === 0,
+    `HUD-кнопки боя в пределах вьюпорта (${present.length} шт.) и без перекрытий >20%` +
+      (s.battle?.outOfView.length ? `; вне экрана: ${s.battle.outOfView.join(', ')}` : '') +
+      (s.battle?.overlaps.length ? `; перекрытия: ${s.battle.overlaps.join(', ')}` : ''),
+    { outOfView: s.battle?.outOfView, overlaps: s.battle?.overlaps }
   );
 
-  // 6. Пауза открывает меню с «Продолжить».
-  await page.evaluate(() => {
-    document.querySelector('button[aria-label="Пауза"]')?.click();
-  });
-  await waitFor(
-    () => [...document.querySelectorAll('button')].some((b) => (b.innerText || '').trim() === 'Продолжить'),
-    5000,
-  );
-  await sleep(800);
-  const sp = await snapshot();
+  // 3. Canvas #stage: CSS-размер ненулевой, атрибут = CSS × DPR.
+  const c = s.battle?.canvas;
+  const expW = c ? Math.round(c.cssW * c.dpr) : 0;
+  const expH = c ? Math.round(c.cssH * c.dpr) : 0;
+  const canvasOk =
+    !!c &&
+    c.cssW > 0 &&
+    c.cssH > 0 &&
+    c.display !== 'none' &&
+    Math.abs(c.attrW - expW) <= 2 &&
+    Math.abs(c.attrH - expH) <= 2;
   record(
-    'pause-menu',
-    sp.resumeVisible,
-    `кнопка «Пауза» открыла меню с «Продолжить» (видима и topmost=${sp.resumeVisible}; кнопки меню: ${sp.pauseMenuButtons.join('/') || '—'})`,
-    { resumeVisible: sp.resumeVisible, menuButtons: sp.pauseMenuButtons },
-  );
-  record(
-    'layout-pause-buttons',
-    sp.buttons.length > 0 && sp.outOfView.length === 0 && sp.overlaps.length === 0,
-    `видимые (topmost) кнопки меню паузы в пределах вьюпорта (${sp.buttons.length} шт.) и без перекрытий >20%` +
-      (sp.outOfView.length ? `; вне экрана: ${sp.outOfView.join(', ')}` : '') +
-      (sp.overlaps.length ? `; перекрытия: ${sp.overlaps.join(', ')}` : ''),
-    { buttons: sp.buttons.map((b) => b.label), outOfView: sp.outOfView, overlaps: sp.overlaps },
+    'canvas-sizes',
+    canvasOk,
+    c
+      ? `canvas #stage: css=${c.cssW}×${c.cssH}, attr=${c.attrW}×${c.attrH}, DPR=${c.dpr}, display=${c.display}, ok=${canvasOk}`
+      : 'canvas #stage не найден в iframe боя',
+    c
   );
 
-  // 7. Консоль/страница без ошибок.
+  // 4. Переключатели Авто и скорости меняют состояние движка.
+  let togglesOk = false;
+  let toggleInfo = null;
+  if (battleFrame) {
+    toggleInfo = await battleFrame.evaluate(async () => {
+      const B = window.BLOODIFY;
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const before = { auto: B.state.autoUlt, speed: B.state.speed };
+      document.getElementById('auto-btn')?.click();
+      document.getElementById('speed-btn')?.click();
+      await wait(120);
+      const after = { auto: B.state.autoUlt, speed: B.state.speed };
+      document.getElementById('auto-btn')?.click();
+      for (let i = 0; i < 4 && B.state.speed !== before.speed; i += 1) {
+        document.getElementById('speed-btn')?.click();
+        await wait(40);
+      }
+      await wait(80);
+      const restored = { auto: B.state.autoUlt, speed: B.state.speed };
+      return { before, after, restored };
+    });
+    togglesOk =
+      !!toggleInfo &&
+      toggleInfo.after.auto !== toggleInfo.before.auto &&
+      toggleInfo.after.speed !== toggleInfo.before.speed &&
+      toggleInfo.restored.auto === toggleInfo.before.auto &&
+      toggleInfo.restored.speed === toggleInfo.before.speed;
+  }
+  record(
+    'hud-toggles',
+    togglesOk,
+    togglesOk
+      ? `Авто и скорость переключаются: ${JSON.stringify(toggleInfo)}`
+      : `переключатели не сработали: ${JSON.stringify(toggleInfo)}`,
+    toggleInfo
+  );
+
+  // 5. Выход из боя возвращает к расстановке.
+  if (battleFrame) {
+    // Настоящий клик мышью по кнопке паузы/выхода (проверяет и hit-testing,
+    // и перехват клика мостом bridge.js).
+    await battleFrame.click('#quit-btn').catch(() => {});
+  }
+  const quitDeadline = Date.now() + 5000;
+  let backToPrep = false;
+  while (Date.now() < quitDeadline) {
+    backToPrep = await page.evaluate(
+      () => !document.querySelector('iframe[title="Астрея — бой"]') && /НАЧАТЬ БОЙ/.test(document.body.innerText)
+    );
+    if (backToPrep) break;
+    await sleep(200);
+  }
+  record(
+    'quit-returns-prep',
+    backToPrep,
+    backToPrep ? 'выход из боя закрыл iframe и вернул к расстановке' : 'выход из боя не вернул к расстановке',
+    { backToPrep }
+  );
+
+  // 6. Консоль/страница без ошибок.
   record(
     'no-errors',
     errs.length === 0,
     errs.length === 0 ? 'нет console errors и pageerror' : `ошибок: ${errs.length}: ${errs.slice(0, 5).join(' | ')}`,
-    errs.slice(0, 10),
+    errs.slice(0, 10)
   );
 
   exitCode = checks.every((c) => c.ok) ? 0 : 1;
@@ -445,7 +504,7 @@ try {
 
 if (jsonMode) {
   const out = {
-    url: distArg ? (urlArg || dist?.url) : urlArg || LIVE_URL,
+    url: distArg ? urlArg || dist?.url : urlArg || LIVE_URL,
     viewport: { width: WIDTH, height: HEIGHT },
     ok: checks.every((c) => c.ok),
     exitCode,
@@ -455,6 +514,10 @@ if (jsonMode) {
   console.log(JSON.stringify(out, null, 2));
 } else {
   const failed = checks.filter((c) => !c.ok);
-  console.log(failed.length ? `\nИТОГ: FAIL (${failed.length} из ${checks.length} проверок не прошли)` : `\nИТОГ: PASS (${checks.length}/${checks.length})`);
+  console.log(
+    failed.length
+      ? `\nИТОГ: FAIL (${failed.length} из ${checks.length} проверок не прошли)`
+      : `\nИТОГ: PASS (${checks.length}/${checks.length})`
+  );
 }
 process.exit(exitCode);

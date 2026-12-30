@@ -173,7 +173,7 @@ export const CityHubView: React.FC<CityHubViewProps> = ({
         sub: 'Бесплатный свиток ждёт — забери его первым делом',
         cta: 'Призвать',
         icon: Sparkles,
-        accent: '#c084fc',
+        accent: '#f6c453',
         onClick: () => onGoScreen('summon'),
       };
     }
@@ -230,7 +230,7 @@ const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, num
         name: 'Трибуна Сезона',
         sub: seasonClaimable > 0 ? `Наград: ${seasonClaimable}` : `Сезон · ${seasonInfo.number} · день ${seasonInfo.day}/28`,
         icon: Trophy,
-        accent: '#a78bfa',
+        accent: '#f6c453',
         dot: seasonClaimable > 0,
         badge: seasonClaimable || undefined,
         pill: seasonClaimable > 0 ? 'Готово ✓' : `${seasonInfo.daysLeft} дн.`,
@@ -243,7 +243,7 @@ const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, num
         name: 'Храм Призыва',
         sub: freeSummonReady ? 'Бесплатный свиток!' : `Свитков: ${scrolls}`,
         icon: Sparkles,
-        accent: '#c084fc',
+        accent: '#f6c453',
         dot: freeSummonReady || scrolls > 0,
         pill: freeSummonReady ? 'Готово ✓' : freeSummonTimer,
         pillTone: freeSummonReady ? 'ready' : 'timer',
@@ -322,7 +322,7 @@ const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, num
   const RecIcon = recommendation.icon;
 
   return (
-    <section className="relative w-full h-full flex-1 flex flex-col justify-between overflow-hidden bg-[#1e0832] animate-screen-in">
+    <section className="relative w-full h-full flex-1 flex flex-col justify-between overflow-hidden bg-[#0a1120] animate-screen-in">
       {/* FULL-BLEED CITADEL CITY PANORAMA */}
       {cityBg ? (
         <img
@@ -332,9 +332,9 @@ const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, num
           className={`absolute inset-0 w-full h-full object-cover ${!prog.lite ? 'animate-drift' : ''}`}
         />
       ) : (
-        <div className="absolute inset-0 bg-gradient-to-br from-[#2b3960] via-[#1e1e3e] to-[#1f0934]" />
+        <div className="absolute inset-0 bg-gradient-to-br from-[#2b3960] via-[#181d2a] to-[#0b1221]" />
       )}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#1f0934]/75 via-[#191532]/25 to-[#1f0934]/88" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0b1221]/75 via-[#121721]/25 to-[#0b1221]/88" />
 
       {/* TOP TITLE STRIP */}
       <div className="relative z-10 w-full max-w-[920px] mx-auto pl-4 pr-[76px] sm:pl-6 sm:pr-[98px] lg:pl-6 lg:pr-[98px] pt-16 sm:pt-[70px] flex items-center justify-between">
@@ -350,7 +350,7 @@ const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, num
 
       {/* «ДЕНЬ РЕЖИМА ×2» ПЛАШКА */}
       <div className="relative z-10 w-full max-w-[920px] mx-auto px-3.5 sm:px-6 lg:px-6 -mt-1">
-        <div className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 px-3 py-1.5 rounded-2xl bg-[#2a1350]/90 border border-[#f3ca72]/45 backdrop-blur-md text-[11px] sm:text-xs text-[#ffe8b0] shadow-lg">
+        <div className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 px-3 py-1.5 rounded-2xl bg-[#141d33]/90 border border-[#f3ca72]/45 backdrop-blur-md text-[11px] sm:text-xs text-[#ffe8b0] shadow-lg">
           <Trophy className="w-3.5 h-3.5 text-[#f3ca72] shrink-0" />
           <span className="font-bold">
             Сезон №{seasonInfo.number} · день {seasonInfo.day}/28 · ×2 сегодня: {DAILY_BONUS_LABELS[dailyBonusMode]}
@@ -363,7 +363,7 @@ const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, num
         <div className="min-h-full flex flex-col justify-center gap-2.5 py-2">
           {/* RECOMMENDED ACTION: for AFK a thin hint, since the card below has the same action */}
           {recommendation.kind === 'afk' ? (
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-[#2c1354]/80 border border-[#f3ca72]/30 backdrop-blur-md text-[11px] text-[#ffe8b0]">
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-[#141e36]/80 border border-[#f3ca72]/30 backdrop-blur-md text-[11px] text-[#ffe8b0]">
               <Gift className="w-3.5 h-3.5 text-[#f3ca72] shrink-0" />
               <span className="min-w-0 leading-snug">
                 <span className="font-bold">AFK-добыча ждёт</span> — забери в карточке ниже.
@@ -376,10 +376,10 @@ const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, num
               SFX.play('click');
               recommendation.onClick();
             }}
-            className="min-w-[44px] w-full text-left rounded-2xl bg-[#2c1354]/90 hover:bg-[#412482] border border-[#f3ca72]/45 backdrop-blur-md px-3 py-2.5 sm:px-4 sm:py-3 flex items-center gap-3 shadow-xl active:scale-[0.99] transition-all min-h-[58px]"
+            className="min-w-[44px] w-full text-left rounded-2xl bg-[#141e36]/90 hover:bg-[#21335a] border border-[#f3ca72]/45 backdrop-blur-md px-3 py-2.5 sm:px-4 sm:py-3 flex items-center gap-3 shadow-xl active:scale-[0.99] transition-all min-h-[58px]"
           >
             <span
-              className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl flex items-center justify-center shrink-0 border border-[#b08aff]/28"
+              className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl flex items-center justify-center shrink-0 border border-[#f6c453]/28"
               style={{ backgroundColor: `${recommendation.accent}22`, color: recommendation.accent }}
             >
               <RecIcon className="w-5 h-5" />
@@ -391,7 +391,7 @@ const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, num
               <span className="block text-xs sm:text-sm font-bold text-[#f6fbfe] leading-snug">
                 {recommendation.title}
               </span>
-              <span className="block text-[10px] sm:text-[11px] text-[#cfbaf4] leading-snug">
+              <span className="block text-[10px] sm:text-[11px] text-[#c8d2e6] leading-snug">
                 {recommendation.sub}
               </span>
             </span>
@@ -410,7 +410,7 @@ const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, num
               onOpenModal({ type: 'supplies', tab: 'afk' });
             }}
             title="Открыть AFK-сундук"
-            className="min-w-[44px] w-full text-left rounded-2xl bg-[#2c1354]/88 hover:bg-[#412482] border border-[#b08aff]/24 backdrop-blur-md px-3 py-2.5 sm:px-4 flex flex-col gap-1.5 shadow-lg active:scale-[0.99] transition-all min-h-[64px]"
+            className="min-w-[44px] w-full text-left rounded-2xl bg-[#141e36]/88 hover:bg-[#21335a] border border-[#f6c453]/24 backdrop-blur-md px-3 py-2.5 sm:px-4 flex flex-col gap-1.5 shadow-lg active:scale-[0.99] transition-all min-h-[64px]"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="flex items-center gap-2 min-w-0">
@@ -421,7 +421,7 @@ const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, num
                   <span className="block text-[11px] sm:text-xs font-bold text-[#f6fbfe] leading-tight">
                     AFK-добыча
                   </span>
-                  <span className="block text-[10px] sm:text-[11px] text-[#cfbaf4] leading-tight tabular-nums">
+                  <span className="block text-[10px] sm:text-[11px] text-[#c8d2e6] leading-tight tabular-nums">
                     +{formatCash(afkPerHour.gold)} зол./ч
                     {afkPerHour.dia > 0 ? ` · +${formatCash(afkPerHour.dia)} алм./ч` : ''}
                   </span>
@@ -443,7 +443,7 @@ const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, num
                   style={{ width: `${afkPct}%` }}
                 />
               </div>
-              <span className="text-[10px] text-[#cfbaf4] tabular-nums whitespace-nowrap">
+              <span className="text-[10px] text-[#c8d2e6] tabular-nums whitespace-nowrap">
                 {afkAtCap ? 'Кап 12 ч ✓' : `${formatAfkDuration(afk.sec)} / 12 ч`}
               </span>
             </div>
@@ -475,7 +475,7 @@ const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, num
 
       {/* BOTTOM-LEFT QUIET ADVISOR WHISPER BOX (CHAT BOX POSITION) */}
       <div className="relative z-10 w-full max-w-[920px] mx-auto px-3.5 sm:px-6 lg:px-6 pb-3 sm:pb-4 flex items-end justify-between gap-3">
-        <div className="w-full sm:max-w-[380px] rounded-2xl bg-[#19122f]/84 border border-[#b08aff]/24 px-3 py-2 backdrop-blur-md shadow-lg">
+        <div className="w-full sm:max-w-[380px] rounded-2xl bg-[#10141f]/84 border border-[#f6c453]/24 px-3 py-2 backdrop-blur-md shadow-lg">
           <div className="flex items-center gap-2.5">
             <button
               type="button"
@@ -506,12 +506,12 @@ const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, num
                 <span>{flagshipHero.name}</span>
                 <span className="text-[#9eb0ca] font-normal">· Советник</span>
               </div>
-              <p className="text-xs text-[#e5e3fb] leading-snug line-clamp-2">«{currentQuote}»</p>
+              <p className="text-xs text-[#ebeef3] leading-snug line-clamp-2">«{currentQuote}»</p>
             </button>
           </div>
 
           {pickerOpen && (
-            <div className="mt-2 pt-2 border-t border-[#b08aff]/22 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <div className="mt-2 pt-2 border-t border-[#f6c453]/22 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
               {unlockedHeroes.map((id) => (
                 <button
                   key={id}

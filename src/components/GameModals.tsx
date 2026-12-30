@@ -408,7 +408,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#16051d]/82 backdrop-blur-md p-3 sm:p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#060a12]/82 backdrop-blur-md p-3 sm:p-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget && modal.type !== 'result') onClose();
       }}
@@ -419,7 +419,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
         data-swipe-close={modal.type !== 'result' ? 'on' : 'off'}
         className={`relative w-full ${
           isWide ? 'max-w-[600px]' : 'max-w-[440px]'
-        } max-h-[90dvh] rounded-[1.4rem] flex flex-col bg-gradient-to-b from-[#3a1f70] via-[#31175d] to-[#28104e] text-[#f0eeff] border border-[#a5acff]/22 ring-1 ring-[#f6c667]/25 shadow-[0_24px_70px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.07)] overflow-hidden animate-screen-in`}
+        } max-h-[90dvh] rounded-[1.4rem] flex flex-col bg-gradient-to-b from-[#1d2d50] via-[#172645] to-[#121b32] text-[#f4f6f9] border border-[#c1cce3]/22 ring-1 ring-[#f6c667]/25 shadow-[0_24px_70px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.07)] overflow-hidden animate-screen-in`}
       >
         {/* DAILY QUESTS */}
         {modal.type === 'quests' && (
@@ -456,12 +456,12 @@ export const GameModals: React.FC<GameModalsProps> = ({
 
           return (
             <>
-              <div className="flex items-center justify-between px-5 py-4 bg-[#220b3a] border-b border-[#b08aff]/22 shrink-0">
+              <div className="flex items-center justify-between px-5 py-4 bg-[#0d1425] border-b border-[#f6c453]/22 shrink-0">
                 <div>
-                  <h2 className="font-display text-xl font-bold text-[#fbfaff] flex items-center gap-2">
+                  <h2 className="font-display text-xl font-bold text-[#fafbfc] flex items-center gap-2">
                     <Flag className="w-5 h-5 text-[#f3ca72]" /> Путь Пламени
                   </h2>
-                  <div className="text-xs text-[#c4b2ea] mt-0.5">
+                  <div className="text-xs text-[#c0c9dc] mt-0.5">
                     Вехи Кампании и Башни Зари · Осколки SSR/UR, свитки и алмазы
                   </div>
                 </div>
@@ -479,7 +479,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                     type="button"
                     onClick={onClose}
                     aria-label="Закрыть"
-                    className="w-11 h-11 shrink-0 rounded-2xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] border border-[#b08aff]/22 text-[#e1ccfa] hover:text-white transition-colors"
+                    className="w-11 h-11 shrink-0 rounded-2xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] border border-[#f6c453]/22 text-[#dbe0eb] hover:text-white transition-colors"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -501,8 +501,8 @@ export const GameModals: React.FC<GameModalsProps> = ({
                         canClaim
                           ? 'bg-[#252a4e] border-[#f3ca72]/60'
                           : isClaimed
-                            ? 'bg-white/[0.025] border-[#b08aff]/20 opacity-75'
-                            : 'bg-white/[0.04] border-[#b08aff]/22'
+                            ? 'bg-white/[0.025] border-[#f6c453]/20 opacity-75'
+                            : 'bg-white/[0.04] border-[#f6c453]/22'
                       }`}
                     >
                       <div className="min-w-0 flex-1 space-y-2">
@@ -511,7 +511,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                             {m.label}
                           </span>
                           <span className="font-bold text-sm text-[#f0f7fc]">{m.title}</span>
-                          <span className="text-[11px] text-[#c4b2ea] tabular-nums ml-auto sm:ml-0">
+                          <span className="text-[11px] text-[#c0c9dc] tabular-nums ml-auto sm:ml-0">
                             {Math.min(progress, m.targetValue)}/{m.targetValue}
                           </span>
                         </div>
@@ -562,7 +562,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                             ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 cursor-default'
                             : canClaim
                               ? 'btn-gold'
-                              : 'bg-white/[0.05] text-[#94a3bd] border border-[#b08aff]/22 cursor-not-allowed'
+                              : 'bg-white/[0.05] text-[#94a3bd] border border-[#f6c453]/22 cursor-not-allowed'
                         }`}
                       >
                         {isClaimed ? (
@@ -596,12 +596,12 @@ export const GameModals: React.FC<GameModalsProps> = ({
         {/* RELIC FORGE (АРТЕФАКТЫ +0..+5) */}
         {modal.type === 'forge' && (
           <>
-            <div className="flex items-center justify-between px-5 py-4 bg-[#220b3a] border-b border-[#b08aff]/22">
+            <div className="flex items-center justify-between px-5 py-4 bg-[#0d1425] border-b border-[#f6c453]/22">
               <div>
-                <h2 className="font-display text-xl font-bold text-[#fbfaff] flex items-center gap-2">
+                <h2 className="font-display text-xl font-bold text-[#fafbfc] flex items-center gap-2">
                   <Hammer className="w-5 h-5 text-[#f3ca72]" /> Кузница Артефактов
                 </h2>
-                <div className="text-xs text-[#c4b2ea] tabular-nums mt-0.5">
+                <div className="text-xs text-[#c0c9dc] tabular-nums mt-0.5">
                   Казна: {prog.gold.toLocaleString('ru-RU')} золота · Заточка усиливает артефакт у всех героев
                 </div>
               </div>
@@ -609,7 +609,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Закрыть"
-                className="w-11 h-11 shrink-0 rounded-2xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] border border-[#b08aff]/22 text-[#e1ccfa] hover:text-white transition-colors"
+                className="w-11 h-11 shrink-0 rounded-2xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] border border-[#f6c453]/22 text-[#dbe0eb] hover:text-white transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -624,22 +624,22 @@ export const GameModals: React.FC<GameModalsProps> = ({
                 return (
                   <div
                     key={item.id}
-                    className="rounded-2xl bg-white/[0.04] border border-[#b08aff]/22 p-3.5 flex flex-wrap items-center justify-between gap-3"
+                    className="rounded-2xl bg-white/[0.04] border border-[#f6c453]/22 p-3.5 flex flex-wrap items-center justify-between gap-3"
                   >
                     <div className="min-w-0 flex-1 space-y-0.5">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-bold text-sm text-[#f3f1ff]">{item.name}</span>
+                        <span className="font-bold text-sm text-[#f6f7fa]">{item.name}</span>
                         <span
                           className={`px-2 py-0.5 rounded-md text-[11px] font-extrabold tabular-nums ${
                             tier > 0
                               ? 'bg-[#f3ca72]/18 text-[#f5d58b] border border-[#f3ca72]/35'
-                              : 'bg-white/[0.06] text-[#c4b2ea]'
+                              : 'bg-white/[0.06] text-[#c0c9dc]'
                           }`}
                         >
                           +{tier} / +{MAX_ITEM_TIER}
                         </span>
                       </div>
-                      <div className="text-xs text-[#ccb7f2]">{item.desc}</div>
+                      <div className="text-xs text-[#c6cfe3]">{item.desc}</div>
                       <div className="text-xs font-medium text-[#f3ca72]">
                         Заточка: {item.forgeBonus}
                       </div>
@@ -678,10 +678,10 @@ export const GameModals: React.FC<GameModalsProps> = ({
         {/* HEROES QUICK MODAL */}
         {modal.type === 'heroes' && (
           <>
-            <div className="flex items-center justify-between px-5 py-4 bg-[#220b3a] border-b border-[#b08aff]/22">
+            <div className="flex items-center justify-between px-5 py-4 bg-[#0d1425] border-b border-[#f6c453]/22">
               <div>
-                <h2 className="font-display text-xl font-bold text-[#fbfaff]">Герои и снаряжение</h2>
-                <div className="text-xs text-[#c4b2ea] tabular-nums mt-0.5">
+                <h2 className="font-display text-xl font-bold text-[#fafbfc]">Герои и снаряжение</h2>
+                <div className="text-xs text-[#c0c9dc] tabular-nums mt-0.5">
                   В казне: {prog.gold.toLocaleString('ru-RU')} золота · Отряд: {prog.format} гер.
                 </div>
               </div>
@@ -689,7 +689,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Закрыть"
-                className="w-11 h-11 shrink-0 rounded-2xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] border border-[#b08aff]/22 text-[#e1ccfa] hover:text-white transition-colors"
+                className="w-11 h-11 shrink-0 rounded-2xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] border border-[#f6c453]/22 text-[#dbe0eb] hover:text-white transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -704,7 +704,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                 const inMain = inSquad && sqIdx < prog.format;
 
                 return (
-                  <div key={id} className="rounded-2xl bg-white/[0.04] border border-[#b08aff]/22 p-3.5 space-y-2.5">
+                  <div key={id} className="rounded-2xl bg-white/[0.04] border border-[#f6c453]/22 p-3.5 space-y-2.5">
                     <div className="flex items-center gap-3">
                       <img
                         src={ArtStore.getPortraitSrc(id)}
@@ -715,7 +715,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                       <div className="min-w-0 flex-1">
                         <div className="flex items-baseline gap-2 flex-wrap">
                           <span className="font-display text-base font-bold text-[#f3f8fc]">{h.name}</span>
-                          <span className="text-xs font-medium text-[#c4b2ea]">
+                          <span className="text-xs font-medium text-[#c0c9dc]">
                             {h.role} · {FACTIONS[h.faction].name}
                           </span>
                         </div>
@@ -739,7 +739,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                             ? 'btn-gold'
                             : inSquad
                               ? 'btn-teal'
-                              : 'bg-white/[0.07] hover:bg-white/[0.13] border border-[#b08aff]/22 text-[#e8f4fa]'
+                              : 'bg-white/[0.07] hover:bg-white/[0.13] border border-[#f6c453]/22 text-[#e8f4fa]'
                         }`}
                       >
                         {inMain ? 'В бою' : inSquad ? 'В резерве' : '+ В отряд'}
@@ -767,11 +767,11 @@ export const GameModals: React.FC<GameModalsProps> = ({
                         value={own.item || ''}
                         onChange={(e) => onEquipItem(id, (e.target.value || null) as ItemId | null)}
                         aria-label={`Предмет для ${h.name}`}
-                        className="min-h-[38px] flex-1 min-w-[155px] px-2.5 rounded-xl text-xs font-semibold bg-[#3a2070] text-[#f3f1ff] border border-[#b08aff]/28 outline-none"
+                        className="min-h-[38px] flex-1 min-w-[155px] px-2.5 rounded-xl text-xs font-semibold bg-[#1e2e50] text-[#f6f7fa] border border-[#f6c453]/28 outline-none"
                       >
-                        <option value="" className="bg-[#30175e] text-white">Предмет: нет</option>
+                        <option value="" className="bg-[#172646] text-white">Предмет: нет</option>
                         {ARTIFACTS.map((it) => (
-                          <option key={it.id} value={it.id} className="bg-[#30175e] text-white">
+                          <option key={it.id} value={it.id} className="bg-[#172646] text-white">
                             {it.name}
                           </option>
                         ))}
@@ -806,8 +806,8 @@ export const GameModals: React.FC<GameModalsProps> = ({
                       className="w-14 h-14 rounded-2xl object-cover object-top border border-[#f3ca72]/70"
                     />
                     <div>
-                      <h2 className="font-display text-2xl font-bold text-[#fbfaff]">{h.name}</h2>
-                      <p className="text-xs text-[#c4b2ea]">
+                      <h2 className="font-display text-2xl font-bold text-[#fafbfc]">{h.name}</h2>
+                      <p className="text-xs text-[#c0c9dc]">
                         Уровень {own.level} → {own.level + 1} · Базовые параметры
                       </p>
                     </div>
@@ -817,13 +817,13 @@ export const GameModals: React.FC<GameModalsProps> = ({
                   type="button"
                   onClick={onClose}
                   aria-label="Закрыть"
-                  className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#e1ccfa]"
+                  className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#dbe0eb]"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="divide-y divide-white/10 border-y border-[#b08aff]/22 text-sm">
+              <div className="divide-y divide-white/10 border-y border-[#f6c453]/22 text-sm">
                 {(
                   [
                     ['hp', 'Здоровье'],
@@ -832,8 +832,8 @@ export const GameModals: React.FC<GameModalsProps> = ({
                   ] as const
                 ).map(([k, label]) => (
                   <div key={k} className="py-2.5 flex items-center justify-between">
-                    <span className="text-[#c4b2ea]">{label}</span>
-                    <span className="font-bold text-[#f3f1ff] tabular-nums">
+                    <span className="text-[#c0c9dc]">{label}</span>
+                    <span className="font-bold text-[#f6f7fa] tabular-nums">
                       {getHeroStat(modal.heroId, k, own.level, own.stars, own.soulVessel ?? 0, own.awakened ?? 0)} →{' '}
                       <span className="text-emerald-300">
                         {getHeroStat(modal.heroId, k, own.level + 1, own.stars, own.soulVessel ?? 0, own.awakened ?? 0)}
@@ -868,17 +868,17 @@ export const GameModals: React.FC<GameModalsProps> = ({
         {modal.type === 'presets' && (
           <div className="p-5 space-y-4 overflow-y-auto custom-scroll">
             <div className="flex items-center justify-between">
-              <h2 className="font-display text-2xl font-bold text-[#fbfaff]">Составы отряда</h2>
+              <h2 className="font-display text-2xl font-bold text-[#fafbfc]">Составы отряда</h2>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Закрыть"
-                className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#e1ccfa]"
+                className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#dbe0eb]"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <p className="text-sm text-[#ccb7f2]">
+            <p className="text-sm text-[#c6cfe3]">
               Готовые тактики для {prog.format} гер. Сохрани свой строй в слот A или B перед сменой.
             </p>
             <div className="space-y-2">
@@ -916,7 +916,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                 );
               })}
             </div>
-            <div className="space-y-2 pt-3 border-t border-[#b08aff]/22">
+            <div className="space-y-2 pt-3 border-t border-[#f6c453]/22">
               {(['A', 'B'] as const).map((slot) => {
                 const saved = prog.savedTeams?.[slot];
                 return (
@@ -947,12 +947,12 @@ export const GameModals: React.FC<GameModalsProps> = ({
         {modal.type === 'spell' && (
           <div className="p-5 space-y-3.5 overflow-y-auto custom-scroll">
             <div className="flex items-center justify-between">
-              <h2 className="font-display text-2xl font-bold text-[#fbfaff]">Боевое заклинание</h2>
+              <h2 className="font-display text-2xl font-bold text-[#fafbfc]">Боевое заклинание</h2>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Закрыть"
-                className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#e1ccfa]"
+                className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#dbe0eb]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -967,14 +967,14 @@ export const GameModals: React.FC<GameModalsProps> = ({
                     onClick={() => onSelectSpell(sp.id)}
                     className={`min-w-[44px] min-h-[44px] w-full p-3.5 rounded-2xl text-left flex items-center justify-between gap-3 border transition-colors ${
                       active
-                        ? 'bg-[#381e70] text-white border-[#f3ca72]/70'
-                        : 'bg-white/[0.04] text-[#e5e3fb] border-[#b08aff]/22 hover:bg-white/[0.08]'
+                        ? 'bg-[#1c2d50] text-white border-[#f3ca72]/70'
+                        : 'bg-white/[0.04] text-[#ebeef3] border-[#f6c453]/22 hover:bg-white/[0.08]'
                     }`}
                   >
                     <div>
                       <div className="font-bold text-sm">
                         {sp.name}{' '}
-                        <span className="text-xs font-normal text-[#c4b2ea]">
+                        <span className="text-xs font-normal text-[#c0c9dc]">
                           · перезарядка {sp.cd} с
                         </span>
                       </div>
@@ -1003,13 +1003,13 @@ export const GameModals: React.FC<GameModalsProps> = ({
                   <div className="text-xs font-semibold text-[#f3ca72]">
                     Разведка · Этап {getStageLabel(stageNum)}
                   </div>
-                  <h2 className="font-display text-2xl font-bold text-[#fbfaff]">{mission.name}</h2>
+                  <h2 className="font-display text-2xl font-bold text-[#fafbfc]">{mission.name}</h2>
                 </div>
                 <button
                   type="button"
                   onClick={onClose}
                   aria-label="Закрыть"
-                  className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#e1ccfa]"
+                  className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#dbe0eb]"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1023,7 +1023,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                   return (
                     <div
                       key={`${id}-${idx}`}
-                      className="rounded-2xl flex items-center gap-3 bg-white/[0.04] p-3 border border-[#b08aff]/22"
+                      className="rounded-2xl flex items-center gap-3 bg-white/[0.04] p-3 border border-[#f6c453]/22"
                     >
                       <img
                         src={ArtStore.getPortraitSrc(id)}
@@ -1032,10 +1032,10 @@ export const GameModals: React.FC<GameModalsProps> = ({
                         className="w-11 h-11 rounded-full object-cover object-top border border-rose-400/60"
                       />
                       <div className="min-w-0">
-                        <div className="text-sm font-bold text-[#f8f6ff]">
-                          {h.name} <span className="text-xs font-medium text-[#c4b2ea]">· {h.role}</span>
+                        <div className="text-sm font-bold text-[#f9fafc]">
+                          {h.name} <span className="text-xs font-medium text-[#c0c9dc]">· {h.role}</span>
                         </div>
-                        <div className="text-xs text-[#c4b2ea] tabular-nums">
+                        <div className="text-xs text-[#c0c9dc] tabular-nums">
                           {h.ultName} · {hp.toLocaleString('ru-RU')} ОЗ
                         </div>
                       </div>
@@ -1044,7 +1044,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                 })}
               </div>
 
-              <div className="space-y-2 pt-3 border-t border-[#b08aff]/22">
+              <div className="space-y-2 pt-3 border-t border-[#f6c453]/22">
                 <div className="text-xs font-bold text-[#f3ca72]">Тактика отряда</div>
                 {TACTICAL_PLANS.map((p) => (
                   <button
@@ -1077,7 +1077,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                   type="button"
                   onClick={onClose}
                   aria-label="Закрыть"
-                  className="w-11 h-11 shrink-0 rounded-2xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] border border-[#b08aff]/22 text-[#e1ccfa]"
+                  className="w-11 h-11 shrink-0 rounded-2xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] border border-[#f6c453]/22 text-[#dbe0eb]"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1089,9 +1089,9 @@ export const GameModals: React.FC<GameModalsProps> = ({
                   referrerPolicy="no-referrer"
                   className="w-14 h-14 rounded-2xl object-cover object-top border border-[#f3ca72]/70"
                 />
-                <h2 className="font-display text-2xl font-bold text-[#fbfaff]">{HERO_DB[w.speaker].name}</h2>
+                <h2 className="font-display text-2xl font-bold text-[#fafbfc]">{HERO_DB[w.speaker].name}</h2>
               </div>
-              <p className="text-sm text-[#dfcaf9] leading-relaxed">{w.intro}</p>
+              <p className="text-sm text-[#d9dfea] leading-relaxed">{w.intro}</p>
               <button
                 type="button"
                 onClick={onClose}
@@ -1107,7 +1107,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
         {modal.type === 'fork' && (
           <div className="p-5 space-y-4">
             <div className="text-xs font-semibold text-[#f3ca72]">Развилка · у Каменных ворот</div>
-            <h2 className="font-display text-2xl font-bold text-[#fbfaff]">До перевала один шаг</h2>
+            <h2 className="font-display text-2xl font-bold text-[#fafbfc]">До перевала один шаг</h2>
             <p className="text-sm text-[#cfd8ec] leading-relaxed">
               Кому поможем по пути? Решение даст особое преимущество в бою с Небесным Стражем.
             </p>
@@ -1131,7 +1131,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="min-w-[44px] w-full min-h-[44px] rounded-2xl bg-white/[0.06] hover:bg-white/[0.1] border border-[#b08aff]/22 text-[#e1ccfa] text-sm font-semibold transition-colors"
+                className="min-w-[44px] w-full min-h-[44px] rounded-2xl bg-white/[0.06] hover:bg-white/[0.1] border border-[#f6c453]/22 text-[#dbe0eb] text-sm font-semibold transition-colors"
               >
                 Позже
               </button>
@@ -1147,18 +1147,18 @@ export const GameModals: React.FC<GameModalsProps> = ({
           ).padStart(2, '0')}`;
           return (
             <div className="flex flex-col max-h-[88dvh]">
-              <div className="flex items-center justify-between px-5 py-4 bg-[#220b3a] border-b border-[#b08aff]/22 shrink-0">
-                <h2 className="font-display text-xl font-bold text-[#fbfaff]">Запасы и Храм Призыва</h2>
+              <div className="flex items-center justify-between px-5 py-4 bg-[#0d1425] border-b border-[#f6c453]/22 shrink-0">
+                <h2 className="font-display text-xl font-bold text-[#fafbfc]">Запасы и Храм Призыва</h2>
                 <button
                   type="button"
                   onClick={onClose}
                   aria-label="Закрыть"
-                  className="w-11 h-11 shrink-0 rounded-2xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] border border-[#b08aff]/22 text-[#e1ccfa]"
+                  className="w-11 h-11 shrink-0 rounded-2xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] border border-[#f6c453]/22 text-[#dbe0eb]"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
-              <div className="grid grid-cols-3 bg-[#260f43] border-b border-[#b08aff]/22 shrink-0">
+              <div className="grid grid-cols-3 bg-[#10182b] border-b border-[#f6c453]/22 shrink-0">
                 {(
                   [
                     ['afk', 'AFK-сундук'],
@@ -1173,7 +1173,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                     className={`min-w-[44px] min-h-[44px] text-xs font-bold border-b-2 transition-colors ${
                       modal.tab === t
                         ? 'border-[#f3ca72] text-[#fff0c4] bg-white/[0.04]'
-                        : 'border-transparent text-[#bfade8] hover:text-white'
+                        : 'border-transparent text-[#bcc5d9] hover:text-white'
                     }`}
                   >
                     {label}
@@ -1185,22 +1185,22 @@ export const GameModals: React.FC<GameModalsProps> = ({
                 {modal.tab === 'afk' && (
                   <>
                     <div className="text-center">
-                      <div className="text-xs text-[#c4b2ea]">
+                      <div className="text-xs text-[#c0c9dc]">
                         Накоплено за время пути · Бонус Башни: Ярус {prog.towerFloor ?? 1}
                       </div>
-                      <div className="font-display text-3xl font-bold text-[#fbfaff] tabular-nums mt-1">
+                      <div className="font-display text-3xl font-bold text-[#fafbfc] tabular-nums mt-1">
                         {minStr}
                       </div>
                     </div>
-                    <div className="grid grid-cols-2 divide-x divide-white/10 py-3 border-y border-[#b08aff]/22 text-center">
+                    <div className="grid grid-cols-2 divide-x divide-white/10 py-3 border-y border-[#f6c453]/22 text-center">
                       <div>
-                        <div className="text-xs text-[#c4b2ea]">Золото</div>
+                        <div className="text-xs text-[#c0c9dc]">Золото</div>
                         <div className="text-lg font-extrabold text-[#f5d078] tabular-nums flex items-center justify-center gap-1 mt-0.5">
                           <Coins className="w-4 h-4" /> {afk.gold.toLocaleString('ru-RU')}
                         </div>
                       </div>
                       <div>
-                        <div className="text-xs text-[#c4b2ea]">Алмазы</div>
+                        <div className="text-xs text-[#c0c9dc]">Алмазы</div>
                         <div className="text-lg font-extrabold text-sky-300 tabular-nums flex items-center justify-center gap-1 mt-0.5">
                           <Gem className="w-4 h-4" /> {afk.dia.toLocaleString('ru-RU')}
                         </div>
@@ -1236,12 +1236,12 @@ export const GameModals: React.FC<GameModalsProps> = ({
                   return (
                     <div className="space-y-4">
                       {/* Market Header & Refresh */}
-                      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#b08aff]/22">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#f6c453]/22">
                         <div>
-                          <div className="text-sm font-bold text-[#fbfaff] flex items-center gap-1.5">
+                          <div className="text-sm font-bold text-[#fafbfc] flex items-center gap-1.5">
                             <ShoppingBag className="w-4 h-4 text-[#f3ca72]" /> Походная лавка дня
                           </div>
-                          <div className="text-xs text-[#c4b2ea] tabular-nums mt-0.5">
+                          <div className="text-xs text-[#c0c9dc] tabular-nums mt-0.5">
                             Золото: {prog.gold.toLocaleString('ru-RU')} · Алмазы: {prog.diamonds.toLocaleString('ru-RU')} · Обновлений: {market.refreshCount}/{MARKET_MAX_REFRESHES}
                           </div>
                         </div>
@@ -1275,8 +1275,8 @@ export const GameModals: React.FC<GameModalsProps> = ({
                               key={offer.id}
                               className={`rounded-2xl p-3 border flex flex-col justify-between gap-2.5 ${
                                 bought
-                                  ? 'bg-white/[0.02] border-[#b08aff]/20 opacity-65'
-                                  : 'bg-white/[0.045] border-[#b08aff]/24'
+                                  ? 'bg-white/[0.02] border-[#f6c453]/20 opacity-65'
+                                  : 'bg-white/[0.045] border-[#f6c453]/24'
                               }`}
                             >
                               <div className="flex items-start gap-2.5">
@@ -1288,7 +1288,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                                     className="w-11 h-11 rounded-2xl object-cover object-top border border-[#f3ca72]/70 shrink-0"
                                   />
                                 ) : (
-                                  <span className="w-11 h-11 rounded-2xl bg-[#260f43] border border-[#b08aff]/24 flex items-center justify-center shrink-0">
+                                  <span className="w-11 h-11 rounded-2xl bg-[#10182b] border border-[#f6c453]/24 flex items-center justify-center shrink-0">
                                     {offer.kind === 'scrolls' ? (
                                       <ScrollText className="w-5 h-5 text-purple-300" />
                                     ) : (
@@ -1298,7 +1298,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                                 )}
                                 <div className="min-w-0 flex-1">
                                   <div className="flex items-center justify-between gap-1.5">
-                                    <span className="text-xs font-bold text-[#f8f6ff] leading-snug">
+                                    <span className="text-xs font-bold text-[#f9fafc] leading-snug">
                                       {offer.title}
                                     </span>
                                     {offer.discountLabel && (
@@ -1307,7 +1307,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                                       </span>
                                     )}
                                   </div>
-                                  <div className="text-[11px] text-[#c4b2ea] mt-0.5 leading-snug">
+                                  <div className="text-[11px] text-[#c0c9dc] mt-0.5 leading-snug">
                                     {offer.subtitle}
                                   </div>
                                 </div>
@@ -1346,8 +1346,8 @@ export const GameModals: React.FC<GameModalsProps> = ({
                       </div>
 
                       {/* Quick Diamond-to-Gold Exchange */}
-                      <div className="pt-3 border-t border-[#b08aff]/22 flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-xs text-[#c4b2ea]">
+                      <div className="pt-3 border-t border-[#f6c453]/22 flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs text-[#c0c9dc]">
                           Быстрый обмен казны: 100 алмазов → 1 000 золота
                         </span>
                         <button
@@ -1373,28 +1373,28 @@ export const GameModals: React.FC<GameModalsProps> = ({
             <div className="flex items-center justify-between">
               <div>
                 <div className="text-xs font-semibold text-[#f3ca72]">Вне кампании</div>
-                <h2 className="font-display text-2xl font-bold text-[#fbfaff]">Полигон и испытания</h2>
+                <h2 className="font-display text-2xl font-bold text-[#fafbfc]">Полигон и испытания</h2>
               </div>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Закрыть"
-                className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#e1ccfa]"
+                className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#dbe0eb]"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <p className="text-xs text-[#c4b2ea] leading-relaxed">
+            <p className="text-xs text-[#c0c9dc] leading-relaxed">
               Проверь отряд против знакомых врагов. Золото и алмазы здесь не начисляются.
             </p>
             <div className="space-y-2.5">
               <select
                 value={practiceStage}
                 onChange={(e) => setPracticeStage(Number(e.target.value))}
-                className="w-full min-h-[44px] px-3 rounded-2xl bg-[#3a2070] text-[#f3f1ff] text-sm font-semibold border border-[#b08aff]/28 outline-none"
+                className="w-full min-h-[44px] px-3 rounded-2xl bg-[#1e2e50] text-[#f6f7fa] text-sm font-semibold border border-[#f6c453]/28 outline-none"
               >
                 {MISSIONS.slice(0, Math.min(MAX_CAMPAIGN_STAGE, Math.max(4, prog.stage))).map((m, i) => (
-                  <option key={m.name} value={i + 1} className="bg-[#30175e] text-white">
+                  <option key={m.name} value={i + 1} className="bg-[#172646] text-white">
                     {getStageLabel(i + 1)} · {m.name}
                   </option>
                 ))}
@@ -1408,9 +1408,9 @@ export const GameModals: React.FC<GameModalsProps> = ({
               </button>
             </div>
 
-            <div className="space-y-2 pt-3 border-t border-[#b08aff]/22">
+            <div className="space-y-2 pt-3 border-t border-[#f6c453]/22">
               <div className="text-xs font-bold text-[#f3ca72]">Испытания на медали</div>
-              <div className="text-[11px] text-[#cfbaf4] leading-snug">
+              <div className="text-[11px] text-[#c8d2e6] leading-snug">
                 Герой недели — <span className="font-bold text-[#f5d58b]">{HERO_DB[getWeeklyTrialHero()].name}</span>: +{Math.round(WEEKLY_TRIAL_BONUS * 100)}% БМ в испытаниях и +{WEEKLY_TRIAL_REWARD.gold} золота, +{WEEKLY_TRIAL_REWARD.diamonds} алмазов за первое прохождение с ним.
               </div>
               {TRIALS.map((tr, i) => (
@@ -1430,9 +1430,9 @@ export const GameModals: React.FC<GameModalsProps> = ({
             </div>
 
             {onStartLegendBoss && (
-              <div className="space-y-2 pt-3 border-t border-[#b08aff]/22">
+              <div className="space-y-2 pt-3 border-t border-[#f6c453]/22">
                 <div className="text-xs font-bold text-[#f3ca72]">Боссы-легенды</div>
-                <div className="text-[11px] text-[#cfbaf4] leading-snug">
+                <div className="text-[11px] text-[#c8d2e6] leading-snug">
                   5 хард-боёв за осколки легенд и титул. Открываются после полного прохождения своей главы; награды первого прохождения выдаются один раз.
                 </div>
                 {LEGEND_BOSSES.map((lb, i) => {
@@ -1444,7 +1444,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                       type="button"
                       disabled={!unlocked}
                       onClick={() => onStartLegendBoss(i)}
-                      className={`min-w-[44px] min-h-[44px] w-full p-3.5 rounded-2xl text-left ${unlocked ? 'btn-teal' : 'bg-[#261248] border border-[#b08aff]/16 opacity-60'}`}
+                      className={`min-w-[44px] min-h-[44px] w-full p-3.5 rounded-2xl text-left ${unlocked ? 'btn-teal' : 'bg-[#121b2e] border border-[#f6c453]/16 opacity-60'}`}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="text-sm font-bold text-[#f5d58b]">
@@ -1454,7 +1454,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                         <div className="text-[10px] font-bold text-[#cbd8ee] whitespace-nowrap">ур. {lb.enemyLevel}</div>
                       </div>
                       <div className="text-xs text-[#cbd8ee] mt-0.5">{lb.epithet}</div>
-                      <div className="text-[11px] text-[#cfbaf4] mt-1 leading-snug">
+                      <div className="text-[11px] text-[#c8d2e6] mt-1 leading-snug">
                         {cleared
                           ? `Пройден · титул «${lb.title}» · повтор: +${lb.gold.toLocaleString('ru-RU')} зол.`
                           : unlocked
@@ -1480,7 +1480,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
             const candidates = getUnlockedHeroIds(prog).filter((id) => !d.mine.includes(id));
             return (
               <div className="p-5 space-y-4 overflow-y-auto custom-scroll">
-                <h2 className="font-display text-2xl font-bold text-[#fbfaff]">
+                <h2 className="font-display text-2xl font-bold text-[#fafbfc]">
                   Вместо {HERO_DB[currentId].name}
                 </h2>
                 <div className="grid grid-cols-2 gap-2">
@@ -1511,7 +1511,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                 <button
                   type="button"
                   onClick={() => onSetModal({ type: 'draft', draft: d })}
-                  className="min-w-[44px] w-full min-h-[44px] rounded-2xl bg-white/[0.06] hover:bg-white/[0.1] border border-[#b08aff]/22 text-[#e1ccfa] text-sm font-semibold"
+                  className="min-w-[44px] w-full min-h-[44px] rounded-2xl bg-white/[0.06] hover:bg-white/[0.1] border border-[#f6c453]/22 text-[#dbe0eb] text-sm font-semibold"
                 >
                   Назад
                 </button>
@@ -1526,7 +1526,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                   <div className="text-xs font-semibold text-[#f3ca72]">
                     Соперник · ИИ · Ур. 3 без предметов
                   </div>
-                  <h2 className="font-display text-2xl font-bold text-[#fbfaff]">
+                  <h2 className="font-display text-2xl font-bold text-[#fafbfc]">
                     {d.name} · {d.style}
                   </h2>
                 </div>
@@ -1534,7 +1534,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                   type="button"
                   onClick={onClose}
                   aria-label="Закрыть"
-                  className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#e1ccfa]"
+                  className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#dbe0eb]"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1562,7 +1562,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                 )}
               </div>
 
-              <p className="text-xs text-[#c4b2ea] text-center">{d.change}</p>
+              <p className="text-xs text-[#c0c9dc] text-center">{d.change}</p>
 
               {!d.open ? (
                 <button
@@ -1602,7 +1602,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-[#ccb7f2]" htmlFor="league-order">
+                    <label className="text-xs font-semibold text-[#c6cfe3]" htmlFor="league-order">
                       Приказ для АВТО-режима
                     </label>
                     <select
@@ -1614,10 +1614,10 @@ export const GameModals: React.FC<GameModalsProps> = ({
                           draft: { ...d, order: Number(e.target.value) as 0 | 1 | 2 },
                         })
                       }
-                      className="w-full min-h-[42px] px-3 rounded-2xl bg-[#3a2070] border border-[#b08aff]/28 text-[#f3f1ff] text-sm font-semibold outline-none"
+                      className="w-full min-h-[42px] px-3 rounded-2xl bg-[#1e2e50] border border-[#f6c453]/28 text-[#f6f7fa] text-sm font-semibold outline-none"
                     >
                       {AI_ORDERS.map((lbl, idx) => (
-                        <option key={lbl} value={idx} className="bg-[#30175e] text-white">
+                        <option key={lbl} value={idx} className="bg-[#172646] text-white">
                           {lbl}
                         </option>
                       ))}
@@ -1667,18 +1667,18 @@ export const GameModals: React.FC<GameModalsProps> = ({
               <div className="flex items-start justify-between">
                 <div>
                   <div className="text-xs font-semibold text-[#f3ca72]">Местный кубок · 3×3</div>
-                  <h2 className="font-display text-2xl font-bold text-[#fbfaff]">{phaseLabel}</h2>
+                  <h2 className="font-display text-2xl font-bold text-[#fafbfc]">{phaseLabel}</h2>
                 </div>
                 <button
                   type="button"
                   onClick={onClose}
                   aria-label="Закрыть"
-                  className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#e1ccfa]"
+                  className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#dbe0eb]"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
-              <p className="text-xs text-[#c4b2ea] leading-relaxed">
+              <p className="text-xs text-[#c0c9dc] leading-relaxed">
                 Все соперники — ИИ. Другие пары сетки сражаются по упрощённым правилам.
               </p>
               <div className="space-y-2">
@@ -1687,8 +1687,8 @@ export const GameModals: React.FC<GameModalsProps> = ({
                     key={pairIdx}
                     className={`rounded-2xl flex items-center justify-between px-3.5 py-2.5 border text-sm font-bold ${
                       pairIdx === 0
-                        ? 'bg-[#381e70] border-[#f3ca72]/60 text-[#fff1cb]'
-                        : 'bg-white/[0.04] border-[#b08aff]/22 text-[#c8d2e7]'
+                        ? 'bg-[#1c2d50] border-[#f3ca72]/60 text-[#fff1cb]'
+                        : 'bg-white/[0.04] border-[#f6c453]/22 text-[#c8d2e7]'
                     }`}
                   >
                     <span>{names[pairIdx * 2]}</span>
@@ -1714,31 +1714,31 @@ export const GameModals: React.FC<GameModalsProps> = ({
           return (
             <div className="p-5 space-y-3 overflow-y-auto custom-scroll">
               <div className="flex items-center justify-between">
-                <h2 className="font-display text-2xl font-bold text-[#fbfaff]">Журнал лиги</h2>
+                <h2 className="font-display text-2xl font-bold text-[#fafbfc]">Журнал лиги</h2>
                 <button
                   type="button"
                   onClick={onClose}
                   aria-label="Закрыть"
-                  className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#e1ccfa]"
+                  className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#dbe0eb]"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
               {book.log.length === 0 ? (
-                <p className="text-sm text-[#c4b2ea] py-6 text-center">
+                <p className="text-sm text-[#c0c9dc] py-6 text-center">
                   Здесь появятся результаты дуэлей и кубковых встреч.
                 </p>
               ) : (
                 <div className="divide-y divide-white/10">
                   {book.log.map((entry, idx) => (
                     <div key={idx} className="py-3 text-xs">
-                      <div className="font-bold text-[#f3f1ff]">
+                      <div className="font-bold text-[#f6f7fa]">
                         ИИ · {RIVALS[entry.id]?.name || 'Соперник'} ·{' '}
                         <span className={entry.win ? 'text-emerald-300' : 'text-rose-300'}>
                           {entry.win ? 'Победа' : 'Поражение'}
                         </span>
                       </div>
-                      <p className="text-[#c4b2ea] mt-0.5">{entry.text}</p>
+                      <p className="text-[#c0c9dc] mt-0.5">{entry.text}</p>
                     </div>
                   ))}
                 </div>
@@ -1761,14 +1761,14 @@ export const GameModals: React.FC<GameModalsProps> = ({
             <div className="p-5 space-y-4 overflow-y-auto custom-scroll">
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="font-display text-2xl font-bold text-[#fbfaff]">Зал трофеев</h2>
-                  <p className="text-xs text-[#c4b2ea]">Памятные знаки лиги и медали испытаний</p>
+                  <h2 className="font-display text-2xl font-bold text-[#fafbfc]">Зал трофеев</h2>
+                  <p className="text-xs text-[#c0c9dc]">Памятные знаки лиги и медали испытаний</p>
                 </div>
                 <button
                   type="button"
                   onClick={onClose}
                   aria-label="Закрыть"
-                  className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#e1ccfa]"
+                  className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#dbe0eb]"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1781,8 +1781,8 @@ export const GameModals: React.FC<GameModalsProps> = ({
                       key={t.name}
                       className={`rounded-2xl flex items-center justify-between px-3.5 py-2.5 border text-sm font-semibold ${
                         earned
-                          ? 'bg-[#381e70] border-[#f3ca72]/55 text-[#fff0c7]'
-                          : 'bg-white/[0.03] border-[#b08aff]/22 text-[#93a2bc]'
+                          ? 'bg-[#1c2d50] border-[#f3ca72]/55 text-[#fff0c7]'
+                          : 'bg-white/[0.03] border-[#f6c453]/22 text-[#93a2bc]'
                       }`}
                     >
                       <span className="flex items-center gap-2">
@@ -1794,14 +1794,14 @@ export const GameModals: React.FC<GameModalsProps> = ({
                   );
                 })}
               </div>
-              <div className="pt-3 border-t border-[#b08aff]/22 space-y-1.5">
+              <div className="pt-3 border-t border-[#f6c453]/22 space-y-1.5">
                 <div className="text-xs font-bold text-[#f3ca72]">Медали испытаний</div>
-                <div className="text-[11px] text-[#cfbaf4]">
+                <div className="text-[11px] text-[#c8d2e6]">
                   Герой недели: {HERO_DB[getWeeklyTrialHero()].name} (+{Math.round(WEEKLY_TRIAL_BONUS * 100)}% БМ в испытаниях)
                 </div>
                 {TRIALS.map((tr, i) => (
                   <div key={tr.name} className="flex items-center justify-between text-sm py-1">
-                    <span className={prog.medals?.[i] ? 'font-bold text-[#fbfaff]' : 'text-[#93a2bc]'}>
+                    <span className={prog.medals?.[i] ? 'font-bold text-[#fafbfc]' : 'text-[#93a2bc]'}>
                       {prog.medals?.[i] ? '★ ' : '☆ '}
                       {tr.name}
                     </span>
@@ -1835,7 +1835,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
             {
               name: 'Казнь',
               desc: `+${Math.round(MORVEYN_EXEC_BONUS * 100)}% урона по цели ниже ${Math.round(MORVEYN_EXEC_THRESHOLD * 100)}% ОЗ.`,
-              color: '#bd8fff',
+              color: '#b2bfdc',
             },
             {
               name: 'Щит и оглушение',
@@ -1852,14 +1852,14 @@ export const GameModals: React.FC<GameModalsProps> = ({
             <div className="p-5 space-y-4 overflow-y-auto custom-scroll">
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="font-display text-2xl font-bold text-[#fbfaff]">Правила боя</h2>
-                  <p className="text-xs text-[#c4b2ea]">Контр-фракции, типы урона и статусы</p>
+                  <h2 className="font-display text-2xl font-bold text-[#fafbfc]">Правила боя</h2>
+                  <p className="text-xs text-[#c0c9dc]">Контр-фракции, типы урона и статусы</p>
                 </div>
                 <button
                   type="button"
                   onClick={onClose}
                   aria-label="Закрыть"
-                  className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#e1ccfa]"
+                  className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#dbe0eb]"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1872,23 +1872,23 @@ export const GameModals: React.FC<GameModalsProps> = ({
                 {counterRows.map((r) => (
                   <div
                     key={r.f}
-                    className="rounded-2xl bg-white/[0.04] border border-[#b08aff]/22 px-3.5 py-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs"
+                    className="rounded-2xl bg-white/[0.04] border border-[#f6c453]/22 px-3.5 py-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs"
                   >
                     <span className="font-bold" style={{ color: FACTIONS[r.f].color }}>
                       {FACTIONS[r.f].name}
                     </span>
-                    <span className="text-[#c4b2ea]">сильнее</span>
+                    <span className="text-[#c0c9dc]">сильнее</span>
                     <span className="font-bold" style={{ color: FACTIONS[r.stronger].color }}>
                       {FACTIONS[r.stronger].name}
                     </span>
                     <span className="text-[#74819a]">·</span>
-                    <span className="text-[#c4b2ea]">слабее</span>
+                    <span className="text-[#c0c9dc]">слабее</span>
                     <span className="font-bold" style={{ color: FACTIONS[r.weaker].color }}>
                       {FACTIONS[r.weaker].name}
                     </span>
                   </div>
                 ))}
-                <p className="text-xs text-[#c4b2ea] leading-relaxed">
+                <p className="text-xs text-[#c0c9dc] leading-relaxed">
                   Порядок ↔ Хаос бьют друг друга взаимно. Гибридный герой (например, Каэдэ: Хаос + Тьма) бьёт по
                   выгодной фракции и не получает бонуса контр как защитник.
                 </p>
@@ -1896,7 +1896,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
 
               <div className="space-y-2">
                 <div className="text-xs font-bold text-[#f3ca72]">Типы урона</div>
-                <div className="rounded-2xl bg-white/[0.04] border border-[#b08aff]/22 px-3.5 py-2.5 space-y-1 text-xs text-[#e1ccfa]">
+                <div className="rounded-2xl bg-white/[0.04] border border-[#f6c453]/22 px-3.5 py-2.5 space-y-1 text-xs text-[#dbe0eb]">
                   <p>
                     <span className="font-bold text-[#ffb37a]">Физ. урон</span> снижается защитой (DEF).
                   </p>
@@ -1904,21 +1904,21 @@ export const GameModals: React.FC<GameModalsProps> = ({
                     <span className="font-bold text-[#7dd3fc]">Маг. урон</span> снижается магической защитой
                     (MDEF = {Math.round(DEFAULT_MDEF_RATIO * 100)}% от DEF).
                   </p>
-                  <p className="text-[#c4b2ea]">Маги и поддержка бьют магией, остальные роли — физикой.</p>
+                  <p className="text-[#c0c9dc]">Маги и поддержка бьют магией, остальные роли — физикой.</p>
                 </div>
               </div>
 
               <div className="space-y-2">
                 <div className="text-xs font-bold text-[#f3ca72]">Статусы и механики</div>
                 {statuses.map((s) => (
-                  <div key={s.name} className="rounded-2xl bg-white/[0.04] border border-[#b08aff]/22 px-3.5 py-2.5">
+                  <div key={s.name} className="rounded-2xl bg-white/[0.04] border border-[#f6c453]/22 px-3.5 py-2.5">
                     <div className="text-xs font-bold" style={{ color: s.color }}>
                       {s.name}
                     </div>
-                    <p className="text-xs text-[#e1ccfa] leading-snug mt-0.5">{s.desc}</p>
+                    <p className="text-xs text-[#dbe0eb] leading-snug mt-0.5">{s.desc}</p>
                   </div>
                 ))}
-                <p className="text-xs text-[#c4b2ea] leading-relaxed">
+                <p className="text-xs text-[#c0c9dc] leading-relaxed">
                   Дополнительно: метка охотника Кейна даёт +{Math.round(VEIL_MARK_BONUS * 100)}% урона по цели, а
                   «Древесная кора» Торна снижает входящий урон на {Math.round(TORN_CORA_DR * 100)}%, пока ОЗ выше 50%.
                 </p>
@@ -1931,24 +1931,24 @@ export const GameModals: React.FC<GameModalsProps> = ({
         {modal.type === 'combos' && (
           <div className="p-5 space-y-4 overflow-y-auto custom-scroll">
             <div className="flex items-center justify-between">
-              <h2 className="font-display text-2xl font-bold text-[#fbfaff]">
+              <h2 className="font-display text-2xl font-bold text-[#fafbfc]">
                 Связки ультимейтов ({COMBO_PAIRS.length})
               </h2>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Закрыть"
-                className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#e1ccfa]"
+                className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#dbe0eb]"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <p className="text-xs text-[#c4b2ea] leading-relaxed">
+            <p className="text-xs text-[#c0c9dc] leading-relaxed">
               Примени вторую ульту в течение 3,2 с после первой. В бою над картами появится золотая линия связи.
             </p>
             <div className="space-y-2.5">
               {COMBO_PAIRS.map((p) => (
-                <div key={p.name} className="rounded-2xl bg-white/[0.04] border border-[#b08aff]/22 p-3.5 space-y-1.5">
+                <div key={p.name} className="rounded-2xl bg-white/[0.04] border border-[#f6c453]/22 p-3.5 space-y-1.5">
                   <div className="flex items-center gap-2">
                     <img
                       src={ArtStore.getPortraitSrc(p.from)}
@@ -1963,7 +1963,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                       referrerPolicy="no-referrer"
                       className="w-8 h-8 rounded-full object-cover object-top border border-[#f3ca72]/60"
                     />
-                    <div className="text-sm font-bold text-[#f3f1ff]">
+                    <div className="text-sm font-bold text-[#f6f7fa]">
                       {HERO_DB[p.from].name} → {HERO_DB[p.to].name}
                     </div>
                   </div>
@@ -1978,12 +1978,12 @@ export const GameModals: React.FC<GameModalsProps> = ({
         {/* ASSETS */}
         {modal.type === 'assets' && (
           <>
-            <div className="flex items-center justify-between px-5 py-4 bg-[#220b3a] border-b border-[#b08aff]/22">
+            <div className="flex items-center justify-between px-5 py-4 bg-[#0d1425] border-b border-[#f6c453]/22">
               <div>
-                <h2 className="font-display text-xl font-bold text-[#fbfaff]">
+                <h2 className="font-display text-xl font-bold text-[#fafbfc]">
                   Менеджер ассетов ({ArtStore.getCustomCount()}/20)
                 </h2>
-                <div className="text-xs text-[#c4b2ea] mt-0.5">
+                <div className="text-xs text-[#c0c9dc] mt-0.5">
                   Локальная подмена портретов, спрайтов и арены в IndexedDB
                 </div>
               </div>
@@ -1991,13 +1991,13 @@ export const GameModals: React.FC<GameModalsProps> = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Закрыть"
-                className="w-11 h-11 shrink-0 rounded-2xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] border border-[#b08aff]/22 text-[#e1ccfa]"
+                className="w-11 h-11 shrink-0 rounded-2xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] border border-[#f6c453]/22 text-[#dbe0eb]"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <div className="p-4 overflow-y-auto custom-scroll space-y-3">
-              <div className="rounded-2xl bg-white/[0.04] border border-[#b08aff]/22 p-3.5 space-y-2.5">
+              <div className="rounded-2xl bg-white/[0.04] border border-[#f6c453]/22 p-3.5 space-y-2.5">
                 <div className="flex flex-wrap gap-2">
                   <label className="flex-1 min-h-[42px] px-3 rounded-2xl btn-gold text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer">
                     <ImagePlus className="w-4 h-4" /> Загрузить несколько файлов
@@ -2054,19 +2054,19 @@ export const GameModals: React.FC<GameModalsProps> = ({
                       className={`min-w-[44px] min-h-[44px] p-2.5 rounded-2xl flex items-center gap-2.5 text-left border transition-colors ${
                         url
                           ? 'bg-emerald-950/45 border-emerald-400/45'
-                          : 'bg-white/[0.04] border-[#b08aff]/22 hover:bg-white/[0.08]'
+                          : 'bg-white/[0.04] border-[#f6c453]/22 hover:bg-white/[0.08]'
                       }`}
                     >
-                      <div className="w-10 h-10 rounded-xl bg-[#240d3e] border border-[#b08aff]/28 flex items-center justify-center shrink-0 overflow-hidden">
+                      <div className="w-10 h-10 rounded-xl bg-[#0e1628] border border-[#f6c453]/28 flex items-center justify-center shrink-0 overflow-hidden">
                         {url ? (
                           <img src={url} alt={slot.label} className="w-full h-full object-contain" />
                         ) : (
-                          <span className="text-[#c4b2ea] text-lg">+</span>
+                          <span className="text-[#c0c9dc] text-lg">+</span>
                         )}
                       </div>
                       <div className="min-w-0">
-                        <div className="text-xs font-bold text-[#f3f1ff] truncate">{slot.label}</div>
-                        <div className="text-[11px] text-[#c4b2ea] truncate">{slot.file}</div>
+                        <div className="text-xs font-bold text-[#f6f7fa] truncate">{slot.label}</div>
+                        <div className="text-[11px] text-[#c0c9dc] truncate">{slot.file}</div>
                       </div>
                     </button>
                   );
@@ -2097,13 +2097,13 @@ export const GameModals: React.FC<GameModalsProps> = ({
         {/* SETTINGS & SAVE VAULT */}
         {modal.type === 'settings' && (
           <div className="p-5 space-y-4 overflow-y-auto custom-scroll">
-            <div className="sticky top-0 z-10 -mx-5 -mt-5 px-5 pt-4 pb-3 bg-gradient-to-b from-[#3a1f70] via-[#341b66] to-[#31175d] flex items-center justify-between">
-              <h2 className="font-display text-2xl font-bold text-[#fbfaff]">Настройки и Сейв-Хранилище</h2>
+            <div className="sticky top-0 z-10 -mx-5 -mt-5 px-5 pt-4 pb-3 bg-gradient-to-b from-[#1d2d50] via-[#1a294a] to-[#172645] flex items-center justify-between">
+              <h2 className="font-display text-2xl font-bold text-[#fafbfc]">Настройки и Сейв-Хранилище</h2>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Закрыть"
-                className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#e1ccfa]"
+                className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center bg-white/[0.06] hover:bg-white/[0.12] text-[#dbe0eb]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2111,8 +2111,8 @@ export const GameModals: React.FC<GameModalsProps> = ({
 
             {pendingImport ? (
               <div className="rounded-2xl bg-white/[0.04] border border-[#f3ca72]/45 p-4 space-y-3">
-                <div className="font-bold text-sm text-[#f3f1ff]">Заменить текущий прогресс?</div>
-                <p className="text-xs text-[#ccb7f2] leading-relaxed">
+                <div className="font-bold text-sm text-[#f6f7fa]">Заменить текущий прогресс?</div>
+                <p className="text-xs text-[#c6cfe3] leading-relaxed">
                   {pendingImport.source === 'code' ? 'Из кода сохранения' : 'Из файла'}: Этап{' '}
                   {getStageLabel(pendingImport.prog.stage)} · {pendingImport.date}. Текущий
                   прогресс будет предварительно сохранён в Сейв-Хранилище.
@@ -2141,7 +2141,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
               <>
                 {/* Audio & Performance Switches */}
                 <div className="space-y-2">
-                  <div className="rounded-2xl flex items-center justify-between bg-white/[0.04] border border-[#b08aff]/22 px-4 py-2.5">
+                  <div className="rounded-2xl flex items-center justify-between bg-white/[0.04] border border-[#f6c453]/22 px-4 py-2.5">
                     <span className="text-sm font-medium text-[#e6f2f8]">Звуковые эффекты и вибрация</span>
                     <button
                       type="button"
@@ -2149,7 +2149,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                       className={`min-w-[44px] min-h-[44px] px-4 rounded-xl text-xs font-bold transition-colors ${
                         !prog.muted
                           ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40'
-                          : 'bg-white/[0.06] text-[#c4b2ea]'
+                          : 'bg-white/[0.06] text-[#c0c9dc]'
                       }`}
                     >
                       {!prog.muted ? 'Вкл' : 'Выкл'}
@@ -2157,7 +2157,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                   </div>
 
                   {/* 5.3 Громкость эффектов: общий усилитель SFX, слышно сразу */}
-                  <div className="rounded-2xl bg-white/[0.04] border border-[#b08aff]/22 px-4 py-2.5 space-y-1.5">
+                  <div className="rounded-2xl bg-white/[0.04] border border-[#f6c453]/22 px-4 py-2.5 space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-sm font-medium text-[#e6f2f8] flex items-center gap-2">
                         <Volume2 className="w-4 h-4 text-[#f3ca72]" /> Громкость эффектов
@@ -2183,14 +2183,14 @@ export const GameModals: React.FC<GameModalsProps> = ({
                           SFX.unlock();
                           SFX.play('coin');
                         }}
-                        className="min-w-[44px] min-h-[44px] px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-[#b08aff]/22 text-[#e1ccfa] text-xs font-semibold"
+                        className="min-w-[44px] min-h-[44px] px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-[#f6c453]/22 text-[#dbe0eb] text-xs font-semibold"
                       >
                         Звук
                       </button>
                     </div>
                   </div>
 
-                  <div className="rounded-2xl flex items-center justify-between bg-white/[0.04] border border-[#b08aff]/22 px-4 py-2.5">
+                  <div className="rounded-2xl flex items-center justify-between bg-white/[0.04] border border-[#f6c453]/22 px-4 py-2.5">
                     <span className="text-sm font-medium text-[#e6f2f8] flex items-center gap-2">
                       <Music className="w-4 h-4 text-[#f3ca72]" /> Фоновая музыка глав
                     </span>
@@ -2200,14 +2200,14 @@ export const GameModals: React.FC<GameModalsProps> = ({
                       className={`min-w-[44px] min-h-[44px] px-4 rounded-xl text-xs font-bold transition-colors ${
                         musicEnabled
                           ? 'bg-[#f3ca72] text-[#281604]'
-                          : 'bg-white/[0.06] text-[#c4b2ea]'
+                          : 'bg-white/[0.06] text-[#c0c9dc]'
                       }`}
                     >
                       {musicEnabled ? 'Вкл' : 'Выкл'}
                     </button>
                   </div>
 
-                  <div className="rounded-2xl flex items-center justify-between bg-white/[0.04] border border-[#b08aff]/22 px-4 py-2.5">
+                  <div className="rounded-2xl flex items-center justify-between bg-white/[0.04] border border-[#f6c453]/22 px-4 py-2.5">
                     <span className="text-sm font-medium text-[#e6f2f8]">Лёгкие эффекты (экономия батареи)</span>
                     <button
                       type="button"
@@ -2215,7 +2215,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                       className={`min-w-[44px] min-h-[44px] px-4 rounded-xl text-xs font-bold transition-colors ${
                         prog.lite
                           ? 'bg-[#f3ca72] text-[#281604]'
-                          : 'bg-white/[0.06] text-[#c4b2ea]'
+                          : 'bg-white/[0.06] text-[#c0c9dc]'
                       }`}
                     >
                       {prog.lite ? 'Вкл' : 'Выкл'}
@@ -2223,7 +2223,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                   </div>
 
                   {/* 5.3 Тихий хаб: клики/экипировка в меню молчат, бой не затрагивается */}
-                  <div className="rounded-2xl flex items-center justify-between bg-white/[0.04] border border-[#b08aff]/22 px-4 py-2.5">
+                  <div className="rounded-2xl flex items-center justify-between bg-white/[0.04] border border-[#f6c453]/22 px-4 py-2.5">
                     <span className="text-sm font-medium text-[#e6f2f8]">Тихий хаб (без кликов в меню)</span>
                     <button
                       type="button"
@@ -2231,7 +2231,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                       className={`min-w-[44px] min-h-[44px] px-4 rounded-xl text-xs font-bold transition-colors ${
                         prog.quietHub
                           ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40'
-                          : 'bg-white/[0.06] text-[#c4b2ea]'
+                          : 'bg-white/[0.06] text-[#c0c9dc]'
                       }`}
                     >
                       {prog.quietHub ? 'Вкл' : 'Выкл'}
@@ -2239,7 +2239,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                   </div>
 
                   {/* 5.3 Скорость боя и вид — те же переключатели, что в бою, но по умолчанию */}
-                  <div className="rounded-2xl flex items-center justify-between bg-white/[0.04] border border-[#b08aff]/22 px-4 py-2.5">
+                  <div className="rounded-2xl flex items-center justify-between bg-white/[0.04] border border-[#f6c453]/22 px-4 py-2.5">
                     <span className="text-sm font-medium text-[#e6f2f8]">Скорость боя по умолчанию</span>
                     <button
                       type="button"
@@ -2247,7 +2247,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                       className={`min-w-[44px] min-h-[44px] px-4 rounded-xl text-xs font-bold transition-colors ${
                         getEffectiveSpeed(prog) > 1
                           ? 'bg-[#f3ca72] text-[#281604]'
-                          : 'bg-white/[0.06] text-[#c4b2ea]'
+                          : 'bg-white/[0.06] text-[#c0c9dc]'
                       }`}
                     >
                       {getEffectiveSpeed(prog)}x
@@ -2256,7 +2256,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                 </div>
 
                 {/* SAVE VAULT */}
-                <div className="rounded-2xl bg-white/[0.035] border border-[#b08aff]/22 p-4 space-y-2.5">
+                <div className="rounded-2xl bg-white/[0.035] border border-[#f6c453]/22 p-4 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <div className="text-xs font-bold text-[#f3ca72] flex items-center gap-1.5">
                       <HardDrive className="w-4 h-4" /> Сейв-Хранилище ({backups.length}/4)
@@ -2270,12 +2270,12 @@ export const GameModals: React.FC<GameModalsProps> = ({
                     </button>
                   </div>
 
-                  <p className="text-xs text-[#c4b2ea]">
+                  <p className="text-xs text-[#c0c9dc]">
                     Авто-сейвы создаются автоматически после боссов, крупных призывов и важных вех.
                   </p>
 
                   {backups.length === 0 ? (
-                    <div className="text-xs text-[#b09eda] text-center py-2">
+                    <div className="text-xs text-[#adb6cb] text-center py-2">
                       Резервных копий пока нет — нажми «Создать сейв».
                     </div>
                   ) : (
@@ -2283,11 +2283,11 @@ export const GameModals: React.FC<GameModalsProps> = ({
                       {backups.map((b) => (
                         <div
                           key={b.id}
-                          className="rounded-2xl bg-[#260f43] border border-[#b08aff]/22 px-3.5 py-2.5 flex items-center justify-between gap-2"
+                          className="rounded-2xl bg-[#10182b] border border-[#f6c453]/22 px-3.5 py-2.5 flex items-center justify-between gap-2"
                         >
                           <div className="min-w-0">
-                            <div className="text-xs font-bold text-[#f3f1ff] truncate">{b.reason}</div>
-                            <div className="text-[11px] text-[#c4b2ea] tabular-nums">
+                            <div className="text-xs font-bold text-[#f6f7fa] truncate">{b.reason}</div>
+                            <div className="text-[11px] text-[#c0c9dc] tabular-nums">
                               Этап {b.stageLabel} · Ярус {b.towerFloor} · БМ {b.power.toLocaleString('ru-RU')} ·{' '}
                               {new Date(b.ts).toLocaleTimeString('ru-RU', {
                                 hour: '2-digit',
@@ -2311,7 +2311,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                               <button
                                 type="button"
                                 onClick={() => setConfirmRestoreId(null)}
-                                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-white/10 text-[#e1ccfa] text-xs font-bold"
+                                className="min-w-[44px] min-h-[44px] px-2.5 rounded-xl bg-white/10 text-[#dbe0eb] text-xs font-bold"
                               >
                                 ✕
                               </button>
@@ -2364,20 +2364,20 @@ export const GameModals: React.FC<GameModalsProps> = ({
                   <button
                     type="button"
                     onClick={() => onSetModal({ type: 'assets' })}
-                    className="min-w-[44px] min-h-[44px] rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] border border-[#b08aff]/22 text-[#f6e2ff] text-xs font-semibold transition-colors"
+                    className="min-w-[44px] min-h-[44px] rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] border border-[#f6c453]/22 text-[#eceff5] text-xs font-semibold transition-colors"
                   >
                     Ассеты ({ArtStore.getCustomCount()}/20)
                   </button>
                   <button
                     type="button"
                     onClick={() => onSetModal({ type: 'combos' })}
-                    className="min-w-[44px] min-h-[44px] rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] border border-[#b08aff]/22 text-[#f6e2ff] text-xs font-semibold transition-colors"
+                    className="min-w-[44px] min-h-[44px] rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] border border-[#f6c453]/22 text-[#eceff5] text-xs font-semibold transition-colors"
                   >
                     Связки ({COMBO_PAIRS.length})
                   </button>
                 </div>
 
-                <div className="pt-3 border-t border-[#b08aff]/22">
+                <div className="pt-3 border-t border-[#f6c453]/22">
                   {!confirmReset ? (
                     <button
                       type="button"
@@ -2428,7 +2428,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
               <div className="p-5 space-y-4 overflow-y-auto custom-scroll">
                 <div>
                   <div className="text-xs font-semibold text-[#f3ca72]">Лига · ИИ · {m.name}</div>
-                  <h2 className="font-display text-3xl font-bold text-[#fbfaff] mt-0.5">
+                  <h2 className="font-display text-3xl font-bold text-[#fafbfc] mt-0.5">
                     {m.champion ? 'Кубок твой!' : r.win ? 'Победа!' : 'Реванш близко'}
                   </h2>
                 </div>
@@ -2438,21 +2438,21 @@ export const GameModals: React.FC<GameModalsProps> = ({
                   {r.win ? 'Отметка добавлена в Зал трофеев.' : getBattleAdvice(r, prog)}
                 </p>
 
-                <div className="rounded-2xl bg-white/[0.04] border border-[#b08aff]/22 p-3.5">
+                <div className="rounded-2xl bg-white/[0.04] border border-[#f6c453]/22 p-3.5">
                   <div className="text-xs font-bold text-[#f3ca72]">Решающий эпизод</div>
                   <div className="text-xs text-[#d7ecf6] mt-1">
                     {keyEvent ? `${keyEvent.t} с · ${keyEvent.s}` : 'Истекло время боя'}
                   </div>
                 </div>
 
-                <details className="rounded-2xl bg-white/[0.03] border border-[#b08aff]/22 px-3.5 py-2.5 text-xs">
+                <details className="rounded-2xl bg-white/[0.03] border border-[#f6c453]/22 px-3.5 py-2.5 text-xs">
                   <summary className="font-bold text-[#8fd4ec] cursor-pointer">
                     Ход боя и статистика
                   </summary>
                   <div className="mt-2 space-y-1.5 max-h-40 overflow-y-auto custom-scroll">
                     {m.events.map((ev, i) => (
-                      <div key={i} className="text-[#b5c4dc] border-b border-[#b08aff]/22 pb-1">
-                        <span className="tabular-nums font-semibold text-[#f3f1ff]">{ev.t} с</span> · {ev.s}
+                      <div key={i} className="text-[#b5c4dc] border-b border-[#f6c453]/22 pb-1">
+                        <span className="tabular-nums font-semibold text-[#f6f7fa]">{ev.t} с</span> · {ev.s}
                       </div>
                     ))}
                   </div>
@@ -2630,7 +2630,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                     />
                   )}
                   <div>
-                    <h2 className="font-display text-3xl font-bold text-[#fbfaff]">
+                    <h2 className="font-display text-3xl font-bold text-[#fafbfc]">
                       {isHeroDemo && r.trialHeroId
                         ? r.win
                           ? `${HERO_DB[r.trialHeroId].name} в действии!`
@@ -2656,7 +2656,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                             }`}
                           />
                         ))}
-                        <span className="text-[11px] font-semibold text-[#c4b2ea] ml-1.5">
+                        <span className="text-[11px] font-semibold text-[#c0c9dc] ml-1.5">
                           {r.stars >= 3
                             ? 'Идеальный бой!'
                             : [
@@ -2689,7 +2689,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                       ) : r.trial >= 0 && r.win ? (
                         <span>★ Медаль испытания получена</span>
                       ) : r.training ? (
-                        <span className="text-[#c4b2ea]">Без наград кампании</span>
+                        <span className="text-[#c0c9dc]">Без наград кампании</span>
                       ) : r.win ? (
                         <>
                           <span>
@@ -2716,7 +2716,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
               </div>
 
               {!isHeroDemo && (
-                <div className="space-y-1.5 text-sm text-[#dfcaf9] leading-relaxed">
+                <div className="space-y-1.5 text-sm text-[#d9dfea] leading-relaxed">
                   <p>{getBattleAdvice(r, prog)}</p>
                   {campfire && <p className="text-xs italic text-[#f3ca72]/90">{campfire}</p>}
                   {epilogue && <p className="text-xs font-semibold text-emerald-300">{epilogue}</p>}
@@ -2725,8 +2725,8 @@ export const GameModals: React.FC<GameModalsProps> = ({
 
               {/* Astrea-Style Post-Match Report */}
               {allies.length > 0 && (
-                <div className="rounded-2xl bg-white/[0.04] border border-[#b08aff]/22 p-3.5 space-y-3 min-w-0">
-                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#b08aff]/22">
+                <div className="rounded-2xl bg-white/[0.04] border border-[#f6c453]/22 p-3.5 space-y-3 min-w-0">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#f6c453]/22">
                     {dmgMvp && (
                       <div className="flex items-center gap-2.5 min-w-0">
                         <img
@@ -2739,7 +2739,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                           <div className="text-[11px] font-bold text-[#f4c95d] flex items-center gap-1">
                             <Crown className="w-3.5 h-3.5" /> Итоги боя · MVP
                           </div>
-                          <div className="font-display text-base font-bold text-[#fbfaff] truncate">
+                          <div className="font-display text-base font-bold text-[#fafbfc] truncate">
                             {dmgMvp.name}
                           </div>
                         </div>
@@ -2747,7 +2747,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                     )}
 
                     {/* Astrea Metric Switcher */}
-                    <div className="flex items-center gap-1 bg-white/[0.06] p-1 rounded-xl border border-[#b08aff]/22">
+                    <div className="flex items-center gap-1 bg-white/[0.06] p-1 rounded-xl border border-[#f6c453]/22">
                       {(
                         [
                           ['dmg', 'Урон'],
@@ -2798,7 +2798,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                                 referrerPolicy="no-referrer"
                                 className="w-6 h-6 rounded-full object-cover object-top border border-[#f3ca72]/60 shrink-0"
                               />
-                              <span className="font-bold text-[#f3f1ff] truncate">{u.name}</span>
+                              <span className="font-bold text-[#f6f7fa] truncate">{u.name}</span>
                               {isMvp ? (
                                 <span className="inline-flex items-center gap-0.5 px-1.5 py-px rounded-md bg-[#f4c95d]/15 border border-[#f4c95d]/50 text-[10px] font-extrabold text-[#f4c95d] shrink-0">
                                   <Crown className="w-2.5 h-2.5" /> MVP
@@ -2806,7 +2806,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                               ) : (
                                 <span
                                   className={`text-[10px] font-bold shrink-0 ${
-                                    isGold ? 'text-amber-200/80' : 'text-[#c4b2ea]'
+                                    isGold ? 'text-amber-200/80' : 'text-[#c0c9dc]'
                                   }`}
                                 >
                                   {isGold ? 'Золото' : 'Серебро'}
@@ -2837,7 +2837,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                   </div>
 
                   {summaryBits.length > 0 && (
-                    <div className="pt-2.5 text-xs font-medium text-emerald-300 border-t border-[#b08aff]/22">
+                    <div className="pt-2.5 text-xs font-medium text-emerald-300 border-t border-[#f6c453]/22">
                       {summaryBits.map(([k, v]) => `${k} × ${v}`).join(' · ')}
                     </div>
                   )}
@@ -2846,7 +2846,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
 
               {/* Auto-Push Campaign / Tower Toggle & Countdown */}
               {canAutoPushMode && (
-                <div className="rounded-2xl bg-[#260f43] border border-[#f3ca72]/35 px-4 py-3 text-white flex items-center justify-between gap-2">
+                <div className="rounded-2xl bg-[#10182b] border border-[#f3ca72]/35 px-4 py-3 text-white flex items-center justify-between gap-2">
                   <div className="text-xs">
                     <div className="font-bold text-[#f3ca72]">
                       Авто-поход (
@@ -2857,7 +2857,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                           : 'Кампания'}
                       )
                     </div>
-                    <div className="text-xs text-[#c4b2ea] tabular-nums mt-0.5">
+                    <div className="text-xs text-[#c0c9dc] tabular-nums mt-0.5">
                       {autoPushCountdown !== null
                         ? `Следующий бой через ${autoPushCountdown} с…`
                         : prog.autoPush
@@ -2883,7 +2883,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                       }}
                       className={`min-h-[45px] min-w-[44px] px-3 py-1.5 rounded-xl text-xs font-extrabold inline-flex items-center justify-center ${
                         prog.autoPush
-                          ? 'bg-[#38bdf8] text-[#171832]'
+                          ? 'bg-[#38bdf8] text-[#131722]'
                           : 'bg-white/10 text-[#e1e7f9] hover:bg-white/18'
                       }`}
                     >
@@ -2898,12 +2898,12 @@ export const GameModals: React.FC<GameModalsProps> = ({
                   <select
                     value={resultUpgradeHero}
                     onChange={(e) => setResultUpgradeHero(e.target.value as PlayableHeroId)}
-                    className="flex-1 min-h-[42px] px-3 rounded-2xl bg-[#3a2070] border border-[#b08aff]/28 text-[#f3f1ff] text-xs font-semibold outline-none"
+                    className="flex-1 min-h-[42px] px-3 rounded-2xl bg-[#1e2e50] border border-[#f6c453]/28 text-[#f6f7fa] text-xs font-semibold outline-none"
                   >
                     {allies
                       .filter((a) => PLAYABLE_IDS.includes(a.id as PlayableHeroId))
                       .map((u) => (
-                        <option key={u.id} value={u.id} className="bg-[#30175e] text-white">
+                        <option key={u.id} value={u.id} className="bg-[#172646] text-white">
                           {u.name}
                         </option>
                       ))}
@@ -2926,7 +2926,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
               )}
 
               {/* Sticky CTA-футер: главные действия результата всегда в кадре на телефоне */}
-              <div className="sticky bottom-0 z-10 -mx-5 -mb-5 mt-1 px-5 pb-4 pt-3 bg-[#0c1428]/95 backdrop-blur-md border-t border-[#b08aff]/22 space-y-2">
+              <div className="sticky bottom-0 z-10 -mx-5 -mb-5 mt-1 px-5 pb-4 pt-3 bg-[#0c1428]/95 backdrop-blur-md border-t border-[#f6c453]/22 space-y-2">
                 {!r.win && !isBossTrial && !isHeroDemo && !r.isReplay && !r.training && (
                   <button
                     type="button"

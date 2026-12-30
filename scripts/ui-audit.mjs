@@ -624,21 +624,35 @@ try {
     }
   }
 
-  // 7. Бой: HUD-кнопки topmost + оверлей паузы.
+  // 7. Бой Blood/WASM в iframe: запуск, HUD внутри боя и выход к расстановке.
   await clickButton('Кампания', { label: 'nav-map-battle' });
   await clickButton('^Старт', { label: 'battle-start-2' });
   await clickButton('НАЧАТЬ БОЙ', { label: 'battle-begin' });
   await sleep(2800);
-  results.push(await audit('battle', { topmostLabels: ['Режим боя', 'Пауза'] }));
-  await clickAria('Пауза', 'battle-pause-open');
-  await requireDialog('battle-pause');
-  results.push(await audit('battle-pause'));
-  await clickInDialog('Продолжить', { label: 'battle-pause-resume' });
-  const pauseStill = await dialogOpen();
-  if (pauseStill) errs.push('MODAL: не закрылась battle-pause');
-  console.log(`${pauseStill ? 'FAIL' : 'OK  '} battle-pause [closed]`, JSON.stringify({ dialogOpen: pauseStill }));
-  results.push(!pauseStill);
-  results.push(await audit('battle-after-pause', { topmostLabels: ['Режим боя', 'Пауза'] }));
+  results.push(await audit('battle', { topmostLabels: [] }));
+  const battleFrame = page.frames().find((f) => f.url().includes('blood-battle'));
+  let frameOk = false;
+  if (battleFrame) {
+    frameOk = await battleFrame.evaluate(() => {
+      const B = window.BLOODIFY;
+      const ids = ['auto-btn', 'speed-btn', 'spell-btn', 'quit-btn', 'restart-btn'];
+      const present = ids.every((id) => !!document.getElementById(id));
+      const snap = B && B.state && B.state.lastSnap;
+      return !!(B && B.state.booted && B.state.screen === 'battle' && present && snap && snap.nUnits > 0);
+    });
+  }
+  if (!frameOk) errs.push('BATTLE: бой Blood/WASM не запустился в iframe');
+  console.log(`${frameOk ? 'OK  ' : 'FAIL'} battle-iframe`, JSON.stringify({ frameOk }));
+  results.push(frameOk);
+  if (battleFrame) {
+    await battleFrame.evaluate(() => document.getElementById('quit-btn')?.click());
+    await sleep(900);
+    const backToPrep = await page.evaluate(() => /НАЧАТЬ БОЙ/.test(document.body.innerText));
+    if (!backToPrep) errs.push('BATTLE: выход из боя не вернул к расстановке');
+    console.log(`${backToPrep ? 'OK  ' : 'FAIL'} battle-quit`, JSON.stringify({ backToPrep }));
+    results.push(backToPrep);
+  }
+  results.push(await audit('battle-after-quit'));
 
   // 8. «Развилка»: честный путь — этап 3 и forkL не выбран, жмём «Старт» на карте.
   // Перезагрузка с сидом заодно гарантированно сбрасывает незавершённый бой из шага 7.

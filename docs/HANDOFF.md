@@ -1,0 +1,174 @@
+# HANDOFF — состояние проекта для новой сессии
+
+Дата: 2026-12-30. Проект: `GrenkaGame` (оболочка «Астрея») + бой Blood/WASM.
+
+## Кратко
+
+- Оболочка React сохранена целиком (хаб, кампания, герои, город/пригород, арена/лига,
+  призыв, кодекс, подготовка, прогресс, сейвы, модалки), но перекрашена в тёмно-синюю
+  navy/gold/cyan палитру под стиль боя.
+- Бой теперь идёт не старым TS/Canvas-движком, а Blood/WASM-ареной
+  (`/root/blood/apps/bloodify-arena`) внутри iframe `public/blood-battle.html`.
+- Направление — **только телефон, портрет**. На широких окнах игра остаётся
+  центрированной колонкой 430 px (`max-w-[430px]`), десктопные брейкпоинты Tailwind
+  отключены через `@theme` в `src/index.css`.
+- Интеграция задеплоена на GitHub Pages:
+  https://grenkagamerik-droid.github.io/GrenkaGame/
+
+## Архитектура интеграции
+
+```
+src/App.tsx                 состояние прогресса, экраны, запуск боя, награды/прогресс
+  └─ CombatView.tsx         fixed-оверлей на телефонную колонку + <iframe blood-battle.html>
+       ├─ postMessage       arena:ready → arena:start {cfg} → arena:started
+       │                    → arena:end {raw} | arena:quit
+       └─ src/game/bloodBridge.ts
+            buildBloodStartCfg(BattleStartConfig) → BloodStartCfg
+            buildBattleResult(BattleStartConfig, raw) → BattleResultData + награды
+public/blood-battle.html    СГЕНЕРИРОВАННЫЙ файл (не править руками)
+```
+
+### Blood-сторона (`/root/blood/apps/bloodify-arena`)
+
+- `sim.blood` — расширен снапшот: `UNIT_FLOATS = 52`, в конец юнита добавлены
+  `dmg_dealt`, `heal_done`, `kills`, `dmg_taken`.
+- `web/src/host_core.js` — `readSnapshot` читает 52 float на юнита и отдаёт
+  `dmgDealt / healDone / kills / dmgTaken`.
+- `web/src/bridge.js` — мост для iframe:
+  - прячет `#menu` и `#result`;
+  - `tryStart()` применяет cfg (squad, spell, mode, difficulty, stage, seed, auto,
+    speed, muted), вызывает `startBattle()` и затем повторно `wasm.arena_start(...)`
+    с точным `cfg.seed` (детерминизм реплея);
+  - клик по `#quit-btn` и `Escape` (capture phase) → `arena:quit`;
+  - при `phase 2/3` через 650 мс шлёт `arena:end` с упакованным сырым результатом.
+- `web/src/style.css` — `.round-btn { pointer-events: auto; }` (без этого кнопка
+  паузы/выхода в `#top-hud` не кликалась мышью/пальцем из-за
+  `#top-hud { pointer-events: none }`).
+- `web/build.mjs` собирает `web/index.html` (standalone) и `web/battle.html`
+  (= index.html + inline bridge). `battle.html` копируется в
+  `public/blood-battle.html` оболочки.
+
+### Маппинг режимов (`bloodBridge.ts`)
+
+- Кампания: mode 0, stage = `prog.stage` (1..24), difficulty 0/1/2.
+- Элита: mode 1; легенды/мировые боссы: mode 2..4; башня/фракции/лабиринт:
+  stage по ярусу/этажу/залу + difficulty по глубине; лига: mode 0/1, stage
+  6 + floor(prog.stage/2), difficulty 1; испытания: mode 2 / 0 / 4; тренировка:
+  stage = `prog.stage`.
+- Состав: squad ids → индексы `PLAYABLE_IDS` (до 5), заклинание:
+  `aegis=0, inspire=1, execute=2, purify=3`.
+- Результат: `raw.win`, статистика союзников/врагов, `elapsed`, `stars`
+  (только кампания, через `battleStars`), награды по режимам (золото/алмазы/
+  свитки/осколки, first-clear сложностей/элиты/легенд). Применение прогресса
+  осталось в `App.tsx` (`handleBattleEnd` → `applyBattleResult`).
+
+### Оболочка
+
+- `src/index.css`: ремап фиолетовых hue в navy/slate, акценты `#f6c453` (gold) и
+  `#58e6ff` (cyan); оверрайды для `.u-aurora`, `.u-glass`, `.u-chip`, `.u-card`,
+  `.surface-panel`, `.surface-elevated`, `.btn-gold`, `.btn-teal`; `@theme` с
+  `--breakpoint-*: 200rem` (десктопные классы не срабатывают).
+- `App.tsx`: корень `relative h-dvh w-full max-w-[430px] mx-auto ... [transform:translateZ(0)]`
+  — transform создаёт containing block, поэтому `fixed`-оверлеи (подготовка,
+  модалки, тосты, обучение, бой) остаются внутри телефонной колонки.
+- `scripts/ui-audit.mjs` обновлён под Blood-iframe (проверка `BLOODIFY.state.booted`,
+  HUD-кнопок и выхода из боя).
+- `scripts/smoke-battle.mjs` переписан под Blood-iframe: открытие боя, iframe в
+  колонке, 6 HUD-кнопок topmost, canvas #stage (CSS×DPR), переключатели Авто/скорости,
+  реальный клик по `#quit-btn` → возврат к расстановке, нет ошибок консоли.
+- Визуальные эталоны `tests/visual-baseline/**` обновлены под новый дизайн.
+
+## Команды
+
+### Оболочка (`/root/projects/GrenkaGame`)
+
+```bash
+npm run dev                      # http://localhost:3000
+npm run lint                     # tsc --noEmit
+npm test                         # node --test, 212 тестов
+npm run build                    # dist/
+npm run smoke:battle -- --dist=dist
+node scripts/ui-audit.mjs --dist=dist
+node scripts/visual-audit.mjs --dist=dist          # эталоны: --update
+npm run deploy                   # сборка GH_PAGES=true + push в gh-pages
+```
+
+Локальный сервер для ручных проверок: `npx vite preview --port 4173` или
+`python3 -m http.server` из `dist` (постоянный сервер не обязателен).
+
+### Blood (`/root/blood`)
+
+```bash
+export PATH="/root/.blood/toolchains/v0.0.25:$PATH"
+cd /root/blood
+
+# проверки приложения
+blood test apps/bloodify-arena/
+blood check apps/bloodify-arena/
+blood lint apps/bloodify-arena/
+
+# пересборка wasm (если менялись .blood файлы)
+blood build bloodify_arena.root -o apps/bloodify-arena/web/game.wasm \
+  --emit cdylib --target wasm32-unknown-unknown --opt z
+
+# пересборка self-contained html (index.html + battle.html)
+node apps/bloodify-arena/web/build.mjs
+
+# копирование боевой сборки в оболочку
+cp apps/bloodify-arena/web/battle.html /root/projects/GrenkaGame/public/blood-battle.html
+# standalone-страница (если нужно синхронизировать):
+cp apps/bloodify-arena/web/index.html /root/projects/GrenkaGame/public/bloodify-arena.html
+cp apps/bloodify-arena/web/index.html /root/projects/GrenkaGame/bloodify-arena.html
+```
+
+После обновления `public/blood-battle.html` обязательно пересобрать `dist` и
+передеплоить оболочку.
+
+## Проверено
+
+- `tsc --noEmit` — чисто; `npm test` — 212/212; `npm run build` — успешно.
+- `smoke:battle --dist=dist` — PASS 8/8.
+- `ui-audit.mjs --dist=dist` — PASS (включая battle-iframe и battle-quit).
+- `visual-audit.mjs --dist=dist` — PASS (0 px отличий от новых эталонов).
+- Через UI запускались и завершались: кампания (включая «Следующий бой» и
+  развилку на этапе 3), элита/сложности, башня (следующий ярус), башни фракций,
+  лабиринт, Мировой Лорд, лига, тренировка, 3 испытания, легенда-босс.
+- Реплей перезапускает бой с тем же сидом; выход из боя возвращает к расстановке;
+  прогресс сохраняется в `localStorage` под ключом `astraea_save_v1`.
+- Живой смоук на GitHub Pages после деплоя: бой стартует, 8 юнитов, победа,
+  0 ошибок консоли.
+- Проверены вьюпорты 360×800, 390×844, 430×932 и 1440×900 (центрированная
+  колонка 430 px, без горизонтального оверфлоу).
+
+## Важные детали и ограничения
+
+- `CombatView` принимает старые пропсы (`onToggleAuto`, `onToggleSpeed`,
+  `onRestartBattle`, `onEditFormation`, `onToggleRenderMode`, `tutorialHold`)
+  для совместимости, но не использует их: Авто/скорость (×1/×2/×4)/рестарт теперь
+  в HUD Blood. Карточка обучения в бою не ставит iframe на паузу.
+- `src/game/engine.ts` (старый TS-движок) ещё лежит в репозитории и используется
+  как источник типов/констант; `docs/ENGINE.md` описывает именно его и не
+  отражает Blood-интеграцию.
+- В `/root/blood` каталог `apps/bloodify-arena/` не закоммичен (untracked в ветке
+  `dev`) — не удалять; при необходимости закоммитить отдельно.
+- В `GrenkaGame` есть старые untracked-файлы `sprites_v2/heroes3/*` и
+  `sprites_v2/try_isnet-general-use/*` (не относятся к интеграции, не трогались).
+- `public/sw.js`: `CACHE_VERSION` не поднимался под новый билд; навигация
+  network-first, поэтому свежий index подхватывается, но при желании можно
+  увеличить версию кэша.
+- Puppeteer-скрипты импортируют `puppeteer-core` из
+  `/root/projects/GrenkaGame/node_modules/puppeteer-core/lib/puppeteer/puppeteer-core.js`;
+  Chrome: `/root/.cache/chrome/chrome/linux-159.0.8154.112/chrome-linux64/chrome`.
+- Отладка: `?debug=1` в URL даёт оверлей с кнопкой «Сид сейва» (все герои 60 ур.,
+  золото/алмазы). Свежий сейв показывает обучение — в тестах жать «Пропустить».
+
+## Возможные следующие шаги
+
+1. Убрать/архивировать legacy-движок и обновить `docs/ENGINE.md` под Blood.
+2. Пробросить `tutorialHold` в iframe (pause/resume) и синхронизировать
+   Авто/скорость из HUD Blood обратно в `prog`.
+3. Поднять `CACHE_VERSION` в `public/sw.js` и добавить `blood-battle.html` в
+   разумную стратегию кэша/предзагрузки.
+4. Закоммитить `apps/bloodify-arena` в `/root/blood` или вынести в отдельный
+   репозиторий, чтобы сборка боя не зависела от untracked-каталога.
+5. Добавить e2e-тесты на все режимы (сейчас проверены ad-hoc скриптами) в CI.
