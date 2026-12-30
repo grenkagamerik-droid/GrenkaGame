@@ -148,10 +148,11 @@ archive/legacy-engine/      прежний TS/Canvas-движок (исключ�
 ```bash
 npm run dev                      # http://localhost:3000
 npm run lint                         # tsc --noEmit
-npm test                             # node --test, 210 тестов
+npm test                             # node --test, 244 теста
 npm run build                        # dist/
 npm run smoke:battle -- --dist=dist  # Chrome: бой Blood/WASM в iframe
 npm run audit:battle -- --dist=dist  # Chrome: визуальная регрессия боя 420×820
+node scripts/battle-replay.mjs dist  # Chrome: детерминированный повтор боя (V13)
 npm run test:e2e -- --dist=dist      # Chrome: все 12 режимов через UI
 npm run smoke:blood-browser -- --dist=dist  # Blood Browser (CDP), лёгкий смоук
 node scripts/ui-audit.mjs --dist=dist
@@ -210,6 +211,9 @@ cp apps/bloodify-arena/web/index.html /root/projects/GrenkaGame/bloodify-arena.h
   лабиринт, Мировой Лорд, лига, тренировка, 3 испытания, легенда-босс.
 - Реплей перезапускает бой с тем же сидом; выход из боя возвращает к расстановке;
   прогресс сохраняется в `localStorage` под ключом `astraea_save_v1`.
+- `scripts/battle-replay.mjs dist` — PASS 8/8: запись ввода → повтор даёт те же
+  522 шага, ту же фазу и точное состояние юнитов (позиции/HP/энергия), запись
+  ввода идентична, 0 ошибок консоли (V13).
 - Живой смоук на GitHub Pages после деплоя: бой стартует, 8 юнитов, победа,
   0 ошибок консоли.
 - Проверены вьюпорты 360×800, 390×844, 430×932 и 1440×900 (центрированная
@@ -377,6 +381,19 @@ cp apps/bloodify-arena/web/index.html /root/projects/GrenkaGame/bloodify-arena.h
    pop/squash и деклаттер цифр, виньетка от зума; `prefers-reduced-motion`
    уважается. Добавлены `scripts/battle-visual.mjs` (`audit:battle`), CI-шаг,
    changelog/sw `grenka-v6`.
+8. **V13 — детерминированный повтор боя Blood.** `blood-battle.html`: ввод
+   игрока записывается по шагам симуляции (1 шаг = 1/60 с; `simSteps`,
+   `recordInput` на ult/spell/tap/focus/order/auto), повтор применяет запись
+   через `applyReplayBeforeStep` перед каждым `arena_step`; `packResult` отдаёт
+   запись в `raw.replay`; бейдж «↻ Повтор боя» в iframe. `bloodBridge.ts`:
+   `BloodStartCfg.replay`/`BloodRawResult.replay`, сид и авто-ульты из записи
+   перекрывают конфиг/прогресс, результат несёт нормализованную запись.
+   `rng.ts`: `normalizeReplayEvents` (фильтр мусора, сортировка по шагу,
+   `frame` из `t`), новые kind `focus/order/auto`. Оболочка: кнопка
+   «↻ Повторить без наград» в результате (`isReplay` — награды не начисляются),
+   `arena:settings` из replay-боя не пишутся в прогресс. Тесты
+   `tests/replay.test.ts` (4) + `scripts/battle-replay.mjs` (браузерная
+   проверка 1-в-1: 8/8 PASS).
 
 ## Возможные следующие шаги
 

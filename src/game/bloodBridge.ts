@@ -20,6 +20,7 @@ import {
   getTowerFloorDef,
 } from './data.ts';
 import { battleStars } from './combatRules.ts';
+import { normalizeReplayEvents, type BattleReplay } from './rng.ts';
 import type {
   BattleResultData,
   BattleSpellId,
@@ -53,6 +54,8 @@ export interface BloodStartCfg {
   muted: boolean;
   sfxVolume: number;
   musicEnabled: boolean;
+  /** V13: запись ввода для повтора боя (сид + ввод игрока по шагам Blood). */
+  replay?: BattleReplay;
   custom?: BloodCustomCfg;
 }
 
@@ -115,6 +118,8 @@ export interface BloodRawResult {
   /** V12: лучшее созвучие и строй из снапшота Blood (старые сборки могут не слать). */
   comboChainBest?: number;
   orderMode?: number;
+  /** V13: запись боя (сид + ввод игрока) для детерминированного повтора. */
+  replay?: BattleReplay | null;
   allies: BloodRawUnit[];
   enemies: BloodRawUnit[];
 }
@@ -265,11 +270,20 @@ export function buildBloodStartCfg(config: BattleStartConfig): BloodStartCfg {
     stage,
     seed,
     formation,
-    auto: p.auto !== false,
+    auto: config.replay ? config.replay.autoUlt !== false : p.auto !== false,
     speed: effSpeed,
     muted: Boolean(p.muted),
     sfxVolume: typeof config.sfxVolume === 'number' ? Math.max(0, Math.min(1, config.sfxVolume)) : Math.max(0, Math.min(1, p.sfxVolume ?? 1)),
     musicEnabled: config.musicEnabled !== undefined ? config.musicEnabled : true,
+    ...(config.replay
+      ? {
+          replay: {
+            seed,
+            autoUlt: config.replay.autoUlt !== false,
+            events: normalizeReplayEvents(config.replay.events),
+          },
+        }
+      : {}),
     ...(custom ? { custom } : {}),
   };
 }
@@ -495,10 +509,18 @@ export function buildBattleResult(
     enemies,
     leagueMatch: config.leagueMatch,
     isReplay: Boolean(config.replay),
-    replay: {
-      seed: cfg.seed,
-      autoUlt: p.auto !== false,
-      events: [],
-    },
+    replay: (() => {
+      const src =
+        raw.replay && Array.isArray(raw.replay.events)
+          ? raw.replay
+          : config.replay && Array.isArray(config.replay.events)
+            ? config.replay
+            : null;
+      return {
+        seed: src?.seed ?? cfg.seed,
+        autoUlt: src ? src.autoUlt !== false : config.replay ? config.replay.autoUlt !== false : p.auto !== false,
+        events: src ? normalizeReplayEvents(src.events) : [],
+      };
+    })(),
   };
 }

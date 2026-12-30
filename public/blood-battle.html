@@ -1038,6 +1038,12 @@ const S = {
   ultBuffer: null,
   ultDeniedTimers: {},
   orderMode: 0,
+  // V13: детерминированный повтор — шаги симуляции и запись ввода.
+  simSteps: 0,
+  recording: null,
+  replayMode: false,
+  replay: null,
+  replayCursor: 0,
 };
 
 const FIXED_DT = 1 / 60;
@@ -1275,12 +1281,21 @@ function startBattle(options) {
   ensureAudio();
   let bits = 0;
   for (const h of S.squad) bits |= (1 << h);
-  const seed = normalizeSeed(opts.seed !== undefined ? opts.seed : randomBattleSeed());
+  const replayIn = opts.replay && typeof opts.replay === 'object' ? opts.replay : null;
+  const replayEvents = normalizeReplayEvents(replayIn ? replayIn.events : []);
+  const rawSeedOpt = opts.seed !== undefined ? opts.seed : (replayIn && replayIn.seed !== undefined ? replayIn.seed : undefined);
+  const seed = normalizeSeed(rawSeedOpt !== undefined ? rawSeedOpt : randomBattleSeed());
   if (opts.speed !== undefined) {
     S.speed = opts.speed === 4 ? 4 : (opts.speed === 2 ? 2 : 1);
   }
-  S.autoUlt = opts.auto !== undefined ? !!opts.auto : true;
+  const autoOpt = opts.auto !== undefined ? !!opts.auto : (replayIn && typeof replayIn.autoUlt === 'boolean' ? replayIn.autoUlt : true);
+  S.autoUlt = autoOpt;
   S.lastSeed = seed;
+  S.replayMode = !!replayIn;
+  S.replay = replayIn ? { seed, autoUlt: autoOpt, events: replayEvents } : null;
+  S.replayCursor = 0;
+  S.simSteps = 0;
+  S.recording = S.replayMode ? null : { seed, autoUlt: autoOpt, events: [] };
   const formationRaw = Number(opts.formation);
   const formation = Number.isFinite(formationRaw) && formationRaw > 0 ? Math.floor(formationRaw) : 0;
   const custom = S.custom && typeof S.custom === 'object' ? S.custom : null;
@@ -1317,6 +1332,7 @@ function startBattle(options) {
     speed: S.speed,
     paused: S.holdPaused,
     formation: opts.formation,
+    replay: S.replayMode ? S.replay : undefined,
   };
   S.screen = 'battle';
   S.resultShown = false;
@@ -1446,9 +1462,91 @@ function ultCardByHero(heroIdx) {
   return null;
 }
 
+/* V13: запись и воспроизведение ввода по шагам симуляции (1 шаг = 1/60 с).
+   Симуляция Blood детерминирована, поэтому повтор того же сида, состава,
+   расстановки и ввода на тех же шагах даёт тот же исход независимо от FPS. */
+function normalizeReplayEvents(events) {
+  if (!Array.isArray(events)) return [];
+  const out = [];
+  for (const e of events) {
+    if (!e || typeof e !== 'object') continue;
+    const kind = String(e.kind || '');
+    if (kind !== 'ult' && kind !== 'spell' && kind !== 'tap' && kind !== 'focus' && kind !== 'order' && kind !== 'auto') continue;
+    let frame = Number(e.frame);
+    if (!Number.isFinite(frame)) frame = Math.round((Number(e.t) || 0) * 60);
+    frame = Math.max(0, Math.round(frame));
+    const item = { t: +(frame / 60).toFixed(4), frame, kind };
+    if (typeof e.idx === 'number' && Number.isFinite(e.idx)) item.idx = Math.round(e.idx);
+    if (typeof e.value === 'number' && Number.isFinite(e.value)) item.value = e.value;
+    out.push(item);
+  }
+  out.sort((a, b) => a.frame - b.frame);
+  return out;
+}
+
+function recordInput(kind, data) {
+  if (S.replayMode || S.screen !== 'battle' || !S.recording) return;
+  if (S.lastSnap && S.lastSnap.phase !== 1) return;
+  const ev = { t: +(S.simSteps / 60).toFixed(4), frame: S.simSteps, kind };
+  if (data) {
+    if (data.idx !== undefined) ev.idx = Math.round(data.idx);
+    if (data.value !== undefined) ev.value = data.value;
+  }
+  S.recording.events.push(ev);
+}
+
+function replayData() {
+  const src = S.replayMode ? S.replay : S.recording;
+  if (!src) return null;
+  return {
+    seed: src.seed,
+    autoUlt: !!src.autoUlt,
+    events: (src.events || []).map(e => Object.assign({}, e)),
+  };
+}
+
+function applyReplayBeforeStep() {
+  const list = S.replay && Array.isArray(S.replay.events) ? S.replay.events : [];
+  if (!list.length || !wasm || !gameH) return;
+  while (S.replayCursor < list.length && list[S.replayCursor].frame <= S.simSteps) {
+    const ev = list[S.replayCursor++];
+    if (ev.kind === 'ult' && typeof ev.idx === 'number') wasm.arena_input_ult(gameH, ev.idx);
+    else if (ev.kind === 'spell') wasm.arena_cast_spell(gameH);
+    else if (ev.kind === 'tap' && typeof ev.idx === 'number') wasm.arena_tap_unit(gameH, ev.idx);
+    else if (ev.kind === 'focus' && typeof ev.idx === 'number' && typeof wasm.arena_set_focus === 'function') wasm.arena_set_focus(gameH, ev.idx);
+    else if (ev.kind === 'order' && typeof ev.value === 'number' && typeof wasm.arena_set_order === 'function') {
+      const n = orderIndex(ev.value);
+      S.orderMode = n;
+      wasm.arena_set_order(gameH, n);
+      updateOrderBtn();
+    } else if (ev.kind === 'auto') {
+      S.autoUlt = ev.value !== 0;
+      wasm.arena_set_auto(gameH, S.autoUlt ? 1 : 0);
+      updateAutoBtn();
+      emitSettings();
+    }
+  }
+}
+
+function stepSim() {
+  if (!wasm || !gameH) return;
+  if (S.replayMode) applyReplayBeforeStep();
+  wasm.arena_step(gameH, FIXED_DT);
+  S.simSteps++;
+}
+
+function tapUnitAt(idx) {
+  if (!wasm || !gameH) return 0;
+  const r = wasm.arena_tap_unit(gameH, idx);
+  recordInput('tap', { idx });
+  return r;
+}
+
 function inputAllyUlt(unitIdx) {
   if (!wasm || !gameH) return false;
-  return wasm.arena_input_ult(gameH, unitIdx) === 1;
+  const ok = wasm.arena_input_ult(gameH, unitIdx) === 1;
+  if (ok) recordInput('ult', { idx: unitIdx });
+  return ok;
 }
 
 function flashUltDenied(card) {
@@ -1520,7 +1618,9 @@ function updateUltBuffer(now) {
 
 function castSpell() {
   if (S.screen !== 'battle' || isPaused()) return;
-  wasm.arena_cast_spell(gameH);
+  const ok = wasm.arena_cast_spell(gameH);
+  if (ok === 1) recordInput('spell');
+  return ok;
 }
 
 function emitSettings() {
@@ -1533,6 +1633,7 @@ function emitSettings() {
 function setAuto(v) {
   S.autoUlt = !!v;
   if (wasm && gameH) wasm.arena_set_auto(gameH, S.autoUlt ? 1 : 0);
+  recordInput('auto', { value: S.autoUlt ? 1 : 0 });
   updateAutoBtn();
   emitSettings();
 }
@@ -1565,6 +1666,7 @@ function setOrder(v) {
   const n = orderIndex(v);
   S.orderMode = n;
   if (wasm && gameH && typeof wasm.arena_set_order === 'function') wasm.arena_set_order(gameH, n);
+  recordInput('order', { value: n });
   updateOrderBtn();
   return n;
 }
@@ -1574,6 +1676,7 @@ function cycleOrder() {
 function setFocus(idx) {
   if (!wasm || !gameH || typeof wasm.arena_set_focus !== 'function') return false;
   const ok = wasm.arena_set_focus(gameH, idx) === 1;
+  if (ok) recordInput('focus', { idx });
   return ok;
 }
 function clearFocus() {
@@ -2232,7 +2335,7 @@ function frame(now) {
     const effSpeed = Math.min(S.speed, charging ? 2 : 4);
     while (accumulator >= FIXED_DT && steps < maxSteps) {
       const sub = effSpeed === 4 ? 4 : (effSpeed === 2 ? 2 : 1);
-      for (let k = 0; k < sub; k++) wasm.arena_step(gameH, FIXED_DT);
+      for (let k = 0; k < sub; k++) stepSim();
       accumulator -= FIXED_DT;
       steps++;
     }
@@ -2282,7 +2385,7 @@ function bindCanvas() {
     if (u.team < 0.5 && u.alive > 0.5 && u.energy >= 99.5) {
       if (castAllyUltByHero(Math.round(u.hero), false)) updateHud(S.lastSnap);
     } else {
-      wasm.arena_tap_unit(gameH, u.idx);
+      tapUnitAt(u.idx);
     }
   });
   window.addEventListener('keydown', (e) => {
@@ -2334,7 +2437,7 @@ async function boot() {
       const interruptBoss = () => {
         if (S.screen !== 'battle' || !S.lastSnap || isPaused() || S.pauseDialog) return;
         const boss = S.lastSnap.units.find(u => u.isBoss > 0.5 && u.alive > 0.5);
-        if (boss && boss.hero === 21 && S.lastSnap.bossCast > 0) wasm.arena_tap_unit(gameH, boss.idx);
+        if (boss && boss.hero === 21 && S.lastSnap.bossCast > 0) tapUnitAt(boss.idx);
       };
       telBtn.addEventListener('click', interruptBoss);
       telBtn.addEventListener('keydown', (e) => {
@@ -2398,7 +2501,7 @@ async function boot() {
       },
       advance(seconds) {
         const n = Math.min(7200, Math.max(1, Math.round(seconds * 60)));
-        for (let i = 0; i < n; i++) wasm.arena_step(gameH, FIXED_DT);
+        for (let i = 0; i < n; i++) stepSim();
         const s = readSnapshot();
         S.lastSnap = s;
         if (S.screen === 'battle') {
@@ -2408,13 +2511,16 @@ async function boot() {
         return s;
       },
       snapshot() { return readSnapshot(); },
-      tapUnit(idx) { return wasm.arena_tap_unit(gameH, idx); },
+      tapUnit(idx) { return tapUnitAt(idx); },
       castUlt(idx) { return inputAllyUlt(idx) ? 1 : 0; },
       setFocus(idx) { return setFocus(idx) ? 1 : 0; },
       clearFocus() { return clearFocus() ? 1 : 0; },
       setOrder(v) { return setOrder(v); },
       cycleOrder() { return cycleOrder(); },
       get orderMode() { return orderIndex(S.orderMode); },
+      get isReplay() { return !!S.replayMode; },
+      get simSteps() { return S.simSteps; },
+      replayData() { return replayData(); },
       comboState() {
         const s = S.lastSnap || readSnapshot();
         return {
@@ -6226,10 +6332,12 @@ function drawVignette() {
           speed: cfg.speed || 1,
           paused: holdPaused,
           formation: cfg.formation,
+          replay: cfg.replay || null,
         });
       } else {
         B.startBattle();
       }
+      updateReplayBadge();
       if (typeof B.applyAudioLevel === 'function') {
         B.applyAudioLevel();
       } else if (B.wasm && B.handle) {
@@ -6250,6 +6358,24 @@ function drawVignette() {
       post({ type: 'arena:error', runId: runId, message: String((err && err.message) || err) });
       return true;
     }
+  }
+
+  function updateReplayBadge() {
+    const replay = !!(cfg && cfg.replay);
+    let badge = document.getElementById('replay-badge');
+    if (!badge) {
+      badge = document.createElement('div');
+      badge.id = 'replay-badge';
+      badge.setAttribute('data-replay-badge', '1');
+      badge.textContent = '↻ Повтор боя';
+      badge.style.cssText =
+        'position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:26;pointer-events:none;' +
+        'font:700 11px/1.2 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;' +
+        'color:#fbe8c6;background:rgba(21,18,29,.88);border:1px solid rgba(232,180,90,.55);' +
+        'border-radius:999px;padding:4px 10px;box-shadow:0 2px 10px rgba(0,0,0,.45);';
+      document.body.appendChild(badge);
+    }
+    badge.style.display = replay ? 'block' : 'none';
   }
 
   function packResult(s) {
@@ -6285,6 +6411,8 @@ function drawVignette() {
       // V12: данные для разбора боя — лучшее созвучие, строй и очки Blood.
       comboChainBest: s.comboChainBest || 0,
       orderMode: s.orderMode || 0,
+      // V13: запись ввода для детерминированного повтора боя.
+      replay: window.BLOODIFY && typeof window.BLOODIFY.replayData === 'function' ? window.BLOODIFY.replayData() : null,
       allies: allies, enemies: enemies,
     };
   }
@@ -6331,6 +6459,7 @@ function drawVignette() {
       cfg.difficulty = cfg.difficulty || 0;
       cfg.stage = cfg.stage || 1;
       holdPaused = !!cfg.paused;
+      updateReplayBadge();
       if (!tryStart(runId)) {
         startIv = setInterval(function () {
           if (tryStart(runId)) clearStartWatch();

@@ -25,13 +25,21 @@ export function normalizeSeed(v: unknown): number | undefined {
   return (Math.floor(v) >>> 0) || undefined;
 }
 
-/** Событие реплея: высокоуровневый ввод игрока на игровом времени боя (сек). */
+/** Событие реплея: ввод игрока на игровом времени боя (сек) и/или шаге симуляции. */
 export interface ReplayEvent {
   /** Игровое время записи, сек (для старых записей без frame). */
   t: number;
-  /** Номер кадра updateCombat на момент ввода — точная шкала реплея. */
+  /** Номер шага симуляции Blood (1 шаг = 1/60 с) — точная шкала повтора. */
   frame?: number;
-  kind: 'ult' | 'spell' | 'tap';
+  /**
+   * V13: помимо старых ult/spell/tap записываются тактические вводы:
+   * focus (idx, -1 снять), order (value 0..2), auto (value 0/1).
+   */
+  kind: 'ult' | 'spell' | 'tap' | 'focus' | 'order' | 'auto';
+  /** Индекс юнита для ult/tap/focus (в Blood он детерминирован составом). */
+  idx?: number;
+  /** Значение для order/auto. */
+  value?: number;
   uid?: string;
   aimPt?: { nx: number; ny: number } | null;
 }
@@ -41,6 +49,32 @@ export interface BattleReplay {
   seed: number;
   autoUlt: boolean;
   events: ReplayEvent[];
+}
+
+/** V13: нормализация событий повтора из Blood/сейва (фильтр мусора, сортировка по шагу). */
+export function normalizeReplayEvents(events: unknown): ReplayEvent[] {
+  if (!Array.isArray(events)) return [];
+  const kinds = new Set(['ult', 'spell', 'tap', 'focus', 'order', 'auto']);
+  const out: ReplayEvent[] = [];
+  for (const raw of events) {
+    if (!raw || typeof raw !== 'object') continue;
+    const e = raw as Partial<ReplayEvent>;
+    if (typeof e.kind !== 'string' || !kinds.has(e.kind)) continue;
+    let frame = Number.isFinite(e.frame) ? Math.round(Number(e.frame)) : Math.round((Number(e.t) || 0) * 60);
+    if (frame < 0) frame = 0;
+    const rec: ReplayEvent = {
+      t: Number.isFinite(e.t) ? Number(e.t) : frame / 60,
+      frame,
+      kind: e.kind as ReplayEvent['kind'],
+    };
+    if (typeof e.idx === 'number' && Number.isFinite(e.idx)) rec.idx = Math.round(e.idx);
+    if (typeof e.value === 'number' && Number.isFinite(e.value)) rec.value = e.value;
+    if (typeof e.uid === 'string') rec.uid = e.uid;
+    if (e.aimPt && typeof e.aimPt === 'object') rec.aimPt = e.aimPt;
+    out.push(rec);
+  }
+  out.sort((a, b) => (a.frame ?? Math.round(a.t * 60)) - (b.frame ?? Math.round(b.t * 60)));
+  return out;
 }
 
 /** Индекс первого события с t > clock (для курсора реплея). */
