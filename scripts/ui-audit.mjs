@@ -647,7 +647,13 @@ try {
   if (battleFrame) {
     await battleFrame.evaluate(() => document.getElementById('quit-btn')?.click());
     await sleep(200);
-    await battleFrame.evaluate(() => document.getElementById('pause-quit')?.click());
+    // Клик по «Выйти из боя» сразу закрывает iframe в оболочке, поэтому
+    // контекст evaluate может быть уничтожен до возврата результата.
+    try {
+      await battleFrame.evaluate(() => document.getElementById('pause-quit')?.click());
+    } catch {
+      // Кадр мог быть уже отсоединён после выхода из боя — это ожидаемо.
+    }
     await sleep(900);
     const backToPrep = await page.evaluate(() => /НАЧАТЬ БОЙ/.test(document.body.innerText));
     if (!backToPrep) errs.push('BATTLE: выход из боя не вернул к расстановке');
