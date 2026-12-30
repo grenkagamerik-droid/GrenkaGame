@@ -1662,7 +1662,7 @@ function resizeCanvas() {
   const rect = canvasEl.getBoundingClientRect();
   VW = Math.max(320, rect.width || window.innerWidth || 1280);
   VH = Math.max(240, rect.height || window.innerHeight || 720);
-  DPR = Math.min(2, window.devicePixelRatio || 1);
+  DPR = Math.min(VW < 700 ? 1.5 : 2, window.devicePixelRatio || 1);
   canvasEl.width = Math.round(VW * DPR);
   canvasEl.height = Math.round(VH * DPR);
   ctx = canvasEl.getContext('2d');
@@ -1707,7 +1707,9 @@ function initAmbient() {
 // Units and VFX scale with the viewport so landscape and portrait phones keep
 // all ten fighters readable instead of overlapping or disappearing.
 function viewScale() {
-  return clampN(Math.min(VW / 1120, VH / 640), 0.44, 1.42);
+  // Closer MLA-style camera: fighters read at ~25% of viewport height.
+  const narrow = VW < 620;
+  return clampN(Math.min(VW / (narrow ? 700 : 880), VH / 520), 0.56, 1.9);
 }
 
 function stageGeom() {
@@ -1723,15 +1725,17 @@ function stageGeom() {
 
 function worldToScreen(x, y, z, shx, shy) {
   const depth = clampN((x - 0.16) / 0.68, -0.12, 1.16);
-  const sx = VW * 0.5 + (0.5 - y) * VW * 1.30 + (shx || 0);
-  const gy = VH * (0.36 + depth * 0.39) + (shy || 0);
+  // Tighten lateral spread so the squad reads as one close-up diorama.
+  const spread = VW < 620 ? 1.22 : 1.04;
+  const sx = VW * 0.5 + (0.5 - y) * VW * spread + (shx || 0);
+  const gy = VH * (0.40 + depth * 0.40) + (shy || 0);
   const lift = VH * 0.30;
   return {
     x: sx,
     y: gy - (z || 0) * lift,
     groundY: gy,
     depth,
-    scale: 0.82 + depth * 0.32,
+    scale: 0.84 + depth * 0.30,
   };
 }
 
@@ -2368,7 +2372,7 @@ function drawGroundRing(r, shx, shy, time) {
     c.strokeStyle = col;
     c.lineWidth = Math.max(1.2, lw);
     c.shadowColor = col;
-    c.shadowBlur = 20;
+    c.shadowBlur = 12;
     c.beginPath();
     c.ellipse(p.x, p.y, Math.max(1, rx * rs), Math.max(1, ry * rs), 0, 0, Math.PI * 2);
     c.stroke();
@@ -2421,7 +2425,7 @@ function drawBeam(b, shx, shy, time) {
   c.strokeStyle = col;
   c.lineWidth = w * 2.4;
   c.shadowColor = col;
-  c.shadowBlur = 22;
+  c.shadowBlur = 14;
   c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(e.x, e.y); c.stroke();
   // Mid body.
   c.globalAlpha = Math.min(1, lf * 1.8) * 0.58;
@@ -2640,7 +2644,7 @@ function drawUnit(c, u, s, shx, shy, time, byIdx) {
   const base = worldToScreen(u.x, u.y, 0, shx, shy);
   const img = getArt(id);
   const depth = base.scale;
-  const hpx = (isBoss ? 176 : 112) * us * depth;
+  const hpx = (isBoss ? 188 : 130) * us * depth;
   const wpx = img ? hpx * (img.naturalWidth / img.naturalHeight) : hpx * 0.72;
 
   // Facing: screen x grows when world y shrinks.
@@ -2887,6 +2891,35 @@ function drawUnit(c, u, s, shx, shy, time, byIdx) {
     c.restore();
   }
 
+  // Attack slash arc so every swing reads at a glance.
+  if (!dead && swing > 0.05) {
+    const ang = Math.atan2(tuy, tux);
+    const ax = cx + tux * hpx * 0.20;
+    const ay = cy - hpx * 0.52 + tuy * hpx * 0.10;
+    const rad = hpx * (isBoss ? 0.50 : 0.44);
+    const open = 0.55 + swing * 0.55;
+    const a0 = ang - open;
+    const a1 = ang + open;
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    c.lineCap = 'round';
+    c.globalAlpha = swing * 0.85;
+    c.strokeStyle = accent;
+    c.shadowColor = accent;
+    c.shadowBlur = 14;
+    c.lineWidth = Math.max(3, hpx * 0.055);
+    c.beginPath();
+    c.arc(ax, ay, rad, a0, a1);
+    c.stroke();
+    c.globalAlpha = swing;
+    c.strokeStyle = '#ffffff';
+    c.lineWidth = Math.max(1.2, hpx * 0.02);
+    c.beginPath();
+    c.arc(ax, ay, rad, a0 + 0.12, a1 - 0.12);
+    c.stroke();
+    c.restore();
+  }
+
   // Overhead HP / energy bars.
   if (!dead || u.deadT < 0.35) {
     const barW = (isBoss ? 118 : 62) * us * Math.min(1.25, depth);
@@ -3050,7 +3083,7 @@ function drawBossTelegraph(s, shx, shy, time) {
   c.restore();
   // Interrupt hint above the guardian.
   if (hero === 21) {
-    const yy = p.y - (176 * us * p.scale) - 42 * us;
+    const yy = p.y - (188 * us * p.scale) - 42 * us;
     c.save();
     c.font = `700 ${Math.max(10, 12 * us)}px 'Display', sans-serif`;
     c.textAlign = 'center';
@@ -3259,6 +3292,22 @@ function renderScene(s) {
   c.save();
   c.setTransform(DPR, 0, 0, DPR, 0, 0);
 
+  // Brief camera punch-in during ultimate cut-ins.
+  let punch = 0;
+  if (s.cutinHero >= 0 && s.cutinMax > 0.01) {
+    const cp = clampN(s.cutinT / s.cutinMax, 0, 1);
+    const inn = clampN(cp / 0.16, 0, 1);
+    const out = clampN((1 - cp) / 0.22, 0, 1);
+    punch = easeOut(inn) * easeOut(out);
+  }
+  c.save();
+  if (punch > 0.001) {
+    const z = 1 + 0.055 * punch;
+    c.translate(VW * 0.5, VH * 0.52);
+    c.scale(z, z);
+    c.translate(-VW * 0.5, -VH * 0.52);
+  }
+
   drawBackground(time, shx, shy);
 
   S.hitUnits = [];
@@ -3298,6 +3347,7 @@ function renderScene(s) {
   for (const f of s.floats) {
     if (f.life > 0) drawFloatText(f, shx, shy);
   }
+  c.restore();
 
   // Screen flash.
   if (s.flash > 0.02) {
