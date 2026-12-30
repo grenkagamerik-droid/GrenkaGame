@@ -2,8 +2,10 @@
 // Превращает BattleStartConfig в параметры arena_start и собирает BattleResultData
 // из сырого снапшота боя, повторяя расчёт наград движка.
 import {
+  HERO_DB,
   LEGEND_BOSSES,
   PLAYABLE_IDS,
+  TRIALS,
   getActiveSquadIds,
   getEffectiveSpeed,
   getDifficultyFirstClearReward,
@@ -12,6 +14,8 @@ import {
   getLabyrinthRoomDef,
   getSquadLayout,
   getStageDifficultyRewards,
+  getStageEnemyIds,
+  getStageEnemyLevel,
   getStageRewards,
   getTowerFloorDef,
 } from './data.ts';
@@ -25,6 +29,17 @@ import type {
   UnitId,
 } from './types.ts';
 
+export interface BloodCustomCfg {
+  e0: number;
+  e1: number;
+  e2: number;
+  e3: number;
+  e4: number;
+  enemyLevel: number;
+  allyLevel: number;
+  duration: number;
+}
+
 export interface BloodStartCfg {
   squad: number[];
   spell: number;
@@ -36,6 +51,31 @@ export interface BloodStartCfg {
   auto: boolean;
   speed: number;
   muted: boolean;
+  custom?: BloodCustomCfg;
+}
+
+const BOSS_INDEX: Record<string, number> = { guardian: 21, tide: 22, owl: 23 };
+
+function unitToBloodIndex(id: UnitId): number {
+  const i = PLAYABLE_IDS.indexOf(id as PlayableHeroId);
+  if (i >= 0) return i;
+  return BOSS_INDEX[id] ?? -1;
+}
+
+function packCustomRoster(
+  ids: UnitId[] | undefined,
+  enemyLevel: number,
+  allyLevel: number,
+  duration = 0
+): BloodCustomCfg | undefined {
+  if (!ids || !ids.length) return undefined;
+  const e = [-1, -1, -1, -1, -1];
+  for (let i = 0; i < Math.min(5, ids.length); i++) {
+    const idx = unitToBloodIndex(ids[i]);
+    if (idx >= 0) e[i] = idx;
+  }
+  if (e.every((v) => v < 0)) return undefined;
+  return { e0: e[0], e1: e[1], e2: e[2], e3: e[3], e4: e[4], enemyLevel, allyLevel, duration };
 }
 
 export interface BloodRawUnit {
@@ -89,7 +129,16 @@ export function buildBloodStartCfg(config: BattleStartConfig): BloodStartCfg {
 
   let squadIds: PlayableHeroId[];
   if (config.trialHeroId) {
-    squadIds = [config.trialHeroId];
+    const heroId = config.trialHeroId;
+    const sidekicks: PlayableHeroId[] =
+      heroId === 'bramor'
+        ? ['mirel', 'lumen']
+        : heroId === 'lumen' || heroId === 'aurel'
+          ? ['bramor', 'talia']
+          : ['bramor', 'aurel'];
+    squadIds = [heroId, ...sidekicks];
+  } else if (config.leagueMatch?.mine?.length) {
+    squadIds = config.leagueMatch.mine;
   } else if (config.factionTower?.squadIds?.length) {
     squadIds = config.factionTower.squadIds;
   } else {
@@ -110,6 +159,8 @@ export function buildBloodStartCfg(config: BattleStartConfig): BloodStartCfg {
   let mode = 0;
   let difficulty = 0;
   let stage = clampInt(p.stage, 1, 24);
+  let custom: BloodCustomCfg | undefined;
+  const pFormat: 3 | 5 = p.format === 3 ? 3 : 5;
 
   if (config.difficulty) {
     difficulty = config.difficulty === 'night' ? 2 : 1;
@@ -118,37 +169,60 @@ export function buildBloodStartCfg(config: BattleStartConfig): BloodStartCfg {
     mode = 1;
     stage = clampInt(config.eliteStage, 1, 24);
   } else if (config.legendBoss !== undefined) {
-    mode = 2 + (config.legendBoss % 3);
-    stage = 24;
-    difficulty = config.legendBoss >= 3 ? 1 : 0;
+    // Режимы 5..9 — настоящие бои боссов-легенд (3 врага, босс + крылья),
+    // а не 45-секундные испытания мирового босса.
+    const ldef = LEGEND_BOSSES[config.legendBoss];
+    mode = 5 + Math.max(0, Math.min(4, Math.round(config.legendBoss)));
+    stage = clampInt(ldef?.stage ?? 4, 1, 24);
+    difficulty = 0;
   } else if (config.worldBoss) {
     mode = 2;
     stage = 1;
   } else if (config.towerFloor) {
+    // Башня: собственный ростер/уровень/босс этажа, не 45-секундный мировой босс.
+    const tdef = getTowerFloorDef(config.towerFloor);
     stage = clampInt(config.towerFloor, 1, 24);
-    mode = config.towerFloor % 5 === 0 ? 2 : 0;
-    difficulty = config.towerFloor >= 15 ? 1 : 0;
+    mode = 0;
+    difficulty = 0;
+    custom = packCustomRoster(tdef.enemies, tdef.enemyLevel, tdef.enemyLevel + 1);
   } else if (config.factionTower) {
+    const fdef = getFactionTowerFloorDef(config.factionTower.faction, config.factionTower.floor);
     stage = clampInt(config.factionTower.floor, 1, 24);
-    mode = config.factionTower.floor % 5 === 0 ? 1 : 0;
-    difficulty = config.factionTower.floor >= 10 ? 1 : 0;
+    mode = 0;
+    difficulty = 0;
+    custom = packCustomRoster(fdef.enemies, fdef.enemyLevel, fdef.enemyLevel + 1);
   } else if (config.labyrinthRoom) {
+    const ldef = getLabyrinthRoomDef(config.labyrinthRoom, p, config.labyrinthBranch);
     stage = clampInt(config.labyrinthRoom * 3, 1, 24);
-    mode = config.labyrinthBranch === 'elite' ? 1 : 0;
-    difficulty = clampInt(Math.floor((config.labyrinthRoom - 1) / 3), 0, 2);
+    mode = 0;
+    difficulty = 0;
+    custom = packCustomRoster(ldef.enemies, ldef.enemyLevel, ldef.enemyLevel + 1);
   } else if (config.trial >= 0) {
-    if (config.trial === 0) mode = 2;
-    else if (config.trial === 2) mode = 4;
-    else {
-      mode = 0;
-      stage = 12;
-    }
+    // Испытания: режимы 10..12 с особыми условиями победы/поражения в Blood.
+    const tdef = TRIALS[config.trial];
+    const level = tdef?.level ?? 12;
+    stage = clampInt(level, 1, 24);
+    mode = 10 + clampInt(config.trial, 0, 2);
+    difficulty = 0;
+    custom = packCustomRoster(
+      getStageEnemyIds(level, pFormat),
+      getStageEnemyLevel(level),
+      -1,
+      tdef?.duration ?? 0
+    );
   } else if (config.leagueMatch) {
-    mode = config.leagueMatch.kind === 'week' ? 1 : 0;
-    stage = clampInt(6 + Math.floor(p.stage / 2), 1, 24);
-    difficulty = 1;
+    // Лига: ростер соперника и его порядок, обе стороны 3 уровня как в legacy.
+    stage = 1;
+    mode = 0;
+    difficulty = 0;
+    custom = packCustomRoster(config.leagueMatch.enemy, 3, 3);
+  } else if (config.trialHeroId) {
+    stage = 1;
+    mode = 0;
+    difficulty = 0;
+    custom = packCustomRoster(['dorgal', 'zaria', 'mirel'], 9, 12);
   } else if (config.training) {
-    stage = clampInt(p.stage, 1, 24);
+    stage = clampInt(config.practice ?? p.stage, 1, 24);
   }
 
   const rawSeed =
@@ -162,7 +236,8 @@ export function buildBloodStartCfg(config: BattleStartConfig): BloodStartCfg {
   // N02: упаковка расстановки в порядке возрастания индекса героя (как их
   // выбирает Blood по битовой маске): cell = 1 + col + 3*row, по 4 бита на слот.
   let formation = 0;
-  const layout = getSquadLayout(p);
+  const layout =
+    config.leagueMatch?.layout?.length === squad.length ? config.leagueMatch.layout : getSquadLayout(p);
   if (layout.length === squad.length && squad.length > 0) {
     const cells = squad.map((hero, i) => {
       const [col, row] = layout[i];
@@ -188,10 +263,15 @@ export function buildBloodStartCfg(config: BattleStartConfig): BloodStartCfg {
     auto: p.auto !== false,
     speed: effSpeed,
     muted: Boolean(p.muted),
+    ...(custom ? { custom } : {}),
   };
 }
 
-export function buildBattleResult(config: BattleStartConfig, raw: BloodRawResult): BattleResultData {
+export function buildBattleResult(
+  config: BattleStartConfig,
+  raw: BloodRawResult,
+  startCfg?: BloodStartCfg
+): BattleResultData {
   const p = config.prog;
   const win = raw.win;
   const elapsedSec = Math.max(0, Math.round(raw.elapsed || raw.time || 0));
@@ -222,11 +302,12 @@ export function buildBattleResult(config: BattleStartConfig, raw: BloodRawResult
       kills: u.kills,
     }))
     .sort((a, b) => b.dmgDealt - a.dmgDealt);
+  const cfg = startCfg ?? buildBloodStartCfg(config);
   if (!allies.length) {
     allies.push(
-      ...buildBloodStartCfg(config).squad.map((i) => ({
+      ...cfg.squad.map((i) => ({
         id: PLAYABLE_IDS[i] as UnitId,
-        name: PLAYABLE_IDS[i],
+        name: HERO_DB[PLAYABLE_IDS[i] as UnitId]?.name ?? PLAYABLE_IDS[i],
         dmgDealt: 0,
         dmgTaken: 0,
         healDone: 0,
@@ -348,8 +429,6 @@ export function buildBattleResult(config: BattleStartConfig, raw: BloodRawResult
     first: '',
     rear: 0,
   };
-
-  const cfg = buildBloodStartCfg(config);
 
   return {
     win,

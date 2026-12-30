@@ -1199,7 +1199,7 @@ export function App() {
           next.gold += res.goldEarned;
           next.diamonds += res.diamondsEarned;
           if (res.stage % 4 === 0) {
-            next.scrolls = (prev.scrolls ?? 0) + 1;
+            next.scrolls = (prev.scrolls ?? 0) + (res.scrollsEarned ?? 0);
             autoBackupLabel = `Победа над боссом ${getStageLabel(res.stage)}`;
           }
           // Сезон: GP за победу в кампании + прогресс миссий.

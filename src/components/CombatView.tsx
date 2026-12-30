@@ -154,7 +154,8 @@ export const CombatView: React.FC<CombatViewProps> = ({
         clearTimers();
         const result = buildBattleResult(
           { ...cfgRef.current, prog: progRef.current },
-          d.raw
+          d.raw,
+          startCfgRef.current ?? undefined
         );
         onEndRef.current(result);
       } else if (d.type === 'arena:quit') {
