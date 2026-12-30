@@ -99,10 +99,19 @@ try {
   await seedPage.close();
   record('seed', seeded && Boolean(save), 'эталонный сейв получен');
 
-  for (const vp of [
-    { name: 'mobile', width: 390, height: 844 },
-    { name: 'desktop', width: 1280, height: 900 },
-  ]) {
+  // Вьюпорты по умолчанию 390/1280; блок дня: --vps=360x640,430x932.
+  const vpsArg = argv.find((a) => a.startsWith('--vps='));
+  const vps = vpsArg
+    ? vpsArg.slice(6).split(',').map((s) => {
+        const [w, h] = s.split('x').map(Number);
+        return { name: `${w}`, width: w, height: h };
+      })
+    : [
+        { name: 'mobile', width: 390, height: 844 },
+        { name: 'desktop', width: 1280, height: 900 },
+      ];
+
+  for (const vp of vps) {
     const page = await browser.newPage();
     await page.setViewport({ width: vp.width, height: vp.height, deviceScaleFactor: 1 });
     await page.evaluateOnNewDocument((s) => {
