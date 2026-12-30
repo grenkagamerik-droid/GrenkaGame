@@ -10,6 +10,7 @@ import {
   getEliteRewards,
   getFactionTowerFloorDef,
   getLabyrinthRoomDef,
+  getSquadLayout,
   getStageDifficultyRewards,
   getStageRewards,
   getTowerFloorDef,
@@ -31,6 +32,7 @@ export interface BloodStartCfg {
   difficulty: number;
   stage: number;
   seed: number;
+  formation: number;
   auto: boolean;
   speed: number;
   muted: boolean;
@@ -94,6 +96,9 @@ export function buildBloodStartCfg(config: BattleStartConfig): BloodStartCfg {
     squadIds = getActiveSquadIds(p);
   }
   if (!squadIds.length) squadIds = p.squad.length ? p.squad : (['bramor', 'mirel', 'kairo', 'aurel', 'vespera'] as PlayableHeroId[]);
+  if (config.labyrinthMercenary && !squadIds.includes(config.labyrinthMercenary)) {
+    squadIds = [...squadIds.slice(0, Math.max(0, squadIds.length - 1)), config.labyrinthMercenary];
+  }
   const squad = squadIds
     .map((id) => PLAYABLE_IDS.indexOf(id))
     .filter((i) => i >= 0)
@@ -154,6 +159,23 @@ export function buildBloodStartCfg(config: BattleStartConfig): BloodStartCfg {
   // N01: единый диапазон сида боя 1…16 777 215 (без 0 и отрицательных).
   const seed = seedNum <= 0 ? (((seedNum % 16777215) + 16777215) % 16777215) + 1 : ((seedNum - 1) % 16777215) + 1;
   const effSpeed = getEffectiveSpeed(p) === 3 ? 4 : getEffectiveSpeed(p) === 2 ? 2 : 1;
+  // N02: упаковка расстановки в порядке возрастания индекса героя (как их
+  // выбирает Blood по битовой маске): cell = 1 + col + 3*row, по 4 бита на слот.
+  let formation = 0;
+  const layout = getSquadLayout(p);
+  if (layout.length === squad.length && squad.length > 0) {
+    const cells = squad.map((hero, i) => {
+      const [col, row] = layout[i];
+      return { hero, cell: 1 + col + 3 * row };
+    });
+    const valid =
+      cells.every((c) => Number.isInteger(c.cell) && c.cell >= 1 && c.cell <= 9) &&
+      new Set(cells.map((c) => c.cell)).size === cells.length;
+    if (valid) {
+      cells.sort((a, b) => a.hero - b.hero);
+      formation = cells.reduce((sum, c, i) => sum + c.cell * 16 ** i, 0);
+    }
+  }
 
   return {
     squad,
@@ -162,6 +184,7 @@ export function buildBloodStartCfg(config: BattleStartConfig): BloodStartCfg {
     difficulty,
     stage,
     seed,
+    formation,
     auto: p.auto !== false,
     speed: effSpeed,
     muted: Boolean(p.muted),

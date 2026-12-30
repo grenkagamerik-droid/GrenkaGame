@@ -227,3 +227,41 @@ test('battle start: сид всегда в диапазоне 1…16 777 215, re
   });
   assert.equal(rep.seed, 777);
 });
+
+test('formation: клетки упакованы по возрастанию индекса героя, наёмник Лабиринта входит в состав', () => {
+  const prog = {
+    ...createDefaultProgress(),
+    format: 2,
+    squad: ['mirel', 'bramor'] as const,
+    layouts: { 2: [[2, 0], [0, 1]] as [number, number][] },
+  };
+  const base = { prog: prog as never, training: true, practice: 0, trial: -1, leagueMatch: null };
+  const cfg = buildBloodStartCfg(base);
+  // bramor(0) стоит в позиции 1 -> [0,1] -> cell 4 (nibble 0);
+  // mirel(1) стоит в позиции 0 -> [2,0] -> cell 3 (nibble 1).
+  assert.equal(cfg.formation, 4 + 3 * 16);
+  assert.deepEqual(cfg.squad, [1, 0]);
+
+  const labProg = createDefaultProgress();
+  const labCfg = buildBloodStartCfg({
+    prog: labProg,
+    training: false,
+    practice: 1,
+    trial: -1,
+    leagueMatch: null,
+    labyrinthRoom: 1,
+    labyrinthMercenary: 'garvin',
+  });
+  assert.ok(labCfg.squad.includes(6));
+  assert.equal(labCfg.squad[labCfg.squad.length - 1], 6);
+  assert.equal(labCfg.formation, 2 + 4 * 16 + 9 * 256);
+
+  const badProg = {
+    ...createDefaultProgress(),
+    format: 2,
+    squad: ['bramor', 'mirel'] as const,
+    layouts: { 2: [[0, 0], [0, 0]] as [number, number][] },
+  };
+  const bad = buildBloodStartCfg({ ...base, prog: badProg as never });
+  assert.equal(bad.formation, 0);
+});
