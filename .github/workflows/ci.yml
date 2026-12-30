@@ -50,5 +50,7 @@ jobs:
         run: npm run audit:battle -- --dist=dist
       - name: Chrome e2e — all modes
         run: npm run test:e2e -- --dist=dist
+      - name: Chrome battle replay determinism (V13)
+        run: node scripts/battle-replay.mjs dist
       - name: Blood Browser light smoke (CDP)
         run: npm run smoke:blood-browser -- --dist=dist
