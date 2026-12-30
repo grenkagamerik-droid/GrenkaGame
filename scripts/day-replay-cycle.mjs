@@ -2,7 +2,7 @@
 // День, Блок 2: живой цикл реплея V13 в оболочке.
 //   бой → результат → «↻ Повторить без наград» → бейдж «↻ Повтор боя» в iframe
 //   → BLOODIFY.isReplay → ноль наград (золото/алмазы не изменились) → «На карту».
-// Запуск: node scripts/day-replay-cycle.mjs [--dist=dist]
+// Запуск: node scripts/day-replay-cycle.mjs [--dist=dist | --url=https://...]
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -12,20 +12,24 @@ const ROOT = '/root/projects/GrenkaGame';
 const CHROME = process.env.CHROME_PATH || '/root/.cache/chrome/chrome/linux-159.0.8154.112/chrome-linux64/chrome';
 const argv = process.argv.slice(2);
 const DIST = path.resolve(ROOT, (argv.find((a) => a.startsWith('--dist=')) || '--dist=dist').slice(7));
+const URL_ARG = (argv.find((a) => a.startsWith('--url=')) || '').slice(6);
 const SAVE_KEY = 'astraea_save_v1';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.wasm': 'application/wasm' };
 
-const server = http.createServer((req, res) => {
-  let rel = '/';
-  try { rel = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { /* ignore */ }
-  let fp = path.join(DIST, rel === '/' ? 'index.html' : rel);
-  if (!fp.startsWith(DIST) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) fp = path.join(DIST, 'index.html');
-  res.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
-  fs.createReadStream(fp).pipe(res);
-});
-await new Promise((r) => server.listen(0, '127.0.0.1', r));
-const base = `http://127.0.0.1:${server.address().port}`;
+let server = null;
+if (!URL_ARG) {
+  server = http.createServer((req, res) => {
+    let rel = '/';
+    try { rel = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { /* ignore */ }
+    let fp = path.join(DIST, rel === '/' ? 'index.html' : rel);
+    if (!fp.startsWith(DIST) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) fp = path.join(DIST, 'index.html');
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(fp)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+    fs.createReadStream(fp).pipe(res);
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+}
+const base = URL_ARG || `http://127.0.0.1:${server.address().port}`;
 
 const browser = await puppeteer.launch({
   executablePath: CHROME,
@@ -161,6 +165,6 @@ try {
   const failed = checks.filter((c) => !c.ok);
   console.log(`\nИТОГ: ${failed.length === 0 ? `PASS (${checks.length}/${checks.length})` : `FAIL (${failed.length} из ${checks.length})`}`);
   await browser.close();
-  server.close();
+  if (server) server.close();
   process.exit(failed.length === 0 ? 0 : 1);
 }
