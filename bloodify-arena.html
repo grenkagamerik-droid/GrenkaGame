@@ -1883,11 +1883,21 @@ let runeMarks = null;
 let crackPaths = null;
 let CAM_OX = 0;
 let CAM_OY = 0;
-const CAM = { x: 0, y: 0, init: false };
+// Auto-camera (B+C): zoom/pan follows the alive fighters, with cinematic
+// event framing on ult cut-ins, combos and boss phase cards.
+const CAM = {
+  x: 0, y: 0, init: false,
+  zoom: 1, fx: 0, fy: 0,
+  anchorX: 0, anchorY: 0,
+  pulse: 0, reduced: false,
+};
+const CAM_ZOOM_MIN = 1.02;
+const CAM_ZOOM_MAX = 1.62;
 // Renderer-side transient FX (shockwaves, boss banners, phase tracking).
 const RFX = {
   shocks: [], prevAlive: {}, prevPhase: -1, phaseBannerT: 0, phaseBannerMax: 0,
   phaseTitle: '', phaseSub: '', prevCutin: -1, lightning: 0, introDone: false,
+  prevFirstBlood: 0,
   lastElapsed: 0, prevFlash: 0, dustT: 0,
 };
 
@@ -1905,6 +1915,7 @@ function resizeCanvas() {
   ctx = canvasEl.getContext('2d');
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   bgKey = '';
+  CAM.init = false;
   initArt();
   initAmbient();
 }
@@ -1960,12 +1971,36 @@ function stageGeom() {
   };
 }
 
-function worldToScreen(x, y, z, shx, shy) {
+function camReducedMotion() {
+  return typeof window !== 'undefined' && window.matchMedia
+    && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function camSafeRect() {
+  const sidePad = Math.max(10, VW * 0.035);
+  const railPad = Math.max(46, VW * 0.11);
+  const vPad = Math.max(126, VH * 0.155);
+  return {
+    left: sidePad,
+    right: VW - railPad,
+    top: vPad,
+    bottom: VH - vPad,
+  };
+}
+
+function camAnchor() {
+  const r = camSafeRect();
+  return { x: (r.left + r.right) * 0.5, y: (r.top + r.bottom) * 0.5 };
+}
+
+// Neutral world -> base screen projection (no camera zoom/pan yet).
+function worldBase(x, y, z) {
   const depth = clampN((x - 0.16) / 0.68, -0.12, 1.16);
-  // Tighten lateral spread so the squad reads as one close-up diorama.
-  const spread = 1.22;
-  const sx = VW * 0.5 + (0.5 - y) * VW * spread + CAM_OX + (shx || 0);
-  const gy = VH * (0.40 + depth * 0.40) + CAM_OY + (shy || 0);
+  // Tighter lateral spread during battle; menu showcase keeps its framing.
+  const battle = typeof S !== 'undefined' && S.screen === 'battle';
+  const spread = battle ? 0.86 : 1.22;
+  const sx = VW * 0.5 + (0.5 - y) * VW * spread;
+  const gy = VH * (0.40 + depth * 0.40);
   const lift = VH * 0.30;
   return {
     x: sx,
@@ -1973,6 +2008,23 @@ function worldToScreen(x, y, z, shx, shy) {
     groundY: gy,
     depth,
     scale: 0.84 + depth * 0.30,
+  };
+}
+
+function worldToScreen(x, y, z, shx, shy) {
+  const b = worldBase(x, y, z);
+  const zc = CAM.zoom;
+  const ax = CAM.anchorX || VW * 0.5;
+  const ay = CAM.anchorY || VH * 0.5;
+  const sx = ax + (b.x - CAM.fx) * zc + (shx || 0);
+  const sy = ay + (b.y - CAM.fy) * zc + (shy || 0);
+  return {
+    x: sx,
+    y: sy,
+    groundY: ay + (b.groundY - CAM.fy) * zc,
+    depth: b.depth,
+    scale: b.scale * zc,
+    zoom: zc,
   };
 }
 
@@ -2579,8 +2631,9 @@ function drawGroundRing(r, shx, shy, time) {
   const p = worldToScreen(r.x, r.y, 0.01, shx, shy);
   const t = 1 - Math.max(0, r.life) / Math.max(0.01, r.maxLife);
   const col = ringColor(r.kind);
-  const rx = Math.max(4, r.radius * VW * 1.05);
-  const ry = Math.max(2, r.radius * VH * 0.42);
+  const rz = p.zoom || 1;
+  const rx = Math.max(4, r.radius * VW * 1.05 * rz);
+  const ry = Math.max(2, r.radius * VH * 0.42 * rz);
   const alpha = Math.max(0, 1 - t);
   c.save();
   c.globalCompositeOperation = 'lighter';
@@ -2650,7 +2703,7 @@ function drawBeam(b, shx, shy, time) {
   const lf = clampN(b.life / Math.max(0.01, b.maxLife), 0, 1);
   const col = palColor(b.color);
   const us = viewScale();
-  const w = Math.max(2.5, b.width * 1.35 * us * (0.45 + 0.55 * lf));
+  const w = Math.max(2.5, b.width * 1.35 * us * (e.zoom || 1) * (0.45 + 0.55 * lf));
   const flick = 0.82 + 0.18 * Math.sin(time * 34 + b.x1 * 30 + b.y1 * 17);
   c.save();
   c.globalCompositeOperation = 'lighter';
@@ -2696,7 +2749,7 @@ function drawProjectile(p, shx, shy, time) {
   const z = p.z + Math.sin(time * 9 + p.x * 40) * 0.008;
   const pos = worldToScreen(p.x, p.y, z, shx, shy);
   const col = palColor(p.color);
-  const r = Math.max(3, 8.5 * (p.size || 1) * us) * (p.isUlt > 0.5 ? 1.45 : 1);
+  const r = Math.max(3, 8.5 * (p.size || 1) * us * (pos.zoom || 1)) * (p.isUlt > 0.5 ? 1.45 : 1);
   // Velocity on screen (horizontal axis is world y inverted, vertical is world x).
   const vdx = -p.vy * VW * 1.3;
   const vdy = p.vx * VH * 1.5;
@@ -2762,7 +2815,7 @@ function drawParticle(p, shx, shy) {
   const lf = clampN(p.life / Math.max(0.01, p.maxLife), 0, 1);
   const col = palColor(p.kind);
   const us = viewScale();
-  const r = Math.max(1, p.size * 90 * us * (0.5 + 0.5 * lf));
+  const r = Math.max(1, p.size * 90 * us * (pos.zoom || 1) * (0.5 + 0.5 * lf));
   c.save();
   c.globalCompositeOperation = 'lighter';
   c.globalAlpha = Math.min(1, lf * 1.6);
@@ -2976,6 +3029,7 @@ function drawUnit(c, u, s, shx, shy, time, byIdx) {
   const base = worldToScreen(u.x, u.y, 0, shx, shy);
   const img = getArt(id);
   const depth = base.scale;
+  const camZ = base.zoom || 1;
   const hpx = (isBoss ? 188 : 130) * us * depth;
   const wpx = img ? hpx * (img.naturalWidth / img.naturalHeight) : hpx * 0.72;
 
@@ -2999,18 +3053,18 @@ function drawUnit(c, u, s, shx, shy, time, byIdx) {
   if (!dead) {
     if (u.moving > 0.5) {
       const run = time * 13 + u.idx * 2.1;
-      bob = -Math.abs(Math.sin(run)) * 4.2 * us;
+      bob = -Math.abs(Math.sin(run)) * 4.2 * us * camZ;
       tilt = dir * 0.075 + Math.sin(run) * 0.03;
       sxs = 1 + 0.025 * Math.sin(run * 2);
       sys = 1 - 0.02 * Math.sin(run * 2);
     } else {
-      bob = idle * 1.8 * us;
+      bob = idle * 1.8 * us * camZ;
       tilt = dir * 0.012 * idle;
     }
     if (u.atkPhase > 0) {
       const tp = clampN(1 - u.atkPhase / 0.44, 0, 1);
       swing = Math.sin(tp * Math.PI);
-      const reach = (isBoss ? 15 : 10) * us;
+      const reach = (isBoss ? 15 : 10) * us * camZ;
       lungeX = tux * swing * reach;
       lungeY = tuy * swing * reach * 0.45;
       tilt += dir * swing * 0.14;
@@ -3022,14 +3076,14 @@ function drawUnit(c, u, s, shx, shy, time, byIdx) {
       sxs -= Math.sin(time * 22) * 0.015 * u.ultFlash;
     }
     if (u.hitFlash > 0.05) {
-      lungeX -= dir * u.hitFlash * 7 * us;
+      lungeX -= dir * u.hitFlash * 7 * us * camZ;
       tilt -= dir * u.hitFlash * 0.10;
     }
     if (u.stun > 0) tilt += Math.sin(time * 8 + u.idx) * 0.055;
     if (u.poly > 0) sys *= 0.86;
   }
 
-  const zLift = Math.max(0, u.z) * VH * 0.30;
+  const zLift = Math.max(0, u.z) * VH * 0.30 * camZ;
   const gx = base.x + lungeX;
   const gy = base.y + lungeY;
   let cx = gx;
@@ -3399,7 +3453,8 @@ function drawBossTelegraph(s, shx, shy, time) {
   c.lineWidth = 3;
   c.shadowColor = '#ff4d5e';
   c.shadowBlur = 22;
-  const rx = VW * 0.13 + pulse * 14, ry = rx * 0.34;
+  const rz = p.zoom || 1;
+  const rx = (VW * 0.13 + pulse * 14) * rz, ry = rx * 0.34;
   c.beginPath();
   c.ellipse(p.x, p.y, rx, ry, 0, 0, Math.PI * 2);
   c.stroke();
@@ -3417,7 +3472,7 @@ function drawBossTelegraph(s, shx, shy, time) {
     const lane = 0.27 + Math.round(s.bossLane) * 0.23;
     const a = worldToScreen(lane, 0.78, 0.01, shx, shy);
     const b = worldToScreen(lane, 0.50, 0.01, shx, shy);
-    const laneW = VW * 0.055;
+    const laneW = VW * 0.055 * rz;
     const lg = c.createLinearGradient(a.x, 0, b.x, 0);
     lg.addColorStop(0, `rgba(90,170,255,${0.16 + 0.12 * pulse})`);
     lg.addColorStop(1, `rgba(90,170,255,${0.30 + 0.18 * pulse})`);
@@ -3472,6 +3527,13 @@ function drawCutIn(s, time) {
   // Darken the arena behind the cut-in.
   c.fillStyle = 'rgba(4,2,12,0.30)';
   c.fillRect(0, 0, VW, VH);
+  // Slim cinematic bars ease in with the cut-in.
+  const barH = Math.min(VH * 0.024, 20) * easeOut(inP) * easeOut(outP);
+  if (barH > 0.5) {
+    c.fillStyle = '#030109';
+    c.fillRect(0, 0, VW, barH);
+    c.fillRect(0, VH - barH, VW, barH);
+  }
   // Colored speed streaks across the screen.
   c.save();
   c.globalCompositeOperation = 'lighter';
@@ -3649,6 +3711,105 @@ function resetBattleFx() {
   RFX.lightning = 0;
   RFX.introDone = false;
   RFX.lastElapsed = 0;
+  RFX.prevFirstBlood = 0;
+  CAM.init = false;
+  CAM.pulse = 0;
+}
+
+function camHeroBase(u) {
+  const us = viewScale();
+  const b = worldBase(u.x, u.y, 0);
+  const isBoss = u.isBoss > 0.5;
+  const h = (isBoss ? 188 : 130) * us * b.scale;
+  const zl = Math.max(0, u.z) * VH * 0.30;
+  return { b, h, cx: b.x, cy: b.y - zl - h * 0.48 };
+}
+
+// Auto-camera target: fit every alive fighter into the HUD-safe rectangle,
+// keep the framing tight, then bias toward cinematic event subjects.
+function computeCameraTarget(s) {
+  const us = viewScale();
+  const rect = camSafeRect();
+  const anchor = camAnchor();
+  const safeW = Math.max(80, rect.right - rect.left);
+  const safeH = Math.max(80, rect.bottom - rect.top);
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  let n = 0;
+  for (const u of s.units) {
+    if (u.alive < 0.5) continue;
+    const isBoss = u.isBoss > 0.5;
+    const b = worldBase(u.x, u.y, 0);
+    const h = (isBoss ? 188 : 130) * us * b.scale;
+    const w = h * 0.74;
+    const zl = Math.max(0, u.z) * VH * 0.30;
+    const top = b.y - zl - h - 24 * us;
+    const bot = b.groundY + 8 * us;
+    if (b.x - w * 0.5 < minX) minX = b.x - w * 0.5;
+    if (b.x + w * 0.5 > maxX) maxX = b.x + w * 0.5;
+    if (top < minY) minY = top;
+    if (bot > maxY) maxY = bot;
+    n++;
+  }
+  let zoom, fx, fy;
+  if (n === 0) {
+    const b = worldBase(0.5, 0.46, 0);
+    zoom = 1.18;
+    fx = b.x;
+    fy = b.y - VH * 0.08;
+  } else {
+    const bw = Math.max(40, maxX - minX);
+    const bh = Math.max(40, maxY - minY);
+    zoom = Math.min(safeW / bw, safeH / bh);
+    fx = (minX + maxX) * 0.5;
+    fy = (minY + maxY) * 0.5;
+  }
+  zoom = clampN(zoom, CAM_ZOOM_MIN, CAM_ZOOM_MAX);
+
+  const reduced = camReducedMotion();
+  if (!reduced) {
+    // Ult cut-in: push in on the caster and frame them in the strip of arena
+    // that stays visible to the right of the cut-in banner.
+    if (s.cutinHero >= 0 && s.cutinMax > 0.01) {
+      const caster = s.units.find(u => u.team < 0.5 && u.alive > 0.5 && Math.round(u.hero) === Math.round(s.cutinHero))
+        || s.units.find(u => u.team < 0.5 && u.alive > 0.5);
+      if (caster) {
+        const cb = camHeroBase(caster);
+        const cutZoom = clampN(zoom * 1.10, CAM_ZOOM_MIN, 1.78);
+        fx = cb.cx - (VW * 0.76 - anchor.x) / cutZoom;
+        const fyCast = cb.cy - (VH * 0.50 - anchor.y) / cutZoom;
+        fy = fy * 0.55 + fyCast * 0.45;
+        zoom = cutZoom;
+      }
+    }
+    // Combo link banner: frame the pair that triggered it.
+    if (s.comboBanner >= 0 && s.comboBannerT < s.comboBannerMax) {
+      const combo = COMBOS[clamp(Math.round(s.comboBanner), 0, COMBOS.length - 1)];
+      if (combo) {
+        const ua = s.units.find(u => u.team < 0.5 && u.alive > 0.5 && Math.round(u.hero) === combo.from);
+        const ub = s.units.find(u => u.team < 0.5 && u.alive > 0.5 && Math.round(u.hero) === combo.to);
+        if (ua && ub) {
+          const ca = camHeroBase(ua), cb = camHeroBase(ub);
+          fx = fx * 0.45 + (ca.cx + cb.cx) * 0.5 * 0.55;
+          fy = fy * 0.45 + (ca.cy + cb.cy) * 0.5 * 0.55;
+          zoom *= 1.06;
+        }
+      }
+    }
+    // Boss phase card: lean into the boss without losing the squad.
+    if (s.mode >= 1.5 && s.bossAlive > 0.5 && RFX.phaseBannerT > 0) {
+      const boss = s.units.find(u => u.isBoss > 0.5 && u.alive > 0.5);
+      if (boss) {
+        const bb = camHeroBase(boss);
+        fx = fx * 0.55 + bb.cx * 0.45;
+        fy = fy * 0.55 + bb.cy * 0.45;
+        zoom *= 1.05;
+      }
+    }
+  }
+  zoom = clampN(zoom, CAM_ZOOM_MIN, 1.78);
+  fx = clampN(fx, VW * 0.16, VW * 0.84);
+  fy = clampN(fy, VH * 0.20, VH * 0.80);
+  return { zoom, fx, fy, ax: anchor.x, ay: anchor.y, reduced };
 }
 function updateRenderFx(s, time) {
   const q = fxQuality();
@@ -3717,24 +3878,49 @@ function updateRenderFx(s, time) {
       RFX.prevCutin = -1;
     }
 
-    // Smooth camera drift toward the fight's centre of mass.
-    let ax = 0, ay = 0, n = 0;
-    for (const u of s.units) {
-      if (u.alive < 0.5) continue;
-      ax += u.x; ay += u.y; n++;
+    // First blood -> quick camera pulse.
+    if (s.firstBlood > 0.5 && RFX.prevFirstBlood < 0.5) CAM.pulse = 1;
+    RFX.prevFirstBlood = s.firstBlood > 0.5 ? 1 : 0;
+    if (CAM.pulse > 0) CAM.pulse = Math.max(0, CAM.pulse - dt * 2.4);
+
+    // Auto-camera: fit alive fighters into the HUD-safe frame, pan/zoom
+    // smoothly, and bias toward ult casters / combo pairs / boss cards.
+    const tgt = computeCameraTarget(s);
+    if (!CAM.init) {
+      CAM.anchorX = tgt.ax; CAM.anchorY = tgt.ay;
+      CAM.fx = tgt.fx; CAM.fy = tgt.fy;
+      CAM.zoom = tgt.reduced ? tgt.zoom : tgt.zoom * 0.93;
+      CAM.init = true;
     }
-    if (n > 0) { ax /= n; ay /= n; }
-    const tx = clampN((0.5 - ay) * VW * 0.24, -VW * 0.055, VW * 0.055);
-    const ty = clampN((0.5 - ax) * VH * 0.20, -VH * 0.045, VH * 0.045);
-    if (!CAM.init) { CAM.x = tx; CAM.y = ty; CAM.init = true; }
-    const k = 1 - Math.exp(-3.2 * dt);
-    CAM.x += (tx - CAM.x) * k;
-    CAM.y += (ty - CAM.y) * k;
-    CAM_OX = CAM.x * (q > 0.5 ? 1 : 0.5);
-    CAM_OY = CAM.y * (q > 0.5 ? 1 : 0.5);
-  } else {
+    CAM.reduced = tgt.reduced;
+    if (tgt.reduced) {
+      CAM.anchorX = tgt.ax; CAM.anchorY = tgt.ay;
+      CAM.zoom = tgt.zoom; CAM.fx = tgt.fx; CAM.fy = tgt.fy;
+    } else {
+      const cutin = s.cutinHero >= 0 && s.cutinMax > 0.01;
+      const zSpeed = tgt.zoom < CAM.zoom ? 5.2 : (cutin ? 6.0 : 3.3);
+      const pSpeed = cutin ? 5.2 : 3.6;
+      const kz = 1 - Math.exp(-zSpeed * dt);
+      const kp = 1 - Math.exp(-pSpeed * dt);
+      CAM.anchorX += (tgt.ax - CAM.anchorX) * kp;
+      CAM.anchorY += (tgt.ay - CAM.anchorY) * kp;
+      CAM.zoom += (tgt.zoom - CAM.zoom) * kz;
+      CAM.fx += (tgt.fx - CAM.fx) * kp;
+      CAM.fy += (tgt.fy - CAM.fy) * kp;
+    }
+    const shiftX = CAM.anchorX + (VW * 0.5 - CAM.fx) * CAM.zoom - VW * 0.5;
+    const shiftY = CAM.anchorY + (VH * 0.5 - CAM.fy) * CAM.zoom - VH * 0.5;
+    const pq = q > 0.5 ? 1 : 0.8;
+    CAM_OX = shiftX * pq;
+    CAM_OY = shiftY * pq;
+  } else if (s.phase === 0) {
+    // Menu showcase keeps the neutral projection.
     CAM_OX = 0; CAM_OY = 0;
+    CAM.anchorX = VW * 0.5; CAM.anchorY = VH * 0.5;
+    CAM.fx = CAM.anchorX; CAM.fy = CAM.anchorY;
+    CAM.zoom = 1; CAM.reduced = false; CAM.pulse = 0;
     CAM.x = 0; CAM.y = 0;
+    CAM.init = false;
   }
 
   // Advance transient timers.
@@ -3754,7 +3940,7 @@ function drawShockwaves(shx, shy, time) {
     const t = 1 - sh.life / sh.maxLife;
     const e = 1 - Math.pow(1 - t, 2.2);
     const p = worldToScreen(sh.x, sh.y, 0.02, shx, shy);
-    const rx = sh.radius * VW * (0.22 + 0.78 * e);
+    const rx = sh.radius * VW * (p.zoom || 1) * (0.22 + 0.78 * e);
     const ry = rx * 0.36;
     const a = Math.max(0, 1 - t);
     c.save();
@@ -3833,10 +4019,11 @@ function drawEnvFx(s, time) {
 function drawForeground(time) {
   if (fxQuality() < 0.5) return;
   const c = ctx;
-  const px = -CAM.x * 0.55;
-  const py = -CAM.y * 0.45;
+  const fgScale = 1 + Math.max(0, CAM.zoom - 1) * 0.28;
   c.save();
-  c.translate(px, py);
+  c.translate(VW * 0.5 + CAM_OX * 0.55, VH * 0.5 + CAM_OY * 0.55);
+  c.scale(fgScale, fgScale);
+  c.translate(-VW * 0.5, -VH * 0.5);
   // Dark crystal shards framing the bottom corners for parallax depth.
   const shards = [
     [-0.01, 0.99, 0.10, 0.13, -0.18], [0.055, 1.02, 0.075, 0.09, 0.12], [0.125, 1.03, 0.05, 0.07, -0.05],
@@ -3941,7 +4128,7 @@ function renderScene(s) {
 
   updateRenderFx(s, time);
 
-  // Brief camera punch-in during ultimate cut-ins.
+  // Camera punch-in during ultimate cut-ins and on first blood.
   let punch = 0;
   if (s.cutinHero >= 0 && s.cutinMax > 0.01) {
     const cp = clampN(s.cutinT / s.cutinMax, 0, 1);
@@ -3949,19 +4136,25 @@ function renderScene(s) {
     const out = clampN((1 - cp) / 0.22, 0, 1);
     punch = easeOut(inn) * easeOut(out);
   }
+  const zoomPunch = CAM.reduced ? 0 : (0.06 * punch + 0.045 * (CAM.pulse || 0));
   c.save();
-  if (punch > 0.001) {
-    const z = 1 + 0.055 * punch;
+  if (zoomPunch > 0.0005) {
+    const z = 1 + zoomPunch;
     c.translate(VW * 0.5, VH * 0.52);
     c.scale(z, z);
     c.translate(-VW * 0.5, -VH * 0.52);
   }
 
-  // Slight background parallax against the camera drift.
+  // Background zooms/pans with partial parallax so no edges are revealed.
   c.save();
   const par = fxQuality() > 0.5 ? 1 : 0;
-  c.translate(VW * 0.5 - CAM_OX * 0.35 * par, VH * 0.5 - CAM_OY * 0.35 * par);
-  c.scale(1.035, 1.035);
+  const bgScale = Math.max(
+    1.035 + (CAM.zoom - 1) * 0.32,
+    1.01 + (Math.abs(CAM_OX) * 0.60) / Math.max(1, VW),
+    1.01 + (Math.abs(CAM_OY) * 0.60) / Math.max(1, VH)
+  );
+  c.translate(VW * 0.5 + CAM_OX * 0.30 * par, VH * 0.5 + CAM_OY * 0.30 * par);
+  c.scale(bgScale, bgScale);
   c.translate(-VW * 0.5, -VH * 0.5);
   drawBackground(time, shx, shy);
   c.restore();
