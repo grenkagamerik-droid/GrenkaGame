@@ -631,6 +631,16 @@ export interface BattleResultData {
   elapsedSec?: number;
   /** Сколько союзников осталось лежать на конец боя (для подсказок по звёздам). */
   allyDeaths?: number;
+  /** V12: лучшее созвучие связок за бой (0..3). */
+  maxComboChain?: number;
+  /** V12: достигнутая фаза босса (0 — первая), если в бою был босс. */
+  bossPhaseReached?: number;
+  /** V12: очки Blood за бой. */
+  score?: number;
+  /** V12: итоговый строй отряда (0 вольный, 1 строй, 2 натиск). */
+  orderMode?: number;
+  /** V12: доля ОЗ союзников на конец боя (по всем режимам). */
+  allyHpPct?: Partial<Record<PlayableHeroId, number>>;
   /** Разовый бонус GP за первое 3★ (проставляется при зачислении результата). */
   starBonus?: number;
   events: CombatEventsSummary;
@@ -648,6 +658,11 @@ export interface BattleResultData {
     name: string;
     dmgDealt: number;
     healDone: number;
+    /** V12: полученный врагом урон и добивания (для разбора боя). */
+    dmgTaken?: number;
+    kills?: number;
+    alive?: boolean;
+    isBoss?: boolean;
   }[];
   leagueMatch?: LeagueDraft | null;
   improvedHero?: PlayableHeroId;

@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Award,
   Check,
+  Clock,
   Coins,
   Crown,
   Download,
@@ -8,12 +10,15 @@ import {
   Gem,
   Hammer,
   HardDrive,
+  HeartPulse,
   ImagePlus,
+  Lightbulb,
   Lock,
   Music,
   RefreshCw,
   RotateCcw,
   ScrollText,
+  ShieldCheck,
   ShoppingBag,
   Skull,
   Sparkles,
@@ -28,6 +33,7 @@ import {
 import { ArtStore } from '../game/art';
 import { SFX } from '../game/audio';
 import { getEffectiveSpeed } from '../game/data';
+import { analyzeBattle, REPORT_AWARD_LABELS } from '../game/battleReport';
 import type { ChallengesTab } from './ArenaLeagueView';
 import {
   CommanderProfileModalContent,
@@ -2501,20 +2507,9 @@ export const GameModals: React.FC<GameModalsProps> = ({
             r.win && !r.training && !r.towerFloor && !r.worldBoss && !r.eliteStage && !r.difficulty && r.legendBoss === undefined && r.stage % 4 === 0
               ? WORLDS[getChapterIndex(r.stage)].epilogue
               : null;
-          const summaryBits = [
-            ['Связки ульт', r.events.combo],
-            ['Прерывания', r.interrupts],
-            ['Щит от удара', r.events.blocks],
-            ['Пропущена кара', r.events.slam],
-            ['Задето волной', r.events.wave],
-            ['Попадания залпа', r.events.volley],
-          ].filter(([, v]) => Number(v) > 0);
-
           const maxDmg = Math.max(1, ...allies.map((u) => u.dmgDealt));
-          const dmgMvp =
-            allies.length > 0
-              ? allies.reduce((best, u) => (u.dmgDealt > best.dmgDealt ? u : best), allies[0])
-              : null;
+          const report = analyzeBattle(r);
+          const reportMvp = report.heroes.find((h) => h.id === report.mvpId) ?? null;
           const maxMetricVal = Math.max(
             1,
             ...allies.map((u) =>
@@ -2724,15 +2719,165 @@ export const GameModals: React.FC<GameModalsProps> = ({
                 </div>
               )}
 
+              {/* V12: Разбор боя — оценка, факты, медали, причины и советы */}
+              {!isHeroDemo && (
+                <div
+                  data-battle-report
+                  data-report-grade={report.grade}
+                  data-report-win={r.win ? '1' : '0'}
+                  className="rounded-2xl bg-[#15121d]/92 border border-[#e8b45a]/28 p-3.5 space-y-3 min-w-0"
+                >
+                  <div className="flex items-start justify-between gap-2.5">
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-bold text-[#e9b45f] uppercase tracking-wide flex items-center gap-1.5">
+                        <Award className="w-3.5 h-3.5" /> Разбор боя
+                      </div>
+                      <div
+                        data-report-verdict
+                        className="text-xs text-[#f6efe1] leading-snug mt-1"
+                      >
+                        {report.verdict}
+                      </div>
+                      <div className="text-[10px] font-semibold text-[#e2d6c2]/75 mt-1">
+                        {report.gradeLabel} · рейтинг {report.rating} / 100
+                      </div>
+                    </div>
+                    <div
+                      data-report-rating={report.rating}
+                      aria-label={`Оценка боя: ${report.grade}, ${report.rating} из 100`}
+                      className={`shrink-0 w-14 h-14 rounded-2xl border-2 flex flex-col items-center justify-center ${
+                        report.grade === 'S'
+                          ? 'bg-[#e9b45f]/20 border-[#e9b45f] text-[#fbe8c6]'
+                          : report.grade === 'A'
+                            ? 'bg-[#2fc7ab]/15 border-[#5fe3c8]/70 text-[#b8f7ea]'
+                            : report.grade === 'B'
+                              ? 'bg-[#8b68e8]/15 border-[#a988f5]/60 text-[#d9c4ff]'
+                              : 'bg-white/[0.05] border-[#e8b45a]/30 text-[#e2d6c2]'
+                      }`}
+                    >
+                      <span className="font-display text-2xl font-extrabold leading-none">
+                        {report.grade}
+                      </span>
+                      <span className="text-[9px] font-bold tabular-nums mt-0.5 opacity-85">
+                        {report.rating}
+                      </span>
+                    </div>
+                  </div>
+
+                  {report.facts.length > 0 && (
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {report.facts.map((f) => (
+                        <div
+                          key={f.id}
+                          data-report-fact={f.id}
+                          className="rounded-xl bg-white/[0.04] border border-[#e8b45a]/16 px-2.5 py-1.5 min-w-0"
+                        >
+                          <div className="text-[9px] font-semibold uppercase tracking-wide text-[#e2d6c2]/65 truncate">
+                            {f.label}
+                          </div>
+                          <div className="text-xs font-extrabold text-[#f6efe1] tabular-nums leading-tight mt-0.5 break-words">
+                            {f.value}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {report.awards.length > 0 && (
+                    <div className="space-y-1">
+                      <div className="text-[10px] font-bold uppercase tracking-wide text-[#e9b45f] flex items-center gap-1">
+                        <Trophy className="w-3 h-3" /> Награды боя
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {report.awards.map((a) => (
+                          <span
+                            key={a.id}
+                            data-report-award={a.id}
+                            className="inline-flex items-center gap-1 max-w-full rounded-lg bg-white/[0.05] border border-[#e8b45a]/25 px-1.5 py-1 text-[10px] leading-tight"
+                          >
+                            <img
+                              src={ArtStore.getPortraitSrc(a.heroId)}
+                              alt={a.heroName}
+                              referrerPolicy="no-referrer"
+                              className="w-4 h-4 rounded-full object-cover object-top border border-[#e8b45a]/50 shrink-0"
+                            />
+                            <span className="font-extrabold text-[#f6efe1]">{a.label}</span>
+                            <span className="text-[#e2d6c2]/85 break-words">
+                              {a.heroName} · {a.value}
+                            </span>
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {report.moments.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5" data-report-moments>
+                      {report.moments.map((m) => (
+                        <span
+                          key={m.id}
+                          data-report-moment={m.id}
+                          className={`inline-flex items-center gap-1 rounded-lg border px-1.5 py-1 text-[10px] font-semibold ${
+                            m.tone === 'bad'
+                              ? 'bg-[#ff5a3c]/10 border-[#ff8f7c]/35 text-[#ffb3a4]'
+                              : 'bg-[#2fc7ab]/10 border-[#5fe3c8]/30 text-[#b8f7ea]'
+                          }`}
+                        >
+                          {m.label}: <b className="tabular-nums">{m.value}</b>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 gap-2">
+                    <div
+                      data-report-reasons
+                      className="rounded-xl bg-white/[0.03] border border-[#e8b45a]/14 px-2.5 py-2"
+                    >
+                      <div className="text-[10px] font-bold uppercase tracking-wide text-[#e9b45f] flex items-center gap-1">
+                        {r.win ? (
+                          <Sparkles className="w-3 h-3" />
+                        ) : (
+                          <ShieldCheck className="w-3 h-3" />
+                        )}
+                        {r.win ? 'Что получилось' : 'Почему так вышло'}
+                      </div>
+                      <ul className="mt-1 space-y-0.5 text-[11px] text-[#e2d6c2] leading-snug">
+                        {report.reasons.map((line, i) => (
+                          <li key={i} data-report-reason className="break-words">
+                            · {line}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div
+                      data-report-tips
+                      className="rounded-xl bg-[#2a170d]/45 border border-[#e9b45f]/25 px-2.5 py-2"
+                    >
+                      <div className="text-[10px] font-bold uppercase tracking-wide text-[#f8d9a8] flex items-center gap-1">
+                        <Lightbulb className="w-3 h-3" /> Советы к следующему бою
+                      </div>
+                      <ul className="mt-1 space-y-0.5 text-[11px] text-[#f6efe1] leading-snug">
+                        {report.tips.map((line, i) => (
+                          <li key={i} data-report-tip className="break-words">
+                            · {line}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* Astrea-Style Post-Match Report */}
               {allies.length > 0 && (
                 <div className="rounded-2xl bg-white/[0.04] border border-[#e8b45a]/22 p-3.5 space-y-3 min-w-0">
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#e8b45a]/22">
-                    {dmgMvp && (
+                    {reportMvp && (
                       <div className="flex items-center gap-2.5 min-w-0">
                         <img
-                          src={ArtStore.getPortraitSrc(dmgMvp.id)}
-                          alt={dmgMvp.name}
+                          src={ArtStore.getPortraitSrc(reportMvp.id)}
+                          alt={reportMvp.name}
                           referrerPolicy="no-referrer"
                           className="w-10 h-10 rounded-full object-cover object-top border-2 border-[#e8b45a] shrink-0"
                         />
@@ -2741,7 +2886,10 @@ export const GameModals: React.FC<GameModalsProps> = ({
                             <Crown className="w-3.5 h-3.5" /> Итоги боя · MVP
                           </div>
                           <div className="font-display text-base font-bold text-[#f6efe1] truncate">
-                            {dmgMvp.name}
+                            {reportMvp.name}
+                          </div>
+                          <div className="text-[10px] font-semibold text-[#e2d6c2]/75 truncate">
+                            оценка {reportMvp.grade} · {reportMvp.summary}
                           </div>
                         </div>
                       </div>
@@ -2781,7 +2929,8 @@ export const GameModals: React.FC<GameModalsProps> = ({
                             ? u.dmgTaken ?? 0
                             : u.healDone;
                       const pct = Math.round((val / maxMetricVal) * 100);
-                      const isMvp = dmgMvp?.id === u.id;
+                      const hr = report.heroes.find((h) => h.id === u.id);
+                      const isMvp = report.mvpId === u.id;
                       const isGold = !isMvp && u.dmgDealt >= maxDmg * 0.7;
                       const barClass =
                         resultStatMode === 'dmg'
@@ -2789,10 +2938,18 @@ export const GameModals: React.FC<GameModalsProps> = ({
                           : resultStatMode === 'tank'
                             ? 'bg-gradient-to-r from-[#2fc7ab] to-[#7fe6d2]'
                             : 'bg-gradient-to-r from-[#178f80] to-[#2fc7ab]';
+                      const extraAwards = hr
+                        ? hr.awards.filter((a) => a !== 'mvp')
+                        : [];
                       return (
-                        <div key={u.id} className="space-y-1 text-xs min-w-0">
+                        <div
+                          key={u.id}
+                          data-result-hero={u.id}
+                          data-hero-grade={hr?.grade ?? 'C'}
+                          className="space-y-1 text-xs min-w-0"
+                        >
                           <div className="flex items-center justify-between gap-2 min-w-0">
-                            <div className="flex items-center gap-2 min-w-0">
+                            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 min-w-0">
                               <img
                                 src={ArtStore.getPortraitSrc(u.id)}
                                 alt={u.name}
@@ -2813,6 +2970,31 @@ export const GameModals: React.FC<GameModalsProps> = ({
                                   {isGold ? 'Золото' : 'Серебро'}
                                 </span>
                               )}
+                              {hr && (
+                                <span
+                                  data-hero-grade-badge
+                                  title={`Оценка бойца: ${hr.grade}`}
+                                  className="px-1 py-px rounded bg-[#e9b45f]/15 border border-[#e8b45a]/30 text-[9px] font-extrabold text-[#f8d9a8] shrink-0"
+                                >
+                                  {hr.grade}
+                                </span>
+                              )}
+                              {extraAwards.map((a) => (
+                                <span
+                                  key={a}
+                                  data-hero-award={a}
+                                  title={REPORT_AWARD_LABELS[a]}
+                                  className="px-1 py-px rounded bg-[#2fc7ab]/12 border border-[#5fe3c8]/30 text-[9px] font-bold text-[#b8f7ea] shrink-0"
+                                >
+                                  {a === 'shield'
+                                    ? 'Щит'
+                                    : a === 'healer'
+                                      ? 'Хил'
+                                      : a === 'killer'
+                                        ? 'Убийца'
+                                        : 'Оплот'}
+                                </span>
+                              ))}
                             </div>
                             <span className="text-xs font-bold tabular-nums text-[#f6efe1] shrink-0">
                               {val.toLocaleString('ru-RU')}
@@ -2836,12 +3018,6 @@ export const GameModals: React.FC<GameModalsProps> = ({
                       );
                     })}
                   </div>
-
-                  {summaryBits.length > 0 && (
-                    <div className="pt-2.5 text-xs font-medium text-[#8ff2da] border-t border-[#e8b45a]/22">
-                      {summaryBits.map(([k, v]) => `${k} × ${v}`).join(' · ')}
-                    </div>
-                  )}
                 </div>
               )}
 

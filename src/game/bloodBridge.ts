@@ -112,6 +112,9 @@ export interface BloodRawResult {
   bossPhase: number;
   bossAlive: number;
   spellId: number;
+  /** V12: лучшее созвучие и строй из снапшота Blood (старые сборки могут не слать). */
+  comboChainBest?: number;
+  orderMode?: number;
   allies: BloodRawUnit[];
   enemies: BloodRawUnit[];
 }
@@ -325,7 +328,24 @@ export function buildBattleResult(
     name: u.name,
     dmgDealt: u.dmgDealt,
     healDone: u.healDone,
+    dmgTaken: u.dmgTaken,
+    kills: u.kills,
+    alive: u.alive,
+    isBoss: u.isBoss,
   }));
+
+  // V12: доля ОЗ союзников на конец боя (для разбора и «последнего оплота»).
+  const allyHpPct: Partial<Record<PlayableHeroId, number>> = {};
+  raw.allies.forEach((u) => {
+    if (PLAYABLE_IDS.includes(u.id as PlayableHeroId)) {
+      allyHpPct[u.id as PlayableHeroId] =
+        u.alive === false ? 0 : Math.max(0, Math.min(1, Number.isFinite(u.hpPct) ? u.hpPct : 0));
+    }
+  });
+  const hasBoss =
+    Boolean(config.worldBoss) ||
+    config.legendBoss !== undefined ||
+    raw.enemies.some((u) => Boolean(u.isBoss));
 
   const totalAllyDmg = allies.reduce((s, u) => s + u.dmgDealt, 0);
   const runStage =
@@ -464,6 +484,11 @@ export function buildBattleResult(
     stars,
     elapsedSec,
     allyDeaths,
+    maxComboChain: Math.max(0, Math.round(raw.comboChainBest ?? 0)),
+    bossPhaseReached: hasBoss ? Math.max(0, Math.round(raw.bossPhase ?? 0)) : undefined,
+    score: Math.max(0, Math.round(raw.score ?? 0)),
+    orderMode: Math.max(0, Math.min(2, Math.round(raw.orderMode ?? 0))),
+    allyHpPct: Object.keys(allyHpPct).length > 0 ? allyHpPct : undefined,
     events,
     timerLeft: raw.timer,
     allies,

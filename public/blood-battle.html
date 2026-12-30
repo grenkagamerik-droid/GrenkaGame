@@ -6281,7 +6281,11 @@ function drawVignette() {
       kills: s.kills, combos: s.combos, interrupts: s.interrupts,
       allyDeaths: s.allyDeaths, stars: s.stars, score: s.score,
       wbDmg: s.wbDmg, bossPhase: s.bossPhase, bossAlive: s.bossAlive,
-      spellId: s.spellId, allies: allies, enemies: enemies,
+      spellId: s.spellId,
+      // V12: данные для разбора боя — лучшее созвучие, строй и очки Blood.
+      comboChainBest: s.comboChainBest || 0,
+      orderMode: s.orderMode || 0,
+      allies: allies, enemies: enemies,
     };
   }
 
