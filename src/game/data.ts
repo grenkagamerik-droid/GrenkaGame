@@ -30,7 +30,7 @@ import {
   writeBackupsSync,
   writeProgressSync,
 } from './storage.ts';
-import { resolveDmgType } from './combatRules.ts';
+import { OWL_AOE_ALONE, OWL_AOE_LINKED, resolveDmgType } from './combatRules.ts';
 import {
   CAMPAIGN_DIFFICULTY_GP_MULT,
   CAMPAIGN_DIFFICULTY_MULT,
@@ -1209,7 +1209,7 @@ export const MISSIONS: {
   {
     name: 'Хранительница ночи',
     roster: ['owl', 'aurel', 'mirlo'],
-    tip: 'Спутники защищают Сову. Коснись Аурела, затем Наны.',
+    tip: 'Пока живы спутники Совы, её Мгла бьёт по отряду ×5,8. Убей Аурела и Нану первыми.',
   },
   // Chapter 4: Пепельные врата
   {
@@ -1251,7 +1251,7 @@ export const MISSIONS: {
   {
     name: 'Трон Вечности',
     roster: ['owl', 'aevira', 'lumen'],
-    tip: 'Босс Главы 5: Сбей защиту Совы, одолев Эвира и Ангелу.',
+    tip: 'Босс Главы 5: Ослабь Мглу Совы, одолев Эвира и Ангелу — без них удар ×2,2 вместо ×5,8.',
   },
   // Chapter 6: Тёмные земли
   {
@@ -2128,7 +2128,7 @@ export function analyzeEnemyThreats(enemies: UnitId[], stageNum?: number): strin
   if (enemies.includes('maltheon')) threats.push('Воскрешение Мальтеона (3,5 с) — береги контроль');
   if (enemies.includes('guardian')) threats.push('Кара Стража — сбей оглушением или Эгидой');
   if (enemies.includes('tide')) threats.push('Волна прилива — разведи героев по разным колонкам');
-  if (enemies.includes('owl')) threats.push('Щит Совы — сначала победи её спутников');
+  if (enemies.includes('owl')) threats.push(`Полночная Мгла Совы бьёт по всем: ×${String(OWL_AOE_LINKED).replace('.', ',')} пока живы спутники и ×${String(OWL_AOE_ALONE).replace('.', ',')} без них — сначала победи спутников`);
   return threats.slice(0, 3);
 }
 
@@ -3263,7 +3263,7 @@ export function getBattleAdvice(res: BattleResultData, prog: GameProgress): stri
     return `Далее · ${getStageLabel(prog.stage)} ${getStageName(prog.stage)}`;
   }
   if (res.allies.length < prog.format) return 'Есть свободные места. Добавь героев в отряд.';
-  if (e.protected > 0) return 'Сова поглотила часть урона. Сначала выбери её спутников.';
+  if (e.protected > 0) return `Сова ударила по всему отряду: пока живы её спутники, урон ×${String(OWL_AOE_LINKED).replace('.', ',')}, без них — ×${String(OWL_AOE_ALONE).replace('.', ',')}. Сначала добей спутников.`;
   if (e.wave > 0) return `Волна задела ${e.wave} героев. Разведи их по разным линиям.`;
   if (e.slam > 0) return 'Кара прошла без защиты. Сбереги Эгиду или оглушение.';
   if (e.volley > 0) return 'Залп попал по правому флангу. Переставь героев в центр или влево.';
