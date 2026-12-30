@@ -46,6 +46,8 @@ jobs:
           "$CHROME_PATH" --version
       - name: Chrome battle smoke
         run: npm run smoke:battle -- --dist=dist
+      - name: Chrome battle visual regression (420×820)
+        run: npm run audit:battle -- --dist=dist
       - name: Chrome e2e — all modes
         run: npm run test:e2e -- --dist=dist
       - name: Blood Browser light smoke (CDP)

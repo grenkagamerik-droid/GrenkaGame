@@ -35,7 +35,10 @@ archive/legacy-engine/      прежний TS/Canvas-движок (исключ�
 ### Blood-сторона (`/root/blood/apps/bloodify-arena`)
 
 - `sim.blood` — расширен снапшот: `UNIT_FLOATS = 52`, в конец юнита добавлены
-  `dmg_dealt`, `heal_done`, `kills`, `dmg_taken`.
+  `dmg_dealt`, `heal_done`, `kills`, `dmg_taken`. Сила отдачи удара
+  (`shake`/`hitstop`) масштабируется долей снятого HP: обычный удар
+  0.10+0.85×heavy, ульта 0.24+0.8×heavy, крит 0.30+1.1×heavy; тяжёлые
+  криты (>14% HP) и удары >10% HP добавляют короткий hitstop 0.018–0.046 с.
 - `web/src/host_core.js` — `readSnapshot` читает 52 float на юнита и отдаёт
   `dmgDealt / healDone / kills / dmgTaken`; добавлены `S.paused`, `setPaused`,
   `setAuto`, `setSpeed`, `emitSettings` (CustomEvent `bloodify:settings`); при
@@ -49,6 +52,16 @@ archive/legacy-engine/      прежний TS/Canvas-движок (исключ�
   рядом с баннером, на комбо-баннере/фазе босса/первой крови — событийный
   акцент; `prefers-reduced-motion` отключает движение камеры. Фон/передний
   план следуют параллаксом, `drawCutIn` добавляет узкие кинополосы.
+  Боевой feel (этапы 1–2): ролевые кривые атаки `atkTp` (ветер → удар →
+  затухание) для танка/бойца/убийцы/мага/стрелка/поддержки и отдельная
+  ветка босса; `drawAttackFx` — слэм танка/босса, двойной слэш бойца,
+  блинк-слэш убийцы, круг каста и заряд мага, прицел/вспышка/трассер/гильза
+  стрелка, пульс поддержки; хитстоп/направленный кик камеры от сильнейшего
+  удара (`RFX.kickX/kickY`), impact-frame, искры (`drawHitBursts`), пепел
+  (`drawAsh`), чип-полоса урона в HP-баре, отлёт/растворение при смерти;
+  цифры урона — pop/squash, джиттер критов и деклаттер по спирали
+  (`layoutFloats`), не перекрываются даже при 14+ одновременных цифрах;
+  виньетка усиливается с зумом; reduced-motion гасит кик/impact/тряску.
 - `web/src/bridge.js` — мост для iframe:
   - прячет `#menu` и `#result`;
   - `tryStart()` применяет cfg (squad, spell, mode, difficulty, stage, seed, auto,
@@ -107,9 +120,14 @@ archive/legacy-engine/      прежний TS/Canvas-движок (исключ�
   модалки результата → возврат в хаб).
 - `scripts/smoke-blood-browser.mjs` — лёгкий смоук в Blood Browser через
   `serve --cdp` + `puppeteer.connect` (хаб → расстановка → бой Blood → canvas).
+- `scripts/battle-visual.mjs` (`npm run audit:battle -- --dist=dist`) — боевая
+  визуальная регрессия 420×820: детерминированный бой с фиксированным сидом
+  через `BLOODIFY.wasm.arena_start` + `advance()`, проверки активной камеры,
+  всех живых бойцов в HUD-safe rect, отсутствия наложений цифр урона,
+  тряски/хитстопа, ульт-кат-ина и консоли; `--shots=dir` сохраняет скриншоты.
 - `.github/workflows/ci.yml` — джобы `unit` (lint/test/build) и `browser`
-  (Chrome `smoke:battle` + `e2e-modes`, Blood Browser смоук).
-- `public/sw.js` — `CACHE_VERSION`/`FALLBACK_RELEASE` = `grenka-v5`;
+  (Chrome `smoke:battle` + `audit:battle` + `e2e-modes`, Blood Browser смоук).
+- `public/sw.js` — `CACHE_VERSION`/`FALLBACK_RELEASE` = `grenka-v6`;
   `blood-battle.html` в PRECACHE и отдельная network-first ветка с fallback в кэш;
   shell-навигация кэширует только `index.html`. `tests/sw-cache.test.ts` проверяет
   обе ветки; `src/game/changelog.ts` синхронизирован (тест changelog).
@@ -129,6 +147,7 @@ npm run lint                         # tsc --noEmit
 npm test                             # node --test, 210 тестов
 npm run build                        # dist/
 npm run smoke:battle -- --dist=dist  # Chrome: бой Blood/WASM в iframe
+npm run audit:battle -- --dist=dist  # Chrome: визуальная регрессия боя 420×820
 npm run test:e2e -- --dist=dist      # Chrome: все 12 режимов через UI
 npm run smoke:blood-browser -- --dist=dist  # Blood Browser (CDP), лёгкий смоук
 node scripts/ui-audit.mjs --dist=dist
@@ -171,9 +190,12 @@ cp apps/bloodify-arena/web/index.html /root/projects/GrenkaGame/bloodify-arena.h
 
 - `tsc --noEmit` — чисто; `npm test` — 210/210; `npm run build` — успешно.
 - `smoke:battle --dist=dist` — PASS 8/8 (420×820; также 390×844 и 430×932).
-- Авто-камера проверена по скриншотам боя 420×820 (обычный бой, босс,
-  ульт-кат-ин): герои крупнее, не перекрывают HUD, кастер виден справа от
-  кат-ина.
+- `audit:battle --dist=dist` — PASS 7/7 (420×820; стабильно 6 прогонов подряд):
+  камера 1.4–1.7×, все бойцы в HUD-safe rect, 0 наложений цифр, maxShake ≥ 0.12,
+  ульт-кат-ин с наездом, 0 ошибок консоли.
+- Авто-камера и боевой feel проверены по скриншотам боя 420×820 (обычный бой,
+  босс, ульт-кат-ин, смерть/пепел, крит-цифры): герои крупнее, не перекрывают
+  HUD, кастер виден справа от кат-ина, ролевые атаки и искры читаются.
 - `e2e-modes.mjs --dist=dist` — PASS 13/13 (12 режимов + консоль без ошибок).
 - `smoke-blood-browser.mjs --dist=dist` — PASS 6/6 (Blood Browser CDP:
   хаб → расстановка → Blood/WASM в iframe → canvas #stage, 0 ошибок).
@@ -203,7 +225,7 @@ cp apps/bloodify-arena/web/index.html /root/projects/GrenkaGame/bloodify-arena.h
   исключены через `web/.gitignore`. Не удалять.
 - В `GrenkaGame` есть старые untracked-файлы `sprites_v2/heroes3/*` и
   `sprites_v2/try_isnet-general-use/*` (не относятся к интеграции, не трогались).
-- `public/sw.js`: `CACHE_VERSION`/`FALLBACK_RELEASE` = `grenka-v5`;
+- `public/sw.js`: `CACHE_VERSION`/`FALLBACK_RELEASE` = `grenka-v6`;
   `blood-battle.html` в PRECACHE, для него отдельная network-first ветка с
   fallback в кэш; shell-навигация кэширует только `index.html`.
 - Puppeteer-скрипты импортируют `puppeteer-core` из
@@ -344,6 +366,12 @@ cp apps/bloodify-arena/web/index.html /root/projects/GrenkaGame/bloodify-arena.h
    (`.github/workflows/ci.yml`: unit + Chrome smoke/e2e + Blood Browser смоук).
 6. Пилот кат-ина/промо: Bob-артефакты и разбор Bloodshot в
    `promo/bloodshot-pilot/`.
+7. Боевой feel (этапы 1–2 плана): ролевые кривые атак и `drawAttackFx`,
+   хитстоп/тряска по силе удара (sim + renderer), направленный кик камеры,
+   impact-frame, искры, пепел, чип-полоса HP, отлёт/растворение при смерти,
+   pop/squash и деклаттер цифр, виньетка от зума; `prefers-reduced-motion`
+   уважается. Добавлены `scripts/battle-visual.mjs` (`audit:battle`), CI-шаг,
+   changelog/sw `grenka-v6`.
 
 ## Возможные следующие шаги
 
