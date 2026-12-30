@@ -912,6 +912,7 @@ const S = {
   soundOn: true,
   speed: 1,
   autoUlt: true,
+  paused: false,
   booted: false,
   screen: 'menu',
   resultShown: false,
@@ -1097,6 +1098,7 @@ function startBattle() {
   wasm.arena_start(gameH, bits, S.spell, S.mode, S.difficulty, S.stage, seed);
   S.autoUlt = true;
   wasm.arena_set_auto(gameH, 1);
+  S.paused = false;
   S.screen = 'battle';
   S.resultShown = false;
   S.resultPending = null;
@@ -1169,10 +1171,21 @@ function castSpell() {
   wasm.arena_cast_spell(gameH);
 }
 
-function toggleAuto() {
-  S.autoUlt = !S.autoUlt;
-  wasm.arena_set_auto(gameH, S.autoUlt ? 1 : 0);
+function emitSettings() {
+  try {
+    window.dispatchEvent(new CustomEvent('bloodify:settings', {
+      detail: { auto: S.autoUlt, speed: S.speed },
+    }));
+  } catch (e) {}
+}
+function setAuto(v) {
+  S.autoUlt = !!v;
+  if (wasm && gameH) wasm.arena_set_auto(gameH, S.autoUlt ? 1 : 0);
   updateAutoBtn();
+  emitSettings();
+}
+function toggleAuto() {
+  setAuto(!S.autoUlt);
 }
 function updateAutoBtn() {
   $('auto-btn').classList.toggle('active', S.autoUlt);
@@ -1184,13 +1197,19 @@ function updateSpeedButtons() {
   const s4 = $('speed4-btn');
   if (s4) s4.classList.toggle('active', S.speed === 4);
 }
-function toggleSpeed() {
-  S.speed = S.speed === 1 ? 2 : (S.speed === 2 ? 4 : 1);
+function setSpeed(v) {
+  S.speed = v === 4 ? 4 : (v === 2 ? 2 : 1);
   updateSpeedButtons();
+  emitSettings();
+}
+function toggleSpeed() {
+  setSpeed(S.speed === 1 ? 2 : (S.speed === 2 ? 4 : 1));
 }
 function setSpeed4() {
-  S.speed = S.speed === 4 ? 1 : 4;
-  updateSpeedButtons();
+  setSpeed(S.speed === 4 ? 1 : 4);
+}
+function setPaused(v) {
+  S.paused = !!v;
 }
 function toggleSound() {
   S.muted = !S.muted;
@@ -1608,7 +1627,7 @@ function frame(now) {
       pf.acc = 0; pf.n = 0;
     }
   }
-  if (S.screen === 'battle') {
+  if (S.screen === 'battle' && !S.paused) {
     accumulator += dt;
     let steps = 0;
     const maxSteps = 6;
@@ -1720,6 +1739,7 @@ async function boot() {
       get handle() { return gameH; },
       get state() { return S; },
       startBattle, backToMenu, castAllyUltByHero, castSpell, toggleAuto, toggleSpeed,
+      setAuto, setSpeed, setPaused,
       advance(seconds) {
         const n = Math.min(7200, Math.max(1, Math.round(seconds * 60)));
         for (let i = 0; i < n; i++) wasm.arena_step(gameH, FIXED_DT);
@@ -4041,6 +4061,7 @@ function drawVignette() {
   let cfg = null;
   let started = false;
   let sentEnd = false;
+  let holdPaused = false;
 
   function post(msg) {
     try { window.parent.postMessage(msg, '*'); } catch (e) {}
@@ -4069,10 +4090,14 @@ function drawVignette() {
       let bits = 0;
       for (let i = 0; i < S.squad.length; i++) bits |= (1 << (S.squad[i] | 0));
       B.wasm.arena_start(B.handle, bits, S.spell, S.mode, S.difficulty, S.stage, (cfg.seed >>> 0) || 12345);
-      B.wasm.arena_set_auto(B.handle, S.autoUlt ? 1 : 0);
       B.wasm.arena_set_master(B.handle, cfg.muted ? 0 : 0.85);
     }
     started = true;
+    // startBattle() сбрасывает авто-ульты на true — возвращаем настройки из cfg.
+    if (typeof B.setAuto === 'function') B.setAuto(cfg.auto !== false);
+    else if (B.wasm && B.handle) B.wasm.arena_set_auto(B.handle, cfg.auto !== false ? 1 : 0);
+    if (typeof B.setSpeed === 'function') B.setSpeed(cfg.speed || 1);
+    if (typeof B.setPaused === 'function') B.setPaused(holdPaused);
     post({ type: 'arena:started' });
     return true;
   }
@@ -4143,7 +4168,23 @@ function drawVignette() {
       post({ type: 'arena:quit' });
     } else if (d.type === 'arena:restart') {
       if (started && window.BLOODIFY) window.BLOODIFY.startBattle();
+    } else if (d.type === 'arena:pause') {
+      holdPaused = true;
+      if (window.BLOODIFY && typeof window.BLOODIFY.setPaused === 'function') {
+        window.BLOODIFY.setPaused(true);
+      }
+    } else if (d.type === 'arena:resume') {
+      holdPaused = false;
+      if (window.BLOODIFY && typeof window.BLOODIFY.setPaused === 'function') {
+        window.BLOODIFY.setPaused(false);
+      }
     }
+  });
+
+  // HUD Blood (Авто / ×1×2×4) сообщает оболочке о смене настроек.
+  window.addEventListener('bloodify:settings', function (ev) {
+    if (!started || !ev || !ev.detail) return;
+    post({ type: 'arena:settings', auto: !!ev.detail.auto, speed: ev.detail.speed | 0 });
   });
 
   // Escape inside the iframe must not fall through to the hidden standalone menu.
