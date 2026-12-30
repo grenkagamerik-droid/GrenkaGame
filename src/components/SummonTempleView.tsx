@@ -356,7 +356,7 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
                           </span>
                         )}
                       </div>
-                      <div className="text-xs font-semibold text-white truncate max-w-full mt-1.5">
+                      <div className="text-xs font-semibold text-white max-w-full leading-tight break-words mt-1.5">
                         {h.name}
                       </div>
                       <div className="text-[11px] font-semibold text-[var(--brass-soft)] tabular-nums">
@@ -467,7 +467,7 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
                           <Lock className="w-3 h-3 text-[var(--brass-soft)] absolute -bottom-0.5 -right-0.5 bg-[var(--ink-800)] rounded-full p-0.5" />
                         )}
                       </div>
-                      <span className="text-[10px] font-semibold text-[var(--paper)] truncate max-w-full mt-1">
+                      <span className="text-[10px] font-semibold text-[var(--paper)] max-w-full leading-tight break-words mt-1">
                         {HERO_DB[id].name}
                       </span>
                     </button>

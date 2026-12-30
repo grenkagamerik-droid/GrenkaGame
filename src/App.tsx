@@ -3226,8 +3226,8 @@ export function App() {
                             <Icon className="w-5 h-5" />
                           </span>
                           <div className="min-w-0 flex-1">
-                            <div className="font-bold text-sm text-[var(--paper)] flex items-center justify-between gap-1">
-                              <span className="truncate">{item.title}</span>
+                            <div className="font-bold text-sm text-[var(--paper)] flex items-start justify-between gap-1">
+                              <span className="leading-snug break-words">{item.title}</span>
                               <ArrowUpRight className="w-4 h-4 text-[var(--brass-soft)] opacity-60 group-hover:opacity-100 shrink-0" />
                             </div>
                             <p className="text-xs text-[var(--paper-2)] mt-0.5 leading-snug">{item.sub}</p>

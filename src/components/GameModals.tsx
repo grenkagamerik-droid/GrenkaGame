@@ -911,7 +911,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                           />
                         ))}
                       </span>
-                      <span className="font-semibold text-sm truncate">{p.name}</span>
+                      <span className="font-semibold text-sm leading-snug break-words">{p.name}</span>
                     </div>
                     {lockedCount > 0 && (
                       <span className="text-xs font-bold text-[var(--brass-soft)] flex items-center gap-1 shrink-0">
@@ -2293,7 +2293,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                           className="rounded-2xl bg-[var(--ink-800)] border border-[var(--brass)]/22 px-3.5 py-2.5 flex items-center justify-between gap-2"
                         >
                           <div className="min-w-0">
-                            <div className="text-xs font-bold text-[var(--paper)] truncate">{b.reason}</div>
+                            <div className="text-xs font-bold text-[var(--paper)] leading-snug break-words">{b.reason}</div>
                             <div className="text-[11px] text-[var(--paper-2)] tabular-nums">
                               Этап {b.stageLabel} · Ярус {b.towerFloor} · БМ {b.power.toLocaleString('ru-RU')} ·{' '}
                               {new Date(b.ts).toLocaleTimeString('ru-RU', {
@@ -2772,7 +2772,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                           data-report-fact={f.id}
                           className="rounded-xl bg-white/[0.04] border border-[var(--brass)]/16 px-2.5 py-1.5 min-w-0"
                         >
-                          <div className="text-[9px] font-semibold uppercase tracking-wide text-[var(--paper-2)]/65 truncate">
+                          <div className="text-[9px] font-semibold uppercase tracking-wide text-[var(--paper-2)]/65 leading-tight break-words">
                             {f.label}
                           </div>
                           <div className="text-xs font-extrabold text-[var(--paper)] tabular-nums leading-tight mt-0.5 break-words">
@@ -2888,7 +2888,7 @@ export const GameModals: React.FC<GameModalsProps> = ({
                           <div className="font-display text-base font-bold text-[var(--paper)] truncate">
                             {reportMvp.name}
                           </div>
-                          <div className="text-[10px] font-semibold text-[var(--paper-2)]/75 truncate">
+                          <div className="text-[10px] font-semibold text-[var(--paper-2)]/75 leading-snug break-words">
                             оценка {reportMvp.grade} · {reportMvp.summary}
                           </div>
                         </div>

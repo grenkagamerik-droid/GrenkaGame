@@ -480,8 +480,8 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
                         }`}
                       />
                       <div className="min-w-0 flex-1">
-                        <div className="text-xs font-semibold text-white truncate flex items-center gap-1">
-                          <span className="truncate">{HERO_DB[id].name}</span>
+                        <div className="text-xs font-semibold text-white flex items-start gap-1">
+                          <span className="leading-snug break-words">{HERO_DB[id].name}</span>
                           {isMerc && (
                             <span className="text-[9px] font-extrabold text-[var(--brass-soft)] shrink-0">★Н</span>
                           )}

@@ -893,8 +893,8 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                                   )}
                                 </div>
                                 <div className="min-w-0 w-full sm:w-auto sm:flex-1">
-                                  <div className="text-[10px] sm:text-[11px] font-bold truncate leading-tight flex items-center justify-center sm:justify-start gap-1">
-                                    <span className="truncate">{HERO_DB[heroId].name}</span>
+                                  <div className="text-[10px] sm:text-[11px] font-bold leading-tight flex items-center justify-center sm:justify-start gap-1">
+                                    <span className="leading-snug break-words">{HERO_DB[heroId].name}</span>
                                     {isMerc && (
                                       <span className="text-[9px] font-extrabold text-[var(--brass-soft)] shrink-0">★Н</span>
                                     )}
@@ -1539,7 +1539,7 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                         hpPct <= 0 ? 'grayscale opacity-50' : ''
                       }`}
                     />
-                    <div className="text-[10px] font-bold truncate text-center mt-0.5 leading-tight">
+                    <div className="text-[10px] font-bold text-center mt-0.5 leading-tight break-words">
                       {HERO_DB[id].name}
                     </div>
                     <div
