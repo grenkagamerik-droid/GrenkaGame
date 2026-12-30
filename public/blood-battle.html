@@ -350,6 +350,13 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
   box-shadow: 0 0 0 1px rgba(255,233,168,.5), 0 0 18px rgba(246,196,83,.5);
 }
 
+#battle :is(.timer-pill, .round-btn, .chip, .rail-btn, .boss-bar, .kf-item) { backdrop-filter: none; }
+#battle .right-rail { gap: 4px; }
+#battle .rail-btn { border-radius: 13px; padding: 0; font-size: 11px; }
+#battle #speed-btn { font-size: 16px; color: #a5f4ff; background: #112449; border-color: #79dcff; box-shadow: 0 2px 6px #020b28; }
+#battle #speed-btn.capped { color: #ffcb8c; border-color: #ffad76; }
+#battle #restart-btn { margin-top: 9px; color: #d9cef1; border-color: #9388b1; }
+#battle :focus-visible { outline: 2px solid white; outline-offset: 2px; }
 .boss-bar {
   position: absolute; top: calc(64px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
   width: calc(100% - 16px); max-width: 460px; padding: 6px 10px 7px; border-radius: 13px;
@@ -379,6 +386,11 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 .telegraph.interrupt:active { transform: scale(.98); background: rgba(246,196,83,.32); }
 @keyframes flash { from { filter: brightness(.9); } to { filter: brightness(1.3); } }
 
+#boss-bar:not(.hidden) ~ .notice { top: calc(123px + env(safe-area-inset-top)); font-size: 11px; letter-spacing: 0; }
+#boss-cast-label { white-space: nowrap; color: #ffc8c8; }
+#boss-bar .danger { animation: none; font-size: 11px; padding: 7px 2px; pointer-events: none; }
+#boss-bar .interrupt { background: linear-gradient(115deg,#ffde88,#ffad50); color: #32140d; }
+#battle > :is(.notice,.kill-feed,.combo-banner) { pointer-events: none; }
 .notice {
   position: absolute; top: 10.5%; left: 50%; transform: translateX(-50%);
   padding: 7px 16px; border-radius: 999px; font-family: var(--display);
@@ -397,122 +409,59 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 @keyframes comboIn { from { opacity: 0; transform: translate(-50%,-50%) scale(1.5); } to { opacity: 1; transform: translate(-50%,-50%) scale(1); } }
 
 #bottom-hud {
-  position: absolute; left: 0; right: 0; bottom: calc(8px + env(safe-area-inset-bottom));
-  display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 4px;
-  padding: 0 6px; pointer-events: none;
+  position: absolute; left: 0; right: 0; bottom: env(safe-area-inset-bottom);
+  display: grid; grid-template-columns: minmax(0,1fr) 56px; align-items: center; gap: 7px;
+  padding: 10px 7px 9px; background: linear-gradient(transparent, #100b24eb 40%, #090618);
 }
-.dock-side { display: flex; align-items: flex-end; padding-bottom: 6px; }
-.dock-side.left { justify-content: flex-start; }
-.dock-side.right { justify-content: flex-end; }
-.dock-center { display: flex; flex-direction: column; align-items: center; gap: 5px; pointer-events: auto; }
-.ult-row { display: flex; align-items: flex-end; justify-content: center; padding: 0 2px; }
+.dock-center { min-width: 0; }
+.ult-row { display: flex; gap: 4px; justify-content: center; }
 .ult-card {
-  position: relative; width: 54px; height: 72px; min-width: 44px; min-height: 60px;
-  margin-left: -10px; padding: 0; text-align: center;
-  transform: skewX(-8deg); transform-origin: bottom center;
-  border-radius: 7px; border: 1.5px solid rgba(246,196,83,.38);
-  background: linear-gradient(165deg, #2a1c52, #0c071c);
-  box-shadow: 0 5px 14px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.12);
-  overflow: hidden; transition: transform .14s, box-shadow .14s, border-color .14s;
-  pointer-events: auto;
+  position: relative; flex: 1 1 0; min-width: 44px; max-width: 78px; height: clamp(86px, 12vh, 108px);
+  padding: 0; overflow: hidden; border: 1px solid #b7a0cfaa; border-radius: 10px 10px 6px 6px;
+  background: linear-gradient(155deg, var(--hc), #130e2a 75%); box-shadow: 0 4px 7px #03010fc9;
+  transition: transform .16s ease-out, border-color .16s;
 }
-.ult-card:first-child { margin-left: 0; }
-.ult-card:active { transform: skewX(-8deg) translateY(-2px); }
-.ult-card .u-portrait {
-  position: absolute; inset: 0; background-size: cover; background-position: 50% 18%;
-  background-color: #1a1030;
-}
+.u-portrait { position: absolute; inset: 0 0 20%; background: 50% 15% / cover no-repeat; }
 .ult-card::before {
   content: ''; position: absolute; inset: 0; z-index: 1;
-  background: linear-gradient(180deg, rgba(8,4,20,.05) 0%, rgba(8,4,20,.12) 42%, rgba(8,4,20,.94) 100%);
+  background: linear-gradient(#150b2544, transparent 25%, transparent 38%, #0b0718f5 70%);
 }
-.ult-card .u-keys {
-  position: absolute; top: 3px; left: 4px; z-index: 2; font-size: 9px; font-weight: 700;
-  padding: 1px 4px; border-radius: 3px; background: rgba(4,2,12,.7); color: #fff;
-  transform: skewX(8deg); border: 1px solid rgba(255,255,255,.18);
+.u-keys, .u-bonus, .u-state, .u-name, .u-bars { position: absolute; z-index: 2; font-weight: 700; }
+.u-keys { top: 0; left: 0; font-size: 9px; padding: 2px 4px; background: #080719cc; border-radius: 0 0 6px; }
+.u-bonus { right: 0; top: 0; font-size: 9px; display: grid; gap: 2px; }
+.u-bonus > * { display: none; border-radius: 0 0 0 6px; padding: 2px 3px; font-style: normal; color: #100b20; }
+.link .u-bonus i { display: block; background: #ddaaff; }
+.ray .u-bonus b { display: block; background: #6deaff; }
+.u-name, .u-state, .ult-card::after {
+  left: 0; right: 0; font-family: var(--display); font-size: clamp(10px,2.7vw,12px); line-height: 15px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.ult-card .u-ult-diamond {
-  position: absolute; top: 4px; right: 4px; z-index: 2;
-  width: 17px; height: 17px; border-radius: 50%; display: grid; place-items: center;
-  font-size: 9px; color: rgba(255,255,255,.45);
-  background: rgba(6,3,16,.72); border: 1px solid rgba(246,196,83,.45);
-  transform: skewX(8deg); transition: .15s;
+.u-name { bottom: 18px; text-shadow: 0 1px 3px black; }
+.u-state { bottom: 34px; }
+.u-bars { left: 3px; right: 3px; bottom: 4px; display: grid; gap: 3px; }
+.u-hp, .u-ring { height: 4px; background: #36304c; border-radius: 2px; overflow: hidden; }
+.u-ring { height: 6px; }
+.u-bars i { display: block; height: 100%; transform-origin: left; background: linear-gradient(90deg,#23aa69,#9afa8e); }
+.u-ring i { background: linear-gradient(90deg,#8661ff,#68e6ff); transform: scaleX(0); }
+.ready .u-ring i { background: #ffdb69; }
+.ult-card.ready, .ult-card.casting {
+  border-color: #fff7b8; box-shadow: 0 0 0 1px #ffcd4f, 0 0 16px #ffab49c2;
+  transform: translateY(-5px);
 }
-.ult-card .u-name {
-  position: absolute; left: 0; right: 0; bottom: 14px; z-index: 2;
-  font-family: var(--display); font-size: 9px; color: #fff;
-  letter-spacing: .02em; text-shadow: 0 1px 4px #000, 0 0 8px #000;
-  transform: skewX(8deg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  padding: 0 4px;
+.u-state:not(:empty), .ult-card.buffered::after, .ult-card.denied::after { background: #361d4f; color: #f0dafa; }
+.ult-card.ready .u-state { background: linear-gradient(#fff3b4,#ffc148); color: #321805; }
+.ult-card.perfect .u-state { background: #ff944d; color: #251200; }
+.ult-card.casting { border-color: white; box-shadow: 0 0 15px #70eaff; }
+.ult-card.casting .u-state { background: #aafaff; color: #0a1941; }
+.ult-card.buffered::after, .ult-card.denied::after {
+  position: absolute; bottom: 34px; z-index: 3; content: 'Жду'; font-weight: bold;
 }
-.ult-card .u-bars {
-  position: absolute; left: 0; right: 0; bottom: 0; z-index: 2;
-  display: flex; flex-direction: column; gap: 1px; padding: 0 2px 2px;
-}
-.ult-card .u-hp, .ult-card .u-ring {
-  display: block; border-radius: 2px; background: rgba(2,1,8,.85); overflow: hidden;
-  border: 1px solid rgba(0,0,0,.7);
-}
-.ult-card .u-hp { height: 5px; }
-.ult-card .u-ring { height: 3px; }
-.ult-card .u-hp > i {
-  display: block; height: 100%; width: 100%;
-  transform-origin: left center; transform: scaleX(1);
-  background: linear-gradient(90deg, #22a85a, #9dff86);
-  transition: transform .12s linear;
-}
-.ult-card .u-ring > i {
-  display: block; height: 100%; width: 100%;
-  transform-origin: left center; transform: scaleX(0);
-  background: linear-gradient(90deg, #38bdf8, #a78bfa);
-  transition: transform .1s linear;
-}
-.ult-card.ready {
-  border-color: var(--gold);
-  box-shadow: 0 0 0 1px var(--gold), 0 0 22px rgba(246,196,83,.62), 0 6px 16px rgba(0,0,0,.6);
-  animation: readyPulse .75s infinite alternate;
-}
-.ult-card.ready .u-ult-diamond {
-  background: linear-gradient(145deg, var(--gold-2), var(--gold)); color: #2a1a00;
-  border-color: #fff3c8; box-shadow: 0 0 12px rgba(246,196,83,.9);
-}
-.ult-card.ready .u-ring > i { background: linear-gradient(90deg, var(--gold-2), var(--gold)); }
-.ult-card.link { border-color: #c4a8ff; box-shadow: 0 0 0 1px #c4a8ff, 0 0 16px rgba(154,107,255,.55), 0 5px 14px rgba(0,0,0,.65); }
-.ult-card.link .u-name { color: #eadcff; }
-.ult-card.ray { border-color: #7dd3fc; box-shadow: 0 0 0 1px #7dd3fc, 0 0 16px rgba(56,189,248,.55), 0 5px 14px rgba(0,0,0,.65); }
-.ult-card.ray .u-name { color: #d6f3ff; }
-.ult-card.perfect { border-color: #ff9d4d; box-shadow: 0 0 0 1px #ff9d4d, 0 0 22px rgba(255,138,61,.7), 0 6px 16px rgba(0,0,0,.6); }
-.ult-card.perfect .u-ult-diamond { background: linear-gradient(145deg, #ffe1b8, #ff8a3d); color: #2a1000; border-color: #fff0dc; }
-.ult-card.perfect::after {
-  content: '+30%'; position: absolute; left: 4px; right: 4px; top: 24px; z-index: 2;
-  font-family: var(--display); font-size: 9px; font-weight: 700; color: #fff3e2;
-  text-shadow: 0 1px 5px #000; transform: skewX(8deg); pointer-events: none;
-}
-.ult-card.buffered { border-color: #9ca3af; }
-.ult-card.denied { border-color: #ff5d6c; animation: ultDenied .22s ease-out; }
-@keyframes ultDenied {
-  0% { transform: skewX(-8deg) translateX(0); }
-  30% { transform: skewX(-8deg) translateX(-3px); }
-  60% { transform: skewX(-8deg) translateX(3px); }
-  100% { transform: skewX(-8deg) translateX(0); }
-}
-@keyframes readyPulse {
-  from { transform: skewX(-8deg) translateY(0); }
-  to { transform: skewX(-8deg) translateY(-4px); }
-}
-.ult-card.dead { filter: grayscale(1) brightness(.55); opacity: .6; }
-.ult-card.dead::after {
-  content: '✕'; position: absolute; inset: 0; z-index: 3; display: grid; place-items: center;
-  font-size: 22px; color: #ff6b78; text-shadow: 0 2px 6px #000;
-}
-
-.dock-pips { display: flex; gap: 7px; padding: 2px 0 1px; }
-.dock-pips i {
-  width: 6px; height: 6px; transform: rotate(45deg); display: block;
-  background: linear-gradient(145deg, #ffe9a8, #f6c453);
-  border: 1px solid #fff3c8; box-shadow: 0 0 8px rgba(246,196,83,.55);
-}
-.dock-pips i:nth-child(2n) { background: rgba(20,12,36,.9); border-color: rgba(246,196,83,.45); box-shadow: none; }
+.ult-card.denied::after { content: 'Рано'; background: #9a2540; color: white; }
+.ult-card.denied { border-color: #ff7588; animation: ultDenied .22s ease-out; }
+@keyframes ultDenied { 35% { transform: translateX(-2px); } 70% { transform: translateX(2px); } }
+.ult-card.dead .u-portrait { filter: grayscale(1); opacity: .4; }
+.ult-card.dead .u-state { background: #201931; color: #ffb7bf; }
+.ult-card:active { transform: translateY(2px); }
 
 .spell-btn {
   position: relative; width: 56px; height: 56px;
@@ -653,8 +602,6 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 
 /* ================= PHONE TWEAKS ================= */
 @media (max-width: 370px) {
-  .ult-card { width: 50px; height: 68px; margin-left: -8px; }
-  .ult-card .u-name { font-size: 9px; }
   .spell-btn { width: 56px; height: 56px; }
   .rail-btn { width: 44px; height: 44px; font-size: 10px; }
   .timer-crest { width: 22px; height: 22px; font-size: 12px; }
@@ -807,10 +754,8 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
       <div id="kill-feed" class="kill-feed"></div>
 
       <div id="bottom-hud">
-        <div class="dock-side left"></div>
         <div class="dock-center">
           <div id="ult-row" class="ult-row"></div>
-          <div class="dock-pips"><i></i><i></i><i></i><i></i><i></i></div>
         </div>
         <div class="dock-side right">
           <button id="spell-btn" class="spell-btn" title="Боевое заклинание (Q)">
@@ -1250,6 +1195,11 @@ function startBattle(options) {
   S.resultShown = false;
   S.resultPending = null;
   S.resultPendingAt = 0;
+  // Tide targets the spawn column even when a hero later moves or is pulled.
+  S.spawnColumns = [];
+  for (const u of readSnapshot().units) {
+    if (u.team === 0) S.spawnColumns[u.idx] = Math.round((u.x - 0.27) / 0.23);
+  }
   S.lastSnap = null;
   S.noticeKey = '';
   S.lastHud = {};
@@ -1343,10 +1293,12 @@ function buildUltCards() {
     card.style.setProperty('--hc', h.color);
     const purl = portraitUrl(h.id);
     card.innerHTML = `<span class="u-portrait" style="background-image:url('${purl}')"></span>` +
-      `<span class="u-keys">${i + 1}</span><span class="u-ult-diamond">✦</span>` +
+      `<span class="u-keys">${i + 1}</span><span class="u-bonus"><i>Связь</i><b>Луч</b></span>` +
+      `<span class="u-state"></span>` +
       `<span class="u-name">${h.name}</span>` +
       `<span class="u-bars"><span class="u-hp"><i></i></span><span class="u-ring"><i></i></span></span>`;
     card.title = `${h.name} — ${h.ult}`;
+    card._state = card.querySelector('.u-state');
     card._ring = card.querySelector('.u-ring > i');
     card._hp = card.querySelector('.u-hp > i');
     card.addEventListener('click', (e) => { e.stopPropagation(); castAllyUltByHero(list[i]); });
@@ -1458,24 +1410,29 @@ function toggleAuto() {
   setAuto(!S.autoUlt);
 }
 function updateAutoBtn() {
+  $('auto-btn').setAttribute('aria-pressed', String(S.autoUlt));
   $('auto-btn').classList.toggle('active', S.autoUlt);
   $('auto-btn').textContent = S.autoUlt ? 'Авто' : 'Ручн.';
 }
 function updateSpeedButtons() {
   const charging = !!(S.lastSnap && S.lastSnap.bossCast > 0 && S.lastSnap.bossAlive > 0.5);
   const shown = Math.min(S.speed, charging ? 2 : 4);
-  if (S.shownSpeed === shown) return;
+  const capped = shown !== S.speed;
+  if (S.shownSpeed === shown && S.speedCapped === capped) return;
+  S.speedCapped = capped;
   S.shownSpeed = shown;
   $('speed-btn').textContent = '×' + shown;
-  $('speed-btn').classList.toggle('active', shown === 2);
-  $('speed-btn').setAttribute('aria-pressed', shown === 2 ? 'true' : 'false');
+  $('speed-btn').classList.toggle('active', shown !== 1);
+  $('speed-btn').classList.toggle('capped', capped);
+  $('speed-btn').setAttribute('aria-pressed', shown !== 1 ? 'true' : 'false');
   $('speed-btn').title = charging && S.speed === 4
     ? 'Скорость ×2 на время заряда босса'
     : 'Скорость боя (F)';
   const s4 = $('speed4-btn');
   if (s4) {
-    s4.classList.toggle('active', shown === 4);
-    s4.setAttribute('aria-pressed', shown === 4 ? 'true' : 'false');
+    s4.textContent = S.speed === 4 ? '×1' : '×4';
+    s4.title = S.speed === 4 ? 'Вернуть скорость ×1' : 'Скорость ×4';
+    s4.setAttribute('aria-label', s4.title);
   }
 }
 function setSpeed(v) {
@@ -1705,6 +1662,10 @@ function pushKillFeed(u) {
   }, 4200);
 }
 
+function owlLinked(s) {
+  return s.units.some(u => u.alive && u.team && !u.isBoss);
+}
+
 function updateHud(s) {
   const lh = S.lastHud;
   const setText = (id, val) => { if (lh[id] !== val) { lh[id] = val; $(id).textContent = val; } };
@@ -1742,7 +1703,7 @@ function updateHud(s) {
   if (bossUnit) {
     bossBar.classList.remove('hidden');
     const meta = heroMeta(bossUnit.hero, true);
-    setText('boss-name', meta.name + (s.mode >= 1.5 ? ' · Мировой Лорд' : ''));
+    setText('boss-name', meta.name);
     const ph = s.mode >= 1.5 && s.bossPhase > 0 ? `Фаза ${Math.round(s.bossPhase) + 1}` : '';
     setText('boss-phase', ph);
     const hpPct = clamp(bossUnit.hp / Math.max(1, bossUnit.maxHp), 0, 1) * 100;
@@ -1751,23 +1712,19 @@ function updateHud(s) {
     $('boss-shield-fill').style.transform = 'scaleX(' + (Math.min(100, shPct) / 100).toFixed(4) + ')';
     $('boss-rage-fill').style.transform = 'scaleX(' + (clamp(bossUnit.bossRage, 0, 100) / 100).toFixed(4) + ')';
     const casting = s.bossCast > 0;
-    setText('boss-cast-label', casting ? `ЗАРЯД ${s.bossCast.toFixed(1)} с` : '');
+    setText('boss-cast-label', casting ? `Удар через ${Math.max(0.1,s.bossCast).toFixed(1)} с` : '');
     const tel = $('boss-telegraph');
     if (casting) {
-      tel.classList.remove('hidden');
-      const isGuardian = Math.round(bossUnit.hero) === 21;
-      tel.className = 'telegraph ' + (isGuardian ? 'interrupt' : 'danger');
-      if (isGuardian) {
-        tel.textContent = '⚡ ПРЕРВАТЬ КАРУ СТРАЖА';
-        tel.setAttribute('role', 'button');
-        tel.setAttribute('tabindex', '0');
-        tel.setAttribute('aria-label', 'Прервать Кару Стража');
-      } else {
-        tel.removeAttribute('role');
-        tel.removeAttribute('tabindex');
-        tel.removeAttribute('aria-label');
-        if (Math.round(bossUnit.hero) === 22) tel.textContent = `♆ ГНЕВ ПРИЛИВА · Волна по колонке ${Math.round(s.bossLane) + 1}! Рассредоточь отряд!`;
-        else tel.textContent = '☾ ПОЛНОЧНАЯ МГЛА · Убей крыльев, чтобы ослабить удар!';
+      const guardian = bossUnit.hero === 21;
+      const warning = guardian ? '⚡ Прервать Кару · удар по отряду' : bossUnit.hero === 22
+        ? `Прилив · колонка ${s.bossLane + 1} · без прерывания`
+        : `Мгла · ${owlLinked(s) ? 'усилена связью' : 'без связи'} · без прерывания`;
+      if (tel.textContent !== warning || tel.classList.contains('hidden')) {
+        tel.className = 'telegraph ' + (guardian ? 'interrupt' : 'danger');
+        tel.textContent = warning;
+        tel.setAttribute('role', guardian ? 'button' : 'status');
+        if (guardian) tel.tabIndex = 0;
+        else tel.removeAttribute('tabindex');
       }
     } else {
       tel.classList.add('hidden');
@@ -1778,13 +1735,13 @@ function updateHud(s) {
 
   // Ult cut-in takes over the screen: hide HTML banners/feed so they never
   // stack on top of the cinematic banner.
-  const cutinActive = s.cutinHero >= 0 && s.cutinMax > 0.01 && s.cutinT < s.cutinMax;
+  const cutinActive = s.cutinHero >= 0 && s.cutinMax > 0.01 && s.cutinT < 0.55;
   const kfEl = $('kill-feed');
-  if (kfEl) kfEl.style.visibility = cutinActive ? 'hidden' : '';
+  if (kfEl) kfEl.style.visibility = cutinActive || s.bossCast > 0 ? 'hidden' : '';
 
   // Notice.
   const notice = $('notice');
-  if (!cutinActive && s.noticeT > 0 && s.noticeCode > 0.5) {
+  if (!cutinActive && !s.bossCast && s.noticeCode !== 20 && s.noticeT > 0 && s.noticeCode > 0.5) {
     const fn = NOTICES[Math.round(s.noticeCode)];
     const text = fn ? fn(s.noticeArg) : '';
     const key = Math.round(s.noticeCode) + ':' + Math.round(s.noticeArg);
@@ -1799,7 +1756,7 @@ function updateHud(s) {
 
   // Combo banner.
   const cb = $('combo-banner');
-  if (!cutinActive && s.comboBanner >= 0 && s.comboBannerT < s.comboBannerMax) {
+  if (!cutinActive && !s.bossCast && s.comboBanner >= 0 && s.comboBannerT < s.comboBannerMax) {
     const c = COMBOS[clamp(Math.round(s.comboBanner), 0, COMBOS.length - 1)];
     cb.classList.remove('hidden');
     const key = 'cb' + Math.round(s.comboBanner);
@@ -1817,7 +1774,7 @@ function updateHud(s) {
   const spellReady = s.spellCd <= 0 && s.phase === 1;
   const sb = $('spell-btn');
   sb.classList.toggle('ready', spellReady);
-  $('spell-cd').textContent = s.spellCd > 0.05 ? Math.ceil(s.spellCd) : '';
+  setText('spell-cd', s.spellCd > 0.05 ? String(Math.ceil(s.spellCd)) : '');
   if (lh.spellIcon !== sp.icon) { lh.spellIcon = sp.icon; $('spell-icon').textContent = sp.icon; $('spell-name').textContent = sp.name; }
 
   // Ult cards + round pips.
@@ -1837,9 +1794,11 @@ function updateHud(s) {
       pipEls[ci].classList.toggle('on', alivePip);
       pipEls[ci].classList.toggle('ready', !!(alivePip && u.energy >= 99.5 && u.stun <= 0 && u.poly <= 0));
     }
+    card.classList.toggle('buffered', S.ultBuffer?.heroIdx === heroIdx);
     if (!u) {
+      card.setAttribute('aria-label', card.title + ': выбыл');
       card.classList.add('dead');
-      card.classList.remove('ready', 'link', 'ray', 'perfect', 'buffered');
+      card.classList.remove('ready', 'link', 'ray', 'perfect', 'buffered', 'casting');
       if (card._ring) card._ring.style.transform = 'scaleX(0)';
       if (card._hp) card._hp.style.transform = 'scaleX(0)';
       continue;
@@ -1848,12 +1807,19 @@ function updateHud(s) {
     card.classList.toggle('dead', !alive);
     const ready = alive && u.energy >= 99.5 && u.stun <= 0 && u.poly <= 0;
     card.classList.toggle('ready', ready);
-    const linked = s.extraLinkT > 0 && Math.round(s.extraLinkUnit) === heroIdx;
+    const linked = alive && s.extraLinkT > 0 && Math.round(s.extraLinkUnit) === u.idx;
     card.classList.toggle('link', linked);
-    const ray = s.rayT > 0 && HEROES[heroIdx] && HEROES[heroIdx].id === 'mirel';
+    const ray = alive && s.rayT > 0 && HEROES[heroIdx] && HEROES[heroIdx].id === 'mirel';
     card.classList.toggle('ray', ray);
     const perfect = ready && ((Math.round(s.perfectMask) >> Math.round(u.idx)) & 1) === 1;
     card.classList.toggle('perfect', perfect);
+    const casting = alive && (u.ultFlash > 0.05 || (s.cutinTeam === 0 && s.cutinHero === heroIdx && s.cutinT < 0.55));
+    card.classList.toggle('casting', casting);
+    const state = !alive ? 'Выбыл' : casting ? 'Ульта' : perfect ? '✦ +30%' : ready ? 'Готово' :
+      u.stun > 0 || u.poly > 0 ? 'Блок' : '';
+    if (state !== card._state.textContent) card._state.textContent = state;
+    const label = `${card.title}: ${state || 'Заряд'}${linked ? ', связка' : ''}${ray ? ', луч' : ''}`;
+    if (label !== card._label) { card._label = label; card.setAttribute('aria-label', label); }
     const bar = card._ring || (card._ring = card.querySelector('.u-ring > i'));
     if (bar) bar.style.transform = 'scaleX(' + (clamp(u.energy, 0, 100) / 100).toFixed(3) + ')';
     const hpBar = card._hp || (card._hp = card.querySelector('.u-hp > i'));
@@ -2064,7 +2030,7 @@ async function boot() {
       const interruptBoss = () => {
         if (S.screen !== 'battle' || !S.lastSnap || isPaused() || S.pauseDialog) return;
         const boss = S.lastSnap.units.find(u => u.isBoss > 0.5 && u.alive > 0.5);
-        if (boss) wasm.arena_tap_unit(gameH, boss.idx);
+        if (boss && boss.hero === 21 && S.lastSnap.bossCast > 0) wasm.arena_tap_unit(gameH, boss.idx);
       };
       telBtn.addEventListener('click', interruptBoss);
       telBtn.addEventListener('keydown', (e) => {
@@ -2281,8 +2247,8 @@ const CAM = {
   anchorX: 0, anchorY: 0,
   pulse: 0, reduced: false,
 };
-const CAM_ZOOM_MIN = 1.02;
-const CAM_ZOOM_MAX = 1.78;
+const CAM_ZOOM_MIN = 1;
+const CAM_ZOOM_MAX = 1.52;
 // Renderer-side transient FX (shockwaves, boss banners, phase tracking).
 const RFX = {
   shocks: [], ripples: [], prevAlive: {}, prevPhase: -1, phaseBannerT: 0, phaseBannerMax: 0,
@@ -2428,15 +2394,17 @@ function camAnchor() {
 
 // Neutral world -> base screen projection (no camera zoom/pan yet).
 function worldBase(x, y, z) {
-  // Battle framing: compress depth scatter and lateral spread a little so the
-  // squads read as compact left/right formations and the auto-camera can push
-  // in closer on phone portrait. The menu showcase keeps its wide framing.
-  const battle = typeof S !== 'undefined' && S.screen === 'battle';
-  const wx = battle ? 0.5 + (x - 0.5) * 0.84 : x;
-  const wy = battle ? 0.5 + (y - 0.5) * 0.82 : y;
+  // Resolve exact unit anchors for beams, impacts and input as well as sprites.
+  const battle = S.screen === 'battle';
+  const wx = battle ? 0.5 + (x - 0.5) * 0.77 : x;
+  const wy = battle ? 0.5 + (y - 0.5) * 0.93 : y;
   const depth = clampN((wx - 0.16) / 0.68, -0.12, 1.16);
-  const spread = battle ? 0.90 : 1.22;
-  const sx = VW * 0.5 + (0.5 - wy) * VW * spread;
+  const spread = battle ? 1.08 : 1.22;
+  let sx = VW * 0.5 + (0.5 - wy) * VW * spread;
+  if (battle) {
+    const row = stageSlots.get(x);
+    if (row) sx = row.get(y) ?? sx;
+  }
   const gy = VH * (0.40 + depth * 0.40);
   const lift = VH * 0.30;
   return {
@@ -2444,8 +2412,49 @@ function worldBase(x, y, z) {
     y: gy - (z || 0) * lift,
     groundY: gy,
     depth,
-    scale: 0.84 + depth * 0.30,
+    scale: battle ? 0.90 + depth * 0.13 : 0.84 + depth * 0.30,
   };
+}
+
+// Separate close silhouettes along the row without moving simulation cells.
+// Keep the previous offsets for stable ordering when two fighters cross.
+const stageSlots = new Map();
+const stageShift = new Map();
+function arrangeStage(s, dt) {
+  stageSlots.clear();
+  const half = (camSafeRect().right - camSafeRect().left) / 2;
+  const slots = [];
+  for (const u of s.units) {
+    const b = worldBase(u.x, u.y, 0);
+    const h = (u.isBoss ? 188 : 130) * viewScale() * b.scale;
+    const old = stageShift.get(u.idx) || 0;
+    const offset = u.isBoss ? 0.06 : (u.team ? 0.028 : -0.028);
+    const x = b.x + VW * offset;
+    slots.push({ u, x: x + old * 0.65, origin: x, y: b.y, h, old });
+  }
+  const mid = VW * 0.5;
+  for (let pass = 0; pass < 6; pass++) {
+    for (const a of slots) {
+      if (!a.u.alive) continue;
+      for (const b of slots) {
+        if (!b.u.alive || b.u.idx <= a.u.idx) continue;
+        const dy = Math.abs(a.y - b.y);
+        const gap = (a.h + b.h) * 0.33 * clampN(1.4 - dy / Math.max(a.h,b.h), 0, 1);
+        const delta = b.x - a.x;
+        const push = Math.max(0, gap - Math.abs(delta)) * (delta < 0 ? -0.5 : 0.5);
+        a.x -= push; b.x += push;
+      }
+      const bound = Math.max(0, half - a.h * 0.34);
+      a.x = clampN(a.x, mid - bound, mid + bound);
+    }
+  }
+  for (const a of slots) {
+    const k = stageShift.has(a.u.idx) ? 1 - Math.exp(-dt * 18) : 1;
+    const shift = a.old + (a.x - a.origin - a.old) * k;
+    stageShift.set(a.u.idx, shift);
+    if (!stageSlots.has(a.u.x)) stageSlots.set(a.u.x, new Map());
+    stageSlots.get(a.u.x).set(a.u.y, a.origin + shift);
+  }
 }
 
 function worldToScreen(x, y, z, shx, shy) {
@@ -2932,6 +2941,7 @@ function drawBackground(time, shx, shy) {
   c.save();
   c.translate(shx * 0.35, shy * 0.35);
   c.drawImage(bgCache, 0, 0, VW, VH);
+  if (fxQuality() < 0.5 || CAM.reduced) { c.restore(); return; }
 
   const g = stageGeom();
   const cx = g.cx, hz = g.horizon;
@@ -3324,6 +3334,18 @@ function floatTextOf(f) {
   return '';
 }
 
+const floatOffsets = (() => {
+  const offsets = [[0, 0]];
+  for (const r of [17, 34, 51, 68, 85, 102, 120, 140, 160]) {
+    const n = Math.max(6, Math.round(r / 7));
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2 - Math.PI / 2;
+      offsets.push([Math.round(Math.cos(a) * r * 1.15), Math.round(Math.sin(a) * r * 0.85)]);
+    }
+  }
+  return offsets;
+})();
+
 // Greedy screen-space declutter: damage numbers / crits / heals never pile up
 // on top of each other or over hero faces.
 function layoutFloats(floats) {
@@ -3338,15 +3360,9 @@ function layoutFloats(floats) {
     order.push({ f, text, size, prio: (f.kind === 3 || f.kind === 9) ? 3 : (f.kind === 7 ? 2 : (f.kind === 4 ? 1 : 0)) });
   }
   order.sort((a, b) => b.prio - a.prio || b.f.life - a.f.life);
-  const placed = [];
-  const offsets = [[0, 0]];
-  for (const r of [17, 34, 51, 68, 85, 102, 120, 140, 160]) {
-    const n = Math.max(6, Math.round(r / 7));
-    for (let k = 0; k < n; k++) {
-      const a = (k / n) * Math.PI * 2 - Math.PI / 2;
-      offsets.push([Math.round(Math.cos(a) * r * 1.15), Math.round(Math.sin(a) * r * 0.85)]);
-    }
-  }
+  const placed = S.hitUnits.filter(h => h.unit.alive).map(h => ({
+    x: h.x - 23, y: h.y - h.r * 1.3 - 18, w: 46, h: 35,
+  }));
   const overlapArea = (box, p) => {
     const ox = Math.max(0, Math.min(box.x + box.w, p.x + p.w) - Math.max(box.x, p.x));
     const oy = Math.max(0, Math.min(box.y + box.h, p.y + p.h) - Math.max(box.y, p.y));
@@ -3356,14 +3372,16 @@ function layoutFloats(floats) {
     const { f, text, size } = item;
     const prog = 1 - Math.max(0, f.life) / Math.max(0.01, f.maxLife);
     const pos = worldToScreen(f.x, f.y, 0.56 + prog * 0.40);
+    const originY = worldToScreen(f.x, f.y, 0).y - (105 + prog * 55) * viewScale() * CAM.zoom;
     const w = Math.max(size * 0.7, text.length * size * 0.60) * 1.14;
     const h = size * 1.08 * 1.16;
+    const offsets = floatOffsets;
     let chosen = offsets[0];
     let chosenBox = null;
     let best = null;
     for (const off of offsets) {
-      const cx = pos.x + off[0];
-      const cy = pos.y + off[1];
+      const cx = clampN(pos.x + off[0], rect.left + w / 2, rect.right - w / 2);
+      const cy = clampN(originY + off[1], rect.top + h / 2, rect.bottom - h / 2);
       const box = { x: cx - w * 0.5, y: cy - h * 0.5, w, h };
       let overlap = 0;
       for (const p of placed) overlap += overlapArea(box, p);
@@ -3377,7 +3395,7 @@ function layoutFloats(floats) {
     }
     if (!chosenBox && best) { chosen = best.off; chosenBox = best.box; }
     if (chosenBox) placed.push(chosenBox);
-    floatLayout.set(f, chosen);
+    floatLayout.set(f, chosenBox ? [chosenBox.x + w / 2 - pos.x, chosenBox.y + h / 2 - pos.y] : chosen);
   }
 }
 
@@ -3391,13 +3409,13 @@ function drawFloatText(f, shx, shy) {
   if (off) { pos.x += off[0]; pos.y += off[1]; }
   const alpha = prog > 0.7 ? Math.max(0, 1 - (prog - 0.7) / 0.3) : 1;
   // Pop overshoot + subtle squash, crits jitter on impact.
-  const popT = Math.max(0, 1 - prog * 5.5);
+  const popT = CAM.reduced ? 0 : Math.max(0, 1 - prog * 5.5);
   const pop = 1 + 0.75 * Math.sin(Math.min(1, popT * 1.5) * Math.PI * 0.5) * popT;
-  const squash = Math.sin(prog * 24) * Math.max(0, 1 - prog * 3.2);
+  const squash = CAM.reduced ? 0 : Math.sin(prog * 24) * Math.max(0, 1 - prog * 3.2);
   const time = (S.lastSnap && S.lastSnap.time) || 0;
   let jx = 0, jy = 0;
   if (f.kind === 3 || f.kind === 9) {
-    const sh = Math.max(0, 1 - prog * 4.5);
+    const sh = CAM.reduced ? 0 : Math.max(0, 1 - prog * 4.5);
     jx = Math.sin(time * 68 + f.x * 91 + f.y * 37) * 3.2 * sh;
     jy = Math.cos(time * 57 + f.x * 23) * 2.0 * sh;
   }
@@ -3865,6 +3883,10 @@ function drawUnit(c, u, s, shx, shy, time, byIdx) {
     if (u.poly > 0) sys *= 0.86;
   }
 
+  if (CAM.reduced) {
+    bob = tilt = atkBlink = lungeX = lungeY = 0;
+    sxs = sys = 1;
+  }
   const zLift = Math.max(0, u.z) * VH * 0.30 * camZ;
   const gx = base.x + lungeX;
   const gy = base.y + lungeY;
@@ -3936,9 +3958,12 @@ function drawUnit(c, u, s, shx, shy, time, byIdx) {
   }
   c.restore();
 
+  if (u.ultFlash > 0 && !dead) {
+    drawGlow(cx, cy - hpx * 0.44, hpx * 0.8, accent, u.ultFlash * 0.45);
+  }
   // Soft team backlight so the sprite pops off the dark temple.
   if (!dead) {
-    const auraR = hpx * 0.62;
+    const auraR = hpx * 0.58;
     const ag = c.createRadialGradient(cx, cy - hpx * 0.45, 2, cx, cy - hpx * 0.45, auraR);
     const auraCol = u.ultFlash > 0.05 ? accent : teamCol;
     ag.addColorStop(0, hexA(auraCol, 0.20 + (u.ultFlash > 0.05 ? 0.18 * u.ultFlash : 0)));
@@ -3987,7 +4012,7 @@ function drawUnit(c, u, s, shx, shy, time, byIdx) {
   // Sprite body transform anchored at the feet.
   c.save();
   c.translate(cx, cy);
-  if (dead) {
+  if (dead && !CAM.reduced) {
     const fall = Math.min(1, u.deadT / 0.55);
     const settle = clampN((u.deadT - 0.55) / 0.8, 0, 1);
     // Knockback away from the killer, fall, then dissolve into embers.
@@ -4018,7 +4043,7 @@ function drawUnit(c, u, s, shx, shy, time, byIdx) {
       if (wimg) {
         c.save();
         c.globalCompositeOperation = 'lighter';
-        c.globalAlpha = Math.min(0.42, u.hitFlash * 0.42) * deadFade;
+        c.globalAlpha = Math.min(0.23, u.hitFlash * 0.23) * deadFade;
         c.drawImage(wimg, -wpx * 0.5, -hpx, wpx, hpx);
         c.restore();
       }
@@ -4131,7 +4156,7 @@ function drawUnit(c, u, s, shx, shy, time, byIdx) {
 
   // Overhead name + HP / energy bars + compact status icons.
   if (!dead || u.deadT < 0.35) {
-    const barW = (isBoss ? 148 : 76) * us * Math.min(1.16, depth);
+    const barW = (isBoss ? 112 : 68) * us * Math.min(1.12, depth);
     const barH = Math.max(4, (isBoss ? 8 : 5.5) * us);
     const bx = cx - barW * 0.5;
     const by = cy - hpx - (isBoss ? 16 : 10) * us;
@@ -4216,12 +4241,6 @@ function drawUnit(c, u, s, shx, shy, time, byIdx) {
       roundRect(c, bx, ey, barW, eh, eh * 0.5); c.fill();
       c.fillStyle = '#ff9a4d';
       roundRect(c, bx, ey, Math.max(1, barW * clampN(u.bossRage / 100, 0, 1)), eh, eh * 0.5); c.fill();
-      if (u.bossCast > 0) {
-        c.fillStyle = '#ffd15c';
-        c.font = `700 ${Math.max(10, 12 * us)}px 'Display', sans-serif`;
-        c.textAlign = 'center'; c.textBaseline = 'bottom';
-        c.fillText('⚠ ' + u.bossCast.toFixed(1) + ' с', cx, by - 6 * us);
-      }
     }
     // Compact status badges tucked right under the bars (icons instead of
     // long text) so they never stack up into neighbours' nameplates.
@@ -4253,7 +4272,7 @@ function drawUnit(c, u, s, shx, shy, time, byIdx) {
   S.hitUnits.push({
     x: cx,
     y: cy - hpx * 0.5,
-    r: Math.max(isBoss ? 30 : 16, hpx * (isBoss ? 0.46 : 0.4)),
+    r: Math.max(isBoss ? 30 : 22, hpx * (isBoss ? 0.46 : 0.4)),
     unit: u,
   });
   c.restore();
@@ -4266,81 +4285,63 @@ function drawBossTelegraph(s, shx, shy, time) {
   if (!boss) return;
   const c = ctx;
   const p = worldToScreen(boss.x, boss.y, 0.01, shx, shy);
-  const pulse = 0.5 + 0.5 * Math.sin(time * 12);
-  const us = viewScale();
+  const charge = clampN(1 - s.bossCast / 3, 0, 1);
+  const tide = boss.hero === 22, owl = boss.hero === 23;
+  const color = tide ? '#74eaff' : owl ? (owlLinked(s) ? '#ff6aeb' : '#bdabff') : '#ff7659';
+  const rect = camSafeRect();
   c.save();
-  c.globalCompositeOperation = 'lighter';
-  c.strokeStyle = `rgba(255,80,100,${0.55 + 0.35 * pulse})`;
-  c.lineWidth = 3;
-  c.shadowColor = '#ff4d5e';
-  c.shadowBlur = 22;
-  const rz = p.zoom || 1;
-  const rx = (VW * 0.13 + pulse * 14) * rz, ry = rx * 0.34;
-  c.beginPath();
-  c.ellipse(p.x, p.y, rx, ry, 0, 0, Math.PI * 2);
-  c.stroke();
-  c.strokeStyle = `rgba(255,190,120,${0.35 + 0.25 * pulse})`;
-  c.lineWidth = 1.5;
-  c.setLineDash([10, 8]);
-  c.lineDashOffset = -time * 30;
-  c.beginPath();
-  c.ellipse(p.x, p.y, rx * 0.78, ry * 0.78, 0, 0, Math.PI * 2);
-  c.stroke();
-  c.setLineDash([]);
-  const hero = Math.round(boss.hero);
-  if (hero === 22) {
-    // Tide lane warning across the allied side.
-    const lane = 0.27 + Math.round(s.bossLane) * 0.23;
-    const a = worldToScreen(lane, 0.78, 0.01, shx, shy);
-    const b = worldToScreen(lane, 0.50, 0.01, shx, shy);
-    const laneW = VW * 0.055 * rz;
-    const lg = c.createLinearGradient(a.x, 0, b.x, 0);
-    lg.addColorStop(0, `rgba(90,170,255,${0.16 + 0.12 * pulse})`);
-    lg.addColorStop(1, `rgba(90,170,255,${0.30 + 0.18 * pulse})`);
-    c.fillStyle = lg;
-    c.beginPath();
-    c.moveTo(a.x - laneW * 0.5, a.y);
-    c.lineTo(a.x + laneW * 0.5, a.y);
-    c.lineTo(b.x + laneW * 0.38, b.y);
-    c.lineTo(b.x - laneW * 0.38, b.y);
-    c.closePath();
-    c.fill();
-    c.strokeStyle = `rgba(150,220,255,${0.5 + 0.3 * pulse})`;
-    c.lineWidth = 2;
-    c.stroke();
+  c.strokeStyle = color;
+  c.lineWidth = 2;
+  if (tide) {
+    // The projection rotates columns onto horizontal strips. Moving heroes
+    // retain their original membership, marked separately below.
+    const row = worldToScreen(0.27 + s.bossLane * 0.23, 0.5, 0, shx, shy);
+    const y = clampN(row.y, rect.top + 21, rect.bottom - 21);
+    const width = rect.right - rect.left;
+    c.fillStyle = hexA(color, 0.13);
+    c.fillRect(rect.left, y - 20, width, 40);
+    c.fillStyle = hexA(color, 0.36);
+    c.fillRect(rect.right - width * charge, y - 20, width * charge, 40);
+    c.strokeRect(rect.left, y - 20, width, 40);
+  }
+  for (const u of s.units) {
+    if (!u.alive || u.isBoss) continue;
+    const q = worldToScreen(u.x, u.y, 0, shx, shy);
+    if (u.team) {
+      if (owl) {
+        c.setLineDash([7, 4]);
+        c.beginPath(); c.moveTo(p.x,p.y); c.lineTo(q.x,q.y); c.stroke();
+        c.setLineDash([]);
+      }
+      continue;
+    }
+    if (tide && S.spawnColumns[u.idx] !== s.bossLane) continue;
+    const r = 46 * viewScale() * q.scale;
+    c.fillStyle = hexA(color, 0.17 + charge * 0.2);
+    c.beginPath(); c.ellipse(q.x,q.y,r,r * 0.38,0,0,Math.PI * 2); c.fill(); c.stroke();
+    c.beginPath(); c.ellipse(q.x,q.y,r * 1.15,r * 0.47,0,-Math.PI/2,Math.PI * (2 * charge - 0.5)); c.stroke();
   }
   c.restore();
-  // Interrupt hint above the guardian.
-  if (hero === 21) {
-    const yy = p.y - (188 * us * p.scale) - 42 * us;
-    c.save();
-    c.font = `700 ${Math.max(10, 12 * us)}px 'Display', sans-serif`;
-    c.textAlign = 'center';
-    c.fillStyle = `rgba(255,225,130,${0.7 + 0.3 * pulse})`;
-    c.shadowColor = '#f6c453';
-    c.shadowBlur = 10;
-    c.fillText('⚡ ПРЕРВИ КАРУ!', p.x, yy);
-    c.restore();
-  }
 }
 
 /* ------------------------------------------------------------ ultimate cut-in */
 function drawCutIn(s, time) {
-  if (s.cutinHero < 0 || s.cutinT >= s.cutinMax || s.cutinMax <= 0) return;
+  if (s.bossCast > 0 || s.cutinHero < 0 || s.cutinT >= 0.55 || s.cutinT >= s.cutinMax || s.cutinMax <= 0) return;
   const heroIdx = Math.round(s.cutinHero);
   if (heroIdx < 0 || heroIdx >= HEROES.length) return;
   const h = HEROES[heroIdx];
   const c = ctx;
-  const p = clampN(s.cutinT / s.cutinMax, 0, 1);
+  const p = clampN(s.cutinT / 0.55, 0, 1);
+  if (CAM.reduced) time = 0;
   const inP = clampN(p / 0.16, 0, 1);
   const outP = clampN((1 - p) / 0.14, 0, 1);
   const alpha = Math.min(inP, outP);
   const us = viewScale();
   const ts = Math.max(0.72, us);
-  const bannerW = Math.min(VW * 0.66, 320);
-  const bannerH = Math.min(VH * 0.56, 620);
-  const top = VH * 0.055;
-  const slide = (1 - easeOut(inP)) * -bannerW * 1.15 + (1 - easeOut(outP)) * -bannerW * 0.5;
+  const bannerW = Math.min(VW * 0.55, 260);
+  const bannerH = Math.min(VH * 0.36, 360);
+  const top = s.bossAlive ? 126 : 68;
+  const slide = CAM.reduced ? 0 : (1 - easeOut(inP)) * -bannerW * 1.15 + (1 - easeOut(outP)) * -bannerW * 0.5;
   const slant = Math.min(bannerW * 0.28, VH * 0.16);
 
   c.save();
@@ -4409,7 +4410,7 @@ function drawCutIn(s, time) {
   const img = getArtHd(h.id);
   const artH = bannerH * 0.95;
   const artW = img ? artH * (img.naturalWidth / img.naturalHeight) : artH * 0.7;
-  const zoom = 1 + 0.06 * p;
+  const zoom = CAM.reduced ? 1 : 1 + 0.06 * p;
   const ax = artCx + Math.sin(time * 2.2) * 4;
   const ay = top + bannerH * 0.99;
   if (img) {
@@ -4417,7 +4418,7 @@ function drawCutIn(s, time) {
     c.translate(ax, ay);
     c.scale(zoom, zoom);
     c.shadowColor = hexA(h.accent, 0.8);
-    c.shadowBlur = 26;
+    c.shadowBlur = fxQuality() > 0.8 ? 12 : 0;
     c.drawImage(img, -artW * 0.5, -artH, artW, artH);
     c.restore();
   } else {
@@ -4457,12 +4458,12 @@ function drawCutIn(s, time) {
   c.font = `700 ${Math.round(14 * ts + 2)}px 'Display', sans-serif`;
   c.shadowColor = hexA(h.accent, 0.9);
   c.shadowBlur = 12;
-  c.fillText('«' + h.ult + '»', tx, baseY);
+  c.fillText('«' + h.ult + '»', tx, baseY, bannerW - slant - tx - 4);
   c.shadowBlur = 0;
   if (s.cutinPerfect > 0.5) {
     c.fillStyle = '#ffe36e';
     c.font = `700 ${Math.round(10.5 * ts + 1)}px 'Display', sans-serif`;
-    c.fillText('★ ИДЕАЛЬНЫЙ УЛЬТ · +30% УРОНА ★', tx, baseY - 82 * ts);
+    c.fillText('★ ИДЕАЛЬНЫЙ УЛЬТ · +30% УРОНА ★', tx, baseY - 82 * ts, bannerW - slant - tx);
   }
   c.restore();
 
@@ -4557,6 +4558,8 @@ function spawnAshBurst(x, y, count, color, power) {
   }
 }
 function resetBattleFx() {
+  stageShift.clear();
+  stageSlots.clear();
   RFX.shocks = [];
   RFX.ripples = [];
   RFX.prevAlive = {};
@@ -4568,6 +4571,7 @@ function resetBattleFx() {
   RFX.introDone = false;
   RFX.lastElapsed = 0;
   RFX.prevFirstBlood = 0;
+  RFX.interrupts = 0;
   RFX.prevHitstop = 0;
   RFX.prevHp = {};
   RFX.chipHp = {};
@@ -4629,53 +4633,29 @@ function computeCameraTarget(s) {
     fx = (minX + maxX) * 0.5;
     fy = (minY + maxY) * 0.5;
   }
-  zoom = clampN(zoom, CAM_ZOOM_MIN, CAM_ZOOM_MAX);
-
   const reduced = camReducedMotion();
-  if (!reduced) {
-    // Ult cut-in: push in on the caster and frame them in the strip of arena
-    // that stays visible to the right of the cut-in banner.
-    if (s.cutinHero >= 0 && s.cutinMax > 0.01) {
-      const caster = s.units.find(u => u.team < 0.5 && u.alive > 0.5 && Math.round(u.hero) === Math.round(s.cutinHero))
-        || s.units.find(u => u.team < 0.5 && u.alive > 0.5);
-      if (caster) {
-        const cb = camHeroBase(caster);
-        const cutZoom = clampN(zoom * 1.10, CAM_ZOOM_MIN, 1.78);
-        fx = cb.cx - (VW * 0.76 - anchor.x) / cutZoom;
-        const fyCast = cb.cy - (VH * 0.50 - anchor.y) / cutZoom;
-        fy = fy * 0.55 + fyCast * 0.45;
-        zoom = cutZoom;
-      }
-    }
-    // Combo link banner: frame the pair that triggered it.
-    if (s.comboBanner >= 0 && s.comboBannerT < s.comboBannerMax) {
-      const combo = COMBOS[clamp(Math.round(s.comboBanner), 0, COMBOS.length - 1)];
-      if (combo) {
-        const ua = s.units.find(u => u.team < 0.5 && u.alive > 0.5 && Math.round(u.hero) === combo.from);
-        const ub = s.units.find(u => u.team < 0.5 && u.alive > 0.5 && Math.round(u.hero) === combo.to);
-        if (ua && ub) {
-          const ca = camHeroBase(ua), cb = camHeroBase(ub);
-          fx = fx * 0.45 + (ca.cx + cb.cx) * 0.5 * 0.55;
-          fy = fy * 0.45 + (ca.cy + cb.cy) * 0.5 * 0.55;
-          zoom *= 1.06;
-        }
-      }
-    }
-    // Boss phase card: lean into the boss without losing the squad.
-    if (s.mode >= 1.5 && s.bossAlive > 0.5 && RFX.phaseBannerT > 0) {
-      const boss = s.units.find(u => u.isBoss > 0.5 && u.alive > 0.5);
-      if (boss) {
-        const bb = camHeroBase(boss);
-        fx = fx * 0.55 + bb.cx * 0.45;
-        fy = fy * 0.55 + bb.cy * 0.45;
-        zoom *= 1.05;
-      }
-    }
+  const limit = Math.min(zoom, CAM_ZOOM_MAX);
+  const caster = !reduced && s.cutinHero >= 0 && s.cutinT < 0.55
+    ? s.units.find(u => u.team === s.cutinTeam && u.alive && u.hero === s.cutinHero) : null;
+  const focus = caster || (!reduced && s.bossCast > 0 && s.units.find(u => u.isBoss && u.alive));
+  if (focus) {
+    const cb = camHeroBase(focus);
+    fx += (cb.cx - fx) * 0.18;
+    fy += (cb.cy - fy) * 0.14;
   }
-  zoom = clampN(zoom, CAM_ZOOM_MIN, 1.78);
-  fx = clampN(fx, VW * 0.16, VW * 0.84);
-  fy = clampN(fy, VH * 0.20, VH * 0.80);
-  return { zoom, fx, fy, ax: anchor.x, ay: anchor.y, reduced };
+  const pulse = reduced ? 0 : Math.max(caster ? 1 : 0, CAM.pulse);
+  zoom = Math.min(limit, Math.max(CAM_ZOOM_MIN, limit * (0.945 + 0.055 * pulse)));
+  return { zoom, limit, minX, maxX, minY, maxY, fx, fy, ax: anchor.x, ay: anchor.y, reduced };
+}
+
+// Bound the interpolated camera, so opening a warning cannot clip a fighter.
+function constrainCamera(tgt) {
+  const r = camSafeRect();
+  CAM.zoom = Math.min(CAM.zoom, tgt.limit);
+  CAM.fx = clampN(CAM.fx, tgt.maxX - (r.right - CAM.anchorX) / CAM.zoom,
+    tgt.minX + (CAM.anchorX - r.left) / CAM.zoom);
+  CAM.fy = clampN(CAM.fy, tgt.maxY - (r.bottom - CAM.anchorY) / CAM.zoom,
+    tgt.minY + (CAM.anchorY - r.top) / CAM.zoom);
 }
 function updateRenderFx(s, time) {
   const q = fxQuality();
@@ -4784,7 +4764,7 @@ function updateRenderFx(s, time) {
 
     // Ult cut-in start -> shockwave from the caster + lightning surge.
     if (s.cutinHero >= 0) {
-      if (RFX.prevCutin < 0) {
+      if (RFX.prevCutin !== s.cutinHero) {
         const caster = s.units.find(u => u.team < 0.5 && u.alive > 0.5 && Math.round(u.hero) === Math.round(s.cutinHero))
           || s.units.find(u => u.team < 0.5 && u.alive > 0.5);
         if (caster) {
@@ -4798,6 +4778,12 @@ function updateRenderFx(s, time) {
       RFX.prevCutin = -1;
     }
 
+    if (s.interrupts > RFX.interrupts) {
+      CAM.pulse = 1;
+      const boss = s.units.find(u => u.isBoss);
+      if (boss) spawnShock(boss.x, boss.y, '#80fff1', 0.48, 0.45);
+    }
+    RFX.interrupts = s.interrupts;
     // First blood -> quick camera pulse.
     if (s.firstBlood > 0.5 && RFX.prevFirstBlood < 0.5) CAM.pulse = 1;
     RFX.prevFirstBlood = s.firstBlood > 0.5 ? 1 : 0;
@@ -4805,11 +4791,12 @@ function updateRenderFx(s, time) {
 
     // Auto-camera: fit alive fighters into the HUD-safe frame, pan/zoom
     // smoothly, and bias toward ult casters / combo pairs / boss cards.
+    arrangeStage(s, dt);
     const tgt = computeCameraTarget(s);
     if (!CAM.init) {
       CAM.anchorX = tgt.ax; CAM.anchorY = tgt.ay;
       CAM.fx = tgt.fx; CAM.fy = tgt.fy;
-      CAM.zoom = tgt.reduced ? tgt.zoom : tgt.zoom * 0.93;
+      CAM.zoom = tgt.zoom;
       CAM.init = true;
     }
     CAM.reduced = tgt.reduced;
@@ -4828,6 +4815,7 @@ function updateRenderFx(s, time) {
       CAM.fx += (tgt.fx - CAM.fx) * kp;
       CAM.fy += (tgt.fy - CAM.fy) * kp;
     }
+    constrainCamera(tgt);
     const shiftX = CAM.anchorX + (VW * 0.5 - CAM.fx) * CAM.zoom - VW * 0.5;
     const shiftY = CAM.anchorY + (VH * 0.5 - CAM.fy) * CAM.zoom - VH * 0.5;
     const pq = q > 0.5 ? 1 : 0.8;
@@ -5229,36 +5217,18 @@ function renderScene(s) {
   if (!ctx) return;
   const c = ctx;
   const time = s.time || 0;
-  const motionMul = CAM.reduced ? 0.25 : 1;
+  updateRenderFx(s, time);
+  const motionMul = CAM.reduced ? 0 : 0.45;
   const shakeMul = motionMul * (0.9 + 0.2 * (CAM.zoom || 1));
   const shx = (Math.random() - 0.5) * (s.shake || 0) * 18 * shakeMul + RFX.kickX * motionMul;
   const shy = (Math.random() - 0.5) * (s.shake || 0) * 13 * shakeMul + RFX.kickY * motionMul;
   c.save();
   c.setTransform(DPR, 0, 0, DPR, 0, 0);
 
-  updateRenderFx(s, time);
-
-  // Camera punch-in during ultimate cut-ins and on first blood.
-  let punch = 0;
-  if (s.cutinHero >= 0 && s.cutinMax > 0.01) {
-    const cp = clampN(s.cutinT / s.cutinMax, 0, 1);
-    const inn = clampN(cp / 0.16, 0, 1);
-    const out = clampN((1 - cp) / 0.22, 0, 1);
-    punch = easeOut(inn) * easeOut(out);
-  }
-  const zoomPunch = CAM.reduced ? 0 : (0.06 * punch + 0.045 * (CAM.pulse || 0));
-  c.save();
-  if (zoomPunch > 0.0005) {
-    const z = 1 + zoomPunch;
-    c.translate(VW * 0.5, VH * 0.52);
-    c.scale(z, z);
-    c.translate(-VW * 0.5, -VH * 0.52);
-  }
-
   // Background zooms/pans with partial parallax so no edges are revealed.
   c.save();
-  const par = fxQuality() > 0.5 ? 1 : 0;
-  const bgScale = Math.max(
+  const par = !CAM.reduced && fxQuality() > 0.5 ? 1 : 0;
+  const bgScale = CAM.reduced ? 1 : Math.max(
     1.035 + (CAM.zoom - 1) * 0.32,
     1.01 + (Math.abs(CAM_OX) * 0.60) / Math.max(1, VW),
     1.01 + (Math.abs(CAM_OY) * 0.60) / Math.max(1, VH)
@@ -5275,11 +5245,18 @@ function renderScene(s) {
     const byIdx = {};
     drawShowcase(time, shx, shy);
     drawVignette();
-    c.restore(); // punch layer
     c.restore(); // outer frame layer
     return;
   }
 
+  const accent = s.bossCast > 0 ? '#ff3150' : s.noticeCode === 5 && s.noticeT > 1 ? '#4affdc'
+    : s.cutinHero >= 0 && s.cutinT < 0.55 ? HEROES[s.cutinHero].accent : null;
+  if (accent) {
+    const tint = c.createLinearGradient(0, 0, 0, VH * 0.81);
+    tint.addColorStop(0, hexA(accent, 0.44));
+    tint.addColorStop(1, hexA(accent, 0));
+    c.fillStyle = tint; c.fillRect(0, 0, VW, VH * 0.81);
+  }
   drawBossTelegraph(s, shx, shy, time);
 
   // Ground rings + cinematic shockwaves.
@@ -5288,7 +5265,7 @@ function renderScene(s) {
   }
   drawShockwaves(shx, shy, time);
   drawRipples(shx, shy, time);
-  drawTeamPools(s, shx, shy, time);
+  if (fxQuality() >= 0.5) drawTeamPools(s, shx, shy, CAM.reduced ? 0 : time);
 
   // Units sorted far-to-near (world x is depth).
   const sorted = s.units.filter(u => u.alive > 0.5 || u.deadT < 1.6).sort((a, b) => a.x - b.x);
@@ -5310,20 +5287,21 @@ function renderScene(s) {
     if (q < 0.7 && (i & 1)) continue;
     drawParticle(p, shx, shy);
   }
-  drawAsh(shx, shy);
+  if (!CAM.reduced) drawAsh(shx, shy);
   drawHitBursts(shx, shy);
   // Floating combat text (decluttered in screen space).
   layoutFloats(s.floats);
   for (const f of s.floats) {
     if (f.life > 0) drawFloatText(f, shx, shy);
   }
-  c.restore(); // end camera-punch layer
 
-  drawEnvFx(s, time);
-  drawForeground(time);
+  if (!CAM.reduced) {
+    drawEnvFx(s, time);
+    drawForeground(time);
+  }
 
   // Screen flash.
-  if (s.flash > 0.02) {
+  if (!CAM.reduced && s.flash > 0.02) {
     c.save();
     c.globalCompositeOperation = 'lighter';
     c.fillStyle = `rgba(255,238,205,${Math.min(0.62, s.flash * 0.8)})`;
@@ -5334,10 +5312,10 @@ function renderScene(s) {
     c.fillStyle = 'rgba(30,50,140,0.14)';
     c.fillRect(0, 0, VW, VH);
   }
-  drawImpactFrame(s);
+  if (!CAM.reduced) drawImpactFrame(s);
 
   drawVignette();
-  drawPhaseBanner();
+  if (!s.bossCast && s.cutinHero < 0) drawPhaseBanner();
 
   // Ultimate cut-in.
   drawCutIn(s, time);
