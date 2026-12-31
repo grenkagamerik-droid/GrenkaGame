@@ -320,7 +320,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
   };
 
   return (
-    <section className="relative w-full h-full flex-1 flex flex-col justify-between overflow-hidden bg-[var(--ink-900)] animate-screen-in">
+    <section className="cmp-screen relative w-full h-full min-h-0 flex-1 flex flex-col overflow-hidden bg-[var(--ink-900)] animate-screen-in">
       {/* FULL-BLEED CAMPAIGN SCENIC PANORAMA */}
       {sceneSrc ? (
         <img
@@ -337,7 +337,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[var(--ink-900)]/82 via-[var(--ink-900)]/28 to-[var(--ink-900)]/92" />
 
       {/* TOP STAGE TRAIL & CHAPTER SWITCHER (UPPER PATH WITH FLAGS) */}
-      <div className="relative z-10 w-full max-w-[1160px] mx-auto pl-3.5 pr-[76px] sm:pl-6 sm:pr-[98px] lg:pl-10 lg:pr-[98px] pt-16 sm:pt-[70px] space-y-2.5 sm:space-y-3">
+      <div className="cmp-top relative z-10 w-full max-w-[1160px] mx-auto pl-3.5 pr-[76px] sm:pl-6 sm:pr-[98px] lg:pl-10 lg:pr-[98px] pt-16 sm:pt-[70px] space-y-2.5 sm:space-y-3">
         {/* Compact Chapter Selector Strip */}
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div ref={chapterStripRef} className="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5 min-w-0">
@@ -417,8 +417,33 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
           </div>
         </div>
 
+        {/* Тонкая линейка прогресса активной главы (U1: дублирует счётчик в чипе
+            главы, но даёт быстрый визуальный прогресс без отдельной пилюли). */}
+        <div
+          className="cmp-chapter-line flex items-center gap-1 px-0.5"
+          role="progressbar"
+          aria-label={`Прогресс главы ${activeChapter + 1}: ${chapterClearedCount} из 4 этапов`}
+          aria-valuenow={chapterClearedCount}
+          aria-valuemin={0}
+          aria-valuemax={4}
+        >
+          {[0, 1, 2, 3].map((i) => (
+            <span
+              key={i}
+              className={`h-[3px] flex-1 rounded-full transition-colors ${
+                i < chapterClearedCount
+                  ? 'bg-gradient-to-r from-[var(--jade-2)] to-[var(--brass-3)]'
+                  : 'bg-white/12'
+              }`}
+            />
+          ))}
+          <span className="ml-1 text-[9px] font-extrabold tabular-nums text-[var(--paper-2)]">
+            {chapterClearedCount}/4
+          </span>
+        </div>
+
         {/* 4-этапная тропа флагов */}
-        <div className="relative max-w-[680px] mx-auto pt-1 pb-1">
+        <div className="cmp-trail relative max-w-[680px] mx-auto pt-1 pb-1">
           {/* Glowing dashed trail line */}
           <div className="pointer-events-none absolute left-[12%] right-[12%] top-[22px] h-[3px] rounded-full bg-gradient-to-r from-[var(--jade-2)]/50 via-[var(--cinnabar-2)]/60 to-[var(--violet)]/40" />
           <div className="relative grid grid-cols-4 gap-2">
@@ -478,7 +503,9 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                     </span>
                   )}
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold whitespace-nowrap max-w-full backdrop-blur-sm ${
+                    className={`cmp-stage-label px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold whitespace-nowrap max-w-full backdrop-blur-sm ${
+                      !isDone && !isBoss ? 'cmp-stage-extra ' : ''
+                    }${
                       isNow
                         ? 'bg-[var(--ink-900)]/90 text-[var(--brass-light)] border border-[var(--brass)]/50'
                         : 'bg-[var(--ink-900)]/65 text-[var(--paper)]'
@@ -509,7 +536,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                   })()}
                   {/* Faction preview of stage enemies with ▲/▼ vs squad */}
                   <span
-                    className="flex items-center justify-center gap-x-1 gap-y-0.5 flex-wrap max-w-full"
+                    className="cmp-stage-meta flex items-center justify-center gap-x-1 gap-y-0.5 flex-wrap max-w-full"
                     title={`Враги: ${enemyFactionsTitle || 'без фракций'}`}
                   >
                     {enemyFactions.map((f) => {
@@ -548,7 +575,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                     )
                   ) : (
                     <span
-                      className={`text-[9px] sm:text-[10px] font-extrabold tabular-nums leading-none ${
+                      className={`cmp-stage-meta text-[9px] sm:text-[10px] font-extrabold tabular-nums leading-none ${
                         deltaPct >= 5
                           ? 'text-[var(--jade-3)]'
                           : deltaPct >= -15
@@ -635,10 +662,32 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
         </div>
       </div>
 
-      {/* CENTER STAGE: ACTIVE SQUAD STANDING AT GOLDEN AFK CHEST (CAMPAIGN CAMP!) */}
-      <div className="relative z-10 w-full max-w-[1040px] mx-auto flex-1 flex flex-col items-center justify-center px-3.5 sm:px-6 py-2 gap-3 sm:gap-4">
-        {/* Stage Title Pill — clickable to Scout Enemies! ("100-5 Ультио Эрис") */}
-        <div className="text-center space-y-1 max-w-[540px]">
+      {/* CENTER STAGE: скроллящаяся середина (карточка боя, отряд, награды).
+          Внутренний wrapper с m-auto центрирует контент и не клипует верх
+          при переполнении на низких экранах (U1). */}
+      <div className="cmp-center relative z-10 w-full max-w-[1040px] mx-auto flex-1 min-h-0 flex flex-col overflow-y-auto no-scrollbar px-3.5 sm:px-6 py-1">
+       <div className="cmp-center-inner my-auto w-full flex flex-col items-center gap-2.5 sm:gap-4 py-1">
+        {/* Карточка «Следующий бой»: этап, БМ, совет и фракции собраны в одну
+            иерархию (U1). Кнопка-заголовок открывает разведку; title-хук
+            «Нажми, чтобы разведать…» для ui-audit сохранён. */}
+        <div className="cmp-brief w-full max-w-[560px] rounded-2xl border border-[var(--brass)]/28 bg-[linear-gradient(160deg,rgba(34,29,46,0.92),rgba(13,11,19,0.94))] shadow-[0_14px_34px_rgba(0,0,0,0.5)] backdrop-blur-md px-3.5 py-2.5 space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="u-eyebrow !text-[9px]">Следующий бой</span>
+            {!completedAll && (
+              <span
+                className={`text-[10px] font-extrabold tabular-nums ${
+                  powerRatio >= 1.05
+                    ? 'text-[var(--jade-3)]'
+                    : powerRatio >= 0.85
+                      ? 'text-[var(--brass-3)]'
+                      : 'text-[var(--cinnabar-5)]'
+                }`}
+                title={`Боевой мощь врага: ${stageEnemyPower.toLocaleString('ru-RU')}`}
+              >
+                БМ врага {stageEnemyPower.toLocaleString('ru-RU')}
+              </span>
+            )}
+          </div>
           <button
             type="button"
             disabled={completedAll}
@@ -648,31 +697,16 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
               onOpenModal({ type: 'scout', stageNum: currentStageNum });
             }}
             title={completedAll ? undefined : 'Нажми, чтобы разведать состав врагов этапа'}
-            className="min-w-[44px] min-h-[44px] inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[var(--ink-800)]/86 hover:bg-[var(--ink-500)]/95 disabled:hover:bg-[var(--ink-800)]/86 border border-[var(--brass)]/28 hover:border-[var(--brass)]/55 backdrop-blur-md shadow-lg transition-colors"
+            className="cmp-brief-btn min-h-[44px] w-full inline-flex items-center justify-center gap-2 px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] disabled:hover:bg-white/[0.04] border border-[var(--brass)]/22 hover:border-[var(--brass)]/50 transition-colors"
           >
-            <span className="font-display text-base sm:text-xl font-bold text-[var(--paper)]">
+            <span className="font-display text-lg leading-tight sm:text-xl font-bold text-[var(--paper)]">
               {completedAll
                 ? 'Все главы пройдены'
                 : `${getStageLabel(prog.stage)} · ${getStageName(prog.stage)}`}
             </span>
-            {!completedAll && (
-              <>
-                <span
-                  className={`text-[11px] sm:text-xs font-extrabold tabular-nums ${
-                    powerRatio >= 1.05
-                      ? 'text-[var(--jade-3)]'
-                      : powerRatio >= 0.85
-                        ? 'text-[var(--brass-3)]'
-                        : 'text-[var(--cinnabar-5)]'
-                  }`}
-                >
-                  БМ {stageEnemyPower.toLocaleString('ru-RU')}
-                </span>
-                <Eye className="w-3.5 h-3.5 text-[var(--jade-pale)] shrink-0" />
-              </>
-            )}
+            {!completedAll && <Eye className="w-4 h-4 text-[var(--jade-pale)] shrink-0" />}
           </button>
-          <p className="text-[11px] sm:text-xs text-[var(--paper)] drop-shadow line-clamp-2">
+          <p className="cmp-brief-tip text-center text-[11px] sm:text-xs text-[var(--paper-2)] drop-shadow line-clamp-2 leading-snug">
             {completedAll ? WORLDS[WORLDS.length - 1].epilogue : getStageTip(prog.stage)}
           </p>
           {!completedAll && (
@@ -718,7 +752,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
         {/* Squad Formation Arc standing behind the Golden Treasure Chest */}
         <div className="flex flex-col items-center gap-2.5 sm:gap-3 w-full">
           {/* Active Hero Squad */}
-          <div className="flex items-end justify-center gap-2 sm:gap-4 flex-wrap">
+          <div className="cmp-squad flex items-end justify-center gap-2 sm:gap-4 flex-wrap">
             {activeSquadIds.map((id, idx) => {
               const own = prog.owned[id];
               const h = HERO_DB[id] ?? HERO_DB.bramor;
@@ -779,12 +813,13 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
             })}
           </div>
 
-          {/* Centerpiece Glowing AFK Treasure Chest (1-Click Claim!) */}
-          <div className="relative flex flex-col items-center mt-0.5">
+          {/* Единая полоса наград (U1): AFK-сундук, сундук главы и мгновенная
+              награда собраны в один слой вместо трёх конкурирующих пилюль. */}
+          <div className="cmp-rewards relative w-full max-w-[560px] rounded-2xl border border-[var(--brass)]/26 bg-[var(--ink-800)]/88 backdrop-blur-md shadow-[0_12px_28px_rgba(0,0,0,0.45)] px-1.5 py-1.5 flex items-stretch gap-1">
             {afkBurst && (
               <div
                 key={afkBurst.seq}
-                className="pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 px-3.5 py-1 rounded-full bg-[var(--ink-500)] border border-[var(--brass)] text-xs font-bold text-[var(--brass-light)] shadow-xl whitespace-nowrap animate-float-rise"
+                className="pointer-events-none absolute -top-9 left-1/3 z-30 flex items-center gap-2 px-3.5 py-1 rounded-full bg-[var(--ink-500)] border border-[var(--brass)] text-xs font-bold text-[var(--brass-light)] shadow-xl whitespace-nowrap animate-float-rise"
               >
                 <span>+{formatCash(afkBurst.gold)} зол.</span>
                 {afkBurst.dia > 0 && <span className="text-[var(--jade-7)]">+{afkBurst.dia} алм.</span>}
@@ -794,175 +829,172 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
             <button
               type="button"
               onClick={handleChestClick}
-              className="min-w-[44px] min-h-[44px] group relative flex items-center gap-3 px-4 sm:px-5 py-2 sm:py-2.5 rounded-2xl bg-[var(--ink-800)]/90 hover:bg-[var(--ink-400)] border border-[var(--brass)]/55 shadow-[0_0_28px_rgba(255,106,77,0.22)] backdrop-blur-md transition-all active:scale-95"
+              className="min-w-0 flex-1 min-h-[52px] group relative flex items-center gap-2.5 px-2 py-1.5 rounded-xl text-left hover:bg-white/[0.05] transition-colors active:scale-[0.99]"
               title="Нажми, чтобы забрать накопленную AFK-добычу"
             >
-              <span className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-b from-[var(--cinnabar-4)] via-[var(--cinnabar-2)] to-[var(--cinnabar-6)] text-[var(--ink-maroon)] flex items-center justify-center shadow-inner shrink-0 group-hover:scale-105 transition-transform">
-                <Gift className="w-5 h-5 sm:w-6 sm:h-6" />
+              <span className="relative w-10 h-10 shrink-0 rounded-2xl bg-gradient-to-b from-[var(--cinnabar-4)] via-[var(--cinnabar-2)] to-[var(--cinnabar-6)] text-[var(--ink-maroon)] flex items-center justify-center shadow-inner group-hover:scale-105 transition-transform">
+                <Gift className="w-5 h-5" />
                 {afk.gold > 0 && (
                   <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-[var(--danger)] border border-[var(--paper)] animate-pulse" />
                 )}
               </span>
-
-              <div className="text-left leading-tight">
-                <div className="flex items-center gap-2 text-[11px] sm:text-xs font-bold text-[var(--brass-soft)]">
-                  <span>{afk.gold > 0 ? 'Сундук добычи' : 'Добыча копится'}</span>
-                  <span className="text-[var(--paper)] font-semibold tabular-nums">{afkMinStr}</span>
-                </div>
-                <div className="mt-0.5 flex items-center gap-3 text-xs sm:text-sm font-extrabold text-white tabular-nums">
-                  <span className="inline-flex items-center gap-1">
-                    <Coins className="w-3.5 h-3.5 text-[var(--brass-soft)]" /> {formatCash(afk.gold)}
+              <span className="min-w-0 leading-tight">
+                <span className="flex items-center gap-1.5 text-[10px] font-bold text-[var(--brass-soft)]">
+                  <span className="whitespace-nowrap">{afk.gold > 0 ? 'Сундук' : 'Добыча'}</span>
+                  <span className="shrink-0 text-[var(--paper-2)] font-semibold tabular-nums">{afkMinStr}</span>
+                </span>
+                <span className="mt-0.5 flex items-center gap-2.5 text-[13px] font-extrabold text-white tabular-nums">
+                  <span className="inline-flex items-center gap-1 min-w-0">
+                    <Coins className="w-3.5 h-3.5 shrink-0 text-[var(--brass-soft)]" />
+                    <span className="truncate">{formatCash(afk.gold)}</span>
                   </span>
-                  <span className="inline-flex items-center gap-1 text-[var(--jade-7)]">
-                    <Gem className="w-3.5 h-3.5 text-[var(--jade-pale)]" /> {formatCash(afk.dia)}
+                  <span className="inline-flex items-center gap-1 min-w-0 text-[var(--jade-7)]">
+                    <Gem className="w-3.5 h-3.5 shrink-0 text-[var(--jade-pale)]" />
+                    <span className="truncate">{formatCash(afk.dia)}</span>
                   </span>
-                </div>
-              </div>
+                </span>
+              </span>
             </button>
-            {/* Chapter Progress 4-Crystal Strip + +300💎 Chapter Chest */}
-            <div className="mt-2 flex flex-wrap items-center justify-center gap-2.5">
-              <div
-                className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--ink-900)]/82 border border-[var(--brass)]/24 backdrop-blur-sm"
-                title={`Пройдено этапов в главе ${activeChapter + 1}: ${chapterClearedCount} из 4`}
+
+            <span className="w-px self-stretch my-1 bg-[var(--brass)]/18" aria-hidden />
+
+            {/* Сундук главы: компактный тайл; полные условия и награды — в title. */}
+            {chapterChestReady ? (
+              <button
+                type="button"
+                onClick={() => onClaimChapterChest(activeChapter)}
+                title="Сундук главы: 4/4 этапов и 4/4 чистых элит"
+                aria-label={`Забрать сундук главы: +${CHAPTER_CHEST_DIAMONDS} алмазов и +${CHAPTER_CHEST_SCROLLS} свитков`}
+                className="cmp-reward-tile relative w-[54px] shrink-0 min-h-[52px] rounded-xl btn-gold flex flex-col items-center justify-center gap-0.5 px-1 animate-pulse"
               >
-                {[0, 1, 2, 3].map((i) => {
-                  const filled = i < chapterClearedCount;
-                  return (
-                    <span
-                      key={i}
-                      className={`w-3 h-3 rotate-45 rounded-[2px] border transition-all ${
-                        filled
-                          ? 'bg-gradient-to-b from-[var(--jade-soft)] to-[var(--cinnabar-2)] border-[var(--brass)] shadow-[0_0_8px_rgba(217,70,239,0.75)]'
-                          : 'bg-[var(--ink-800)] border-white/25'
-                      }`}
-                    />
-                  );
-                })}
-                <span className="ml-1 text-[10px] sm:text-[11px] font-bold text-[var(--paper)] tabular-nums">
-                  Гл.{activeChapter + 1}: {chapterClearedCount}/4
+                <Gem className="w-4 h-4" />
+                <span className="text-[9px] font-extrabold tabular-nums leading-none">
+                  +{CHAPTER_CHEST_DIAMONDS}
                 </span>
-              </div>
-
-              {chapterChestReady ? (
-                <button
-                  type="button"
-                  onClick={() => onClaimChapterChest(activeChapter)}
-                  title="Сундук главы: 4/4 этапов и 4/4 чистых элит"
-                  className="min-w-[44px] relative min-h-[44px] px-3 py-1 rounded-full btn-gold text-[11px] font-extrabold inline-flex items-center gap-1.5 shadow-lg tabular-nums animate-pulse"
-                >
-                  <Gem className="w-3.5 h-3.5" />
-                  <span>
-                    +{CHAPTER_CHEST_DIAMONDS} · +{CHAPTER_CHEST_SCROLLS} свит.
-                  </span>
-                  <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[var(--danger)] border border-white text-white text-[9px] font-black flex items-center justify-center">
-                    !
-                  </span>
-                </button>
-              ) : chapterChestClaimed ? (
-                <span className="px-2.5 py-1 rounded-full bg-[var(--jade-mid)]/18 border border-[var(--jade-2)]/35 text-[var(--jade-3)] text-[10px] sm:text-[11px] font-bold">
-                  Награда главы получена ✓
+                <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[var(--danger)] border border-white text-white text-[9px] font-black flex items-center justify-center">
+                  !
                 </span>
-              ) : (
-                <span className="px-2.5 py-1 rounded-full bg-[var(--ink-900)]/82 border border-[var(--violet)]/35 text-[var(--paper)] text-[10px] sm:text-[11px] font-bold inline-flex items-center gap-1.5 tabular-nums backdrop-blur-sm">
-                  <Gem className="w-3 h-3 text-[var(--paper)]" />
-                  <span>+{CHAPTER_CHEST_DIAMONDS}</span>
-                  <ScrollText className="w-3 h-3 text-[var(--brass-soft)]" />
-                  <span className="text-[var(--paper)] font-semibold">
-                    {remainingInChapter > 0 ? `· ост. ${remainingInChapter}` : `· элит ${chapterElites}/4`}
-                  </span>
+              </button>
+            ) : chapterChestClaimed ? (
+              <span
+                className="cmp-reward-tile w-[54px] shrink-0 min-h-[52px] rounded-xl bg-[var(--jade-mid)]/12 border border-[var(--jade-2)]/30 text-[var(--jade-3)] flex flex-col items-center justify-center gap-0.5 px-1"
+                title="Награда главы получена"
+              >
+                <Gem className="w-4 h-4" />
+                <span className="text-[9px] font-extrabold leading-none">✓</span>
+              </span>
+            ) : (
+              <span
+                className="cmp-reward-tile w-[54px] shrink-0 min-h-[52px] rounded-xl bg-white/[0.04] border border-[var(--violet)]/30 text-[var(--paper)] flex flex-col items-center justify-center gap-0.5 px-1"
+                title={`Сундук главы: +${CHAPTER_CHEST_DIAMONDS} алм., +${CHAPTER_CHEST_SCROLLS} свит. ${
+                  remainingInChapter > 0
+                    ? `Осталось этапов: ${remainingInChapter}`
+                    : `Чистых элит: ${chapterElites}/4`
+                }`}
+              >
+                <Gem className="w-4 h-4 text-[var(--violet-pale)]" />
+                <span className="text-[9px] font-extrabold tabular-nums leading-none text-[var(--paper-2)]">
+                  {remainingInChapter > 0 ? `ост.${remainingInChapter}` : `элит${chapterElites}/4`}
                 </span>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
+              </span>
+            )}
 
-      {/* BOTTOM CAMPAIGN ACTION BAR (STYLE: TACTICS LEFT | INSTANT + GOLDEN "СТАРТ" RIGHT) */}
-      <div className="relative z-10 w-full max-w-[1160px] mx-auto px-3.5 sm:px-6 lg:px-8 pb-3 sm:pb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-2.5">
-        {/* Left: Compact Tactical Ribbon */}
-        <div className="flex flex-wrap items-center justify-between sm:justify-start gap-2">
-          <div className="px-3 py-1.5 rounded-2xl bg-[var(--ink-800)]/82 border border-[var(--brass)]/22 backdrop-blur-md text-[11px] sm:text-xs text-[var(--paper)] flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
-            <span className="text-[var(--brass-soft)] font-semibold">
-              {activeSynergies.length > 0
-                ? activeSynergies.map((f) => FACTIONS[f].name).join(' · ')
-                : theme.accentLabel}
-            </span>
-            <span className="text-white/25">·</span>
-            <span>
-              Связок: <strong className="text-white">{activeComboCount}</strong> · {activeSpell.name}
-            </span>
-          </div>
-        </div>
+            <span className="w-px self-stretch my-1 bg-[var(--brass)]/18" aria-hidden />
 
-        {/* Right: Formation Shortcut + Instant Rewards Hourglass + Iconic Gold "Старт" CTA */}
-        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-          <button
-            type="button"
-            onClick={onOpenSquadBoard}
-            className="min-w-[44px] h-12 sm:h-[52px] px-3.5 sm:px-4 rounded-full bg-[var(--ink-500)]/90 hover:bg-[var(--ink-400)] border border-[var(--jade-soft)]/35 text-[var(--paper)] text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 backdrop-blur-md transition-colors whitespace-nowrap shadow-lg"
-          >
-            <Shield className="w-4 h-4 text-[var(--brass-soft)]" />
-            <span>Строй · {prog.format} гер.</span>
-          </button>
-
-          {/* Instant Rewards Hourglass Button */}
-          <button
-            type="button"
-            disabled={instant.remaining <= 0}
-            onClick={handleInstantClick}
-            title={
-              instant.remaining > 0
-                ? `Мгновенные награды: +${formatCash(instant.gold)} зол. и +${instant.dia} алм. (${
-                    instant.nextCost === 0 ? 'Бесплатно' : `${instant.nextCost} алм.`
-                  }, осталось ${instant.remaining}/${INSTANT_REWARD_MAX_DAILY})`
-                : 'Дневной лимит мгновенных наград исчерпан (0/3)'
-            }
-            className={`min-w-[44px] relative h-12 sm:h-[52px] px-3 sm:px-3.5 rounded-full border backdrop-blur-md flex items-center gap-1.5 transition-all whitespace-nowrap shadow-lg ${
-              instant.remaining > 0
-                ? 'bg-[var(--ink-500)]/92 hover:bg-[var(--ink-300)] border-[var(--brass)]/55 text-[var(--paper)] active:scale-95'
-                : 'bg-[var(--ink-900)]/70 border-[var(--brass)]/22 text-[var(--muted)] cursor-not-allowed'
-            }`}
-          >
-            <Hourglass className="w-4 h-4 text-[var(--brass-soft)] shrink-0" />
-            <div className="text-left leading-tight">
-              <div className="text-[10px] font-bold text-[var(--paper)]">Мгнов.</div>
-              <div className="text-[10px] sm:text-[11px] font-extrabold tabular-nums">
+            {/* Мгновенная награда (переехала из нижнего бара — U1). */}
+            <button
+              type="button"
+              disabled={instant.remaining <= 0}
+              onClick={handleInstantClick}
+              title={
+                instant.remaining > 0
+                  ? `Мгновенные награды: +${formatCash(instant.gold)} зол. и +${instant.dia} алм. (${
+                      instant.nextCost === 0 ? 'Бесплатно' : `${instant.nextCost} алм.`
+                    }, осталось ${instant.remaining}/${INSTANT_REWARD_MAX_DAILY})`
+                  : 'Дневной лимит мгновенных наград исчерпан (0/3)'
+              }
+              aria-label={
+                instant.remaining > 0
+                  ? `Мгновенная награда: ${instant.nextCost === 0 ? 'бесплатно' : `${instant.nextCost} алмазов`}, осталось ${instant.remaining} из ${INSTANT_REWARD_MAX_DAILY}`
+                  : 'Мгновенные награды: дневной лимит исчерпан'
+              }
+              className={`cmp-reward-tile relative w-[54px] shrink-0 min-h-[52px] rounded-xl border flex flex-col items-center justify-center gap-0.5 px-1 transition-all ${
+                instant.remaining > 0
+                  ? 'bg-[var(--ink-500)]/80 hover:bg-[var(--ink-400)] border-[var(--brass)]/45 text-[var(--paper)] active:scale-95'
+                  : 'bg-[var(--ink-900)]/60 border-[var(--brass)]/18 text-[var(--muted)] cursor-not-allowed'
+              }`}
+            >
+              <Hourglass className="w-4 h-4 text-[var(--brass-soft)]" />
+              <span className="text-[9px] font-extrabold tabular-nums leading-none">
                 {instant.remaining <= 0
                   ? '0/3'
                   : instant.nextCost === 0
                     ? 'Беспл.'
-                    : `${instant.nextCost} 💎`}
-              </div>
-            </div>
-            {instant.remaining > 0 && instant.nextCost === 0 && (
-              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[var(--danger)] border border-white text-white text-[9px] font-black flex items-center justify-center shadow">
-                !
+                    : `${instant.nextCost}💎`}
               </span>
-            )}
-          </button>
+              {instant.remaining > 0 && instant.nextCost === 0 && (
+                <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[var(--danger)] border border-white text-white text-[9px] font-black flex items-center justify-center">
+                  !
+                </span>
+              )}
+            </button>
+          </div>
+        </div>
+       </div>
+      </div>
 
-          <button
-            type="button"
-            onClick={completedAll ? onOpenChallenges : onLaunchCampaign}
-            className="flex-1 sm:flex-initial min-w-[138px] sm:min-w-[205px] h-12 sm:h-[54px] px-5 sm:px-9 rounded-full bg-gradient-to-b from-[var(--cinnabar-4)] via-[var(--cinnabar-2)] to-[var(--cinnabar-6)] hover:brightness-105 active:scale-[0.98] text-[var(--ink-maroon)] border-2 border-[var(--paper)]/80 font-display text-xl sm:text-2xl font-extrabold tracking-wide flex items-center justify-center gap-2 shadow-[0_6px_26px_rgba(255,90,60,0.4)] transition-all whitespace-nowrap"
-          >
-            {completedAll ? (
-              <>
-                <Sparkles className="w-5 h-5" /> Испытания
-              </>
-            ) : (
-              <>
-                <Swords className="w-5 h-5" /> Старт
-              </>
-            )}
-          </button>
+      {/* Нижняя панель действий (U1): футер вне скроллящейся середины,
+          единственный primary-CTA «Старт»; мгновенная награда переехала в
+          полосу наград выше. Кнопка «Строй» сохраняет текст для скриптов. */}
+      <div className="cmp-footer relative z-20 shrink-0 px-3.5 sm:px-6 lg:px-8 pt-2 pb-2 sm:pb-4 bg-gradient-to-t from-[var(--ink-950)] via-[var(--ink-950)]/92 to-transparent">
+        <div className="w-full max-w-[1160px] mx-auto flex flex-col gap-2">
+          <div className="flex justify-center min-w-0">
+            <div className="max-w-full px-3 py-1.5 rounded-2xl bg-[var(--ink-800)]/82 border border-[var(--brass)]/22 backdrop-blur-md text-[11px] sm:text-xs text-[var(--paper)] flex flex-wrap items-center justify-center gap-x-2.5 gap-y-0.5">
+              <span className="text-[var(--brass-soft)] font-semibold">
+                {activeSynergies.length > 0
+                  ? activeSynergies.map((f) => FACTIONS[f].name).join(' · ')
+                  : theme.accentLabel}
+              </span>
+              <span className="text-white/25">·</span>
+              <span>
+                Связок: <strong className="text-white">{activeComboCount}</strong> · {activeSpell.name}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-stretch gap-2">
+            <button
+              type="button"
+              onClick={onOpenSquadBoard}
+              className="min-w-[44px] h-[52px] px-3.5 sm:px-4 rounded-2xl bg-[var(--ink-500)]/90 hover:bg-[var(--ink-400)] border border-[var(--jade-soft)]/35 text-[var(--paper)] text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 backdrop-blur-md transition-colors whitespace-nowrap shadow-lg"
+            >
+              <Shield className="w-4 h-4 text-[var(--brass-soft)]" />
+              <span>Строй · {prog.format} гер.</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={completedAll ? onOpenChallenges : onLaunchCampaign}
+              className="flex-1 min-w-0 h-[52px] sm:h-[54px] px-5 sm:px-9 rounded-2xl bg-gradient-to-b from-[var(--cinnabar-4)] via-[var(--cinnabar-2)] to-[var(--cinnabar-6)] hover:brightness-105 active:scale-[0.98] text-[var(--ink-maroon)] border-2 border-[var(--paper)]/80 font-display text-xl sm:text-2xl font-extrabold tracking-wide flex items-center justify-center gap-2 shadow-[0_6px_26px_rgba(255,90,60,0.4)] transition-all whitespace-nowrap"
+            >
+              {completedAll ? (
+                <>
+                  <Sparkles className="w-5 h-5" /> Испытания
+                </>
+              ) : (
+                <>
+                  <Swords className="w-5 h-5" /> Старт
+                </>
+              )}
+            </button>
+          </div>
         </div>
       </div>
 
       {/* СОВЕТ ДНЯ: смена в полночь по UTC, карточка поверх карты */}
       {tipOpen && (
         <div
-          className="absolute inset-0 z-40 bg-[var(--ink-950)]/70 backdrop-blur-sm flex items-center justify-center px-4"
+          className="fixed inset-0 z-[80] bg-[var(--ink-950)]/70 backdrop-blur-sm flex items-center justify-center px-4"
           role="dialog"
           aria-modal="true"
           aria-label="Совет дня"

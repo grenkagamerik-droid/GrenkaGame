@@ -742,6 +742,84 @@
   100% { opacity: 0; transform: scale(1.1); }
 }
 
+/* -------------------------------------------------------------------------
+   Кампания (U1, сутки-2): компактные высоты.
+   На 360×640 и ниже экран перегружен; ужмаем вертикальные зазоры и портреты,
+   чтобы футер с единственным primary-CTA «Старт» оставался в зоне видимости.
+   ------------------------------------------------------------------------- */
+@media (max-height: 760px) {
+  .cmp-top {
+    padding-top: 3.5rem;
+  }
+  .cmp-top .space-y-2\.5 > * + * {
+    margin-top: 0.45rem;
+  }
+  .cmp-chapter-line {
+    margin-top: -2px;
+  }
+  .cmp-trail {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+  .cmp-trail .grid-cols-4 {
+    gap: 2px;
+  }
+  .cmp-center-inner {
+    gap: 0.55rem;
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+  }
+  .cmp-brief {
+    padding-top: 0.45rem;
+    padding-bottom: 0.45rem;
+    gap: 0.3rem;
+  }
+  .cmp-brief-tip {
+    -webkit-line-clamp: 1;
+  }
+  .cmp-squad {
+    gap: 0.35rem 0.5rem;
+  }
+  .cmp-squad img {
+    width: 54px;
+    height: 54px;
+  }
+  .cmp-rewards {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  .cmp-footer {
+    padding-top: 0.3rem;
+    padding-bottom: 0.35rem;
+  }
+}
+
+@media (max-height: 700px) {
+  /* На очень низких экранах прячем подписи и мета-строки этапов трейла —
+     суммарная БМ и фракции уже есть в карточке «Следующий бой». */
+  .cmp-trail .cmp-stage-extra,
+  .cmp-trail .cmp-stage-meta {
+    display: none;
+  }
+  .cmp-center {
+    -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 14px), transparent 100%);
+    mask-image: linear-gradient(180deg, #000 calc(100% - 14px), transparent 100%);
+  }
+}
+
+@media (max-height: 660px) {
+  .cmp-top {
+    padding-top: 3.1rem;
+  }
+  .cmp-squad img {
+    width: 46px;
+    height: 46px;
+  }
+  .cmp-brief-tip {
+    display: none;
+  }
+}
+
 /* Phone-only shell: on wide windows the game stays a centered phone column. */
 #root {
   display: flex;
