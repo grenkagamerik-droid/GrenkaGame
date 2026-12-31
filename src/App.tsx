@@ -71,6 +71,8 @@ import { useSummon } from './hooks/useSummon';
 import { useMarket } from './hooks/useMarket';
 import { useSaveActions } from './hooks/useSaveActions';
 import { getHubDerived } from './game/hubDerived';
+import { useTutorial } from './hooks/useTutorial';
+import { useSwRelease } from './hooks/useSwRelease';
 import { battleStarKey, battleStarsReward } from './game/combatRules';
 import { applyBattleResultPure, buildBattleHistoryEntry } from './game/battleApply';
 import {
@@ -593,39 +595,24 @@ export function App() {
   const isScenicHub = screen === 'map' || screen === 'home' || (screen === 'arena' && suburbMode === null);
 
 
-  // 5.1: если игрок сразу нажал «Старт» с шага 0 — в бою показываем шаг 1 (про ульту).
-  useEffect(() => {
-    if (battleConfig && prog.tutorialStep === 0) {
-      updateProg((p) => (p.tutorialStep === 0 ? { ...p, tutorialStep: 1 } : p));
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [battleConfig]);
+  // 1h: онбординг/туториал — src/hooks/useTutorial.ts (механический перенос)
+  const {
+    tutorialStep,
+    tutorialVisibleStep,
+    handleTutorialNext,
+    handleTutorialSkip,
+  } = useTutorial({
+    prog,
+    hasBattle: Boolean(battleConfig),
+    hasPreBattle: Boolean(preBattle),
+    hasModal: Boolean(modal),
+    updateProg,
+  });
 
-  // 5.1 Онбординг: «Дальше» ведёт по шагам, крестик закрывает обучение навсегда (step 4).
-  const handleTutorialNext = () => {
-    SFX.play('click');
-    updateProg((p) => ({ ...p, tutorialStep: nextTutorialStep(p.tutorialStep ?? 0) }));
-  };
-  const handleTutorialSkip = () => {
-    SFX.play('click');
-    updateProg((p) => ({ ...p, tutorialStep: 4 }));
-  };
-  const tutorialStep = prog.tutorialStep ?? 4;
-  const tutorialView = battleConfig ? 'battle' : preBattle ? 'prep' : 'hub';
-  const tutorialVisibleStep = getTutorialStepForView(tutorialStep, tutorialView, Boolean(modal));
-
-  // 5.6 «Что нового»: service worker обновился (controllerchange из main.tsx) —
-  // показываем модалку со списком изменений новой версии.
-  const [swRelease, setSwRelease] = useState<Release | null>(null);
+  // 1h: релиз service worker («Что нового») — src/hooks/useSwRelease.ts
+  const { swRelease, closeSwRelease } = useSwRelease();
   const debugOn = isDebugEnabled(typeof window !== 'undefined' ? window.location.search : '');
-  useEffect(() => {
-    const onSwUpdated = (ev: Event) => {
-      const detail = (ev as CustomEvent).detail;
-      setSwRelease(parseRelease(detail) ?? FALLBACK_RELEASE);
-    };
-    window.addEventListener('grenka:sw-updated', onSwUpdated);
-    return () => window.removeEventListener('grenka:sw-updated', onSwUpdated);
-  }, []);
+
 
   return (
     <div className="relative h-dvh w-full max-w-[430px] mx-auto u-aurora text-[var(--paper)] flex flex-col overflow-hidden shadow-[0_0_90px_rgba(0,0,0,0.75)] [transform:translateZ(0)]">
@@ -1649,7 +1636,7 @@ export function App() {
         <WhatsNewModal
           release={swRelease}
           onReload={() => window.location.reload()}
-          onClose={() => setSwRelease(null)}
+          onClose={closeSwRelease}
         />
       )}
 
