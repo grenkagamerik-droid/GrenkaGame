@@ -44,6 +44,7 @@ import { SeasonPassView } from './SeasonPassView';
 import { SaveCodeBox } from './SaveCodeBox';
 import { ResultModal } from './ResultModal';
 import { useSwipeClose } from '../hooks/useSwipeClose';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 import {
   AI_ORDERS,
   ASSET_SLOTS,
@@ -223,7 +224,7 @@ interface GameModalsProps {
 }
 
 export const GameModals: React.FC<GameModalsProps> = ({
-  modal,
+  modal: modalProp,
   prog,
   artVersion,
   musicEnabled,
@@ -302,6 +303,26 @@ export const GameModals: React.FC<GameModalsProps> = ({
   const singleSlotRef = useRef<string | null>(null);
   const singleInputRef = useRef<HTMLInputElement | null>(null);
 
+  // Блок 2 (A5): exit-анимация модалок — проп гаснет, содержимое ещё 150 мс
+  // доигрывает .animate-screen-out и только тогда размонтируется.
+  const [renderedModal, setRenderedModal] = useState<ActiveModal>(modalProp);
+  const [exiting, setExiting] = useState(false);
+  useEffect(() => {
+    if (modalProp) {
+      setRenderedModal(modalProp);
+      setExiting(false);
+      return;
+    }
+    if (!renderedModal) return;
+    setExiting(true);
+    const t = window.setTimeout(() => {
+      setRenderedModal(null);
+      setExiting(false);
+    }, 150);
+    return () => window.clearTimeout(t);
+  }, [modalProp, renderedModal]);
+  const modal = modalProp ?? renderedModal;
+
   // Сброс локальных подтверждений при смене модалки. Состояние и таймер
   // результата боя живут внутри <ResultModal/> (долг 3.4).
   useEffect(() => {
@@ -324,6 +345,10 @@ export const GameModals: React.FC<GameModalsProps> = ({
   const { swipeHandlers, swipeStyle } = useSwipeClose(onClose, {
     enabled: !!modal && modal.type !== 'result',
   });
+
+  // Блок 2 (A1–A3): focus trap — Tab цикл внутри диалога, стартовый фокус,
+  // возврат триггеру. ESC остаётся на существующем обработчике выше.
+  const trapRef = useFocusTrap(!!modal);
 
   if (!modal) return null;
 
@@ -361,8 +386,10 @@ export const GameModals: React.FC<GameModalsProps> = ({
 
   return (
     <div
+      ref={trapRef}
       role="dialog"
       aria-modal="true"
+      aria-label={modal.type === 'result' ? 'Результат боя' : 'Диалог'}
       className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--ink-950)]/82 backdrop-blur-md p-3 sm:p-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget && modal.type !== 'result') onClose();
@@ -374,7 +401,9 @@ export const GameModals: React.FC<GameModalsProps> = ({
         data-swipe-close={modal.type !== 'result' ? 'on' : 'off'}
         className={`u-modal-frame relative w-full ${
           isWide ? 'max-w-[600px]' : 'max-w-[440px]'
-        } max-h-[90dvh] rounded-[1.4rem] flex flex-col text-[var(--paper)] overflow-hidden animate-screen-in`}
+        } max-h-[90dvh] rounded-[1.4rem] flex flex-col text-[var(--paper)] overflow-hidden ${
+          exiting ? 'animate-screen-out' : 'animate-screen-in'
+        }`}
       >
         {/* DAILY QUESTS */}
         {modal.type === 'quests' && (

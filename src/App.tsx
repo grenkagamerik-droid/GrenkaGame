@@ -1504,7 +1504,11 @@ export function App() {
 
       {/* Floating Toast Notification */}
       {toast && (
-        <div className="fixed top-20 sm:top-16 left-1/2 -translate-x-1/2 z-[70] max-w-[92vw] px-4 py-2 rounded-xl u-plaque border-[var(--cinnabar-2)]/50 text-[var(--brass-light)] text-xs font-bold text-center pointer-events-none">
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed top-20 sm:top-16 left-1/2 -translate-x-1/2 z-[70] max-w-[92vw] px-4 py-2 rounded-xl u-plaque border-[var(--cinnabar-2)]/50 text-[var(--brass-light)] text-xs font-bold text-center pointer-events-none"
+        >
           {toast}
         </div>
       )}

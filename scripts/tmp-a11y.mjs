@@ -137,7 +137,7 @@ try {
         const re = new RegExp(reSrc, 'i');
         const b = [...document.querySelectorAll('button,a')].find((x) => re.test(x.textContent || '') || re.test(x.getAttribute('aria-label') || ''));
         if (!b) return false;
-        b.click();
+        b.focus(); b.click();
         return true;
       }, openerRe);
     }
@@ -183,15 +183,17 @@ try {
   };
 
   // Settings modal via «Ещё»/profile. Try known labels.
+  // Реальный клик по кнопке в Chrome ставит на неё фокус — эмулируем это,
+  // иначе у триггера модалки нет фокуса и проверять возврат некому.
   await page.evaluate(() => {
     const b = [...document.querySelectorAll('button,a')].find((x) => /Ещё|Профиль|Настройки/i.test(x.textContent || '') || /Настройки/.test(x.getAttribute('aria-label') || ''));
-    if (b) b.click();
+    if (b) { b.focus(); b.click(); }
   });
   await sleep(800);
   // If a "more" screen opened, click Настройки.
   await page.evaluate(() => {
     const b = [...document.querySelectorAll('button,a')].find((x) => /Настройки/i.test(x.textContent || ''));
-    if (b) b.click();
+    if (b) { b.focus(); b.click(); }
   });
   await sleep(700);
   await openModalProbe('settings', '^(?!$).');

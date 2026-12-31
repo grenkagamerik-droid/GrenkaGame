@@ -145,7 +145,8 @@
 
   button:focus-visible,
   a:focus-visible {
-    outline: 2px solid rgba(255, 122, 88, 0.9);
+    /* Блок 2 (A8): outline из дизайн-токенов (brass/gold), прежняя толщина и offset */
+    outline: 2px solid var(--brass-soft);
     outline-offset: 2px;
   }
 
@@ -567,6 +568,16 @@
   animation: screenEnter 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+/* Блок 2 (A5): exit-анимация модалок — fade + 8px вниз, 140 мс, без layout-скачков */
+@keyframes screenExit {
+  0% { transform: translateY(0); opacity: 1; }
+  100% { transform: translateY(8px); opacity: 0; }
+}
+
+.animate-screen-out {
+  animation: screenExit 140ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
 @keyframes levelFlash {
   0% { transform: scale(0.96); filter: brightness(1.4); }
   45% { transform: scale(1.05); filter: brightness(1.18); }
@@ -587,6 +598,7 @@
   .animate-card-reveal,
   .animate-float-rise,
   .animate-screen-in,
+  .animate-screen-out,
   .animate-level-flash {
     animation: none !important;
   }

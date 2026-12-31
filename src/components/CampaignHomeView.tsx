@@ -62,6 +62,7 @@ import type { CampaignDifficulty } from '../game/data';
 import type { FactionId, GameProgress, PlayableHeroId, UnitId } from '../game/types';
 import type { ActiveModal } from './GameModals';
 import { useSwipeClose } from '../hooks/useSwipeClose';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 
 type FactionPair = { from: FactionId; to: FactionId; count: number };
 
@@ -209,6 +210,8 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
   const [tipOpen, setTipOpen] = useState(false);
   // 5.5: карточку совета дня тоже можно смахнуть вниз за шапку
   const tipSwipe = useSwipeClose(() => setTipOpen(false), { enabled: tipOpen });
+  // Блок 2 (A1/A2/A9): focus trap + ESC для «Совета дня».
+  const tipTrapRef = useFocusTrap(tipOpen, { onClose: () => setTipOpen(false) });
   const dailyTip = useMemo(() => getDailyTip(), [tipOpen]);
   useEffect(() => {
     const id = window.setInterval(() => setClock((t) => t + 1), 1_000);
@@ -994,6 +997,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
       {/* СОВЕТ ДНЯ: смена в полночь по UTC, карточка поверх карты */}
       {tipOpen && (
         <div
+          ref={tipTrapRef}
           className="fixed inset-0 z-[80] bg-[var(--ink-950)]/70 backdrop-blur-sm flex items-center justify-center px-4"
           role="dialog"
           aria-modal="true"
