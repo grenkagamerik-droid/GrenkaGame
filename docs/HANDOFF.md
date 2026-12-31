@@ -456,3 +456,20 @@ cp apps/bloodify-arena/web/index.html /root/projects/GrenkaGame/bloodify-arena.h
 
 Лежит в [`docs/NEW_SESSION_PROMPT.md`](NEW_SESSION_PROMPT.md) — его можно
 скопировать целиком и скормить новому агенту.
+
+## Сутки №2 — промежуточный итог (2026-12-31)
+
+- Блок 0: аудит анимаций (`docs/ANIM_AUDIT.md`, каталог D1–D8, инструмент —
+  `scripts/battle-anim.mjs`, attack-проба теперь снимает фазы 0.42→0.06)
+  и переработка интерфейса (`docs/UI_REWORK.md`, U1–U7).
+- Блок 1: анимационное ядро хоста v2 (blood `57bbaa604`, grenka `3c52866`):
+  цикл шага с постановкой опорной ноги по экранной скорости, hitstop 70 мс
+  на контакте удара, усиленная триада атаки, хит-реакция и смерть v2,
+  живой idle. Все боевые гейты зелёные (smoke 9/9, replay 8/8, frames 44,
+  tactics 8/8, combos 7/7, bosses 29/29, battle-anim 30/30).
+- Блок 2: **маршрута генерации нет** (gemini 429 limit 0; antigravity-cli
+  location unsupported; SD вне бюджета/контроля) — зафиксировано в
+  ANIM_AUDIT.md; время перенесено в блоки 3–4.
+- Дальше: блок 3 (дизайн-решение, Modal-слой, таб-бар, разбиение
+  GameModals/App/HeroStudioView) и блок 4 (экраны), блок 5 — регрессия/CI/
+  деплой по промпту `docs/AUTONOMY_DAY2_PROMPT.md`.
