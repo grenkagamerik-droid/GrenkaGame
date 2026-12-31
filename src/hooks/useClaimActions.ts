@@ -3,6 +3,7 @@
 // AFK-сундук, мгновенная добыча, сундуки глав и лиги, сезон-пасс, миссии,
 // ежедневные квесты, достижения, сундуки Мирового Лорда.
 import { SFX } from '../game/audio';
+import { applyDailyBonus, getDailyBonus } from '../game/dailyBonus';
 import {
   ACHIEVEMENT_DEFS,
   CHAPTER_CHEST_DIAMONDS,
@@ -57,6 +58,20 @@ export function useClaimActions(deps: ClaimActionsDeps) {
 
   const handleClaimAfk = () => {
     handleQuickClaimAfk();
+  };
+
+  // Ежедневный бонус входа (день 4): цикл 7 дней, серия по подряд идущим дням.
+  const handleClaimDailyBonus = () => {
+    const now = Date.now();
+    const view = getDailyBonus(prog, now);
+    if (!view.canClaim) return;
+    SFX.play('coin');
+    updateProg(() => applyDailyBonus(prog, now));
+    showToast(
+      `Ежедневный бонус, день ${view.day}/7: +${view.gold.toLocaleString('ru-RU')} зол.${
+        view.diamonds > 0 ? ` · +${view.diamonds} алм.` : ''
+      }`
+    );
   };
 
   const handleClaimInstantReward = (): { gold: number; dia: number } | null => {
@@ -307,6 +322,7 @@ export function useClaimActions(deps: ClaimActionsDeps) {
   return {
     handleQuickClaimAfk,
     handleClaimAfk,
+    handleClaimDailyBonus,
     handleClaimInstantReward,
     handleClaimChapterChest,
     handleClaimLeagueChest,

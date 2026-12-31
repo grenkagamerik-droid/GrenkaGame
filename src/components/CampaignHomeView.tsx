@@ -60,6 +60,7 @@ import {
   CAMPAIGN_DIFFICULTY_NAME,
 } from '../game/data';
 import type { CampaignDifficulty } from '../game/data';
+import { getDailyBonus } from '../game/dailyBonus';
 import type { FactionId, GameProgress, PlayableHeroId, UnitId } from '../game/types';
 import type { ActiveModal } from './GameModals';
 import { useSwipeClose } from '../hooks/useSwipeClose';
@@ -179,6 +180,8 @@ interface CampaignHomeViewProps {
   onLaunchCampaign: () => void;
   onOpenElitePrep: (stageNum: number) => void;
   onOpenDifficultyPrep: (stageNum: number, difficulty: CampaignDifficulty) => void;
+  /** Ежедневный бонус входа (день 4): забрать награду дня цикла. */
+  onClaimDailyBonus: () => void;
   onOpenChallenges: () => void;
   onQuickClaimAfk: () => { gold: number; dia: number } | null;
   onClaimInstantReward: () => { gold: number; dia: number } | null;
@@ -196,6 +199,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
   onLaunchCampaign,
   onOpenElitePrep,
   onOpenDifficultyPrep,
+  onClaimDailyBonus,
   onOpenChallenges,
   onQuickClaimAfk,
   onClaimInstantReward,
@@ -255,6 +259,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
   const powerRatio = stageEnemyPower > 0 ? squadPower / stageEnemyPower : 1.5;
 
   const afk = getAfkRewards(prog);
+  const dailyBonus = getDailyBonus(prog, Date.now());
   const instant = getInstantRewardState(prog);
   const currentStageEnemyIds = useMemo(
     () => (completedAll ? [] : getStageEnemyIds(currentStageNum, prog.format)),
@@ -673,6 +678,31 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
           при переполнении на низких экранах (U1). */}
       <div className="cmp-center relative z-10 w-full max-w-[1040px] mx-auto flex-1 min-h-0 flex flex-col overflow-y-auto no-scrollbar px-3.5 sm:px-6 py-1">
        <div className="cmp-center-inner my-auto w-full flex flex-col items-center gap-2.5 sm:gap-4 py-1">
+        {/* Ежедневный бонус входа (день 4): виден, пока сегодня не забран. */}
+        {dailyBonus.canClaim && (
+          <button
+            type="button"
+            onClick={onClaimDailyBonus}
+            className="w-full max-w-[560px] rounded-2xl border border-[var(--brass)]/40 bg-[linear-gradient(160deg,rgba(46,34,22,0.92),rgba(20,14,10,0.94))] shadow-[0_10px_26px_rgba(0,0,0,0.45)] px-3.5 py-2 flex items-center gap-2.5 text-left transition-transform active:scale-[0.99]"
+            title={`Ежедневный бонус: день ${dailyBonus.day} из 7 — серия ${dailyBonus.streak}`}
+          >
+            <span className="w-9 h-9 rounded-xl bg-[var(--cinnabar-2)]/25 border border-[var(--brass)]/50 flex items-center justify-center shrink-0">
+              <Gift className="w-[18px] h-[18px] text-[var(--brass-light)]" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[11px] font-extrabold text-[var(--brass-light)] leading-tight">
+                Ежедневный бонус · день {dailyBonus.day}/7
+              </span>
+              <span className="block text-[10px] text-[var(--paper-2)] leading-tight tabular-nums">
+                +{dailyBonus.gold.toLocaleString('ru-RU')} зол.
+                {dailyBonus.diamonds > 0 ? ` · +${dailyBonus.diamonds} алмазов` : ''}
+              </span>
+            </span>
+            <span className="text-[10px] font-extrabold uppercase tracking-wide text-[var(--cinnabar-4)] shrink-0">
+              Забрать
+            </span>
+          </button>
+        )}
         {/* Карточка «Следующий бой»: этап, БМ, совет и фракции собраны в одну
             иерархию (U1). Кнопка-заголовок открывает разведку; title-хук
             «Нажми, чтобы разведать…» для ui-audit сохранён. */}

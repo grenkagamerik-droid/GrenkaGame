@@ -380,6 +380,7 @@ export function App() {
   const {
     handleQuickClaimAfk,
     handleClaimAfk,
+    handleClaimDailyBonus,
     handleClaimInstantReward,
     handleClaimChapterChest,
     handleClaimLeagueChest,
@@ -854,6 +855,7 @@ export function App() {
               onOpenDifficultyPrep={openDifficultyPrep}
               onOpenChallenges={() => goScreen('arena')}
               onQuickClaimAfk={handleQuickClaimAfk}
+              onClaimDailyBonus={handleClaimDailyBonus}
               onClaimInstantReward={handleClaimInstantReward}
               onClaimChapterChest={handleClaimChapterChest}
               onOpenModal={setModal}

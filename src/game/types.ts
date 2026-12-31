@@ -251,6 +251,7 @@ export interface GameProgress {
   activeSpell: BattleSpellId;
   dockHigh: boolean;
   lastAfk: number;
+  dailyBonus?: { lastClaimDay: string; streak: number };
   owned: Record<PlayableHeroId, OwnedHeroState>;
   squad: PlayableHeroId[];
   layouts?: Partial<Record<3 | 5, [number, number][]>>;

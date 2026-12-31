@@ -31,6 +31,7 @@ import {
   writeProgressSync,
 } from './storage.ts';
 import { OWL_AOE_ALONE, OWL_AOE_LINKED, resolveDmgType } from './combatRules.ts';
+import { normalizeDailyBonus } from './dailyBonus.ts';
 import {
   CAMPAIGN_DIFFICULTY_GP_MULT,
   CAMPAIGN_DIFFICULTY_MULT,
@@ -3659,6 +3660,7 @@ export function createDefaultProgress(): GameProgress {
     activeSpell: 'aegis',
     dockHigh: false,
     lastAfk: Date.now() - 85_000,
+    dailyBonus: { lastClaimDay: '', streak: 0 },
     speedMode: 1,
     renderMode: '2d',
     battleView: 'side',
@@ -4305,6 +4307,7 @@ export function normalizeProgress(rawInput: Partial<GameProgress>): GameProgress
     bestSeasonRank: Math.min(5, sanitizeNonNegInt(raw.bestSeasonRank)),
     season: syncSeasonState(raw.season),
     instantReward: raw.instantReward ? { ...raw.instantReward } : undefined,
+    dailyBonus: normalizeDailyBonus(raw.dailyBonus) ?? def.dailyBonus,
     galleryClaimed: [...(raw.galleryClaimed || [])],
     labyrinth: raw.labyrinth
       ? {
