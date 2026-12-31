@@ -48,15 +48,24 @@
 
   // ── стили: прически, оружие, глаза ───
   var HAIR_COLORS = ['#2b2233', '#4a3050', '#6b3a2a', '#c9a24a', '#8a8f98', '#3a4a6b', '#5a2a3a', '#2a4a44'];
-  var HAIRS = ['spike', 'tail', 'bob', 'hood', 'bun', 'helm', 'twin', 'mohawk'];
+  var HAIRS = ['spike', 'tail', 'bob', 'hood', 'bun', 'helm', 'twin', 'mohawk',
+    'long', 'ponytail', 'curly', 'braids'];
   var HAIR_BY_ROLE = [
-    ['helm', 'spike', 'bun'],            // 0 танк
-    ['spike', 'mohawk', 'tail'],         // 1 боец
-    ['hood', 'twin', 'bob'],             // 2 убийца
-    ['hood', 'tail', 'bob'],             // 3 маг
-    ['bob', 'bun', 'tail'],              // 4 стрелок
-    ['bob', 'tail', 'bun'],              // 5 поддержка
+    ['helm', 'spike', 'bun', 'curly'],   // 0 танк
+    ['spike', 'mohawk', 'tail', 'ponytail'], // 1 боец
+    ['hood', 'twin', 'bob'],             // 2 убийца (капюшон перекрывает)
+    ['hood', 'tail', 'bob', 'long'],     // 3 маг
+    ['bob', 'bun', 'tail', 'ponytail'],  // 4 стрелок
+    ['bob', 'tail', 'bun', 'braids'],    // 5 поддержка
   ];
+  // Причёски по имени: узнаваемость героев сверх общих пулов роли.
+  var HAIR_BY_ID = {
+    mirel: 'ponytail', talia: 'ponytail', zaria: 'long', lumen: 'long',
+    isolda: 'braids', erida: 'braids', mirlo: 'braids', torn: 'curly',
+    bramor: 'helm', dorgal: 'spike', vespera: 'hood', aevira: 'hood',
+    kairo: 'hood', ferren: 'hood', kaede: 'hood', morveyn: 'bob',
+    aurel: 'bun', garvin: 'bun', karsten: 'mohawk', kaine: 'ponytail',
+  };
   var EYES_BY_FACTION = {
     light: 'calm', dark: 'sharp', tech: 'visor', nature: 'round', chaos: 'slit', order: 'calm',
   };
@@ -77,14 +86,14 @@
     var rgbv = hex2rgb(color);
     var lum = (0.299 * rgbv[0] + 0.587 * rgbv[1] + 0.114 * rgbv[2]) / 255;
     if (lum < 0.22) color = mix(color, '#e8ecf8', 0.16);
+    var faction = (meta && meta.faction) || 'light';
+    var id = (meta && meta.id) || '';
     var hairList = HAIR_BY_ROLE[role];
-    var hair = isBoss ? 'helm' : hairList[i % hairList.length];
+    var hair = isBoss ? 'helm' : (HAIR_BY_ID[id] || hairList[i % hairList.length]);
     var weapon = isBoss
       ? (BOSS_WEAPON[(meta && meta.id) || ''] || 'greatsword')
       : (WEAPON_BY_ID[(meta && meta.id) || ''] || WEAPON_BY_ROLE[role]);
     var eyes = isBoss ? 'sharp' : (EYES_BY_FACTION[(meta && meta.faction) || 'light'] || 'calm');
-    var faction = (meta && meta.faction) || 'light';
-    var id = (meta && meta.id) || '';
     // Костюм: слои одежды/снаряжения по роли, фракции и герою — силуэт читается
     // с одного взгляда: танк в латах, маг в мантии, убийца в капюшоне и маске.
     var cape = isBoss || role === 3 || role === 5 || faction === 'dark';
@@ -489,6 +498,52 @@
       g.restore();
     } else if (st.hair === 'hood' || st.hood) {
       drawHood(g, H, st, r, C, ink, lw);
+    } else if (st.hair === 'long') {
+      // Длинные волосы: панель до середины спины за черепом.
+      g.save();
+      g.fillStyle = hairC;
+      g.beginPath();
+      g.moveTo(-r * 0.9, -r * 0.2);
+      g.quadraticCurveTo(-r * 1.18, r * 0.9, -r * 0.78, r * 1.85);
+      g.quadraticCurveTo(0, r * 2.15, r * 0.78, r * 1.85);
+      g.quadraticCurveTo(r * 1.18, r * 0.9, r * 0.9, -r * 0.2);
+      g.closePath();
+      g.fill();
+      if (ink) { g.strokeStyle = ink; g.lineWidth = lw * 0.8; g.stroke(); }
+      g.restore();
+    } else if (st.hair === 'ponytail') {
+      // Высокий хвост: старт у темени, конь назад с sway.
+      var psw = pose.hair.sway || 0;
+      g.save();
+      g.fillStyle = hairC;
+      g.beginPath();
+      g.moveTo(-r * 0.15, -r * 1.05);
+      g.quadraticCurveTo(-r * 1.05 - psw * r * 0.35, -r * 1.45, -r * 1.4 - psw * r * 0.5, -r * 0.5 + psw * r * 0.25);
+      g.quadraticCurveTo(-r * 1.0 - psw * r * 0.3, -r * 0.6, -r * 0.35, -r * 0.78);
+      g.closePath();
+      g.fill();
+      if (ink) { g.strokeStyle = ink; g.lineWidth = lw * 0.8; g.stroke(); }
+      g.restore();
+    } else if (st.hair === 'braids') {
+      // Две косы по бокам до плеч + резинки.
+      g.save();
+      g.fillStyle = hairC;
+      for (var bs = -1; bs <= 1; bs += 2) {
+        g.beginPath();
+        g.moveTo(bs * r * 0.72, -r * 0.35);
+        g.quadraticCurveTo(bs * r * 1.18, r * 0.5, bs * r * 0.98, r * 1.5);
+        g.quadraticCurveTo(bs * r * 0.72, r * 1.58, bs * r * 0.6, r * 1.45);
+        g.quadraticCurveTo(bs * r * 0.78, r * 0.5, bs * r * 0.48, -r * 0.4);
+        g.closePath();
+        g.fill();
+        if (ink) { g.strokeStyle = ink; g.lineWidth = lw * 0.7; g.stroke(); }
+        g.fillStyle = C(st.accent);
+        g.beginPath();
+        g.arc(bs * r * 0.86, r * 1.3, 0.022 * H, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = hairC;
+      }
+      g.restore();
     }
     // Череп.
     g.beginPath();
@@ -544,6 +599,43 @@
         g.fill();
       }
       if (ink) { g.strokeStyle = ink; g.lineWidth = lw * 0.8; g.stroke(); }
+    } else if (st.hair === 'curly') {
+      // Кудри: венец из кругов над черепом.
+      g.beginPath();
+      g.arc(0, -0.02 * H, r * 1.0, Math.PI * 0.95, Math.PI * 2.05);
+      g.closePath();
+      g.fill();
+      for (var ci = 0; ci < 7; ci++) {
+        var ca = Math.PI * (1.02 + 0.92 * (ci / 6));
+        g.beginPath();
+        g.arc(Math.cos(ca) * r * 0.9, -0.02 * H + Math.sin(ca) * r * 0.9, r * 0.34, 0, Math.PI * 2);
+        g.fill();
+      }
+      if (ink) { g.strokeStyle = ink; g.lineWidth = lw * 0.6; g.stroke(); }
+    } else if (st.hair === 'ponytail') {
+      // Кап + резинка у темени (хвост нарисован сзади).
+      g.beginPath();
+      g.arc(0, -0.02 * H, r * 1.02, Math.PI * 0.95, Math.PI * 2.05);
+      g.closePath();
+      g.fill();
+      if (ink) { g.strokeStyle = ink; g.lineWidth = lw * 0.8; g.stroke(); }
+      g.fillStyle = C(st.accent);
+      g.beginPath();
+      g.arc(-r * 0.3, -r * 1.02, 0.026 * H, 0, Math.PI * 2);
+      g.fill();
+    } else if (st.hair === 'braids') {
+      // Кап с пробором; косы свисают сзади-сбоку.
+      g.beginPath();
+      g.arc(0, -0.02 * H, r * 1.02, Math.PI * 0.95, Math.PI * 2.05);
+      g.closePath();
+      g.fill();
+      if (ink) {
+        g.strokeStyle = ink; g.lineWidth = lw * 0.8; g.stroke();
+        g.beginPath();
+        g.moveTo(0, -r * 1.0); g.lineTo(0, -r * 0.55);
+        g.lineWidth = lw * 0.6;
+        g.stroke();
+      }
     } else {
       g.beginPath();
       g.arc(0, -0.02 * H, r * 1.03, Math.PI * 0.9, Math.PI * 2.1);
