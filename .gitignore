@@ -7,3 +7,7 @@ coverage/
 .env*
 !.env.example
 sprites_raw/
+
+# кадры аудитов анимаций/фреймов (пересоздаются скриптами)
+anim-frames/
+frames/
