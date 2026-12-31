@@ -474,6 +474,32 @@ cp apps/bloodify-arena/web/index.html /root/projects/GrenkaGame/bloodify-arena.h
   GameModals/App/HeroStudioView) и блок 4 (экраны), блок 5 — регрессия/CI/
   деплой по промпту `docs/AUTONOMY_DAY2_PROMPT.md`.
 
+## Сутки №3 — Блок 0: бейзлайны и аудиты (2026-12-31)
+
+- **Перф-бейзлайн (before):** `/tmp/opencode/day3/perf-before.json`.
+  - `battle-perf` (iframe blood-battle.html, headless Chrome 159 SwiftShader,
+    390×844 dpr2, seed 424242, 3 прогона на скорость):
+    ×1 median p50 66.7 мс / p95 138.9 / over50 69.0%;
+    ×4 median p50 55.6 мс / p95 94.5 / over50 53.9%; domChanges ~2.3k за 10 с.
+  - Загрузка хаба на свежем сейве (локальный сервер dist): median **3137 мс**
+    (3137/2709/3338); старт боя от «Старт» до `BLOODIFY.booted` в iframe:
+    median **1885 мс** (2032/1885/1828). Скрипт: `scripts/tmp-perf-load.mjs`.
+  - Вес dist: всего 15.97 МБ (js 847 КБ + css 171 КБ + картинки 200 КБ;
+    `blood-battle.html` 481 КБ; `blood-art/` 2.21 МБ — лениво).
+- **Проба маршрутов генерации (≤15 мин):** gemini — 429 RESOURCE_EXHAUSTED
+  (free tier limit 0, как и на сутки №2); antigravity-cli (`agy` 1.6.7) —
+  «This feature is not available in your location». **Вердикт: маршрут мёртв.**
+  Пилот покадрового спрайта (ROADMAP п.3) в блок 4 не идёт; время — в оптимизацию
+  и подготовку блока 5. `forge_doctor`: `/tmp/opencode/day3/doctor.json`.
+- **Аудит доступности:** `docs/A11Y_AUDIT.md` (каталог A1–A9; инструмент
+  `scripts/tmp-a11y.mjs`, сырой прогон `/tmp/opencode/day3/a11y-before.json`:
+  13 проверок, 3 FAIL — focus trap, стартовый фокус, aria-labelledby).
+- **U7 инвентаризация:** дописана в `docs/UI_REWORK.md` (E1–E12 пустые состояния,
+  L1–L7 лимиты; pity/лавка уже видимы, AFK-кап и мгновенные награды — нет).
+- **План разбиения:** `docs/REFACTOR_PLAN.md` (App.tsx 3607 → ≤1500 через
+  useGameProgress/battleApply/useBattleLaunch/useHeroActions/useEconomyActions/
+  useClaimActions; HeroStudioView 2115 → ≤600 через src/components/HeroStudio/).
+
 ## Сутки №2 — итог (2026-12-31, основной исполнитель)
 
 - Блок 0: аудиты анимаций и интерфейса (docs/ANIM_AUDIT.md D1–D8,
