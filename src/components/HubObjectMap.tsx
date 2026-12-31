@@ -82,6 +82,8 @@ export const HubObjectMap: React.FC<HubObjectMapProps> = ({ objects, trailColor 
     <div className={`relative w-full ${className}`}>
       {/* Сцена: объекты расставлены в процентах; пропорции 4:5 на мобиле, 16:10 на широком экране */}
       <div className="relative w-full aspect-[4/5] sm:aspect-[16/10]">
+        {/* Виньетка сцены: края притемнены, медальоны и вывески читаются. */}
+        <div className="hub-vignette pointer-events-none absolute inset-0" aria-hidden="true" />
         {/* Пунктирная тропа между объектами (отдельная для портретной и широкой раскладки) */}
         <svg className="absolute inset-0 w-full h-full sm:hidden pointer-events-none" viewBox="0 0 100 100" preserveAspectRatio="none">
           <path d={mobileD} style={trailStyle} />
@@ -142,15 +144,6 @@ export const HubObjectMap: React.FC<HubObjectMapProps> = ({ objects, trailColor 
                     {o.badgeCount}
                   </span>
                 )}
-                {o.pill && (
-                  <span
-                    className={`absolute -bottom-2 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded-full border text-[9px] font-extrabold leading-none whitespace-nowrap shadow ${
-                      PILL_STYLES[o.pillTone || 'info']
-                    }`}
-                  >
-                    {o.pill}
-                  </span>
-                )}
               </span>
 
               {/* Табличка-вывеска */}
@@ -159,6 +152,15 @@ export const HubObjectMap: React.FC<HubObjectMapProps> = ({ objects, trailColor 
                   {o.name}
                 </span>
                 <span className="block text-[9px] sm:text-[10px] text-[var(--paper-2)] leading-[1.15] break-words">{o.sub}</span>
+                {o.pill && (
+                  <span
+                    className={`mt-1 inline-block px-1.5 py-0.5 rounded-full border text-[9px] font-extrabold leading-none whitespace-nowrap ${
+                      PILL_STYLES[o.pillTone || 'info']
+                    }`}
+                  >
+                    {o.pill}
+                  </span>
+                )}
               </span>
             </button>
           );
