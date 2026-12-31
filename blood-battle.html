@@ -367,9 +367,14 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 }
 .round-btn:hover { border-color: var(--gold); color: #fff; box-shadow: 0 0 16px rgba(246,196,83,.4); }
 
+/* U4: правый контроль — единый док-панель, а не парящие круги. */
 .right-rail {
   position: absolute; right: 7px; top: 50%; transform: translateY(-50%);
   display: flex; flex-direction: column; gap: 7px; pointer-events: auto; z-index: 4;
+  padding: 7px; border-radius: 20px;
+  background: linear-gradient(180deg, rgba(26, 17, 44, 0.82), rgba(10, 7, 22, 0.88));
+  border: 1px solid rgba(246, 196, 83, 0.3);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 .rail-btn {
   width: 44px; height: 44px; border-radius: 50%; font-size: 10px; font-weight: 700;
@@ -3575,12 +3580,19 @@ function drawGroundRing(r, shx, shy, time) {
   c.fill();
   c.restore();
 
-  // Layered glowing ellipse rings.
-  const layers = [
-    [1.0, 6 * (1 - t * 0.5) + 1.5, 0.85],
-    [0.82, 2.4, 0.55],
-    [1.12, 1.6, 0.35],
-  ];
+  // Layered glowing ellipse rings (U4: бюджет колец — малые Effects рисуются
+  // двумя слоями вместо трёх, большие ритуальные кольца сохраняют глубину).
+  const bigRing = r.maxRadius >= 0.22;
+  const layers = bigRing
+    ? [
+        [1.0, 6 * (1 - t * 0.5) + 1.5, 0.85],
+        [0.82, 2.4, 0.55],
+        [1.12, 1.6, 0.35],
+      ]
+    : [
+        [1.0, 5 * (1 - t * 0.5) + 1.4, 0.8],
+        [1.1, 1.5, 0.32],
+      ];
   for (const [rs, lw, la] of layers) {
     c.globalAlpha = alpha * la;
     c.strokeStyle = col;
@@ -3591,8 +3603,8 @@ function drawGroundRing(r, shx, shy, time) {
   }
   c.shadowBlur = 0;
 
-  // Rotating rune ticks on big rings.
-  if (r.maxRadius >= 0.22) {
+  // Rotating rune ticks on big rings (fade out before the ring dies).
+  if (bigRing && alpha > 0.3) {
     c.globalAlpha = alpha * 0.75;
     c.strokeStyle = col;
     c.lineWidth = 1.6;
@@ -3769,6 +3781,8 @@ function drawParticle(p, shx, shy) {
 }
 
 let floatLayout = null;
+// U4: бюджет цифр урона — какие поп-апы скрываются в этом кадре (см. layoutFloats).
+let floatSuppressed = new Set();
 
 function floatSize(f) {
   const us = viewScale();
@@ -3821,6 +3835,16 @@ function layoutFloats(floats) {
     order.push({ f, text, size, prio: (f.kind === 3 || f.kind === 9) ? 3 : (f.kind === 7 ? 2 : (f.kind === 4 ? 1 : 0)) });
   }
   order.sort((a, b) => b.prio - a.prio || b.f.life - a.f.life);
+  // U4: бюджет цифр — криты/ульт-удары/прерывания видны всегда, обычный урон
+  // уступает место более новым, когда экран забит (не более шести разом).
+  const MAX_COMMON_FLOATS = 6;
+  floatSuppressed = new Set();
+  let commonFromEnd = 0;
+  for (let i = order.length - 1; i >= 0; i--) {
+    if (order[i].prio >= 2) continue;
+    commonFromEnd++;
+    if (commonFromEnd > MAX_COMMON_FLOATS) floatSuppressed.add(order[i].f);
+  }
   const placed = S.hitUnits.filter(h => h.unit.alive).map(h => ({
     x: h.x - 23, y: h.y - h.r * 1.3 - 18, w: 46, h: 35,
   }));
@@ -3831,6 +3855,7 @@ function layoutFloats(floats) {
   };
   for (const item of order) {
     const { f, text, size } = item;
+    if (floatSuppressed.has(f)) continue;
     const prog = 1 - Math.max(0, f.life) / Math.max(0.01, f.maxLife);
     const pos = worldToScreen(f.x, f.y, 0.56 + prog * 0.40);
     const originY = worldToScreen(f.x, f.y, 0).y - (105 + prog * 55) * viewScale() * CAM.zoom;
@@ -3862,6 +3887,7 @@ function layoutFloats(floats) {
 
 function drawFloatText(f, shx, shy) {
   if (f.life <= 0) return;
+  if (floatSuppressed.has(f)) return;
   const c = ctx;
   const us = viewScale();
   const prog = 1 - Math.max(0, f.life) / Math.max(0.01, f.maxLife);
@@ -4242,6 +4268,46 @@ function smooth01(x) {
   return v * v * (3 - 2 * v);
 }
 
+// Per-unit animation track: smoothed screen speed (для постановки ноги при
+// беге), hitstop на момент удара и заморозка позы. Ключ — u.idx; состояние
+// детерминировано последовательностью кадров рендера, симуляцию не трогает.
+const UNIT_ANIM = new Map();
+function unitAnimTrack(u, sx, sy, time) {
+  let t = UNIT_ANIM.get(u.idx);
+  if (!t) {
+    t = { lastX: null, lastY: null, lastT: null, vS: 0, hitstop: 0, frozenT: null, prevTp: -1 };
+    UNIT_ANIM.set(u.idx, t);
+  }
+  const dt = t.lastT == null ? 0 : clampN(time - t.lastT, 0, 0.25);
+  t.dt = dt;
+  if (t.lastX != null && dt > 0.0005) {
+    const inst = Math.hypot(sx - t.lastX, sy - t.lastY) / dt;
+    t.vS += (inst - t.vS) * clampN(dt * 12, 0, 1);
+  }
+  t.lastX = sx;
+  t.lastY = sy;
+  t.lastT = time;
+  return t;
+}
+
+// Момент контакта удара (пересечение начала strike-фазы) включает hitstop:
+// тело замирает на ~70 мс, VFX продолжает жить — удар читается весом.
+// Возвращает время позы для сэмплера (замороженное во время hitstop).
+function applyHitstop(t, atkTp, wEnd, time, dt) {
+  if (t.hitstop > 0) {
+    t.hitstop -= dt;
+    return t.frozenT != null ? t.frozenT : time;
+  }
+  const crossed = t.prevTp >= 0 && t.prevTp < wEnd && atkTp >= wEnd && atkTp > 0;
+  t.prevTp = atkTp > 0 ? atkTp : -1;
+  if (crossed) {
+    t.hitstop = 0.07;
+    t.frozenT = time;
+    return time;
+  }
+  return time;
+}
+
 // Возвращает позу и состояние анимации. Функция детерминирована по времени
 // снапшота и полям юнита, поэтому покадровые проверки воспроизводимы.
 function sampleHeroAnim(u, meta, roleId, time, isBoss) {
@@ -4269,10 +4335,14 @@ function sampleHeroAnim(u, meta, roleId, time, isBoss) {
 
   const br = Math.sin(time * spec.idleFreq + seed);
   const sway = Math.sin(time * spec.idleFreq * 0.55 + seed * 1.7);
-  a.bob = br * spec.idleBob;
-  a.lean = sway * 0.010;
-  a.sy = 1 + br * 0.014;
-  a.sx = 1 - br * 0.010;
+  const br2 = Math.sin(time * spec.idleFreq * 2.1 + seed * 0.6);
+  a.bob = br * spec.idleBob * 1.9;
+  a.lean = sway * 0.016;
+  a.sy = 1 + br * 0.026;
+  a.sx = 1 - br * 0.018;
+  a.upperDx = sway * 0.010;
+  a.lowerDx = -sway * 0.005;
+  a.upperRot = sway * 0.014 + br2 * 0.004;
   if (spec.stance === 'hover') {
     a.bob += (0.5 + 0.5 * Math.sin(time * 1.7 + seed)) * 0.035;
     a.sy += 0.008 * Math.sin(time * 1.7 + seed + 0.8);
@@ -4315,11 +4385,11 @@ function sampleHeroAnim(u, meta, roleId, time, isBoss) {
     const back = wind * (1 - strike);
     a.phase = a.tp < wEnd ? 'windup' : a.tp < sEnd ? 'strike' : 'recover';
     a.swing = clampN((a.tp - wEnd * 0.55) / (spec.strike * 0.9), 0, 1) * (1 - clampN((a.tp - sEnd) / Math.max(0.01, 1 - sEnd), 0, 1));
-    a.push = spec.lunge * (fwd * 0.19 - back * 0.08);
-    a.lean += spec.lunge * (fwd * 0.16 - back * 0.10);
-    a.sy += (fwd * 0.06 - back * 0.05) / spec.heavy;
-    a.sx -= (fwd * 0.04 + back * 0.03) / spec.heavy;
-    a.upperRot = spec.lunge * (fwd * 0.085 - back * 0.055);
+    a.push = spec.lunge * (fwd * 0.26 - back * 0.11);
+    a.lean += spec.lunge * (fwd * 0.22 - back * 0.17);
+    a.sy += (fwd * 0.05 - back * 0.07) / spec.heavy;
+    a.sx += (fwd * 0.08 - back * 0.05) / spec.heavy;
+    a.upperRot = spec.lunge * (fwd * 0.14 - back * 0.10);
     a.weaponGlow = Math.max(back * 0.5, fwd);
     if (meta.id === 'kairo') a.blink = a.phase === 'strike' ? Math.sin(smooth01((a.tp - wEnd) / spec.strike) * Math.PI) : 0;
     if (meta.id === 'bramor') {
@@ -4341,11 +4411,11 @@ function sampleHeroAnim(u, meta, roleId, time, isBoss) {
   if (u.hitFlash > 0.05) {
     const hf = clampN(u.hitFlash / 0.16, 0, 1);
     a.hit = hf;
-    a.lean -= hf * 0.16;
-    a.upperRot -= hf * 0.09;
-    a.sx *= 1 + hf * 0.05;
-    a.sy *= 1 - hf * 0.05;
-    a.push -= hf * 0.06;
+    a.lean -= hf * 0.22;
+    a.upperRot -= hf * 0.12;
+    a.sx *= 1 + hf * 0.06;
+    a.sy *= 1 - hf * 0.06;
+    a.push -= hf * 0.10;
   }
   if (u.stun > 0) {
     const w = Math.sin(time * 8.5 + seed);
@@ -4558,7 +4628,11 @@ function drawUnit(c, u, s, shx, shy, time, byIdx) {
 
   // Animation state: role-specific attack curves (windup -> strike -> settle),
   // squash/stretch and secondary motion.
-  const ha = sampleHeroAnim(u, meta, roleId, time, isBoss);
+  const track = unitAnimTrack(u, base.x, base.y, time);
+  const spec = heroAnimSpec(meta, roleId);
+  const atkTp0 = u.atkPhase > 0 ? clampN(1 - u.atkPhase / 0.44, 0, 1) : 0;
+  const poseT = applyHitstop(track, atkTp0, spec.windup || 0.3, time, track.dt || 0);
+  const ha = sampleHeroAnim(u, meta, roleId, poseT, isBoss);
   let bob = 0, tilt = 0, sxs = 1, sys = 1, lungeX = 0, lungeY = 0, swing = 0;
   let atkTp = 0, atkBlink = 0;
   const idle = Math.sin(time * 2.4 + u.idx * 1.37);
@@ -4569,12 +4643,34 @@ function drawUnit(c, u, s, shx, shy, time, byIdx) {
     sys = ha.sy;
     lungeX = tux * ha.push * hpx * 0.55;
     lungeY = tuy * ha.push * hpx * 0.55 * 0.45;
-    if (u.moving > 0.5) {
+    if (u.moving > 0.5 && !CAM.reduced) {
+      // Цикл шага с постановкой ноги: в stance-фазе низ силуэта идёт назад
+      // относительно тела с той же скоростью, что и тело, — стопа стоит на
+      // земле; в swing-фазе нога приподнимается и возвращается вперёд.
+      const T = (Math.PI * 2) / Math.max(1, ha.spec.moveFreq);
+      const ph = ha.stepPhase || 0;
+      const p = (((ph % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2);
+      const vRef = track.vS > 1 ? track.vS : hpx * 1.15;
+      const A = clampN((vRef * (T / 4)) / hpx, 0.02, 0.16);
+      if (p < 0.5) {
+        const q = p / 0.5;
+        ha.lowerDx = A * (1 - 2 * q);
+        ha.lowerRot = 0.03 * (1 - 2 * q);
+      } else {
+        const q = (p - 0.5) / 0.5;
+        ha.lowerDx = -A + 2 * A * smooth01(q);
+        ha.lowerRot = 0.06 * Math.sin(Math.PI * q);
+        bob -= Math.sin(Math.PI * q) * hpx * 0.022;
+      }
+      ha.stride = 0;
+      bob -= hpx * 0.016 * (0.5 + 0.5 * Math.cos(4 * Math.PI * p));
+      tilt += dir * 0.085;
+      sxs *= 1 + 0.02 * Math.cos(4 * Math.PI * p);
+      sys *= 1 - 0.016 * Math.cos(4 * Math.PI * p);
+    } else if (u.moving > 0.5) {
       const run = time * 13 + u.idx * 2.1;
       bob += -Math.abs(Math.sin(run)) * 4.6 * us * camZ;
       tilt += dir * 0.085 + Math.sin(run) * 0.035;
-      sxs *= 1 + 0.03 * Math.sin(run * 2);
-      sys *= 1 - 0.025 * Math.sin(run * 2);
     } else {
       bob += idle * 1.8 * us * camZ;
       tilt += dir * 0.012 * idle;
@@ -4663,10 +4759,11 @@ function drawUnit(c, u, s, shx, shy, time, byIdx) {
     }
     if (u.hitFlash > 0.05) {
       const hf = clampN(u.hitFlash, 0, 1);
-      lungeX -= dir * hf * 8.5 * us * camZ;
-      tilt -= dir * hf * 0.13;
-      sxs += hf * 0.03;
-      sys -= hf * 0.05;
+      lungeX -= dir * hf * 13 * us * camZ;
+      lungeY -= hf * 2 * us * camZ;
+      tilt -= dir * hf * 0.20;
+      sxs += hf * 0.05;
+      sys -= hf * 0.07;
     }
     if (u.stun > 0) tilt += Math.sin(time * 8 + u.idx) * 0.055;
     if (u.poly > 0) sys *= 0.86;
@@ -4705,13 +4802,15 @@ function drawUnit(c, u, s, shx, shy, time, byIdx) {
     }
   }
 
-  // Team / status ring under the feet.
+  // Team / status ring under the feet (U4: фоновое кольцо команды тоньше —
+  // команда читается и по ауре/полосам HP; громоздкие кольца остаются только
+  // за состояниями: ульт-готовность, щит, фокус).
   c.save();
   c.globalCompositeOperation = 'lighter';
   const ringR = isBoss ? hpx * 0.36 : hpx * 0.25;
   c.strokeStyle = teamCol;
-  c.globalAlpha = deadFade * (ally ? 0.5 : 0.36);
-  c.lineWidth = isBoss ? 3 : 2;
+  c.globalAlpha = deadFade * (ally ? 0.32 : 0.24);
+  c.lineWidth = isBoss ? 2.4 : 1.6;
   c.beginPath();
   c.ellipse(gx, gy + 2 * us, ringR, ringR * 0.34, 0, 0, Math.PI * 2);
   c.stroke();
@@ -4828,10 +4927,14 @@ function drawUnit(c, u, s, shx, shy, time, byIdx) {
   if (dead && !CAM.reduced) {
     const fall = Math.min(1, u.deadT / 0.55);
     const settle = clampN((u.deadT - 0.55) / 0.8, 0, 1);
-    // Knockback away from the killer, fall, then dissolve into embers.
-    c.translate(-dir * fall * hpx * 0.17, -fall * (1 - fall) * hpx * 0.08);
-    c.rotate(dir * (fall * 1.38 + settle * 0.16));
-    c.translate(0, fall * hpx * 0.18);
+    const acc = fall * fall;
+    // Knockback away from the killer, fall accelerating around a hip pivot
+    // (не столб вокруг ступней), оседание при растворении.
+    c.translate(-dir * acc * hpx * 0.20, -fall * (1 - fall) * hpx * 0.08);
+    c.translate(0, -hpx * 0.24);
+    c.rotate(dir * (acc * 1.42 + settle * 0.16));
+    c.translate(0, hpx * 0.24);
+    c.scale(1, 1 - settle * 0.08);
     const dissolve = clampN(1 - (u.deadT - 0.30) / 1.25, 0, 1);
     c.globalAlpha = Math.min(deadFade, dissolve);
   }
@@ -4880,7 +4983,7 @@ function drawUnit(c, u, s, shx, shy, time, byIdx) {
       if (wimg) {
         c.save();
         c.globalCompositeOperation = 'lighter';
-        c.globalAlpha = Math.min(0.23, u.hitFlash * 0.23) * deadFade;
+        c.globalAlpha = Math.min(0.55, Math.pow(clampN(u.hitFlash / 0.16, 0, 1), 0.7) * 0.55) * deadFade;
         c.drawImage(wimg, -wpx * 0.5, -hpx, wpx, hpx);
         c.restore();
       }
