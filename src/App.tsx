@@ -70,6 +70,7 @@ import { useClaimActions } from './hooks/useClaimActions';
 import { useSummon } from './hooks/useSummon';
 import { useMarket } from './hooks/useMarket';
 import { useSaveActions } from './hooks/useSaveActions';
+import { getHubDerived } from './game/hubDerived';
 import { battleStarKey, battleStarsReward } from './game/combatRules';
 import { applyBattleResultPure, buildBattleHistoryEntry } from './game/battleApply';
 import {
@@ -565,41 +566,32 @@ export function App() {
 
 
   // Derived Hub Data
-  void artVersion;
-  const claimableQuests = getClaimableQuestCount(prog);
-  const seasonInfo = getSeasonInfo();
-  const seasonRank = getSeasonRank(prog.season?.gp ?? 0);
-  const seasonClaimable = getClaimableSeasonCounts(prog).total;
-  const claimableAch = getClaimableAchievementCount(prog);
-  const claimableRoad = getClaimableRoadCount(prog);
-  const claimAllCount = getClaimAllCount(prog);
-  const scrollsCount = prog.scrolls ?? 0;
-  const freeSummonReady = getFreeSummonRemainingMs(prog) === 0;
-  const unlockedCount = getUnlockedHeroIds(prog).length;
-  const unclaimedGalleryCount = getUnlockedHeroIds(prog).filter(
-    (id) => !(prog.galleryClaimed || []).includes(id)
-  ).length;
-  const craftableHeroCount = PLAYABLE_IDS.filter(
-    (id) => !isHeroUnlocked(prog, id) && (prog.owned[id].shards ?? 0) >= (HERO_DB[id].unlockShards ?? 30)
-  ).length;
-  const hasPendingLabRelics = (prog.labyrinth?.pendingChoices.length ?? 0) > 0;
-  const hasBossChest = WORLD_BOSS_TIERS.some(
-    (t) => (prog.worldBossBest ?? 0) >= t.threshold && (prog.worldBossClaimedTier ?? 0) < t.tier
-  );
+  // 1g: производные данные хаба — src/game/hubDerived.ts (чистый перенос)
+  const {
+    claimableQuests,
+    seasonInfo,
+    seasonRank,
+    seasonClaimable,
+    claimableAch,
+    claimableRoad,
+    claimAllCount,
+    scrollsCount,
+    freeSummonReady,
+    unlockedCount,
+    unclaimedGalleryCount,
+    craftableHeroCount,
+    hasPendingLabRelics,
+    hasBossChest,
+    cityHasAlert,
+    suburbHasAlert,
+    campaignHasAlert,
+    heroesHasAlert,
+    codexHasAlert,
+    flagshipId,
+  } = getHubDerived(prog);
 
-  const instantState = getInstantRewardState(prog);
-  const cityHasAlert = freeSummonReady || claimableAch > 0;
-  const suburbHasAlert = hasPendingLabRelics || hasBossChest;
-  const campaignHasAlert =
-    (instantState.remaining > 0 && instantState.nextCost === 0) || hasAnyClaimableChapterChest(prog);
-  const heroesHasAlert = unclaimedGalleryCount > 0 || craftableHeroCount > 0;
-  const codexHasAlert = claimableAch > 0;
   const isScenicHub = screen === 'map' || screen === 'home' || (screen === 'arena' && suburbMode === null);
 
-  const flagshipId: PlayableHeroId =
-    prog.flagshipHero && PLAYABLE_IDS.includes(prog.flagshipHero) && isHeroUnlocked(prog, prog.flagshipHero)
-      ? prog.flagshipHero
-      : prog.squad[0] || 'bramor';
 
   // 5.1: если игрок сразу нажал «Старт» с шага 0 — в бою показываем шаг 1 (про ульту).
   useEffect(() => {
