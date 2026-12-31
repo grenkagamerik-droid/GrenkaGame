@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { ArtStore } from '../game/art';
+import { EmptyState } from './EmptyState';
 import {
   ACHIEVEMENT_DEFS,
   COMBO_PAIRS,
@@ -529,14 +530,12 @@ export const CommanderProfileModalContent: React.FC<CommanderProfileModalProps> 
 
         {tab === 'history' &&
           (history.length === 0 ? (
-            <div className="rounded-2xl bg-white/[0.03] border border-[var(--brass)]/22 p-8 text-center space-y-2">
-              <Swords className="w-8 h-8 text-[var(--brass-soft)] mx-auto opacity-70" />
-              <div className="font-display text-lg font-bold text-[var(--paper)]">Лента боёв пока пуста</div>
-              <p className="text-xs text-[var(--paper-2)] leading-relaxed">
-                Проведи бой в кампании, Башне Зари, Мировом Лорде или лиге — и результат с MVP
-                сохранится здесь.
-              </p>
-            </div>
+            /* U7/E4: лента боёв пуста — единый EmptyState */
+            <EmptyState
+              icon={<Swords className="w-5 h-5" />}
+              title="Лента боёв пока пуста"
+              hint="Проведи бой в кампании, Башне Зари, Мировом Лорде или лиге — и результат с MVP сохранится здесь."
+            />
           ) : (
             <div className="space-y-2">
               {history.map((entry, idx) => (

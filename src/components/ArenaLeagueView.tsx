@@ -58,6 +58,7 @@ import {
   getWorldBossClaimSummary,
 } from '../game/data';
 import type { GameProgress, LabyrinthRelicId, PlayableHeroId, StandardFactionId } from '../game/types';
+import { EmptyState } from './EmptyState';
 
 export type ChallengesTab = 'labyrinth' | 'tower' | 'faction' | 'boss' | 'league';
 
@@ -427,9 +428,12 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
                   <span className="text-xs text-[var(--paper-2)]">Действуют до конца забега</span>
                 </div>
                 {lab.relics.length === 0 ? (
-                  <p className="text-xs sm:text-sm text-[var(--paper-2)]">
-                    Победи в первом зале, чтобы получить выбор из 3 реликвий Лабиринта.
-                  </p>
+                  /* U7/E8: реликвии Лабиринта не выбраны — единый EmptyState */
+                  <EmptyState
+                    icon={<Sparkles className="w-5 h-5" />}
+                    title="Реликвии не выбраны"
+                    hint="Победи в первом зале, чтобы получить выбор из 3 реликвий Лабиринта."
+                  />
                 ) : (
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                     {lab.relics.map((rid) => {

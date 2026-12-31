@@ -68,6 +68,7 @@ import {
 import { factionBeats, resolveDmgType } from '../game/combatRules';
 import { useHoldUpgrade } from '../hooks/useHoldUpgrade';
 import { getHeroStudioDerived } from '../game/heroStudioDerived';
+import { EmptyState } from './EmptyState';
 import {
   computeUpgradeCost,
   filterRosterIds,
@@ -902,6 +903,16 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
             </button>
           </div>
         )}
+        {/* U7/E3: галерея — всё получено (все открытые герои забраны в Хроники) */}
+        {listMode === 'gallery' && unclaimedGalleryIds.length === 0 && unlockedIds.length > 0 && (
+          <div className="mt-3 px-4 py-2.5 rounded-2xl bg-[var(--ink-800)]/95 border border-[var(--jade-2)]/35 flex items-center gap-2 text-xs text-[var(--paper-2)]">
+            <BookOpen className="w-4 h-4 text-[var(--jade-soft)] shrink-0" />
+            <span>
+              Все Хроники собраны: <strong className="text-[var(--paper)]">{unlockedIds.length}</strong> героев ·
+              новые персонажи появятся здесь после призывов.
+            </span>
+          </div>
+        )}
 
         {/* Сетка карточек на всю ширину (фракционный сайдбар переехал
             в горизонтальный фильтр-рельс, U2). */}
@@ -927,25 +938,23 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
           }}
         >
             {filteredIds.length === 0 && (
-              <div className="col-span-full rounded-2xl bg-[var(--ink-800)]/95 border border-[var(--brass)]/22 p-5 flex flex-col items-center gap-3 text-center">
-                <Search className="w-5 h-5 text-[var(--jade-5)]" />
-                <div className="text-xs font-semibold text-[var(--paper)]">
-                  Герои не найдены. Измени поиск или сбрось фильтры.
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
+              /* U7/E1: поиск/фильтры ничего не нашли — единый EmptyState */
+              <EmptyState
+                wide
+                icon={<Search className="w-5 h-5" />}
+                title="Герои не найдены"
+                hint="Измени поиск или сбрось фильтры, чтобы увидеть весь ростер."
+                cta={{
+                  label: 'Сбросить фильтры',
+                  onClick: () => {
                     SFX.play('click');
                     setFactionFilter('all');
                     setRoleFilter('all');
                     setQuickFilter('all');
                     setSearchQuery('');
-                  }}
-                  className="min-w-[44px] min-h-[44px] px-3 rounded-2xl bg-[var(--ink-500)] hover:bg-[var(--ink-400)] border border-[var(--jade-4)]/35 text-[var(--paper)] text-xs font-bold whitespace-nowrap"
-                >
-                  Сбросить фильтры
-                </button>
-              </div>
+                  },
+                }}
+              />
             )}
             {filteredIds.map((id) => {
               const h = HERO_DB[id];

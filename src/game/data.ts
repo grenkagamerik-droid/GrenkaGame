@@ -2933,8 +2933,9 @@ export function hasEclipseResonance(ids: PlayableHeroId[]): boolean {
   return hasFaction('order') && hasFaction('chaos');
 }
 
+export const AFK_CAP_SEC = 12 * 3600;
 export function getAfkRewards(prog: GameProgress): { sec: number; gold: number; dia: number } {
-  const sec = Math.min(3600 * 12, Math.max(0, Math.floor((Date.now() - prog.lastAfk) / 1000)));
+  const sec = Math.min(AFK_CAP_SEC, Math.max(0, Math.floor((Date.now() - prog.lastAfk) / 1000)));
   const towerBonus = Math.max(0, (prog.towerFloor ?? 1) - 1) * 0.8;
   return {
     sec,

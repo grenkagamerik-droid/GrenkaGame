@@ -22,6 +22,7 @@ import { factionBeats } from '../game/combatRules';
 import {
   CHAPTER_CHEST_DIAMONDS,
   CHAPTER_CHEST_SCROLLS,
+  AFK_CAP_SEC,
   CHAPTER_THEMES,
   COMBO_PAIRS,
   FACTIONS,
@@ -833,7 +834,11 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
               type="button"
               onClick={handleChestClick}
               className="min-w-0 flex-1 min-h-[52px] group relative flex items-center gap-2.5 px-2 py-1.5 rounded-xl text-left hover:bg-white/[0.05] transition-colors active:scale-[0.99]"
-              title="Нажми, чтобы забрать накопленную AFK-добычу"
+              title={
+                afk.sec >= AFK_CAP_SEC
+                  ? 'Нажми, чтобы забрать накопленную AFK-добычу · кап 12 ч'
+                  : 'Нажми, чтобы забрать накопленную AFK-добычу · копится до 12 ч'
+              }
             >
               <span className="relative w-10 h-10 shrink-0 rounded-2xl bg-gradient-to-b from-[var(--cinnabar-4)] via-[var(--cinnabar-2)] to-[var(--cinnabar-6)] text-[var(--ink-maroon)] flex items-center justify-center shadow-inner group-hover:scale-105 transition-transform">
                 <Gift className="w-5 h-5" />
@@ -935,6 +940,12 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                     ? 'Беспл.'
                     : `${instant.nextCost}💎`}
               </span>
+              {/* U7/L3: дневной лимит мгновенных наград виден на самой кнопке */}
+              {instant.remaining > 0 && instant.nextCost === 0 && (
+                <span className="text-[8px] font-bold tabular-nums leading-none text-[var(--paper-2)]">
+                  {instant.remaining}/{INSTANT_REWARD_MAX_DAILY}
+                </span>
+              )}
               {instant.remaining > 0 && instant.nextCost === 0 && (
                 <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[var(--danger)] border border-white text-white text-[9px] font-black flex items-center justify-center">
                   !

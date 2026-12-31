@@ -35,6 +35,7 @@ import { SFX } from '../game/audio';
 import { getEffectiveSpeed } from '../game/data';
 import { analyzeBattle, REPORT_AWARD_LABELS } from '../game/battleReport';
 import type { ChallengesTab } from './ArenaLeagueView';
+import { EmptyState } from './EmptyState';
 import {
   CommanderProfileModalContent,
   DailyQuestsModalContent,
@@ -46,6 +47,7 @@ import { ResultModal } from './ResultModal';
 import { useSwipeClose } from '../hooks/useSwipeClose';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import {
+  AFK_CAP_SEC,
   AI_ORDERS,
   ASSET_SLOTS,
   BATTLE_SPELLS,
@@ -1175,6 +1177,18 @@ export const GameModals: React.FC<GameModalsProps> = ({
                       <div className="font-display text-3xl font-bold text-[var(--paper)] tabular-nums mt-1">
                         {minStr}
                       </div>
+                      {/* U7/L2: AFK-кап 12 ч — игрок видит, что добыча уперлась в потолок */}
+                      {afk.sec >= AFK_CAP_SEC ? (
+                        <div className="text-[11px] font-bold text-[var(--brass-soft)] mt-1">
+                          Кап 12 ч — добыча полная, забирай!
+                        </div>
+                      ) : (
+                        afk.sec === 0 && (
+                          <div className="text-[11px] text-[var(--paper-2)] mt-1">
+                            Добыча копится, пока ты в пути · кап 12 ч
+                          </div>
+                        )
+                      )}
                     </div>
                     <div className="grid grid-cols-2 divide-x divide-white/10 py-3 border-y border-[var(--brass)]/22 text-center">
                       <div>
@@ -1709,9 +1723,12 @@ export const GameModals: React.FC<GameModalsProps> = ({
                 </button>
               </div>
               {book.log.length === 0 ? (
-                <p className="text-sm text-[var(--paper-2)] py-6 text-center">
-                  Здесь появятся результаты дуэлей и кубковых встреч.
-                </p>
+                /* U7/E5: журнал дуэлей пуст — единый EmptyState */
+                <EmptyState
+                  icon={<Swords className="w-5 h-5" />}
+                  title="Журнал дуэлей пуст"
+                  hint="Здесь появятся результаты дуэлей и кубковых встреч."
+                />
               ) : (
                 <div className="divide-y divide-white/10">
                   {book.log.map((entry, idx) => (
@@ -2260,9 +2277,12 @@ export const GameModals: React.FC<GameModalsProps> = ({
                   </p>
 
                   {backups.length === 0 ? (
-                    <div className="text-xs text-[var(--paper-2)] text-center py-2">
-                      Резервных копий пока нет — нажми «Создать сейв».
-                    </div>
+                    /* U7/E6: бэкапов нет — единый EmptyState */
+                    <EmptyState
+                      icon={<HardDrive className="w-5 h-5" />}
+                      title="Резервных копий пока нет"
+                      hint="Нажми «Создать сейв» — авто-сейвы создаются после боссов, крупных призывов и важных вех."
+                    />
                   ) : (
                     <div className="space-y-2">
                       {backups.map((b) => (
