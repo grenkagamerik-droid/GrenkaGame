@@ -2914,7 +2914,12 @@ export function App() {
         )}
 
         {/* ACTIVE HUB SCREEN CONTENT */}
-        <main className="flex-1 overflow-y-auto custom-scroll flex flex-col">
+        {/* U-переходы: смена экрана появляется мягким enter-кадром
+            (animate-screen-in уважает prefers-reduced-motion). */}
+        <main
+          key={screen}
+          className="flex-1 overflow-y-auto custom-scroll flex flex-col animate-screen-in"
+        >
           {/* SCENIC HUB 1: КАМПАНИЯ (Default Landing Screen) */}
           {screen === 'map' && (
             <CampaignHomeView

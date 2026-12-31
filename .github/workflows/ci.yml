@@ -50,6 +50,8 @@ jobs:
         run: npm run audit:battle -- --dist=dist
       - name: Chrome e2e — all modes
         run: npm run test:e2e -- --dist=dist
+      - name: Chrome day-fresh scenario (fresh save, full day cycle)
+        run: node scripts/day-fresh-scenario.mjs --dist=dist
       - name: Chrome battle replay determinism (V13)
         run: node scripts/battle-replay.mjs dist
       - name: Blood Browser light smoke (CDP)
