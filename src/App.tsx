@@ -27,8 +27,6 @@ import {
 import type { ChallengesTab } from './components/ArenaLeagueView';
 import { CampaignHomeView } from './components/CampaignHomeView';
 import { TutorialOverlay } from './components/TutorialOverlay';
-import { getTutorialStepForView, nextTutorialStep } from './game/tutorial';
-import { FALLBACK_RELEASE, parseRelease, type Release } from './game/changelog';
 import { WhatsNewModal } from './components/WhatsNewModal';
 import { CityHubView } from './components/CityHubView';
 import type { ActiveModal } from './components/GameModals';
@@ -73,8 +71,7 @@ import { useSaveActions } from './hooks/useSaveActions';
 import { getHubDerived } from './game/hubDerived';
 import { useTutorial } from './hooks/useTutorial';
 import { useSwRelease } from './hooks/useSwRelease';
-import { battleStarKey, battleStarsReward } from './game/combatRules';
-import { applyBattleResultPure, buildBattleHistoryEntry } from './game/battleApply';
+import { useBattleEnd } from './hooks/useBattleEnd';
 import {
   ACHIEVEMENT_DEFS,
   CHAPTER_CHEST_DIAMONDS,
@@ -192,7 +189,6 @@ import {
   saveProgress,
   simulateQuickAiMatch,
 } from './game/data';
-import { claimAllReadyRewards, getClaimAllCount } from './game/claimAll';
 import { debugSeedProgress, isDebugEnabled } from './game/debug';
 import { DebugOverlay } from './components/DebugOverlay';
 import type {
@@ -411,69 +407,21 @@ export function App() {
   }, [battleConfig, modal, preBattle, openCampaignPrep]);
 
 
-  /** N01: «Повторить без наград» — тот же исходный бой (состав, режим, сид), без наград. */
-  const handleReplayBattle = useCallback(() => {
-    const base = lastBattleConfigRef.current;
-    const rep = lastResult?.replay;
-    if (!base || !rep) return;
-    setModal((m) => (m && m.type === 'result' ? null : m));
-    setBattleRunId((r) => r + 1);
-    setBattleConfig({ ...base, replay: rep });
-  }, [lastResult]);
+  // 1i: завершение боя/реплей — src/hooks/useBattleEnd.ts (механический перенос)
+  const { handleReplayBattle, handleBattleEnd } = useBattleEnd({
+    progRef,
+    lastResult,
+    setLastResult,
+    setModal,
+    setBattleRunId,
+    setBattleConfig,
+    setChallengesTab,
+    setViewChapter,
+    showToast,
+    updateProg,
+    recordBackup,
+  });
 
-  const lastBattleConfigRef = useRef<BattleStartConfig | null>(null);
-
-  const handleBattleEnd = useCallback(
-    (res: BattleResultData) => {
-      setBattleConfig((prev) => {
-        lastBattleConfigRef.current = prev;
-        return null;
-      });
-
-      // 6.3: просмотр реплея — только результат, без наград и прогресса
-      if (res.isReplay) {
-        const clean: BattleResultData = {
-          ...res,
-          goldEarned: 0,
-          diamondsEarned: 0,
-          scrollsEarned: 0,
-          shardsEarned: undefined,
-          starBonus: 0,
-        };
-        setLastResult(clean);
-        setModal({ type: 'result', result: clean });
-        return;
-      }
-
-      // 2.5D Hero Trial Showcase: skip account progression/stats and open result directly
-      if (res.trialHeroId) {
-        setLastResult(res);
-        setModal({ type: 'result', result: res });
-        return;
-      }
-
-      // 1b: чистое применение результата — src/game/battleApply.ts
-      const historyEntry = buildBattleHistoryEntry(res);
-      const { prog: nextProg, autoBackupLabel, effects } = applyBattleResultPure(
-        progRef.current,
-        res,
-        historyEntry
-      );
-      updateProg(() => nextProg);
-
-      if (effects.challengesTab) setChallengesTab(effects.challengesTab);
-      if (effects.viewChapter !== undefined) setViewChapter(effects.viewChapter);
-      effects.toasts.forEach((t) => showToast(t));
-
-      if (autoBackupLabel) {
-        recordBackup(nextProg, autoBackupLabel);
-      }
-
-      setLastResult(res);
-      setModal({ type: 'result', result: res });
-    },
-    [updateProg, recordBackup, showToast]
-  );
 
   // Squad & Progression Actions
   // 1d: герой-хендлеры — src/hooks/useHeroActions.ts (механический перенос)
