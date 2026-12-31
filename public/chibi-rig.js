@@ -73,6 +73,10 @@
     var color = (meta && meta.color) || '#2d6cff';
     var accent = (meta && meta.accent) || '#f6c453';
     var role = Math.max(0, Math.min(5, Math.round(roleId || 0)));
+    // Тёмные палитры ( Ferren #0f172a ) поднимаем, иначе силуэт тонет в фоне арены.
+    var rgbv = hex2rgb(color);
+    var lum = (0.299 * rgbv[0] + 0.587 * rgbv[1] + 0.114 * rgbv[2]) / 255;
+    if (lum < 0.22) color = mix(color, '#e8ecf8', 0.16);
     var hairList = HAIR_BY_ROLE[role];
     var hair = isBoss ? 'helm' : hairList[i % hairList.length];
     var weapon = isBoss
@@ -178,9 +182,9 @@
       var s1 = Math.sin(w), s2 = Math.sin(w + Math.PI);
       var A = 0.52;
       p.legL.hip = A * s1; p.legR.hip = A * s2;
-      p.legL.knee = 0.75 * Math.max(0, Math.sin(w + 1.9));
-      p.legR.knee = 0.75 * Math.max(0, Math.sin(w + Math.PI + 1.9));
-      p.armR.sh = -0.45 * s1 + 0.15; p.armL.sh = -0.45 * s2 + 0.15;
+      p.legL.knee = 0.95 * Math.max(0, Math.sin(w + 1.9));
+      p.legR.knee = 0.95 * Math.max(0, Math.sin(w + Math.PI + 1.9));
+      p.armR.sh = -0.65 * s1 + 0.15; p.armL.sh = -0.65 * s2 + 0.15;
       p.armR.el = 0.55; p.armL.el = 0.55;
       p.torso.rot = (spec.moveLean || 0.12);
       p.head.rot = -0.08;
@@ -308,16 +312,16 @@
   }
 
   function drawLeg(g, H, st, leg, xHip, pelvisY, back, C, ink, lw) {
-    var cloth = back ? shade(st.color, -0.42) : shade(st.color, -0.24);
-    var boot = back ? shade(st.color, -0.55) : shade(st.color, -0.38);
+    var cloth = back ? shade(st.color, -0.5) : shade(st.color, -0.18);
+    var boot = back ? shade(st.color, -0.62) : shade(st.color, -0.3);
     g.save();
     g.translate(xHip, pelvisY);
     g.rotate(-leg.hip);
-    capsule(g, 0.15 * H, 0.062 * H * st.build);
+    capsule(g, 0.15 * H, 0.07 * H * st.build);
     part(g, C(cloth), back ? null : ink, lw);
     g.translate(0, 0.15 * H);
     g.rotate(-leg.knee);
-    capsule(g, 0.14 * H, 0.052 * H * st.build);
+    capsule(g, 0.14 * H, 0.06 * H * st.build);
     part(g, C(cloth), back ? null : ink, lw);
     g.translate(0, 0.14 * H);
     g.beginPath();
@@ -356,16 +360,17 @@
       g.closePath();
       part(g, steel, ink, lw);
     } else if (kind === 'staff' || kind === 'scepter') {
+      // Штат вверх от кисти: навершие/сфера — над рукой, grip — под ней.
       var SL = kind === 'staff' ? 0.44 : 0.36;
       g.fillStyle = wood;
-      g.fillRect(-0.013 * H, -0.1 * H, 0.026 * H, (SL + 0.1) * H);
-      if (ink) { g.strokeStyle = ink; g.lineWidth = lw; g.strokeRect(-0.013 * H, -0.1 * H, 0.026 * H, (SL + 0.1) * H); }
+      g.fillRect(-0.013 * H, -SL * H, 0.026 * H, (SL + 0.1) * H);
+      if (ink) { g.strokeStyle = ink; g.lineWidth = lw; g.strokeRect(-0.013 * H, -SL * H, 0.026 * H, (SL + 0.1) * H); }
       if (kind === 'scepter') {
         g.fillStyle = acc;
-        g.fillRect(-0.05 * H, SL * H - 0.055 * H, 0.1 * H, 0.02 * H);
+        g.fillRect(-0.05 * H, -SL * H + 0.04 * H, 0.1 * H, 0.02 * H);
       }
       g.beginPath();
-      g.arc(0, (SL + 0.045) * H, 0.048 * H, 0, Math.PI * 2);
+      g.arc(0, -(SL + 0.045) * H, 0.048 * H, 0, Math.PI * 2);
       part(g, acc, ink, lw);
       if (glow > 0.02) {
         g.save();
@@ -373,14 +378,14 @@
         g.globalAlpha = 0.55 * glow;
         g.fillStyle = C(mix(st.accent, '#ffffff', 0.4));
         g.beginPath();
-        g.arc(0, (SL + 0.045) * H, 0.1 * H * (0.6 + 0.4 * glow), 0, Math.PI * 2);
+        g.arc(0, -(SL + 0.045) * H, 0.1 * H * (0.6 + 0.4 * glow), 0, Math.PI * 2);
         g.fill();
         g.restore();
       }
       if (q >= 0.8) {
         g.fillStyle = 'rgba(255,255,255,0.65)';
         g.beginPath();
-        g.arc(-0.016 * H, (SL + 0.03) * H, 0.014 * H, 0, Math.PI * 2);
+        g.arc(-0.016 * H, -(SL + 0.03) * H, 0.014 * H, 0, Math.PI * 2);
         g.fill();
       }
     } else if (kind === 'rifle') {
@@ -407,21 +412,21 @@
       g.stroke();
     } else if (kind === 'trident') {
       g.fillStyle = steel;
-      g.fillRect(-0.012 * H, -0.08 * H, 0.024 * H, 0.56 * H);
+      g.fillRect(-0.012 * H, -0.5 * H, 0.024 * H, 0.6 * H);
       g.beginPath();
-      g.moveTo(-0.05 * H, 0.44 * H); g.lineTo(-0.05 * H, 0.56 * H); g.lineTo(-0.032 * H, 0.62 * H); g.lineTo(-0.016 * H, 0.5 * H);
-      g.moveTo(0.05 * H, 0.44 * H); g.lineTo(0.05 * H, 0.56 * H); g.lineTo(0.032 * H, 0.62 * H); g.lineTo(0.016 * H, 0.5 * H);
-      g.moveTo(-0.008 * H, 0.46 * H); g.lineTo(0, 0.64 * H); g.lineTo(0.008 * H, 0.46 * H);
+      g.moveTo(-0.05 * H, -0.44 * H); g.lineTo(-0.05 * H, -0.56 * H); g.lineTo(-0.032 * H, -0.64 * H); g.lineTo(-0.016 * H, -0.5 * H);
+      g.moveTo(0.05 * H, -0.44 * H); g.lineTo(0.05 * H, -0.56 * H); g.lineTo(0.032 * H, -0.64 * H); g.lineTo(0.016 * H, -0.5 * H);
+      g.moveTo(-0.008 * H, -0.46 * H); g.lineTo(0, -0.66 * H); g.lineTo(0.008 * H, -0.46 * H);
       g.closePath();
       part(g, steel, ink, lw);
     } else if (kind === 'scythe') {
       g.fillStyle = wood;
-      g.fillRect(-0.012 * H, -0.08 * H, 0.024 * H, 0.5 * H);
+      g.fillRect(-0.012 * H, -0.46 * H, 0.024 * H, 0.56 * H);
       g.strokeStyle = steel;
       g.lineWidth = Math.max(1.6, 0.03 * H);
       g.beginPath();
-      g.moveTo(0, 0.42 * H);
-      g.quadraticCurveTo(0.2 * H, 0.5 * H, 0.26 * H, 0.32 * H);
+      g.moveTo(0, -0.42 * H);
+      g.quadraticCurveTo(0.22 * H, -0.52 * H, 0.3 * H, -0.32 * H);
       g.stroke();
       if (ink) { g.strokeStyle = ink; g.lineWidth = lw * 0.7; g.stroke(); }
     }
@@ -566,7 +571,7 @@
     }
     // Лицо.
     var blink = pose.face.blink;
-    var eyeH = (1 - blink) * 0.036 * H;
+    var eyeH = (1 - blink) * 0.042 * H;
     g.fillStyle = C('#20242e');
     g.strokeStyle = C('#20242e');
     g.lineWidth = Math.max(1, 0.011 * H);
@@ -594,8 +599,8 @@
       g.fill();
     } else {
       g.beginPath();
-      g.ellipse(r * 0.32, 0, 0.015 * H, eyeH, 0, 0, Math.PI * 2);
-      g.ellipse(-r * 0.28, 0, 0.015 * H, eyeH, 0, 0, Math.PI * 2);
+      g.ellipse(r * 0.32, 0, 0.019 * H, eyeH, 0, 0, Math.PI * 2);
+      g.ellipse(-r * 0.28, 0, 0.019 * H, eyeH, 0, 0, Math.PI * 2);
       g.fill();
       if (q >= 0.8 && blink < 0.5) {
         g.fillStyle = 'rgba(255,255,255,0.85)';
@@ -621,7 +626,7 @@
   }
 
   function drawTorso(g, H, st, pose, C, ink, lw, q) {
-    var w = 0.17 * H * st.build;
+    var w = 0.20 * H * st.build;
     var len = 0.17 * H;
     g.save();
     capsule(g, len, w);
@@ -650,7 +655,7 @@
     var sleeve = side < 0 ? shade(st.color, -0.4) : shade(st.color, -0.18);
     g.save();
     g.rotate(-arm.sh);
-    capsule(g, 0.125 * H, 0.05 * H * st.build);
+    capsule(g, 0.125 * H, 0.056 * H * st.build);
     part(g, C(sleeve), side < 0 ? null : ink, lw);
     if (st.boss || (st.weapon === 'sword+shield' && side > 0)) {
       g.fillStyle = C(shade(st.accent, -0.25));
@@ -661,7 +666,7 @@
     }
     g.translate(0, 0.125 * H);
     g.rotate(-arm.el);
-    capsule(g, 0.115 * H, 0.042 * H * st.build);
+    capsule(g, 0.115 * H, 0.048 * H * st.build);
     part(g, C(st.skin), side < 0 ? null : ink, lw);
     g.translate(0, 0.115 * H);
     g.beginPath();
@@ -675,11 +680,11 @@
       g.translate(0, 0.012 * H);
       // Щит в левой руке.
       g.beginPath();
-      g.moveTo(-0.05 * H, -0.07 * H);
-      g.lineTo(0.05 * H, -0.07 * H);
-      g.lineTo(0.042 * H, 0.06 * H);
-      g.lineTo(0, 0.13 * H);
-      g.lineTo(-0.042 * H, 0.06 * H);
+      g.moveTo(-0.062 * H, -0.08 * H);
+      g.lineTo(0.062 * H, -0.08 * H);
+      g.lineTo(0.052 * H, 0.07 * H);
+      g.lineTo(0, 0.15 * H);
+      g.lineTo(-0.052 * H, 0.07 * H);
       g.closePath();
       part(g, C(mix('#cfd6df', st.color, 0.3)), ink, lw);
       g.fillStyle = C(st.accent);
@@ -712,8 +717,8 @@
       return [x * cT - y * sT, pelvisY + p.torso.dy * H + x * sT + y * cT];
     }
     var chest = torsoPt(0, -0.17 * H);
-    var shR = torsoPt(0.105 * H * st.build, -0.14 * H);
-    var shL = torsoPt(-0.105 * H * st.build, -0.14 * H);
+    var shR = torsoPt(0.115 * H * st.build, -0.14 * H);
+    var shL = torsoPt(-0.115 * H * st.build, -0.14 * H);
     var headB = torsoPt(0.012 * H, -0.185 * H);
 
     function silhouette(o2) {
@@ -740,14 +745,14 @@
       g.translate(shL[0], shL[1]);
       drawArm(g, H, st, p.armL, -1, false, 0, C, ink, lw, q, 0);
       g.restore();
-      drawLeg(g, H, st, p.legR, -0.055 * H * st.build, pelvisY + p.torso.dy * H, true, C, ink, lw);
+      drawLeg(g, H, st, p.legR, -0.062 * H * st.build, pelvisY + p.torso.dy * H, true, C, ink, lw);
       // Торс.
       g.save();
       g.translate(0, pelvisY + p.torso.dy * H);
       g.rotate(aT);
       drawTorso(g, H, st, p, C, ink, lw, q);
       g.restore();
-      drawLeg(g, H, st, p.legL, 0.055 * H * st.build, pelvisY + p.torso.dy * H, false, C, ink, lw);
+      drawLeg(g, H, st, p.legL, 0.062 * H * st.build, pelvisY + p.torso.dy * H, false, C, ink, lw);
       // Голова.
       g.save();
       g.translate(headB[0], headB[1]);
