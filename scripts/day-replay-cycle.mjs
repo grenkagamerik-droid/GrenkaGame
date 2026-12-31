@@ -8,7 +8,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
 
-const ROOT = '/root/projects/GrenkaGame';
+// Корень = cwd запуска (см. day-fresh-scenario): абсолютный путь ломал CI.
+const ROOT = process.cwd();
 const CHROME = process.env.CHROME_PATH || '/root/.cache/chrome/chrome/linux-159.0.8154.112/chrome-linux64/chrome';
 const argv = process.argv.slice(2);
 const DIST = path.resolve(ROOT, (argv.find((a) => a.startsWith('--dist=')) || '--dist=dist').slice(7));

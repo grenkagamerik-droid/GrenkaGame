@@ -11,7 +11,8 @@ import path from 'node:path';
 import process from 'node:process';
 import puppeteer from 'puppeteer-core';
 
-const ROOT = '/root/projects/GrenkaGame';
+// Корень = cwd запуска (см. day-fresh-scenario): абсолютный путь ломал CI.
+const ROOT = process.cwd();
 const argv = process.argv.slice(2);
 const strArg = (name, fallback) => {
   const hit = argv.find((a) => a.startsWith(`--${name}=`));
