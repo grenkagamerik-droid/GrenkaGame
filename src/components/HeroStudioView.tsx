@@ -260,6 +260,7 @@ const HeroCard = React.memo(function HeroCard({
       >
         <button
           type="button"
+          data-hero-card-btn=""
           onClick={() => onOpen(id)}
           className="min-w-[44px] min-h-[44px] relative w-full h-full rounded-[14px] overflow-hidden bg-[var(--ink-900)] text-left block"
         >
@@ -904,7 +905,27 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
 
         {/* Сетка карточек на всю ширину (фракционный сайдбар переехал
             в горизонтальный фильтр-рельс, U2). */}
-        <div className="mt-3 grid grid-cols-2 min-[420px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-6 gap-2.5 sm:gap-3 pb-4">
+        <div
+          className="mt-3 grid grid-cols-2 min-[420px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-6 gap-2.5 sm:gap-3 pb-4"
+          /* A7: стрелки по сетке героев — Left/Right по карточкам,
+             Up/Down на строку; Enter/Space открывает досье (нативно). */
+          onKeyDown={(e) => {
+            if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+            const grid = e.currentTarget;
+            const cards = Array.from(grid.querySelectorAll<HTMLElement>('[data-hero-card-btn]'));
+            const idx = cards.indexOf(document.activeElement as HTMLElement);
+            if (idx < 0) return;
+            const cols = Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(' ').length);
+            let next = idx;
+            if (e.key === 'ArrowLeft') next = idx - 1;
+            if (e.key === 'ArrowRight') next = idx + 1;
+            if (e.key === 'ArrowUp') next = idx - cols;
+            if (e.key === 'ArrowDown') next = idx + cols;
+            if (next < 0 || next >= cards.length) return;
+            e.preventDefault();
+            cards[next].focus();
+          }}
+        >
             {filteredIds.length === 0 && (
               <div className="col-span-full rounded-2xl bg-[var(--ink-800)]/95 border border-[var(--brass)]/22 p-5 flex flex-col items-center gap-3 text-center">
                 <Search className="w-5 h-5 text-[var(--jade-5)]" />

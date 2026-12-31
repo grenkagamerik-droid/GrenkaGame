@@ -529,6 +529,7 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
               <div
                 key={i}
                 role="button"
+                data-cell={i}
                 tabIndex={0}
                 onPointerDown={(e) => {
                   if (occupantIdx >= 0 && heroId) {
@@ -548,6 +549,25 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
                   }
                 }}
                 onKeyDown={(e) => {
+                  // A7: стрелки перемещают фокус по сетке 3×3 (Left/Right —
+                  // по строке, Up/Down — по столбцу, без зацикливания).
+                  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
+                    const parent = e.currentTarget.parentElement;
+                    if (!parent) return;
+                    const cells = Array.from(
+                      parent.querySelectorAll<HTMLElement>('[role="button"][data-cell]')
+                    );
+                    let next = i;
+                    if (e.key === 'ArrowLeft') next = col > 0 ? i - 1 : i;
+                    if (e.key === 'ArrowRight') next = col < 2 ? i + 1 : i;
+                    if (e.key === 'ArrowUp') next = row > 0 ? i - 3 : i;
+                    if (e.key === 'ArrowDown') next = row < 2 ? i + 3 : i;
+                    if (next !== i) {
+                      e.preventDefault();
+                      cells[next]?.focus();
+                    }
+                    return;
+                  }
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
                     if (occupantIdx >= 0) {

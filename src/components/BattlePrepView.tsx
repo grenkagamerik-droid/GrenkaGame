@@ -814,7 +814,7 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
               </div>
 
               {/* 3x3 Grid */}
-              <div className="space-y-2 select-none touch-none">
+              <div className="space-y-2 select-none touch-none" data-prep-board="">
                 {[0, 1, 2].map((r) => (
                   <div key={r} className="space-y-1">
                     <div
@@ -850,6 +850,24 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                             key={cellKey}
                             data-prep-cell={cellKey}
                             type="button"
+                            /* A7: стрелки по доске подготовки — Left/Right по
+                               строке (c±1), Up/Down по столбцу (r±1). */
+                            onKeyDown={(e) => {
+                              if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+                              const board = (e.currentTarget as HTMLElement).closest('[data-prep-board]');
+                              if (!board) return;
+                              const [cc, rr] = cellKey.split('-').map(Number);
+                              let nc = cc;
+                              let nr = rr;
+                              if (e.key === 'ArrowLeft') nc = Math.max(0, cc - 1);
+                              if (e.key === 'ArrowRight') nc = Math.min(2, cc + 1);
+                              if (e.key === 'ArrowUp') nr = Math.max(0, rr - 1);
+                              if (e.key === 'ArrowDown') nr = Math.min(2, rr + 1);
+                              if (nc === cc && nr === rr) return;
+                              e.preventDefault();
+                              const next = board.querySelector<HTMLElement>(`[data-prep-cell="${nc}-${nr}"]`);
+                              next?.focus();
+                            }}
                             onMouseEnter={() => {
                               if (heroId) setHoverHeroId(heroId);
                             }}
