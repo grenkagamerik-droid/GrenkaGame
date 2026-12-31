@@ -472,6 +472,10 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
   transition: transform .16s ease-out, border-color .16s;
 }
 .u-portrait { position: absolute; inset: 0 0 20%; background: 50% 15% / cover no-repeat; }
+/* Превью отряда: чиби-риг на карточках ультов вместо плоского портрета. */
+.u-chibi { position: absolute; inset: 4% 2% 22%; width: 96%; height: 74%; }
+.ult-card.rig-on .u-portrait { opacity: 0; }
+.ult-card.dead .u-chibi { filter: grayscale(1); opacity: .4; }
 .ult-card::before {
   content: ''; position: absolute; inset: 0; z-index: 1;
   background: linear-gradient(#150b2544, transparent 25%, transparent 38%, #0b0718f5 70%);
@@ -1453,6 +1457,19 @@ function buildUltCards() {
     card._state = card.querySelector('.u-state');
     card._ring = card.querySelector('.u-ring > i');
     card._hp = card.querySelector('.u-hp > i');
+    // Превью отряда: скелетное чиби на canvas; при отсутствии рига — портрет.
+    card._cv = null;
+    card._style = null;
+    if (typeof ChibiRig !== 'undefined' && ChibiRig && ChibiRig.drawBody) {
+      const cv = document.createElement('canvas');
+      cv.className = 'u-chibi';
+      cv.width = 168;
+      cv.height = 192;
+      card.appendChild(cv);
+      card._cv = cv;
+      card._style = ChibiRig.styleFor(h, h.roleId != null ? h.roleId : 0, false, list[i]);
+      card.classList.add('rig-on');
+    }
     card.addEventListener('click', (e) => { e.stopPropagation(); castAllyUltByHero(list[i]); });
     row.appendChild(card);
     S.ultCards.push(card);
@@ -1466,6 +1483,30 @@ function ultCardByHero(heroIdx) {
     if (Number(card.dataset.hero) === heroIdx) return card;
   }
   return null;
+}
+
+// Превью отряда: покадровая поза чиби на карточке ульта-карты (idle/каст/стаг/
+// полиформия/хит/смерть). Детерминизм симуляции не затрагивает — только HUD.
+function drawUltChibi(card, u, alive, casting) {
+  const cv = card._cv;
+  if (!cv || !card._style) return;
+  const g = cv.getContext('2d');
+  const t = performance.now() / 1000;
+  const seed = 2 + (Number(card.dataset.hero) || 0);
+  let input;
+  if (!alive) input = { state: 'death', deadT: u ? Math.max(0.4, u.deadT || 1) : 1, time: t, seed };
+  else if (casting) input = { state: 'cast', ult: true, time: t, seed };
+  else if (u && u.stun > 0) input = { state: 'stun', stun: 1, time: t, seed };
+  else if (u && u.poly > 0) input = { state: 'poly', time: t, seed };
+  else if (u && u.hitFlash > 0.08) input = { state: 'hit', hit: 0.8, time: t, seed };
+  else input = { state: 'idle', time: t, seed, reduced: typeof CAM !== 'undefined' && CAM.reduced };
+  g.clearRect(0, 0, cv.width, cv.height);
+  g.save();
+  g.translate(cv.width / 2, cv.height * 0.95);
+  const sc = cv.height / 102;
+  g.scale(sc, sc);
+  ChibiRig.drawBody(g, { style: card._style, input: input, hpx: 96, q: 1 });
+  g.restore();
 }
 
 /* V13: запись и воспроизведение ввода по шагам симуляции (1 шаг = 1/60 с).
@@ -2198,6 +2239,7 @@ function updateHud(s) {
       card.classList.remove('ready', 'link', 'ray', 'perfect', 'buffered', 'casting');
       if (card._ring) card._ring.style.transform = 'scaleX(0)';
       if (card._hp) card._hp.style.transform = 'scaleX(0)';
+      if (card._cv) drawUltChibi(card, null, false, false);
       continue;
     }
     const alive = u.alive > 0.5;
@@ -2221,6 +2263,7 @@ function updateHud(s) {
     if (bar) bar.style.transform = 'scaleX(' + (clamp(u.energy, 0, 100) / 100).toFixed(3) + ')';
     const hpBar = card._hp || (card._hp = card.querySelector('.u-hp > i'));
     if (hpBar) hpBar.style.transform = 'scaleX(' + clamp(u.hp / Math.max(1, u.maxHp), 0, 1).toFixed(3) + ')';
+    if (card._cv) drawUltChibi(card, u, alive, casting);
   }
   for (let ci = S.ultCards.length; ci < pipEls.length; ci++) {
     pipEls[ci].classList.remove('on', 'ready');
