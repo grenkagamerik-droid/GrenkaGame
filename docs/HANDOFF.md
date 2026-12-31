@@ -612,8 +612,11 @@ cp apps/bloodify-arena/web/index.html /root/projects/GrenkaGame/bloodify-arena.h
   противофазный бег, reduced motion, стили боссов); visual-audit **PASS**;
   ui-audit **105 OK**; battle-replay детерминизм ✓; battle-visual **7/7**;
   smoke-battle **9/9**; e2e-modes **13/13**.
-- **Релиз**: не задеплоен — решение отдельно; прыжок CACHE_VERSION/changelog
-  на grenka-v12 делается вместе с деплоем.
+- **Релиз grenka-v12**: задеплоен 2026-12-31 (Q2=A) — sw CACHE_VERSION и
+  changelog FALLBACK_RELEASE синхронны (252/252), PRECACHE пополнен
+  `chibi-rig.js`; живые проверки: smoke-battle **9/9**, day-replay-cycle
+  **9/9** по URL, `sw.js` = **grenka-v12**, пункт «скелетные чиби-герои»
+  отвечается из sw.js, `chibi-rig.js` = 200; main запушен (d1bf511).
 
 ## Полноценные герои: костюмы, лица, причёски (2026-12-31, продолжение)
 
