@@ -123,7 +123,7 @@ function NewHeroBadge({ className = '' }: { className?: string }) {
 }
 
 const ROLE_FILTERS: { key: string; label: string }[] = [
-  { key: 'all', label: 'Все' },
+  { key: 'all', label: 'Все роли' },
   { key: 'Танк', label: 'Танк' },
   { key: 'Боец', label: 'Боец' },
   { key: 'Маг', label: 'Маг' },
@@ -257,7 +257,7 @@ const HeroCard = React.memo(function HeroCard({
   return (
       <div
         key={id}
-        className={`group relative aspect-[3/4] rounded-2xl p-[2px] bg-gradient-to-b ${frameGrad} shadow-lg transition-transform hover:-translate-y-0.5`}
+        className={`hero-card group relative aspect-[3/4] rounded-2xl p-[2px] bg-gradient-to-b ${frameGrad} shadow-lg transition-transform hover:-translate-y-0.5`}
       >
         <button
           type="button"
@@ -397,7 +397,7 @@ const HeroCard = React.memo(function HeroCard({
                 ? `Повысить уровень на 1 (${quickCost.toLocaleString('ru-RU')} зол.)`
                 : `Недостаточно золота (${quickCost.toLocaleString('ru-RU')})`
             }
-            className={`min-w-[44px] absolute top-9 right-1.5 z-20 min-h-[44px] rounded-xl flex items-center justify-center border shadow transition-colors ${
+            className={`min-w-[44px] absolute top-9 right-1.5 z-20 min-h-[44px] rounded-full backdrop-blur-sm flex items-center justify-center border shadow transition-colors ${
               canQuickLevel
                 ? 'bg-[var(--ink-500)]/92 hover:bg-[var(--ink-400)] border-[var(--jade-soft)]/50 text-[var(--paper)]'
                 : 'bg-[var(--ink-800)]/80 border-[var(--brass)]/28 text-[var(--jade-6)] opacity-70 cursor-not-allowed'
