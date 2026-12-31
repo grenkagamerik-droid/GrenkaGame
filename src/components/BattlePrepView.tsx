@@ -500,6 +500,40 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
 
   const hoveredInfo = hoverHeroId ? candidateInfo[hoverHeroId] : undefined;
 
+  // U3: призрак пустого слота — suitable-герой, ещё не в строю (сначала роль
+  // под ряд клетки, затем рост БМ). Тап по клетке — быстрый пик кандидата.
+  const cellSuggestions = useMemo(() => {
+    const map = new Map<string, PlayableHeroId>();
+    if (squadIds.length >= prog.format) return map;
+    const bench = selectableIds.filter((id) => !squadIds.includes(id));
+    if (bench.length === 0) return map;
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) {
+        const occupied = layout.some(
+          (p, i) => i < squadIds.length && p[0] === c && p[1] === r
+        );
+        if (occupied) continue;
+        let best: PlayableHeroId | null = null;
+        let bestScore = Number.NEGATIVE_INFINITY;
+        for (const id of bench) {
+          const hint = getRoleRowHint(id);
+          const rowFit = hint ? (hint.rows.includes(r) ? 2 : 0) : 1;
+          const delta = candidateInfo[id]?.clickDelta ?? 0;
+          const score = rowFit * 1000 + Math.min(delta, 5000);
+          if (score > bestScore) {
+            bestScore = score;
+            best = id;
+          }
+        }
+        if (best && (candidateInfo[best]?.clickDelta ?? 0) >= 0) {
+          map.set(`${c}-${r}`, best);
+        }
+      }
+    }
+    return map;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectableIds, squadKey, layoutKey, prog.format, candidateInfo]);
+
   const dragActive = dragSlot !== null;
   const dragHoverRow =
     dragSlot !== null && hoverCell ? Number(hoverCell.split('-')[1]) : null;
@@ -657,69 +691,59 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
           </div>
         </div>
 
-        {/* Threat Radar Strip */}
-        {context.threats.length > 0 && (
-          <div className="bg-[var(--ink-umber)]/45 text-[var(--brass-light)] px-4 sm:px-6 py-2 border-b border-[var(--brass-soft)]/20 flex flex-wrap items-center gap-2 text-xs">
-            <span className="font-bold text-[var(--brass-soft)] flex items-center gap-1.5 shrink-0">
-              <AlertTriangle className="w-3.5 h-3.5" /> Радар угроз:
-            </span>
-            <div className="flex flex-wrap gap-x-4 gap-y-1">
-              {context.threats.map((t, idx) => (
-                <span key={idx} className="text-[var(--paper)]">
-                  • {t}
+        {/* U3: компактная сводка — радар угроз и награда одной строкой над составом.
+           	data-атрибуты наград сохранены для prep-audit. */}
+        {(context.threats.length > 0 || rewards.length > 0) && (
+          <div className="bg-[var(--ink-900)]/70 px-4 sm:px-6 py-2 border-b border-[var(--brass)]/18 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
+            {context.threats.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                <span className="font-bold text-[var(--brass-soft)] flex items-center gap-1 shrink-0">
+                  <AlertTriangle className="w-3.5 h-3.5" /> Радар угроз:
                 </span>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* V11: Reward Preview Strip — те же награды, что начислит Blood/оболочка */}
-        {rewards.length > 0 && (
-          <div
-            data-prep-rewards
-            className="bg-[var(--ink-800)]/80 px-4 sm:px-6 py-2.5 border-b border-[var(--brass)]/22"
-          >
-            <div className="flex items-center justify-between gap-2 mb-1.5">
-              <span className="text-[11px] font-bold text-[var(--brass-soft)] flex items-center gap-1.5 uppercase tracking-wide">
-                <Gift className="w-3.5 h-3.5" /> Награда за победу
-              </span>
-              <span className="text-[10px] text-[var(--paper-2)]/75">начисления после боя</span>
-            </div>
-            <div
-              className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0 custom-scroll"
-              role="list"
-            >
-              {rewards.map((r, idx) => (
-                <div
-                  key={`${r.kind}-${r.label}-${idx}`}
-                  role="listitem"
-                  data-reward-kind={r.kind}
-                  className={`shrink-0 sm:shrink rounded-xl border px-2.5 py-1.5 min-w-[132px] max-w-[240px] ${
-                    r.firstClear
-                      ? 'bg-[var(--jade-mid)]/10 border-[var(--jade-2)]/40'
-                      : 'bg-white/[0.035] border-[var(--brass)]/22'
-                  }`}
-                >
-                  <div className="flex items-center gap-1.5 text-[10px] font-semibold text-[var(--paper-2)]">
+                {context.threats.map((t, idx) => (
+                  <span
+                    key={idx}
+                    className="px-1.5 py-0.5 rounded-md bg-[var(--ink-umber)]/50 border border-[var(--brass-soft)]/25 text-[11px] text-[var(--paper)]"
+                  >
+                    {t}
+                  </span>
+                ))}
+              </div>
+            )}
+            {rewards.length > 0 && (
+              <div
+                data-prep-rewards
+                className="flex flex-wrap items-center gap-1.5 min-w-0"
+                role="list"
+                title="Начисления после боя"
+              >
+                <span className="text-[11px] font-bold text-[var(--brass-soft)] flex items-center gap-1 shrink-0">
+                  <Gift className="w-3.5 h-3.5" /> Награда:
+                </span>
+                {rewards.map((r, idx) => (
+                  <span
+                    key={`${r.kind}-${r.label}-${idx}`}
+                    role="listitem"
+                    data-reward-kind={r.kind}
+                    title={[r.label, r.note].filter(Boolean).join(' · ')}
+                    className={`shrink-0 rounded-lg border px-2 py-1 flex items-center gap-1 text-[11px] leading-none ${
+                      r.firstClear
+                        ? 'bg-[var(--jade-mid)]/10 border-[var(--jade-2)]/40 text-[var(--jade-mist)]'
+                        : 'bg-white/[0.035] border-[var(--brass)]/22 text-[var(--paper)]'
+                    }`}
+                  >
                     {rewardIcon(r.kind)}
-                    <span className="truncate">{r.label}</span>
+                    <b className="font-extrabold tabular-nums">{r.value}</b>
+                    <span className="text-[var(--paper-2)]">{r.label}</span>
                     {r.firstClear && (
-                      <span className="ml-auto px-1 py-px rounded bg-[var(--jade-mid)]/20 text-[var(--jade-mist)] text-[9px] font-extrabold shrink-0">
+                      <span className="px-1 py-px rounded bg-[var(--jade-mid)]/20 text-[var(--jade-mist)] text-[9px] font-extrabold">
                         1-я
                       </span>
                     )}
-                  </div>
-                  <div className="text-sm font-extrabold text-[var(--paper)] tabular-nums leading-tight mt-0.5 break-words">
-                    {r.value}
-                  </div>
-                  {r.note && (
-                    <div className="text-[10px] text-[var(--paper-2)]/70 leading-snug mt-0.5 break-words">
-                      {r.note}
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
@@ -727,11 +751,12 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
         <div className="px-4 pt-4 pb-28 sm:px-5 sm:pt-5 sm:pb-28 space-y-4">
           {/* 3x3 Player Board vs 3x3 Enemy Board */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-            {/* Left: Player 3x3 Draggable Formation */}
-            <div className="lg:col-span-6 rounded-2xl bg-[var(--ink-800)] border border-[var(--brass)]/22 p-3.5 flex flex-col justify-between gap-3">
+            {/* Left: Player 3x3 Draggable Formation — главный блок экрана (U3):
+                raised-поверхность, крупнее клетки вражеской доски. */}
+            <div className="lg:col-span-6 rounded-2xl bg-gradient-to-b from-[var(--ink-700)] to-[var(--ink-800)] border border-[var(--brass)]/40 shadow-[0_12px_32px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(246,239,225,0.07)] p-3.5 flex flex-col justify-between gap-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <div className="text-sm font-bold text-[var(--paper)] flex items-center gap-2 flex-wrap">
+                  <div className="text-base font-extrabold text-[var(--paper)] flex items-center gap-2 flex-wrap">
                     <span>
                       Твой строй ({squadIds.length}/{prog.format})
                     </span>
@@ -838,9 +863,23 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                               }
                             }}
                             onClick={() => {
-                              if (occIdx < 0) handleEmptyCellClick(c, r);
+                              if (occIdx >= 0 || dragActive) return;
+                              if (selectedSlot !== null) {
+                                handleEmptyCellClick(c, r);
+                                return;
+                              }
+                              const sug = cellSuggestions.get(cellKey);
+                              if (sug) {
+                                SFX.play('click');
+                                onToggleSquad(sug);
+                              }
                             }}
-                            className={`min-w-[44px] min-h-[44px] relative h-[70px] rounded-2xl border p-1 sm:p-1.5 flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-0.5 sm:gap-2 text-center sm:text-left transition-all ${
+                            title={
+                              occIdx < 0 && !dragActive && selectedSlot === null && cellSuggestions.has(cellKey)
+                                ? `Добавить ${HERO_DB[cellSuggestions.get(cellKey)!].name} в строй`
+                                : undefined
+                            }
+                            className={`min-w-[44px] min-h-[44px] relative h-[74px] sm:h-[82px] rounded-2xl border p-1 sm:p-1.5 flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-0.5 sm:gap-2 text-center sm:text-left transition-all ${
                               isHovered
                                 ? 'bg-[var(--jade-mid)]/20 border-[var(--jade-2)] scale-[1.02] ring-2 ring-[var(--jade-2)]/60'
                                 : isDraggedCell
@@ -919,11 +958,47 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
                                   )}
                                 </div>
                               </>
-                            ) : (
-                              <span className="w-full text-center text-[11px] font-medium opacity-75">
-                                {dragActive ? 'Сюда' : selectedSlot !== null ? 'Поставить' : 'Свободно'}
-                              </span>
-                            )}
+                            ) : (() => {
+                              const sug =
+                                !dragActive && selectedSlot === null
+                                  ? cellSuggestions.get(cellKey)
+                                  : undefined;
+                              if (!sug) {
+                                return (
+                                  <span className="w-full text-center text-[11px] font-medium opacity-75">
+                                    {dragActive ? 'Сюда' : selectedSlot !== null ? 'Поставить' : 'Свободно'}
+                                  </span>
+                                );
+                              }
+                              const sugDelta = candidateInfo[sug]?.clickDelta ?? 0;
+                              return (
+                                <span className="w-full flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-0.5 sm:gap-2 pointer-events-none">
+                                  <span className="relative shrink-0">
+                                    <img
+                                      src={ArtStore.getPortraitSrc(sug)}
+                                      alt=""
+                                      referrerPolicy="no-referrer"
+                                      className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl object-cover object-top opacity-40 saturate-50"
+                                    />
+                                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[var(--jade-mid)] text-[var(--ink-maroon)] text-[10px] font-black flex items-center justify-center shadow">
+                                      +
+                                    </span>
+                                  </span>
+                                  <span className="min-w-0 text-center sm:text-left">
+                                    <span className="block text-[10px] sm:text-[11px] font-bold leading-tight opacity-85 truncate">
+                                      {HERO_DB[sug].name}
+                                    </span>
+                                    <span
+                                      className={`block text-[9px] sm:text-[10px] font-bold leading-tight tabular-nums ${
+                                        sugDelta > 0 ? 'text-[var(--jade-3)]' : 'text-[var(--paper-2)]'
+                                      }`}
+                                    >
+                                      {sugDelta > 0 ? `${formatDelta(sugDelta)} БМ` : 'в строй'}
+                                    </span>
+                                  </span>
+                                </span>
+                              );
+                            })()}
                           </button>
                         );
                       })}
