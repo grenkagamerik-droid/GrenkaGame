@@ -447,7 +447,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
         </div>
 
         {/* 4-этапная тропа флагов */}
-        <div className="cmp-trail relative max-w-[680px] mx-auto pt-1 pb-1">
+        <div className="cmp-trail cmp-trail-card relative max-w-[680px] mx-auto py-2">
           {/* Glowing dashed trail line */}
           <div className="pointer-events-none absolute left-[12%] right-[12%] top-[22px] h-[3px] rounded-full bg-gradient-to-r from-[var(--jade-2)]/50 via-[var(--cinnabar-2)]/60 to-[var(--violet)]/40" />
           <div className="relative grid grid-cols-4 gap-2">
@@ -470,7 +470,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                 .join(' · ');
               const deltaPct = enemyPower > 0 ? Math.round((squadPower / enemyPower - 1) * 100) : 0;
               return (
-                <div key={stNum} className="flex flex-col items-center gap-1 min-w-0">
+                <div key={stNum} className="cmp-col rounded-2xl flex flex-col items-center gap-1 min-w-0">
                 <button
                   type="button"
                   onClick={() => {
@@ -485,7 +485,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                   <span
                     className={`relative w-9 h-9 sm:w-10 sm:h-10 rounded-2xl flex items-center justify-center font-display text-xs sm:text-sm font-bold transition-transform group-hover:scale-110 shadow-lg border ${
                       isNow
-                        ? 'bg-gradient-to-b from-[var(--cinnabar-4)] to-[var(--cinnabar-6)] text-[var(--ink-maroon)] border-[var(--paper)] ring-4 ring-[var(--cinnabar-2)]/30 scale-105'
+                        ? 'cmp-now-ring bg-gradient-to-b from-[var(--cinnabar-4)] to-[var(--cinnabar-6)] text-[var(--ink-maroon)] border-[var(--paper)] ring-4 ring-[var(--cinnabar-2)]/30 scale-105'
                         : isDone
                           ? 'bg-[var(--jade-deep-3)]/90 text-white border-[var(--jade-mist)]/70'
                           : isBoss
@@ -517,6 +517,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                   >
                     {getStageLabel(stNum)}
                   </span>
+                  <span className="flex items-center justify-center gap-1 flex-wrap max-w-full">
                   {(() => {
                     const stStars = prog.battleStars?.[`campaign:${stNum}`] ?? 0;
                     if (stStars <= 0) return null;
@@ -593,6 +594,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
                       {`БМ ${deltaPct > 0 ? '+' : ''}${deltaPct}%`}
                     </span>
                   )}
+                  </span>
                 </button>
                 {isDone && isStageEliteUnlocked(prog, stNum) && (
                   <button
