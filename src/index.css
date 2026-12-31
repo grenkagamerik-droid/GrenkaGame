@@ -407,6 +407,19 @@
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(246, 239, 225, 0.08);
 }
 
+/* Единая акцент-кромка сверху у всех панелей-модалок (день 4). */
+.u-modal-frame::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 4%, rgba(232, 180, 95, 0.7) 30%, rgba(255, 90, 60, 0.55) 62%, transparent 96%);
+  z-index: 5;
+  pointer-events: none;
+}
+
 .u-plaque {
   background: linear-gradient(180deg, rgba(16, 14, 23, 0.9), rgba(11, 10, 17, 0.88));
   border: 1px solid rgba(232, 180, 95, 0.3);
