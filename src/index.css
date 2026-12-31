@@ -335,6 +335,24 @@
   box-shadow: 0 4px 0 #6e1f16, 0 8px 18px rgba(255, 90, 60, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 
+/* Активный обычный таб: без тяжёлой печати — акцент иконки/подписи
+   и индикатор-точка сверху (U5 переработки навигации). */
+.u-nav-active {
+  color: var(--brass-light);
+}
+
+.u-nav-dot {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--brass-light);
+  box-shadow: 0 0 8px rgba(232, 180, 95, 0.8);
+}
+
 .u-nav-center-off {
   background: linear-gradient(180deg, rgba(42, 36, 56, 0.95), rgba(21, 18, 29, 0.95));
   border: 1px solid var(--line-strong);

@@ -3295,18 +3295,22 @@ export function App() {
               <button
                 key={key}
                 type="button"
+                aria-current={active ? 'page' : undefined}
                 onClick={() => {
                   if (key === 'map') setViewChapter(currentChapter);
                   goScreen(key);
                 }}
                 className={`min-w-[44px] relative min-h-[54px] sm:min-h-[56px] flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 px-1 rounded-xl transition-all ${
                   active
-                    ? 'u-nav-seal'
+                    ? center
+                      ? 'u-nav-seal'
+                      : 'u-nav-active'
                     : center
                       ? 'u-nav-center-off'
                       : 'hover:bg-white/[0.06] hover:text-[var(--paper)]'
                 }`}
               >
+                {active && !center && <span className="u-nav-dot" aria-hidden="true" />}
                 <span
                   className={`relative inline-flex items-center justify-center transition-transform ${
                     center
@@ -3321,7 +3325,7 @@ export function App() {
                       center
                         ? 'w-4 h-4 sm:w-5 sm:h-5'
                         : active
-                          ? 'w-5 h-5 text-[var(--paper-white)]'
+                          ? 'w-5 h-5'
                           : 'w-5 h-5'
                     }
                   />
@@ -3333,7 +3337,13 @@ export function App() {
                 </span>
                 <span
                   className={`text-[9px] sm:text-xs font-bold tracking-tight truncate max-w-full ${
-                    active ? 'text-[var(--paper-white)]' : center ? 'text-[var(--brass-soft)]' : ''
+                    active
+                      ? center
+                        ? 'text-[var(--paper-white)]'
+                        : 'text-[var(--brass-light)]'
+                      : center
+                        ? 'text-[var(--brass-soft)]'
+                        : ''
                   }`}
                 >
                   {label}
