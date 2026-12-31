@@ -635,4 +635,12 @@ cp apps/bloodify-arena/web/index.html /root/projects/GrenkaGame/bloodify-arena.h
   фиксированный вариант на имя героя; 21 герой различим на галерее.
 - **Гейты**: lint ✓, unit **252/252**, build ✓, battle-visual **7/7**,
   smoke-battle **9/9**, e2e-modes **13/13**; коммиты 0d7e315, f4fb674.
-- **Релиз**: по-прежнему не задеплоен (решение пользователя, Q1 отложен).
+- **Релиз**: чиби-риг и MLA-проход задеплоены в grenka-v12 (см. блок релиза
+  выше); превью отряда на ульт-картах (47575d5) — в проде ещё нет (ждёт v13).
+- **Синк-дрейф исправлен (день 4)**: интеграция рида жила только в
+  `public/blood-battle.html`, и `sync-blood.sh` её стирал. Перенесена в
+  исходники `/root/blood` (host_core.js, host_render.js, style.css, build.mjs —
+  коммит 7298db28b): `node build.mjs` + `sync-blood.sh` теперь воспроизводят
+  файл байт-в-байт; `<script src="chibi-rig.js">` добавляется только в
+  battle-вариант. Проверка: diff с прежней ручной версией пуст, battle-visual
+  7/7, replay OK, rиг-тесты 8/8.
