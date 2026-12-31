@@ -556,3 +556,32 @@ cp apps/bloodify-arena/web/index.html /root/projects/GrenkaGame/bloodify-arena.h
   (game/data + движок), дробить безопасно нечего без риск-рефакторинга.
 - Гейты на HEAD блока 4: 244/244, visual 0 px PASS, ui-audit 105/105 ×420/1280,
   smoke 9/9, e2e 13/13.
+
+## Сутки №3 — Блок 5: регрессия, CI, деплой (2026-12-31)
+
+- **Полный регресс на HEAD `8c92a5f`** (логи: `/tmp/opencode/day3/regress/`):
+  - lint ✓, unit **244/244**, build ✓;
+  - smoke-battle **9/9**, e2e-modes **13/13**, prep-audit **25/25**,
+    result-audit **33/33** (360×640+430×932), battle-replay **OK**,
+    tactics **8/8**, combos **7/7**, bosses **29/29**, frames **OK** (5 ширин),
+    battle-anim **31**, day-fresh **26/26**, day-replay-cycle **9/9**,
+    battle-camera **7/7**, visual-audit **PASS (0 px)**,
+    ui-audit **105/105 ×5 ширин** (360/390/420/430/1280), ERRORS [] везде.
+  - Примечание: battle-replay и battle-frames принимают путь позиционно
+    (`node scripts/battle-replay.mjs dist`), не `--dist=` — в первом прогоне
+    цепочки упали из-за аргумента, перезапустены корректно.
+- **CI**: run 52934109164 на `main` — **success** (unit + browser, включая
+  day-fresh-scenario; шаги не тронуты).
+- **Релиз grenka-v11**: `public/sw.js` CACHE_VERSION и
+  `src/game/changelog.ts` FALLBACK_RELEASE синхронны, «Что нового» V15
+  (доступность/пустые состояния/лимиты/модули); тесты sw-cache+changelog 7/7.
+- **Деплой**: `npm run deploy` → gh-pages; живые проверки по URL:
+  smoke-battle **9/9**, day-replay-cycle **9/9**, `sw.js` = **grenka-v11**,
+  RELEASE с пунктом «Доступность: фокус-ловушка…» отвечается из sw.js.
+  После деплоя локальный `npm run build` ✓ (правило 7).
+- **Итог суток** (подробнее — ROADMAP «Сутки №3»): App.tsx 3607→1531,
+  HeroStudioView 2115→2074; 16 хуков + 5 чистых модулей; a11y A1–A9 закрыты
+  (проба 16/16); U7 EmptyState E1/E4/E5/E6/E8 + E3-баннер + L2/L3; перф:
+  frame-time ×1 p95 −14…−29%, старт боя −9%; спрайт-пилот отложен (маршрут
+  мёртв). Бонус-фикс: пропущенный при коммите 1f `useSquadActions.ts`
+  возвращён в репозиторий (53e5107) — без него чистый checkout не собирался.
