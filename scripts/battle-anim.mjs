@@ -52,11 +52,11 @@ try {
       }
       renderScene(B.snapshot());
       window.__animProbe = async (hero, variant, reduced) => {
-        const mkUnit = () => ({
+        const mkUnit = (atkPhase = 0) => ({
           hero, team: 0, alive: 1, isBoss: 0, x: 0.5, y: 0.5, z: 0, facing: 1,
           hp: 1000, maxHp: 1000, shield: 0, energy: 40, atk: 100, def: 10, mdef: 10, spd: 1,
           atkInt: 1, range: 1, magic: 0, faction: 0, faction2: -1, color: 0, accent: 0, role: 0,
-          stun: 0, poly: 0, immortal: 0, atkCd: 0, atkPhase: variant === 'attack' ? 0.26 : 0,
+          stun: 0, poly: 0, immortal: 0, atkCd: 0, atkPhase,
           skillCd: 0, skillCdMax: 1, atkBuffT: 0, atkBuffMult: 1, spdBuffT: 0, spdBuffMult: 1,
           hitFlash: variant === 'hit' ? 0.12 : 0, ultFlash: variant === 'cast' ? 0.9 : 0,
           deadT: 0, burnT: 0, bleedStacks: 0, markStacks: 0, veilTarget: -1, target: -1,
@@ -78,7 +78,8 @@ try {
           ctx.fillRect(0, 0, canvasEl.width, canvasEl.height);
           ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
           S.hitUnits = [];
-          drawUnit(ctx, mkUnit(), snap, 0, 0, times[i], {});
+          const atkPhases = [0.42, 0.30, 0.18, 0.06];
+          drawUnit(ctx, mkUnit(variant === 'attack' ? atkPhases[i] : 0), snap, 0, 0, times[i], {});
           const img = ctx.getImageData(0, 0, canvasEl.width, canvasEl.height).data;
           frames.push(img);
           sg.drawImage(canvasEl, cropX, cropY, cw * 2, ch * 2, i * cw, 0, cw, ch);
