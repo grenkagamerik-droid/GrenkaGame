@@ -276,11 +276,13 @@ const HeroCard = React.memo(function HeroCard({
             }`}
           />
 
-          {/* Top-left Tier + Faction Badge + Role Badge */}
+          {/* Top-left: фракционные точки + роль с типом урона в одном чипе.
+              Текстовый тир убран (U2): редкость кодирует рамка карточки. */}
           <div className="absolute top-1.5 left-1.5 flex flex-col items-start gap-1 pointer-events-none">
             <div
               className="flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[var(--ink-800)]/85 border border-[var(--brass)]/28 backdrop-blur-xs"
-              title={heroFactionLabel(id)}
+              title={`${heroFactionLabel(id)} · редкость ${h.tier}`}
+              aria-label={`Фракции: ${heroFactionLabel(id)}. Редкость ${h.tier}`}
             >
               {getHeroFactions(id).map((f) => (
                 <span
@@ -289,35 +291,33 @@ const HeroCard = React.memo(function HeroCard({
                   style={{ backgroundColor: FACTIONS[f].color }}
                 />
               ))}
-              <span
-                className={`text-[10px] font-black leading-none ${
-                  h.tier === 'UR'
-                    ? 'text-[var(--brass-soft)]'
-                    : h.tier === 'SSR'
-                      ? 'text-[var(--cinnabar-mist-2)]'
-                      : 'text-[var(--jade-pale)]'
-                }`}
-              >
-                {h.tier}
-              </span>
             </div>
-            <span className="px-1.5 py-0.5 rounded-md bg-[var(--ink-800)]/85 border border-[var(--brass)]/28 backdrop-blur-xs text-[10px] font-bold leading-none text-[var(--paper)] whitespace-nowrap">
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[var(--ink-800)]/85 border border-[var(--brass)]/28 backdrop-blur-xs text-[10px] font-bold leading-none text-[var(--paper)] whitespace-nowrap">
               {h.role}
+              {(() => {
+                const dmg = resolveDmgType(h);
+                return dmg === 'magic' ? (
+                  <Wand2 className="w-2.5 h-2.5 text-[var(--jade-3)]" aria-label="Магический урон" />
+                ) : (
+                  <Swords className="w-2.5 h-2.5 text-[var(--cinnabar-4)]" aria-label="Физический урон" />
+                );
+              })()}
             </span>
-            <DmgTypeBadge cfg={h} />
             {NEW_HERO_SET.has(id) && <NewHeroBadge />}
           </div>
 
-          {/* Squad Indicator */}
+          {/* Squad Indicator: иконка вместо текстового бейджа (U2). */}
           {(inActiveMain || inReserve) && (
             <span
-              className={`absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-md text-[10px] font-black leading-none shadow whitespace-nowrap ${
+              className={`absolute top-1.5 right-1.5 w-6 h-6 rounded-lg flex items-center justify-center shadow ${
                 inActiveMain
                   ? 'bg-[var(--cinnabar-2)] text-[var(--ink-maroon)]'
-                  : 'bg-[var(--ink-500)] border border-[var(--jade-soft)]/45 text-[var(--paper)]'
+                  : 'bg-[var(--ink-500)] border border-[var(--jade-soft)]/45 text-[var(--jade-3)]'
               }`}
+              title={inActiveMain ? 'В основном отряде' : 'В запасе отряда'}
+              aria-label="В отряде"
             >
-              В отряде
+              <Shield className="w-3.5 h-3.5" fill={inActiveMain ? 'currentColor' : 'none'} />
             </span>
           )}
 
@@ -760,50 +760,49 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
             )}
           </div>
 
-          {/* Right Sort + Roster Counter + Список | Галерея Switcher */}
-          <div className="flex items-center gap-2 shrink-0 ml-auto flex-wrap">
-            <div className="inline-flex items-center p-0.5 rounded-2xl bg-[var(--ink-800)] border border-[var(--brass)]/24">
-              <span className="pl-2 pr-1 text-[var(--jade-5)]">
-                <ArrowDownWideNarrow className="w-3.5 h-3.5" />
-              </span>
-              {(
-                [
-                  ['power', 'БМ'],
-                  ['level', 'Ур.'],
-                  ['stars', '★'],
-                ] as const
-              ).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => {
-                    SFX.play('click');
-                    setSortBy(key);
-                  }}
-                  className={`min-w-[44px] min-h-[44px] px-2 rounded-xl text-[11px] font-bold transition-colors ${
-                    sortBy === key
-                      ? 'bg-[var(--ink-400)] text-[var(--paper)]'
-                      : 'text-[var(--paper-2)] hover:text-white'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+          {/* Переключатель Список/Галерея переехал в строку поиска (U2),
+              счётчик открытых героев — в подпись сетки ниже. */}
+        </div>
 
-            <div className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--ink-800)] border border-[var(--brass)]/24 text-xs font-bold text-[var(--paper)] tabular-nums">
-              <User className="w-3.5 h-3.5 text-[var(--jade-pale)]" />
-              {unlockedCount}/{PLAYABLE_IDS.length}
-            </div>
+        {/* Панель фильтров (U2): поиск отдельной строкой, все фильтры и
+            сортировка — в одном горизонтальном рельсе вместо 4 рядов и
+            вертикального фракционного сайдбара. */}
+        <div className="mt-3 rounded-2xl border border-[var(--brass)]/22 bg-[var(--ink-800)]/55 p-2 space-y-1.5">
+          <div className="flex items-center gap-1.5">
+          <div className="relative flex-1 min-w-0">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--jade-5)] pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Поиск…"
+              aria-label="Поиск героя по имени"
+              className="w-full min-h-[42px] pl-9 pr-10 rounded-xl bg-[var(--ink-900)]/70 border border-[var(--brass)]/24 text-xs font-semibold text-[var(--paper)] placeholder:text-[var(--jade-6)] focus:outline-none focus:border-[var(--jade-4)]/55"
+            />
+            {searchQuery.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  SFX.play('click');
+                  setSearchQuery('');
+                }}
+                aria-label="Очистить поиск"
+                title="Очистить поиск"
+                className="absolute right-1 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center rounded-xl text-[var(--paper-2)] hover:text-white hover:bg-white/[0.06] transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
 
-            <div className="inline-flex items-center p-1 rounded-2xl bg-[var(--ink-800)] border border-[var(--brass)]/24">
+            <div className="inline-flex items-center p-1 rounded-xl bg-[var(--ink-900)]/70 border border-[var(--brass)]/20 shrink-0">
               <button
                 type="button"
                 onClick={() => {
                   SFX.play('click');
                   setListMode('roster');
                 }}
-                className={`min-w-[44px] min-h-[44px] px-3.5 rounded-xl text-xs font-bold transition-colors ${
+                className={`min-w-[44px] min-h-[44px] px-3 rounded-lg text-xs font-bold transition-colors ${
                   listMode === 'roster'
                     ? 'bg-gradient-to-b from-[var(--jade-deep-2)] to-[var(--ink-400)] text-white shadow'
                     : 'text-[var(--paper-2)] hover:text-white'
@@ -817,7 +816,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                   SFX.play('click');
                   setListMode('gallery');
                 }}
-                className={`min-w-[44px] relative min-h-[44px] px-3.5 rounded-xl text-xs font-bold transition-colors ${
+                className={`min-w-[44px] relative min-h-[44px] px-3 rounded-lg text-xs font-bold transition-colors ${
                   listMode === 'gallery'
                     ? 'bg-gradient-to-b from-[var(--jade-deep-2)] to-[var(--ink-400)] text-white shadow'
                     : 'text-[var(--paper-2)] hover:text-white'
@@ -832,55 +831,86 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
               </button>
             </div>
           </div>
-        </div>
 
-        {/* Roster Filters: Search + Quick Toggles + Role Chips */}
-        <div className="mt-3 flex flex-col gap-1.5">
-          <div className="flex items-center gap-1.5 sm:gap-2">
-            <div className="relative flex-1 min-w-[120px] max-w-[300px]">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[var(--jade-5)] pointer-events-none" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Поиск по имени…"
-                aria-label="Поиск героя по имени"
-                className="w-full min-h-[36px] pl-8 pr-9 rounded-2xl bg-[var(--ink-800)] border border-[var(--brass)]/24 text-xs font-semibold text-[var(--paper)] placeholder:text-[var(--jade-6)] focus:outline-none focus:border-[var(--jade-4)]/55"
-              />
-              {searchQuery.length > 0 && (
+          <div
+            className="flex items-center gap-1.5 overflow-x-auto no-scrollbar"
+            role="group"
+            aria-label="Фильтры и сортировка героев"
+          >
+            {/* Быстрые фильтры */}
+            {(
+              [
+                ['all', 'Все'],
+                ['squad', 'В отряде'],
+                ['upgradable', 'Усилить'],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                title={key === 'upgradable' ? 'Можно усилить' : undefined}
+                aria-pressed={quickFilter === key}
+                onClick={() => {
+                  SFX.play('click');
+                  setQuickFilter(key);
+                }}
+                className={`min-w-[44px] min-h-[44px] shrink-0 px-3 rounded-xl text-[11px] font-bold whitespace-nowrap transition-colors ${
+                  quickFilter === key
+                    ? 'bg-[var(--cinnabar-2)] text-[var(--ink-maroon)] shadow'
+                    : 'bg-[var(--ink-900)]/70 border border-[var(--brass)]/22 text-[var(--paper-2)] hover:text-white'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+
+            <span className="w-px h-6 shrink-0 bg-[var(--brass)]/20" aria-hidden />
+
+            {/* Роли */}
+            {ROLE_FILTERS.map((r) => {
+              const active = roleFilter === r.key;
+              return (
                 <button
+                  key={r.key}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => {
                     SFX.play('click');
-                    setSearchQuery('');
+                    setRoleFilter(r.key);
                   }}
-                  aria-label="Очистить поиск"
-                  title="Очистить поиск"
-                  className="min-w-[44px] absolute right-1 top-1/2 -translate-y-1/2 min-h-[44px] flex items-center justify-center rounded-xl text-[var(--paper-2)] hover:text-white hover:bg-white/[0.06] transition-colors"
+                  className={`min-w-[44px] min-h-[44px] shrink-0 px-3 rounded-xl text-[11px] font-bold whitespace-nowrap border transition-colors ${
+                    active
+                      ? 'bg-[var(--ink-400)] border-[var(--jade-soft)]/45 text-[var(--paper)]'
+                      : 'bg-[var(--ink-900)]/70 border-[var(--brass)]/22 text-[var(--paper-2)] hover:text-white hover:bg-white/[0.06]'
+                  }`}
                 >
-                  <X className="w-3.5 h-3.5" />
+                  {r.label}
                 </button>
-              )}
-            </div>
+              );
+            })}
 
-            <div className="inline-flex items-center p-0.5 rounded-2xl bg-[var(--ink-800)] border border-[var(--brass)]/24 max-w-full shrink-0">
+            <span className="w-px h-6 shrink-0 bg-[var(--brass)]/20" aria-hidden />
+
+            {/* Сортировка */}
+            <span className="inline-flex items-center gap-0.5 p-0.5 rounded-xl bg-[var(--ink-900)]/70 border border-[var(--brass)]/20 shrink-0">
+              <ArrowDownWideNarrow className="w-3.5 h-3.5 ml-1 text-[var(--jade-5)]" aria-hidden />
               {(
                 [
-                  ['all', 'Все'],
-                  ['squad', 'В отряде'],
-                  ['upgradable', 'Усилить'],
+                  ['power', 'БМ'],
+                  ['level', 'Ур.'],
+                  ['stars', '★'],
                 ] as const
               ).map(([key, label]) => (
                 <button
                   key={key}
                   type="button"
-                  title={key === 'upgradable' ? 'Можно усилить' : undefined}
+                  aria-pressed={sortBy === key}
                   onClick={() => {
                     SFX.play('click');
-                    setQuickFilter(key);
+                    setSortBy(key);
                   }}
-                  className={`min-w-[44px] min-h-[44px] px-2 rounded-xl text-[11px] font-bold whitespace-nowrap transition-colors ${
-                    quickFilter === key
+                  className={`min-w-[44px] min-h-[44px] px-2 rounded-lg text-[11px] font-bold transition-colors ${
+                    sortBy === key
                       ? 'bg-[var(--ink-400)] text-[var(--paper)]'
                       : 'text-[var(--paper-2)] hover:text-white'
                   }`}
@@ -888,28 +918,35 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                   {label}
                 </button>
               ))}
-            </div>
-          </div>
+            </span>
 
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-            <span className="text-[10px] font-bold uppercase tracking-wide text-[var(--jade-5)] mr-0.5 shrink-0">Роль:</span>
-            {ROLE_FILTERS.map((r) => {
-              const active = roleFilter === r.key;
+            <span className="w-px h-6 shrink-0 bg-[var(--brass)]/20" aria-hidden />
+
+            {/* Фракции (горизонтальный рельс вместо сайдбара) */}
+            {FACTION_RAIL.map((f) => {
+              const active = factionFilter === f.key;
               return (
                 <button
-                  key={r.key}
+                  key={f.key}
                   type="button"
+                  aria-pressed={active}
+                  title={f.label}
                   onClick={() => {
                     SFX.play('click');
-                    setRoleFilter(r.key);
+                    setFactionFilter(f.key);
                   }}
-                  className={`min-w-[44px] min-h-[44px] shrink-0 px-2.5 rounded-xl text-[11px] font-bold whitespace-nowrap border transition-colors ${
+                  className={`min-w-[44px] min-h-[44px] shrink-0 px-2.5 rounded-xl flex items-center justify-center gap-1.5 transition-all border ${
                     active
-                      ? 'bg-[var(--ink-400)] border-[var(--jade-soft)]/45 text-[var(--paper)]'
-                      : 'bg-[var(--ink-800)] border-[var(--brass)]/22 text-[var(--paper-2)] hover:text-white hover:bg-white/[0.06]'
+                      ? 'bg-gradient-to-b from-[var(--jade-deep-2)] to-[var(--jade-deep-2)] text-white border-[var(--jade-soft)]/45 shadow-[0_0_14px_rgba(56,189,248,0.25)]'
+                      : 'bg-[var(--ink-900)]/70 border-[var(--brass)]/22 text-[var(--paper-2)] hover:bg-white/[0.06]'
                   }`}
                 >
-                  {r.label}
+                  <span
+                    className="w-2.5 h-2.5 rounded-full shrink-0"
+                    style={{ backgroundColor: f.color }}
+                    aria-hidden
+                  />
+                  <span className="text-[10px] font-bold leading-none whitespace-nowrap">{f.short}</span>
                 </button>
               );
             })}
@@ -936,43 +973,9 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
           </div>
         )}
 
-        {/* Split Body: Left Vertical Faction Rail + Tall Portrait Grid */}
-        <div className="mt-3 flex gap-2.5 sm:gap-4 items-start flex-1">
-          {/* Left Vertical Faction Sidebar */}
-          <aside className="w-[58px] sm:w-[76px] shrink-0 rounded-2xl bg-[var(--ink-800)]/95 border border-[var(--brass)]/22 p-1.5 flex flex-col gap-1 sticky top-[62px] sm:top-[66px]">
-            {FACTION_RAIL.map((f) => {
-              const active = factionFilter === f.key;
-              return (
-                <button
-                  key={f.key}
-                  type="button"
-                  onClick={() => {
-                    SFX.play('click');
-                    setFactionFilter(f.key);
-                  }}
-                  className={`min-w-[44px] min-h-[44px] sm:min-h-[48px] px-1 rounded-2xl flex flex-col items-center justify-center gap-1 transition-all ${
-                    active
-                      ? 'bg-gradient-to-b from-[var(--jade-deep-2)] to-[var(--jade-deep-2)] text-white shadow-[0_0_16px_rgba(56,189,248,0.3)] border border-[var(--jade-soft)]/45'
-                      : 'text-[var(--paper-2)] hover:bg-white/[0.06] hover:text-white border border-transparent'
-                  }`}
-                >
-                  <span
-                    className="w-2.5 h-2.5 rounded-full shrink-0"
-                    style={{
-                      backgroundColor: f.color,
-                      boxShadow: active ? `0 0 10px ${f.color}` : undefined,
-                    }}
-                  />
-                  <span className="text-[10px] sm:text-[11px] font-bold leading-none tracking-tight">
-                    {f.short}
-                  </span>
-                </button>
-              );
-            })}
-          </aside>
-
-          {/* Tall Portrait Hero Cards Grid */}
-          <div className="flex-1 min-w-0 grid grid-cols-2 min-[420px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-6 gap-2.5 sm:gap-3 pb-4">
+        {/* Сетка карточек на всю ширину (фракционный сайдбар переехал
+            в горизонтальный фильтр-рельс, U2). */}
+        <div className="mt-3 grid grid-cols-2 min-[420px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-6 gap-2.5 sm:gap-3 pb-4">
             {filteredIds.length === 0 && (
               <div className="col-span-full rounded-2xl bg-[var(--ink-800)]/95 border border-[var(--brass)]/22 p-5 flex flex-col items-center gap-3 text-center">
                 <Search className="w-5 h-5 text-[var(--jade-5)]" />
@@ -1041,7 +1044,6 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                 />
               );
             })}
-          </div>
         </div>
       </div>
     );
