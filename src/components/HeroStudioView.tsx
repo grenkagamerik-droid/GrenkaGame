@@ -67,6 +67,7 @@ import {
 } from '../game/data';
 import { factionBeats, resolveDmgType } from '../game/combatRules';
 import { useHoldUpgrade } from '../hooks/useHoldUpgrade';
+import { getHeroStudioDerived } from '../game/heroStudioDerived';
 import {
   computeUpgradeCost,
   filterRosterIds,
@@ -498,59 +499,59 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
     [factionFilter, roleFilter, quickFilter, searchQuery, listMode, sortBy, galleryClaimedSet, prog]
   );
 
-  const activeId: PlayableHeroId = PLAYABLE_IDS.includes(selectedHeroId)
-    ? selectedHeroId
-    : filteredIds[0] || 'bramor';
-  const hero = HERO_DB[activeId];
-  const own = prog.owned[activeId];
-  const unlocked = isHeroUnlocked(prog, activeId);
-  const effLevel = getEffectiveHeroLevel(prog, activeId);
-  const isResonated = unlocked && resonanceOn && effLevel > own.level;
-  const soulVessel = own.soulVessel ?? 0;
-  const svUnlocked = own.stars >= 3;
-  const svCost = getSoulVesselCost(soulVessel);
-  const canUpgradeSv = svUnlocked && soulVessel < MAX_SOUL_VESSEL && prog.gold >= svCost;
-  const awCheck = getAwakenCheck(prog, activeId);
-  const awakenedTier = getAwakenedTier(own);
-  const canClaimGallery = unlocked && !galleryClaimedSet.has(activeId);
+  // 1n: производные данные героя — src/game/heroStudioDerived.ts (чистый перенос)
+  const {
+    activeId,
+    hero,
+    own,
+    unlocked,
+    effLevel,
+    isResonated,
+    soulVessel,
+    svUnlocked,
+    svCost,
+    canUpgradeSv,
+    awCheck,
+    awakenedTier,
+    canClaimGallery,
+    needShards,
+    currentShards,
+    canCraftShards,
+    sqIdx,
+    inSquad,
+    inMain,
+    isFlagship,
+    cost1,
+    cost5,
+    canAfford1,
+    canAfford5,
+    refundGold,
+    curStats,
+    nextEffLevel,
+    nextStats,
+    growsOnNext,
+    power,
+    activeRoleId,
+    activeEmblemDef,
+    activeEmblemLvl,
+    activeEmbBonus,
+    equippedItem,
+    equippedItemGlyph,
+    equippedItemTier,
+    recommendedItemId,
+    comboPair,
+    partnerId,
+    partnerUnlocked,
+    partnerInMain,
+  } = getHeroStudioDerived({
+    prog,
+    selectedHeroId,
+    filteredIds,
+    resonanceOn,
+    resonanceLevel,
+    galleryClaimedSet,
+  });
 
-  const needShards = hero.unlockShards ?? 30;
-  const currentShards = own.shards ?? 0;
-  const canCraftShards = !unlocked && currentShards >= needShards;
-
-  const sqIdx = prog.squad.indexOf(activeId);
-  const inSquad = unlocked && sqIdx !== -1;
-  const inMain = inSquad && sqIdx < prog.format;
-  const isFlagship = (prog.flagshipHero || prog.squad[0]) === activeId;
-
-  const cost1 = computeUpgradeCost(own.level, 1);
-  const cost5 = computeUpgradeCost(own.level, 5);
-  const canAfford1 = unlocked && prog.gold >= cost1;
-  const canAfford5 = unlocked && prog.gold >= cost5;
-  const refundGold = getHeroResetRefund(own.level);
-
-  const curStats = getHeroEffectiveStatsAtLevel(prog, activeId, effLevel);
-  const nextEffLevel = resonanceOn ? Math.max(own.level + 1, resonanceLevel) : own.level + 1;
-  const nextStats = getHeroEffectiveStatsAtLevel(prog, activeId, nextEffLevel);
-  const growsOnNext = nextEffLevel > effLevel;
-  const power = getHeroPower(prog, activeId);
-
-  const activeRoleId = getHeroRoleId(activeId);
-  const activeEmblemDef = EMBLEM_MAP[activeRoleId];
-  const activeEmblemLvl = getEmblemLevel(prog, activeRoleId);
-  const activeEmbBonus = getHeroEmblemBonuses(prog, activeId);
-
-  const equippedItem = unlocked && own.item ? ITEM_MAP[own.item] : null;
-  const equippedItemGlyph = unlocked && own.item ? ITEM_GLYPHS[own.item] : null;
-  const equippedItemTier = unlocked && own.item ? getItemTier(prog, own.item) : 0;
-  const recommendedItemId: ItemId = RECOMMENDED_ITEMS[activeId]?.[0] || 'twilight_edge';
-
-  const comboPair = COMBO_PAIRS.find((p) => p.from === activeId || p.to === activeId);
-  const partnerId = comboPair
-    ? ((comboPair.from === activeId ? comboPair.to : comboPair.from) as PlayableHeroId)
-    : null;
-  const partnerUnlocked = partnerId ? isHeroUnlocked(prog, partnerId) : false;
-  const partnerInMain = partnerId ? prog.squad.slice(0, prog.format).includes(partnerId) : false;
 
   // 1m: механика удержания апгрейда — src/hooks/useHoldUpgrade.ts (механический перенос)
   const { startHoldUpgrade, stopHoldUpgrade, triggerUpgrade, levelBurst } = useHoldUpgrade({
