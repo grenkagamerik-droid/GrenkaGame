@@ -61,6 +61,7 @@ const BattlePrepView = lazy(() =>
 );
 import { ArtStore } from './game/art';
 import { SFX } from './game/audio';
+import { useGameProgress } from './hooks/useGameProgress';
 import { battleStarKey, battleStarsReward } from './game/combatRules';
 import {
   ACHIEVEMENT_DEFS,
@@ -236,8 +237,21 @@ function useAnimatedNumber(target: number, durationMs = 420): number {
 }
 
 export function App() {
-  const [prog, setProg] = useState<GameProgress>(() => loadProgress());
-  const [backups, setBackups] = useState<SaveBackupEntry[]>(() => loadSaveBackups());
+  const {
+    prog,
+    setProg,
+    progRef,
+    backups,
+    setBackups,
+    toast,
+    setToast,
+    showToast,
+    powerDelta,
+    setPowerDelta,
+    updateProg,
+    recordBackup,
+    squadPower,
+  } = useGameProgress();
   const [screen, setScreen] = useState<HubScreen>('map');
   const [challengesTab, setChallengesTab] = useState<ChallengesTab>('labyrinth');
   const [suburbMode, setSuburbMode] = useState<ChallengesTab | null>(null);
@@ -256,25 +270,10 @@ export function App() {
   const [battleConfig, setBattleConfig] = useState<BattleStartConfig | null>(null);
   const [battleRunId, setBattleRunId] = useState(0);
   const [artVersion, setArtVersion] = useState(0);
-  const [toast, setToast] = useState<string | null>(null);
   const [musicEnabled, setMusicEnabled] = useState(false);
-  const [powerDelta, setPowerDelta] = useState<{ delta: number; seq: number } | null>(null);
-  const prevPowerRef = useRef<number>(getSquadPower(prog));
-  const progRef = useRef<GameProgress>(prog);
 
   const animatedGold = useAnimatedNumber(prog.gold);
   const animatedDiamonds = useAnimatedNumber(prog.diamonds);
-  progRef.current = prog;
-
-  const showToast = useCallback((msg: string) => {
-    setToast(msg);
-  }, []);
-
-  useEffect(() => {
-    if (!toast) return;
-    const id = window.setTimeout(() => setToast(null), 2600);
-    return () => window.clearTimeout(id);
-  }, [toast]);
 
   // Initialize Art Atlases + IndexedDB custom overrides once
   useEffect(() => {
@@ -307,24 +306,6 @@ export function App() {
   useEffect(() => {
     SFX.setMusic(musicEnabled, currentChapter);
   }, [musicEnabled, currentChapter]);
-
-  const recordBackup = useCallback((snapshotProg: GameProgress, reason: string) => {
-    const updated = createSaveBackup(snapshotProg, reason);
-    setBackups(updated);
-  }, []);
-
-  const updateProg = useCallback(
-    (updater: (prev: GameProgress) => GameProgress) => {
-      setProg((prev) => {
-        const next = updater(prev);
-        if (!saveProgress(next)) {
-          showToast('Запись недоступна. Экспортируй JSON в настройках.');
-        }
-        return next;
-      });
-    },
-    [showToast]
-  );
 
   const goScreen = useCallback((next: HubScreen, mapChapterOverride?: number) => {
     SFX.play('click');
@@ -2471,7 +2452,6 @@ export function App() {
 
   // Derived Hub Data
   void artVersion;
-  const squadPower = getSquadPower(prog);
   const claimableQuests = getClaimableQuestCount(prog);
   const seasonInfo = getSeasonInfo();
   const seasonRank = getSeasonRank(prog.season?.gp ?? 0);
@@ -2501,21 +2481,6 @@ export function App() {
   const heroesHasAlert = unclaimedGalleryCount > 0 || craftableHeroCount > 0;
   const codexHasAlert = claimableAch > 0;
   const isScenicHub = screen === 'map' || screen === 'home' || (screen === 'arena' && suburbMode === null);
-
-  // Tactile floating +ΔБМ / -ΔБМ feedback whenever squadPower changes
-  useEffect(() => {
-    const diff = squadPower - prevPowerRef.current;
-    prevPowerRef.current = squadPower;
-    if (diff !== 0) {
-      setPowerDelta({ delta: diff, seq: Date.now() });
-    }
-  }, [squadPower]);
-
-  useEffect(() => {
-    if (!powerDelta) return;
-    const id = window.setTimeout(() => setPowerDelta(null), 1700);
-    return () => window.clearTimeout(id);
-  }, [powerDelta]);
 
   const flagshipId: PlayableHeroId =
     prog.flagshipHero && PLAYABLE_IDS.includes(prog.flagshipHero) && isHeroUnlocked(prog, prog.flagshipHero)
