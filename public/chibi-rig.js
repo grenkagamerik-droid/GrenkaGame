@@ -473,7 +473,7 @@
   }
 
   function drawHead(g, H, st, pose, C, ink, lw, q) {
-    var r = 0.16 * H;
+    var r = 0.205 * H;
     var skin = C(st.skin);
     var hairC = C(st.hairColor);
     // Волосы сзади (хвост/капюшон/двойные) — за черепом.
@@ -652,6 +652,17 @@
         if (ink) { g.strokeStyle = ink; g.lineWidth = lw * 0.8; g.stroke(); }
       }
     }
+    // Rim-light по кромке волос/черепа — объём как у MLA-чизи.
+    if (q >= 0.8) {
+      g.save();
+      g.globalAlpha = 0.4;
+      g.strokeStyle = 'rgba(255,255,255,0.9)';
+      g.lineWidth = Math.max(1.1, lw * 0.8);
+      g.beginPath();
+      g.arc(0, -0.02 * H, r * 0.9, Math.PI * 1.05, Math.PI * 1.55);
+      g.stroke();
+      g.restore();
+    }
     // Босс: корона / рога / клюв.
     if (st.boss) {
       g.fillStyle = C(st.accent);
@@ -689,7 +700,7 @@
     if (st.headgear !== 'none') drawHeadgear(g, H, st, r, C, ink, lw);
     // Лицо.
     var blink = pose.face.blink;
-    var eyeH = (1 - blink) * 0.042 * H;
+    var eyeH = (1 - blink) * 0.058 * H;
     g.fillStyle = C('#20242e');
     g.strokeStyle = C('#20242e');
     g.lineWidth = Math.max(1, 0.011 * H);
@@ -716,29 +727,62 @@
       g.ellipse(-r * 0.28, 0, 0.008 * H, eyeH * 0.7, 0, 0, Math.PI * 2);
       g.fill();
     } else {
-      var exR = r * 0.32, exL = -r * 0.28;
-      g.fillStyle = 'rgba(250,252,255,0.92)';
-      g.beginPath();
-      g.ellipse(exR, 0, 0.026 * H, eyeH * 1.15, 0, 0, Math.PI * 2);
-      g.ellipse(exL, 0, 0.026 * H, eyeH * 1.15, 0, 0, Math.PI * 2);
-      g.fill();
-      g.fillStyle = C(mix(st.accent, '#20242e', 0.45));
-      g.beginPath();
-      g.ellipse(exR + 0.004 * H, 0.002 * H, 0.017 * H, eyeH * 0.95, 0, 0, Math.PI * 2);
-      g.ellipse(exL + 0.004 * H, 0.002 * H, 0.017 * H, eyeH * 0.95, 0, 0, Math.PI * 2);
-      g.fill();
-      g.fillStyle = C('#161a24');
-      g.beginPath();
-      g.ellipse(exR + 0.006 * H, 0.002 * H, 0.008 * H, eyeH * 0.55, 0, 0, Math.PI * 2);
-      g.ellipse(exL + 0.006 * H, 0.002 * H, 0.008 * H, eyeH * 0.55, 0, 0, Math.PI * 2);
-      g.fill();
-      if (q >= 0.8 && blink < 0.5) {
-        g.fillStyle = 'rgba(255,255,255,0.9)';
+      var exR = r * 0.34, exL = -r * 0.3;
+      // Румянец.
+      if (q >= 0.8) {
+        g.save();
+        g.globalAlpha = 0.32;
+        g.fillStyle = C(mix(st.skin, '#ff8fa3', 0.6));
         g.beginPath();
-        g.arc(exR + 0.01 * H, -0.014 * H, 0.006 * H, 0, Math.PI * 2);
-        g.arc(exL + 0.01 * H, -0.014 * H, 0.005 * H, 0, Math.PI * 2);
+        g.ellipse(r * 0.66, r * 0.42, 0.038 * H, 0.02 * H, 0, 0, Math.PI * 2);
+        g.ellipse(-r * 0.58, r * 0.42, 0.034 * H, 0.018 * H, 0, 0, Math.PI * 2);
         g.fill();
+        g.restore();
       }
+      // Белок.
+      g.fillStyle = 'rgba(250,252,255,0.95)';
+      g.beginPath();
+      g.ellipse(exR, 0, 0.042 * H, eyeH * 1.2, 0, 0, Math.PI * 2);
+      g.ellipse(exL, 0, 0.042 * H, eyeH * 1.2, 0, 0, Math.PI * 2);
+      g.fill();
+      // Радужка с вертикальным градиентом (блик сверху, тень снизу).
+      var ig = g.createLinearGradient(0, -eyeH, 0, eyeH);
+      ig.addColorStop(0, C(mix(st.accent, '#ffffff', 0.45)));
+      ig.addColorStop(1, C(mix(st.accent, '#181c26', 0.6)));
+      g.fillStyle = ig;
+      g.beginPath();
+      g.ellipse(exR + 0.003 * H, 0.002 * H, 0.029 * H, eyeH * 1.02, 0, 0, Math.PI * 2);
+      g.ellipse(exL + 0.003 * H, 0.002 * H, 0.029 * H, eyeH * 1.02, 0, 0, Math.PI * 2);
+      g.fill();
+      // Зрачок.
+      g.fillStyle = C('#141821');
+      g.beginPath();
+      g.ellipse(exR + 0.004 * H, 0.003 * H, 0.013 * H, eyeH * 0.55, 0, 0, Math.PI * 2);
+      g.ellipse(exL + 0.004 * H, 0.003 * H, 0.013 * H, eyeH * 0.55, 0, 0, Math.PI * 2);
+      g.fill();
+      // Блик-«звезда» сверху и малый снизу.
+      if (blink < 0.5) {
+        g.fillStyle = 'rgba(255,255,255,0.95)';
+        g.beginPath();
+        g.arc(exR - 0.012 * H, -eyeH * 0.45, 0.011 * H, 0, Math.PI * 2);
+        g.arc(exL - 0.012 * H, -eyeH * 0.45, 0.011 * H, 0, Math.PI * 2);
+        g.fill();
+        g.globalAlpha = 0.75;
+        g.beginPath();
+        g.arc(exR + 0.014 * H, eyeH * 0.4, 0.005 * H, 0, Math.PI * 2);
+        g.arc(exL + 0.014 * H, eyeH * 0.4, 0.005 * H, 0, Math.PI * 2);
+        g.fill();
+        g.globalAlpha = 1;
+      }
+      // Ресницы: дуга над каждым глазом.
+      g.strokeStyle = C('#241d2b');
+      g.lineWidth = Math.max(1.2, lw * 1.1);
+      g.beginPath();
+      g.moveTo(exR - 0.044 * H, -eyeH * 0.75);
+      g.quadraticCurveTo(exR, -eyeH * 1.5, exR + 0.044 * H, -eyeH * 0.7);
+      g.moveTo(exL - 0.044 * H, -eyeH * 0.75);
+      g.quadraticCurveTo(exL, -eyeH * 1.5, exL + 0.044 * H, -eyeH * 0.7);
+      g.stroke();
     }
     if (pose.face.brow > 0.05) {
       g.strokeStyle = C(shade(st.hairColor, -0.25));
@@ -792,7 +836,22 @@
     g.quadraticCurveTo((shR[0] + shL[0]) / 2 - 0.1 * H - wv * 0.12 * H, shL[1] + len + 0.06 * H, shL[0] - 0.11 * H - wv * 0.07 * H, shL[1] + len * 0.94);
     g.quadraticCurveTo(shL[0] - 0.04 * H, shL[1] + len * 0.4, shL[0], shL[1]);
     g.closePath();
-    part(g, C(mix(st.color, '#0a1024', 0.45)), ink, lw);
+    var cg = g.createLinearGradient(0, shL[1], 0, shL[1] + len);
+    cg.addColorStop(0, C(mix(st.color, '#0a1024', 0.3)));
+    cg.addColorStop(1, C(mix(st.color, '#0a1024', 0.62)));
+    part(g, cg, ink, lw);
+    // Складки ткани.
+    g.save();
+    g.globalAlpha = 0.22;
+    g.strokeStyle = C('#0a1024');
+    g.lineWidth = lw * 0.9;
+    g.beginPath();
+    g.moveTo(shL[0] + 0.03 * H, shL[1] + len * 0.3);
+    g.quadraticCurveTo((shL[0] + shR[0]) / 2, shL[1] + len * 0.75, shR[0] - 0.05 * H - wv * 0.08 * H, shR[1] + len * 0.9);
+    g.moveTo(shL[0] + 0.06 * H, shL[1] + len * 0.5);
+    g.quadraticCurveTo((shL[0] + shR[0]) / 2 - 0.02 * H, shL[1] + len * 0.8, shL[0] + 0.02 * H - wv * 0.06 * H, shL[1] + len * 0.92);
+    g.stroke();
+    g.restore();
     g.save();
     g.globalAlpha = 0.3;
     g.fillStyle = C(st.accent);
@@ -815,7 +874,10 @@
     g.quadraticCurveTo(-0.05 * H, pelvisY + 0.18 * H, -0.15 * H, pelvisY + 0.21 * H);
     g.quadraticCurveTo(-0.16 * H, pelvisY + 0.12 * H, -0.1 * H, pelvisY - 0.03 * H);
     g.closePath();
-    part(g, C(shade(st.color, -0.12)), ink, lw);
+    var sg = g.createLinearGradient(0, pelvisY - 0.03 * H, 0, pelvisY + 0.21 * H);
+    sg.addColorStop(0, C(mix(st.color, '#ffffff', 0.12)));
+    sg.addColorStop(1, C(shade(st.color, -0.35)));
+    part(g, sg, ink, lw);
     g.strokeStyle = C(st.accent);
     g.lineWidth = lw;
     g.beginPath();
@@ -919,7 +981,11 @@
     var len = 0.17 * H;
     g.save();
     capsule(g, len, w);
-    part(g, C(st.color), ink, lw);
+    var tg = g.createLinearGradient(0, -len, 0, 0.02 * H);
+    tg.addColorStop(0, C(mix(st.color, '#ffffff', 0.22)));
+    tg.addColorStop(0.55, C(st.color));
+    tg.addColorStop(1, C(shade(st.color, -0.32)));
+    part(g, tg, ink, lw);
     if (q >= 0.8) {
       g.save();
       g.globalAlpha = 0.3;
@@ -1009,7 +1075,7 @@
     var chest = torsoPt(0, -0.17 * H);
     var shR = torsoPt(0.115 * H * st.build, -0.14 * H);
     var shL = torsoPt(-0.115 * H * st.build, -0.14 * H);
-    var headB = torsoPt(0.012 * H, -0.185 * H);
+    var headB = torsoPt(0.012 * H, -0.225 * H);
 
     function silhouette(o2) {
       g.save();
@@ -1062,6 +1128,26 @@
     }
     if (ghost) silhouette(ghost);
     drawAll();
+    // Шлейф-свош на ударе: две дуги по траектории клинка, как у MLA.
+    if (!inp.reduced && q >= 0.8 && inp.state === 'attack') {
+      var tpr = inp.tp || 0;
+      if (tpr > 0.26 && tpr < 0.66) {
+        var sw = smooth(seg(tpr, 0.26, 0.66));
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        g.translate(p.root.dx * H, p.root.dy * H);
+        g.strokeStyle = C(mix(st.accent, '#ffffff', 0.3));
+        g.lineCap = 'round';
+        for (var ti = 0; ti < 2; ti++) {
+          g.globalAlpha = (0.4 - ti * 0.16) * Math.sin(sw * Math.PI);
+          g.lineWidth = (0.05 - ti * 0.018) * H;
+          g.beginPath();
+          g.arc(0.02 * H, -0.5 * H, (0.42 + ti * 0.07) * H, -1.5 + sw * 1.6, -0.2 + sw * 1.6);
+          g.stroke();
+        }
+        g.restore();
+      }
+    }
   }
 
   return {
