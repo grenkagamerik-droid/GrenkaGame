@@ -123,6 +123,14 @@ try {
   await sleep(900);
   screens.heroes = await tabProbe('heroes');
 
+  // Squad board (team) via «Составы» button in hero studio (Block 2: ≥3 screens).
+  await page.evaluate(() => {
+    const b = [...document.querySelectorAll('button,a')].find((x) => /Составы/i.test(x.textContent || ''));
+    if (b) b.click();
+  });
+  await sleep(900);
+  screens.team = await tabProbe('team');
+
   // Back to map, open a modal (settings via profile or «Ещё»).
   await page.evaluate(() => {
     const b = [...document.querySelectorAll('button,a')].find((x) => /Карта|Кампания/i.test(x.textContent || '') || (x.getAttribute('aria-label') || '') === 'Карта');

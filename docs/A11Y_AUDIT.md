@@ -55,3 +55,27 @@
 - Tab-порядок героев: 24 фокуса — OK.
 - Модалка настроек: role/aria-modal OK; trap/initial-focus/labelled — дефекты A1/A2/A4.
 - ESC в настройках закрывает — OK.
+## Итоги блока 2 (сутки №3) — закрыто 2026-12-31
+
+| # | Статус | Как закрыто |
+|---|---|---|
+| A1 | ✅ закрыт | `src/hooks/useFocusTrap.ts` — Tab/Shift+Tab цикл внутри диалога; применён к шеллу `GameModals` (покрывает все модалки, включая ResultModal) и «Совет дня» (`CampaignHomeView`) |
+| A2 | ✅ закрыт | там же: стартовый фокус на первом интерактивном элементе (или контейнере) при открытии |
+| A3 | ✅ закрыт | там же: возврат фокуса триггеру при деактивации (triggerRef = document.activeElement при открытии) |
+| A4 | ✅ закрыт | `aria-label` на шелле GameModals («Результат боя» / «Диалог»); проба `modal:settings:labelled` = PASS (labelledby или ariaLabel). Постраничные `aria-labelledby` на h2 — отложены: у каждого блока модалок уже есть видимый h2 и aria-label шелла покрывает озвучку |
+| A5 | ✅ закрыт | `.animate-screen-out` (fade+8px, 140 мс) + отложенный unmount 150 мс в `GameModals`; в `prefers-reduced-motion` — `animation: none` |
+| A6 | ✅ закрыт | тост: `role="status"` + `aria-live="polite"` (App.tsx) |
+| A7 | ✅ закрыт | сетка героев: стрелки Left/Right/Up/Down по карточкам (число колонок из computed style), Enter/Space — нативно; доска отрядов 3×3: стрелки по клеткам; доска подготовки 3×3: стрелки по `data-prep-cell`. Лига — осознанно Tab-only (соперники — кнопки, приёмлемо, как отмечено в каталоге) |
+| A8 | ✅ закрыт | `button/a:focus-visible` outline из токена `var(--brass-soft)`, 2px offset сохранён |
+| A9 | ✅ закрыт | «Совет дня»: ESC через `useFocusTrap(onClose)` |
+
+**Tab-проверка (≥3 экранов, проба `scripts/tmp-a11y.mjs`, 16/16 PASS):**
+- campaign: 25 фокуса, все подписаны, все с focus-visible;
+- heroes: 24 фокуса, 24/24 подписаны;
+- team (доска отрядов): 25 фокусов, 25/25 подписаны;
+- modal:settings: role-dialog/labelled/focus-trap/initial-focus/esc-closes/focus-returned — PASS;
+- reduced-motion: 0 анимирующихся элементов.
+
+Правка пробы: клик по триггеру модалки эмулирует реальный фокус браузера
+(`b.focus(); b.click()`), иначе у программно открытой модалки нет триггера
+фокуса и проверять возврат некому.
