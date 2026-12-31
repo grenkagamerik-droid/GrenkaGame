@@ -72,6 +72,9 @@ import { getHubDerived } from './game/hubDerived';
 import { useTutorial } from './hooks/useTutorial';
 import { useSwRelease } from './hooks/useSwRelease';
 import { useBattleEnd } from './hooks/useBattleEnd';
+import { useAnimatedNumber } from './hooks/useAnimatedNumber';
+import { useAudioSync } from './hooks/useAudioSync';
+import { useHubNavigation } from './hooks/useHubNavigation';
 import {
   ACHIEVEMENT_DEFS,
   CHAPTER_CHEST_DIAMONDS,
@@ -214,36 +217,6 @@ import type {
 } from './game/types';
 
 
-function useAnimatedNumber(target: number, durationMs = 420): number {
-  const [display, setDisplay] = useState(target);
-  const fromRef = useRef(target);
-
-  useEffect(() => {
-    const startVal = fromRef.current;
-    if (startVal === target) return;
-    let rafId = 0;
-    const startAt = performance.now();
-
-    const step = (now: number) => {
-      const t = Math.min(1, (now - startAt) / durationMs);
-      const eased = 1 - Math.pow(1 - t, 3);
-      const val = Math.round(startVal + (target - startVal) * eased);
-      setDisplay(val);
-      fromRef.current = val;
-      if (t < 1) {
-        rafId = requestAnimationFrame(step);
-      } else {
-        fromRef.current = target;
-      }
-    };
-
-    rafId = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(rafId);
-  }, [target, durationMs]);
-
-  return display;
-}
-
 export function App() {
   const {
     prog,
@@ -283,78 +256,31 @@ export function App() {
   const animatedGold = useAnimatedNumber(prog.gold);
   const animatedDiamonds = useAnimatedNumber(prog.diamonds);
 
-  // Initialize Art Atlases + IndexedDB custom overrides once
-  useEffect(() => {
-    const unsub = ArtStore.subscribe(() => setArtVersion((v) => v + 1));
-    ArtStore.init().catch(() => showToast('Не удалось загрузить иллюстрации'));
-    const unlock = () => SFX.unlock();
-    window.addEventListener('pointerup', unlock, { once: true });
-    return () => {
-      unsub();
-      window.removeEventListener('pointerup', unlock);
-    };
-  }, [showToast]);
-
-  // Sync SFX mute setting & ambient music chapter
-  useEffect(() => {
-    SFX.enabled = !prog.muted;
-  }, [prog.muted]);
-
-  // 5.3: громкость эффектов и «тихий хаб» (в бою звук боя остаётся полным)
-  useEffect(() => {
-    SFX.setVolume(prog.sfxVolume ?? 1);
-  }, [prog.sfxVolume]);
-
-  useEffect(() => {
-    SFX.quietHub = !!(prog.quietHub && !battleConfig);
-  }, [prog.quietHub, battleConfig]);
-
   const currentChapter = getChapterIndex(prog.stage);
 
-  useEffect(() => {
-    SFX.setMusic(musicEnabled, currentChapter);
-  }, [musicEnabled, currentChapter]);
+  // 1j: звук и арт — src/hooks/useAudioSync.ts (механический перенос)
+  useAudioSync({
+    prog,
+    inBattle: Boolean(battleConfig),
+    musicEnabled,
+    currentChapter,
+    setArtVersion,
+    showToast,
+  });
 
-  const goScreen = useCallback((next: HubScreen, mapChapterOverride?: number) => {
-    SFX.play('click');
-    document.querySelector('main')?.scrollTo({ top: 0 });
-    setBattleConfig(null);
-    setModal(null);
-    if (next === 'map' && mapChapterOverride !== undefined) {
-      setViewChapter(mapChapterOverride);
-    }
-    if (next === 'arena') {
-      setSuburbMode(null);
-    }
-    if (next === 'heroes') {
-      setHeroStudioMode('list');
-    }
-    setScreen(next);
-  }, []);
 
-  const openChallenges = useCallback((tab: ChallengesTab) => {
-    SFX.play('click');
-    document.querySelector('main')?.scrollTo({ top: 0 });
-    setChallengesTab(tab);
-    setSuburbMode(tab);
-    setBattleConfig(null);
-    setModal(null);
-    setScreen('arena');
-  }, []);
+  // 1j: навигация хаба — src/hooks/useHubNavigation.ts (механический перенос)
+  const { goScreen, openChallenges, openHeroStudio } = useHubNavigation({
+    setScreen,
+    setChallengesTab,
+    setSuburbMode,
+    setHeroStudioMode,
+    setSelectedStudioHero,
+    setViewChapter,
+    setBattleConfig,
+    setModal,
+  });
 
-  const openHeroStudio = useCallback((heroId?: PlayableHeroId) => {
-    SFX.play('click');
-    document.querySelector('main')?.scrollTo({ top: 0 });
-    setBattleConfig(null);
-    setModal(null);
-    if (heroId) {
-      setSelectedStudioHero(heroId);
-      setHeroStudioMode('detail');
-    } else {
-      setHeroStudioMode('list');
-    }
-    setScreen('heroes');
-  }, []);
 
   // 1c: запуск боя и подготовка — src/hooks/useBattleLaunch.ts (механический перенос)
   const {
