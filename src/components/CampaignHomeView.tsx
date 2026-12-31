@@ -344,7 +344,7 @@ export const CampaignHomeView: React.FC<CampaignHomeViewProps> = ({
       <div className="cmp-top relative z-10 w-full max-w-[1160px] mx-auto pl-3.5 pr-[76px] sm:pl-6 sm:pr-[98px] lg:pl-10 lg:pr-[98px] pt-16 sm:pt-[70px] space-y-2.5 sm:space-y-3">
         {/* Compact Chapter Selector Strip */}
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div ref={chapterStripRef} className="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5 min-w-0">
+          <div ref={chapterStripRef} className="chiprow flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5 min-w-0">
             {WORLDS.map((w, idx) => {
               const unlocked = idx <= currentChapter || completedAll;
               const active = idx === activeChapter;

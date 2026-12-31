@@ -643,7 +643,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
         {/* Top Control Strip */}
         <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-[var(--brass)]/22">
           {/* Left Quick Tools */}
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+          <div className="chiprow flex items-center gap-2 overflow-x-auto no-scrollbar">
             <button
               type="button"
               onClick={() => {
@@ -764,7 +764,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
           </div>
 
           <div
-            className="flex items-center gap-1.5 overflow-x-auto no-scrollbar"
+            className="chiprow flex items-center gap-1.5 overflow-x-auto no-scrollbar"
             role="group"
             aria-label="Фильтры и сортировка героев"
           >

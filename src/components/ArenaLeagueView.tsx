@@ -195,7 +195,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
   return (
     <div className="space-y-5 animate-screen-in">
       {/* CLEAN 5-MODE SEGMENTED SWITCHER: одна строка с горизонтальным скроллом на мобиле, липкая под шапкой */}
-      <div ref={tabRailRef} className="sticky top-[62px] z-20 flex sm:grid sm:grid-cols-5 gap-1.5 p-1.5 rounded-2xl bg-[var(--ink-800)]/95 sm:bg-white/[0.04] border border-[var(--brass)]/22 backdrop-blur-md overflow-x-auto no-scrollbar">
+      <div ref={tabRailRef} className="chiprow sticky top-[62px] z-20 flex sm:grid sm:grid-cols-5 gap-1.5 p-1.5 rounded-2xl bg-[var(--ink-800)]/95 sm:bg-white/[0.04] border border-[var(--brass)]/22 backdrop-blur-md overflow-x-auto no-scrollbar">
         {(
           [
             ['labyrinth', 'Лабиринт', Compass, hasPendingRelics ? '!' : lab.completed ? `${LABYRINTH_MAX_ROOMS}/${LABYRINTH_MAX_ROOMS}` : `${labRoom}/${LABYRINTH_MAX_ROOMS}`],

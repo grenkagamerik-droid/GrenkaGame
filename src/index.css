@@ -299,10 +299,22 @@
    Каркас: верхняя панель, док, нижняя навигация
    ------------------------------------------------------------------------- */
 .u-hud {
-  background: linear-gradient(180deg, rgba(27, 23, 37, 0.95) 0%, rgba(16, 14, 23, 0.93) 100%);
-  border: 1px solid var(--line);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(246, 239, 225, 0.08);
-  backdrop-filter: blur(14px);
+  background: linear-gradient(180deg, rgba(33, 27, 46, 0.93) 0%, rgba(16, 14, 23, 0.9) 100%);
+  border: 1px solid rgba(246, 239, 225, 0.09);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(246, 239, 225, 0.1), inset 0 -1px 0 rgba(232, 180, 95, 0.16);
+  backdrop-filter: blur(18px) saturate(1.15);
+}
+
+/* Горизонтальный ряд чипов с мягкими краями-затуханиями: видно, что ряд
+   прокручивается, крайние чипы не обрезаются резко (день 4, аудит меню). */
+.chiprow {
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  padding: 2px 16px;
+  margin: 0 -16px;
+  mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
 }
 
 .u-hud-scenic {
@@ -324,10 +336,10 @@
 }
 
 .u-nav-bar {
-  background: linear-gradient(180deg, rgba(27, 23, 37, 0.97) 0%, rgba(13, 11, 19, 0.98) 100%);
-  border: 1px solid var(--line);
-  box-shadow: 0 -1px 0 rgba(255, 122, 88, 0.28) inset, 0 14px 36px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(246, 239, 225, 0.07);
-  backdrop-filter: blur(16px);
+  background: linear-gradient(180deg, rgba(31, 26, 43, 0.86) 0%, rgba(13, 11, 19, 0.94) 100%);
+  border: 1px solid rgba(246, 239, 225, 0.1);
+  box-shadow: 0 -1px 0 rgba(255, 122, 88, 0.24) inset, 0 18px 44px rgba(0, 0, 0, 0.66), inset 0 1px 0 rgba(246, 239, 225, 0.1);
+  backdrop-filter: blur(22px) saturate(1.25);
 }
 
 .u-nav-seal {
@@ -336,19 +348,20 @@
   box-shadow: 0 4px 0 #6e1f16, 0 8px 18px rgba(255, 90, 60, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 
-/* Активный обычный таб: без тяжёлой печати — акцент иконки/подписи
-   и индикатор-точка сверху (U5 переработки навигации). */
+/* Активный обычный таб: стеклянная пилюля с латунным ободком и точкой-индикатором. */
 .u-nav-active {
   color: var(--brass-light);
+  background: linear-gradient(180deg, rgba(232, 180, 95, 0.17), rgba(232, 180, 95, 0.04));
+  box-shadow: inset 0 0 0 1px rgba(232, 180, 95, 0.34), inset 0 1px 0 rgba(255, 240, 210, 0.16), 0 6px 16px rgba(232, 180, 95, 0.1);
 }
 
 .u-nav-dot {
   position: absolute;
-  top: 2px;
+  top: 3px;
   left: 50%;
   transform: translateX(-50%);
-  width: 4px;
-  height: 4px;
+  width: 5px;
+  height: 5px;
   border-radius: 999px;
   background: var(--brass-light);
   box-shadow: 0 0 8px rgba(232, 180, 95, 0.8);
