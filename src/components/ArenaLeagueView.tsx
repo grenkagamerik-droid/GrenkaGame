@@ -1177,12 +1177,23 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
                     key={r.name}
                     type="button"
                     onClick={() => onSelectRival(i)}
-                    className={`min-w-[44px] min-h-[44px] rounded-xl text-xs font-semibold transition-colors ${
+                    className={`min-w-[44px] rounded-2xl p-1.5 flex flex-col items-center gap-1 text-[10px] font-semibold transition-colors border ${
                       i === selectedRival
-                        ? 'bg-[var(--ink-400)] text-[var(--paper)]'
-                        : 'text-[var(--paper-2)] hover:text-white'
+                        ? 'border-[var(--brass)]/70 bg-[var(--ink-400)] text-[var(--paper)] shadow-[0_0_0_1px_rgba(232,180,95,0.35),0_8px_18px_rgba(0,0,0,0.4)]'
+                        : 'border-transparent text-[var(--paper-2)] hover:text-white hover:bg-white/[0.05]'
                     }`}
+                    aria-pressed={i === selectedRival}
                   >
+                    <span className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden border border-white/20 shadow-md">
+                      <img
+                        src={ArtStore.getPortraitSrc(r.ids[0])}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover object-top"
+                      />
+                    </span>
                     {r.name}
                   </button>
                 ))}
