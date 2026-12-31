@@ -66,6 +66,14 @@ import {
   isHeroUnlocked,
 } from '../game/data';
 import { factionBeats, resolveDmgType } from '../game/combatRules';
+import { useHoldUpgrade } from '../hooks/useHoldUpgrade';
+import {
+  computeUpgradeCost,
+  filterRosterIds,
+  type FactionRailKey,
+  type RosterQuickFilter,
+  type RosterSortKey,
+} from '../game/rosterFilters';
 import type { FactionId, GameProgress, HeroRoleId, ItemId, PlayableHeroId } from '../game/types';
 
 export interface HeroStudioViewProps {
@@ -94,10 +102,7 @@ export interface HeroStudioViewProps {
   onOpenSquadBoard: () => void;
 }
 
-type FactionRailKey = 'all' | FactionId;
 type DetailTab = 'hero' | 'skills' | 'artifacts' | 'power';
-type RosterSortKey = 'power' | 'level' | 'stars';
-type RosterQuickFilter = 'all' | 'squad' | 'upgradable';
 
 const HERO_STAR_SHARD_COST = 20;
 
@@ -134,14 +139,6 @@ const FACTION_RAIL: { key: FactionRailKey; label: string; short: string; color: 
   { key: 'order', label: 'Порядок', short: 'Поряд.', color: '#f8d9a8' },
   { key: 'chaos', label: 'Хаос', short: 'Хаос', color: '#ffd0c4' },
 ];
-
-function computeUpgradeCost(startLevel: number, steps: number): number {
-  let total = 0;
-  for (let i = 0; i < steps; i++) {
-    total += (startLevel + i) * 180;
-  }
-  return total;
-}
 
 function getTierCardFrame(tier: 'SR' | 'SSR' | 'UR', unlocked: boolean): string {
   if (!unlocked) return 'from-[var(--ink-400)] via-[var(--ink-600)] to-[var(--ink-500)]';
@@ -464,11 +461,6 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
   const [sortBy, setSortBy] = useState<RosterSortKey>('power');
   const [detailTab, setDetailTab] = useState<DetailTab>('hero');
   const [confirmReset, setConfirmReset] = useState(false);
-  const [levelBurst, setLevelBurst] = useState<{ hp: number; atk: number; seq: number } | null>(null);
-
-  const holdTimeoutRef = useRef<number | null>(null);
-  const holdIntervalRef = useRef<number | null>(null);
-  const latestUpgradeRef = useRef<() => void>(() => {});
   const swipeStartXRef = useRef<number | null>(null);
 
   const unlockedIds = useMemo(() => getUnlockedHeroIds(prog), [prog]);
@@ -490,59 +482,21 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
     [prog]
   );
 
-  const filteredIds = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
-    const base = PLAYABLE_IDS.filter((id) => {
-      const h = HERO_DB[id];
-      if (factionFilter !== 'all' && h.faction !== factionFilter && h.faction2 !== factionFilter) {
-        return false;
-      }
-      if (roleFilter !== 'all' && h.role !== roleFilter) return false;
-      if (query && !h.name.toLowerCase().includes(query)) return false;
-      if (quickFilter === 'squad' && !prog.squad.includes(id)) return false;
-      if (quickFilter === 'upgradable') {
-        const own = prog.owned[id];
-        if (isHeroUnlocked(prog, id)) {
-          if (prog.gold < computeUpgradeCost(own.level, 1)) return false;
-        } else if ((own.shards ?? 0) < (h.unlockShards ?? 30)) {
-          return false;
-        }
-      }
-      return true;
-    });
-    return [...base].sort((a, b) => {
-      const aUnlocked = isHeroUnlocked(prog, a);
-      const bUnlocked = isHeroUnlocked(prog, b);
-      const aCraft = !aUnlocked && (prog.owned[a].shards ?? 0) >= (HERO_DB[a].unlockShards ?? 30);
-      const bCraft = !bUnlocked && (prog.owned[b].shards ?? 0) >= (HERO_DB[b].unlockShards ?? 30);
-      if (aCraft !== bCraft) return aCraft ? -1 : 1;
-      if (aUnlocked !== bUnlocked) return aUnlocked ? -1 : 1;
-      if (aUnlocked && bUnlocked) {
-        if (listMode === 'gallery') {
-          const aUnclaimed = !galleryClaimedSet.has(a);
-          const bUnclaimed = !galleryClaimedSet.has(b);
-          if (aUnclaimed !== bUnclaimed) return aUnclaimed ? -1 : 1;
-        }
-        if (sortBy === 'level') {
-          const lvlDiff = getEffectiveHeroLevel(prog, b) - getEffectiveHeroLevel(prog, a);
-          if (lvlDiff !== 0) return lvlDiff;
-        } else if (sortBy === 'stars') {
-          const starDiff = prog.owned[b].stars - prog.owned[a].stars;
-          if (starDiff !== 0) return starDiff;
-        } else {
-          const aMain = prog.squad.indexOf(a);
-          const bMain = prog.squad.indexOf(b);
-          const aScore = aMain >= 0 && aMain < prog.format ? 2 : aMain >= 0 ? 1 : 0;
-          const bScore = bMain >= 0 && bMain < prog.format ? 2 : bMain >= 0 ? 1 : 0;
-          if (aScore !== bScore) return bScore - aScore;
-        }
-        return getHeroPower(prog, b) - getHeroPower(prog, a);
-      }
-      const aShards = prog.owned[a].shards ?? 0;
-      const bShards = prog.owned[b].shards ?? 0;
-      return bShards - aShards;
-    });
-  }, [factionFilter, roleFilter, quickFilter, searchQuery, listMode, sortBy, galleryClaimedSet, prog]);
+  // 1m: фильтрация ростера — src/game/rosterFilters.ts (чистый перенос)
+  const filteredIds = useMemo(
+    () =>
+      filterRosterIds({
+        prog,
+        factionFilter,
+        roleFilter,
+        quickFilter,
+        searchQuery,
+        listMode,
+        sortBy,
+        galleryClaimedSet,
+      }),
+    [factionFilter, roleFilter, quickFilter, searchQuery, listMode, sortBy, galleryClaimedSet, prog]
+  );
 
   const activeId: PlayableHeroId = PLAYABLE_IDS.includes(selectedHeroId)
     ? selectedHeroId
@@ -598,16 +552,18 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
   const partnerUnlocked = partnerId ? isHeroUnlocked(prog, partnerId) : false;
   const partnerInMain = partnerId ? prog.squad.slice(0, prog.format).includes(partnerId) : false;
 
-  const stopHoldUpgrade = () => {
-    if (holdTimeoutRef.current !== null) {
-      window.clearTimeout(holdTimeoutRef.current);
-      holdTimeoutRef.current = null;
-    }
-    if (holdIntervalRef.current !== null) {
-      window.clearInterval(holdIntervalRef.current);
-      holdIntervalRef.current = null;
-    }
-  };
+  // 1m: механика удержания апгрейда — src/hooks/useHoldUpgrade.ts (механический перенос)
+  const { startHoldUpgrade, stopHoldUpgrade, triggerUpgrade, levelBurst } = useHoldUpgrade({
+    prog,
+    activeId,
+    unlocked,
+    resonanceOn,
+    resonanceLevel,
+    ownLevel: own.level,
+    effLevel,
+    canAfford1,
+    onQuickLevelUp,
+  });
 
   useEffect(() => {
     setConfirmReset(false);
@@ -616,34 +572,6 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
 
   useEffect(() => () => stopHoldUpgrade(), []);
 
-  const triggerUpgrade = (steps: 1 | 5) => {
-    if (!unlocked) return;
-    const afterLevel = resonanceOn ? Math.max(own.level + steps, resonanceLevel) : own.level + steps;
-    const afterStats = getHeroEffectiveStatsAtLevel(prog, activeId, afterLevel);
-    const ok = onQuickLevelUp(activeId, steps);
-    if (ok) {
-      setLevelBurst({
-        hp: Math.max(0, afterStats.hp - curStats.hp),
-        atk: Math.max(0, afterStats.atk - curStats.atk),
-        seq: Date.now() + Math.random(),
-      });
-    } else {
-      stopHoldUpgrade();
-    }
-  };
-
-  latestUpgradeRef.current = () => triggerUpgrade(1);
-
-  const startHoldUpgrade = () => {
-    if (!canAfford1) return;
-    triggerUpgrade(1);
-    stopHoldUpgrade();
-    holdTimeoutRef.current = window.setTimeout(() => {
-      holdIntervalRef.current = window.setInterval(() => {
-        latestUpgradeRef.current();
-      }, 150);
-    }, 340);
-  };
 
   const stepHero = (delta: -1 | 1) => {
     const list = filteredIds.length > 0 ? filteredIds : PLAYABLE_IDS;
