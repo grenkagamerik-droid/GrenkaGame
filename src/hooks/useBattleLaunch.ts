@@ -2,7 +2,7 @@
 // Механический перенос функций из App.tsx без изменения поведения:
 // те же проверки, те же SFX, те же сеттеры состояния — наружу они приходят
 // аргументами (deps), внутри код не менялся.
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { SFX } from '../game/audio';
 import {
@@ -38,6 +38,8 @@ import type {
 export interface BattleLaunchDeps {
   prog: GameProgress;
   preBattle: PreBattleContext | null;
+  battleConfig: BattleStartConfig | null;
+  modal: ActiveModal;
   setModal: Dispatch<SetStateAction<ActiveModal>>;
   setPreBattle: Dispatch<SetStateAction<PreBattleContext | null>>;
   setBattleConfig: Dispatch<SetStateAction<BattleStartConfig | null>>;
@@ -52,6 +54,8 @@ export function useBattleLaunch(deps: BattleLaunchDeps) {
   const {
     prog,
     preBattle,
+    battleConfig,
+    modal,
     setModal,
     setPreBattle,
     setBattleConfig,
@@ -453,6 +457,19 @@ export function useBattleLaunch(deps: BattleLaunchDeps) {
     SFX.play('click');
     updateProg((prev) => ({ ...prev, autoPush: !prev.autoPush }));
   }, [updateProg]);
+
+  // Global keyboard shortcut: B opens Pre-Battle Formation when idle in hub
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (battleConfig || modal || preBattle) return;
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+      if (e.code === 'KeyB' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        openCampaignPrep();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [battleConfig, modal, preBattle, openCampaignPrep]);
 
   return {
     launchCampaignBattle,

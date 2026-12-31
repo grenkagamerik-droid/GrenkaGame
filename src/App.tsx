@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -309,6 +309,8 @@ export function App() {
   } = useBattleLaunch({
     prog,
     preBattle,
+    battleConfig,
+    modal,
     setModal,
     setPreBattle,
     setBattleConfig,
@@ -318,20 +320,6 @@ export function App() {
     updateProg,
     setProg,
   });
-
-  // Global keyboard shortcut: B opens Pre-Battle Formation when idle in hub
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (battleConfig || modal || preBattle) return;
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
-      if (e.code === 'KeyB' && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        openCampaignPrep();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [battleConfig, modal, preBattle, openCampaignPrep]);
-
 
   // 1i: завершение боя/реплей — src/hooks/useBattleEnd.ts (механический перенос)
   const { handleReplayBattle, handleBattleEnd } = useBattleEnd({
