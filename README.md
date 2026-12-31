@@ -5,6 +5,10 @@
 Чистый клиент — без бэкенда, прогресс хранится в `localStorage` (сейвы прошлых версий
 мигрируют при загрузке).
 
+Текущий релиз: **grenka-v10** (V14, 31.12.2026) — анимационное ядро боя v2 (шаг с
+постановкой опорной ноги, хитстоп, читаемые хит/смерть/idle) и переработка интерфейса
+U1–U4 (кампания, герои, подготовка, бюджет шума боевого HUD), переходы экранов.
+
 ## Стек
 
 - **React 19** + **TypeScript 7** (`tsc --noEmit` как линтер типов)
@@ -32,20 +36,35 @@ npm run preview  # предпросмотр собранной версии
 ## Проверки и CI
 
 ```bash
-npm test                              # unit-тесты (node --test)
-npm run smoke:battle -- --dist=dist   # Chrome: бой Blood/WASM в iframe
-npm run test:e2e -- --dist=dist       # Chrome: все режимы через реальный UI
+npm test                              # unit-тесты: 244 (node --test, НЕ vitest)
+npm run smoke:battle -- --dist=dist   # Chrome: бой Blood/WASM в iframe (9)
+npm run test:e2e -- --dist=dist       # Chrome: все режимы через реальный UI (13)
+node scripts/prep-audit.mjs --dist=dist                         # экран подготовки (25)
+node scripts/result-audit.mjs --dist=dist --vps=360x640,430x932 # модалка итогов (33)
+node scripts/battle-replay.mjs dist   # детерминированный повтор (8; путь — аргументом)
+node scripts/battle-tactics.mjs --dist=dist    # тактика (8)
+node scripts/battle-combos.mjs --dist=dist     # связки (7)
+node scripts/battle-bosses.mjs --dist=dist     # боссы (29)
+node scripts/battle-frames.mjs dist   # контрольные кадры боя (44; путь — аргументом)
+node scripts/battle-anim.mjs --dist=dist       # пробы анимаций боя (30)
+node scripts/day-fresh-scenario.mjs --dist=dist  # полный день на свежем сейве (26)
+node scripts/day-replay-cycle.mjs --dist=dist    # цикл реплеев (9; есть --url=)
+npm run audit:ui -- --dist=dist       # DOM-геометрия экранов и HUD боя (105; ширины 360–1280)
+npm run audit:visual -- --dist=dist   # визуальные эталоны (12; обновить: audit:visual:update)
 npm run smoke:blood-browser -- --dist=dist  # Blood Browser (CDP): лёгкий смоук
-npm run audit:ui -- --dist=dist       # DOM-геометрия экранов и HUD боя
-npm run audit:visual -- --dist=dist   # визуальные эталоны (Chrome)
 ```
 
 В `.github/workflows/ci.yml` два джоба: `unit` (lint, unit-тесты, сборка) и
-`browser` (Chrome: `smoke:battle` + `e2e-modes`; Blood Browser: лёгкий смоук через
-`serve --cdp` + `puppeteer.connect`). Chrome остаётся основным браузером для
-рендера боя, `ui-audit` и `visual-audit`; Blood Browser — вспомогательный
-инструмент для быстрых проверок и CI. `public/sw.js` использует версию кэша
-`grenka-v5` и отдельную network-first стратегию для `blood-battle.html`.
+`browser` (Chrome: `smoke:battle` + `e2e-modes` + сценарий полного дня
+`day-fresh-scenario`; Blood Browser: лёгкий смоук через `serve --cdp` +
+`puppeteer.connect`). Chrome остаётся основным браузером для рендера боя,
+`ui-audit` и `visual-audit`; Blood Browser — вспомогательный инструмент для
+быстрых проверок и CI. `public/sw.js` использует версию кэша `grenka-v10`
+и отдельную network-first стратегию для `blood-battle.html`.
+
+После любых изменений боя (`/root/blood`): `bash scripts/sync-blood.sh` →
+`npm run build` (обязательно, иначе тесты видят старый бандл) → браузерные гейты.
+Правило: **один Chrome за раз** — параллельные браузерные скрипты не запускать.
 
 ## Структура
 
@@ -58,7 +77,6 @@ src/
     data.ts             контент и правила: герои, предметы, комбо, башни, боссы, лига,
                         маркет, квесты, сейв/бэкапы, нормализация прогресса
     bloodBridge.ts      мост оболочки и Blood/WASM: конфиг боя и разбор результата/наград
-    types.ts            BattleStartConfig, BattleResultData, GameProgress и др.
     art.ts              ArtStore — спрайты/портреты/фоны, кэш и предзагрузка
     audio.ts            SFX на WebAudio (без файлов, синтез)
   components/
@@ -70,12 +88,15 @@ src/
     SquadBoardView      расстановка строя 3×3 (3/5 героев)
     BattlePrepView      подготовка к бою (угрозы, план, порядок)
     CombatView          iframe боя Blood/WASM + мост postMessage
+    ResultModal         итоги боя: рейтинг S/A/B/C, награды, совет по механике
     ArenaLeagueView     Лига, кубок, башни, испытания, босс
     RelicForgeView      кузница реликвий
     ProfileQuestsModals профиль, квесты, достижения, галерея
     GameModals          модалки: маркет, настройки, импорт/экспорт сейва, бэкапы
 archive/legacy-engine/  прежний TS/Canvas-движок и three.js-слой (в сборку не входит)
-scripts/                QA: smoke-battle, e2e-modes, smoke-blood-browser, ui/visual-audit
+scripts/                QA: smoke/e2e, battle-пробы (replay/tactics/combos/bosses/
+                        frames/anim), prep/result-audit, day-fresh и day-replay-сценарии,
+                        ui/visual-audit, sync-blood.sh, deploy.sh
 promo/bloodshot-pilot/  пилот кат-ина ульта на Bob + разбор применимости Bloodshot
 ```
 
