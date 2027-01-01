@@ -302,6 +302,14 @@ class ArtManager {
     return this.customImages[`sprite_${id}`];
   }
 
+  /** Полноростовой спрайт героя для сцен-афиш: кастомный из хранилища или
+   *  встроенный файл public/assets/sprites/<id>.webp. */
+  public getSpriteSrc(id: PortraitId): string {
+    if (this.customDataUrls[`sprite_${id}`]) return this.customDataUrls[`sprite_${id}`]!;
+    const base = import.meta.env?.BASE_URL ?? '/';
+    return `${base}assets/sprites/${id}.webp`;
+  }
+
   public getArenaImage(chapterIdx: number): HTMLImageElement | HTMLCanvasElement | undefined {
     return this.customImages.arena_ember || this.bundle.fields[chapterIdx % Math.max(1, this.bundle.fields.length)] || this.bundle.fields[0];
   }

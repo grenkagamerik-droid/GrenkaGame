@@ -350,7 +350,7 @@ const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, num
 
       {/* «ДЕНЬ РЕЖИМА ×2» ПЛАШКА */}
       <div className="relative z-10 w-full max-w-[920px] mx-auto px-3.5 sm:px-6 lg:px-6 -mt-1">
-        <div className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 px-3 py-1.5 rounded-2xl bg-[var(--ink-700)]/90 border border-[var(--brass)]/45 backdrop-blur-md text-[11px] sm:text-xs text-[var(--brass-light)] shadow-lg">
+        <div className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 px-3.5 py-1.5 rounded-full cine-chip text-[11px] sm:text-xs text-[var(--brass-light)]">
           <Trophy className="w-3.5 h-3.5 text-[var(--brass-soft)] shrink-0" />
           <span className="font-bold">
             Сезон №{seasonInfo.number} · день {seasonInfo.day}/28 · ×2 сегодня: {DAILY_BONUS_LABELS[dailyBonusMode]}
@@ -363,7 +363,7 @@ const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, num
         <div className="min-h-full flex flex-col justify-center gap-2.5 py-2">
           {/* RECOMMENDED ACTION: for AFK a thin hint, since the card below has the same action */}
           {recommendation.kind === 'afk' ? (
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-[var(--ink-600)]/80 border border-[var(--brass)]/30 backdrop-blur-md text-[11px] text-[var(--brass-light)]">
+            <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full cine-chip text-[11px] text-[var(--brass-light)]">
               <Gift className="w-3.5 h-3.5 text-[var(--brass-soft)] shrink-0" />
               <span className="min-w-0 leading-snug">
                 <span className="font-bold">AFK-добыча ждёт</span> — забери в карточке ниже.
@@ -376,7 +376,7 @@ const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, num
               SFX.play('click');
               recommendation.onClick();
             }}
-            className="min-w-[44px] w-full text-left rounded-2xl bg-[var(--ink-600)]/90 hover:bg-[var(--ink-400)] border border-[var(--brass)]/45 backdrop-blur-md px-3 py-2.5 sm:px-4 sm:py-3 flex items-center gap-3 shadow-xl active:scale-[0.99] transition-all min-h-[58px]"
+            className="min-w-[44px] w-full text-left rounded-[22px] cine-glass hover:border-white/30 px-3 py-2.5 sm:px-4 sm:py-3 flex items-center gap-3 active:scale-[0.99] transition-all min-h-[58px]"
           >
             <span
               className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl flex items-center justify-center shrink-0 border border-[var(--brass)]/28"
@@ -410,7 +410,7 @@ const CITY_POS: Record<string, { mobile: [number, number]; desktop: [number, num
               onOpenModal({ type: 'supplies', tab: 'afk' });
             }}
             title="Открыть AFK-сундук"
-            className="min-w-[44px] w-full text-left rounded-2xl bg-[var(--ink-600)]/88 hover:bg-[var(--ink-400)] border border-[var(--brass)]/24 backdrop-blur-md px-3 py-2.5 sm:px-4 flex flex-col gap-1.5 shadow-lg active:scale-[0.99] transition-all min-h-[64px]"
+            className="min-w-[44px] w-full text-left rounded-[22px] cine-glass hover:border-white/30 px-3 py-2.5 sm:px-4 flex flex-col gap-1.5 active:scale-[0.99] transition-all min-h-[64px]"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="flex items-center gap-2 min-w-0">

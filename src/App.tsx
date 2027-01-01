@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import type { ChallengesTab } from './components/ArenaLeagueView';
 import { CampaignHomeView } from './components/CampaignHomeView';
+import { CineScene } from './components/CineScene';
 import { TutorialOverlay } from './components/TutorialOverlay';
 import { WhatsNewModal } from './components/WhatsNewModal';
 import { CityHubView } from './components/CityHubView';
@@ -609,6 +610,31 @@ export function App() {
 
       {/* Full-Viewport Client Shell */}
       <div className="relative flex-1 w-full flex flex-col overflow-hidden bg-transparent">
+        {/* День 5, «Кинематограф»: полноэкранная арт-сцена за внутренними экранами */}
+        {!isScenicHub &&
+          !battleConfig &&
+          !preBattle &&
+          screen !== 'heroes' &&
+          !(screen === 'arena' && suburbMode !== null) && (
+            <>
+              <CineScene
+                src={
+                  screen === 'summon'
+                    ? ArtStore.bundle.scenes[3] || ArtStore.bundle.scenes[0]
+                    : screen === 'forge'
+                      ? ArtStore.bundle.scenes[0] || ArtStore.bundle.scenes[1]
+                      : screen === 'more'
+                        ? ArtStore.bundle.scenes[2] || ArtStore.bundle.scenes[1]
+                        : ArtStore.bundle.scenes[1] || ArtStore.bundle.scenes[0]
+                }
+                className="cine-scene-fixed z-0"
+                position="center 40%"
+                imgClassName={!prog.lite ? 'animate-drift' : ''}
+              />
+              <div className="cine-grain pointer-events-none fixed inset-0 z-[1]" aria-hidden />
+            </>
+          )}
+
         {/* FLOATING TOP HUD (Transparent sky gradient on Scenic Hubs, Solid Sapphire on Interior Views) */}
         <header
           className={`absolute top-2 left-2 right-2 sm:left-3 sm:right-3 lg:left-4 lg:right-4 z-30 flex items-center justify-between gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 h-[52px] sm:h-[56px] rounded-2xl transition-colors ${
@@ -839,7 +865,7 @@ export function App() {
             (animate-screen-in уважает prefers-reduced-motion). */}
         <main
           key={screen}
-          className="flex-1 overflow-y-auto custom-scroll flex flex-col animate-screen-in"
+          className="relative z-10 flex-1 overflow-y-auto custom-scroll flex flex-col animate-screen-in"
         >
           {/* SCENIC HUB 1: КАМПАНИЯ (Default Landing Screen) */}
           {screen === 'map' && (
@@ -891,7 +917,7 @@ export function App() {
             <div className="w-full max-w-[1280px] mx-auto px-3 sm:px-6 lg:px-8 pt-[68px] sm:pt-[74px] pb-6 flex-1 flex flex-col">
               {/* DRILL-DOWN BACK BARS for City / Suburb / Campaign sub-screens */}
               {(screen === 'summon' || screen === 'forge' || screen === 'team' || (screen === 'arena' && suburbMode !== null)) && (
-                <div className="flex items-center justify-between gap-2 mb-3 pb-2.5 border-b border-[var(--brass)]/22">
+                <div className="flex items-center justify-between gap-2 mb-3 pb-2.5 border-b border-white/10">
                   <button
                     type="button"
                     onClick={() => {
@@ -904,9 +930,9 @@ export function App() {
                         goScreen('home');
                       }
                     }}
-                    className="min-w-[44px] min-h-[44px] px-3 rounded-xl u-btn-ghost text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+                    className="min-w-[44px] min-h-[44px] px-3.5 rounded-full cine-chip text-xs font-bold inline-flex items-center gap-1.5 text-[var(--paper)] hover:border-[var(--brass)]/60 transition-colors"
                   >
-                    <ArrowLeft className="w-4 h-4 text-[var(--jade-pale)]" />
+                    <ArrowLeft className="w-4 h-4 text-[var(--brass-light)]" />
                     {screen === 'arena'
                       ? 'Пригород'
                       : screen === 'team'
@@ -914,7 +940,7 @@ export function App() {
                         : 'Город'}
                   </button>
 
-                  <span className="text-xs font-semibold text-[var(--paper-2)]">
+                  <span className="cine-eyebrow text-right">
                     {screen === 'summon'
                       ? 'Храм Призыва и Клятва UR'
                       : screen === 'forge'
@@ -1047,25 +1073,23 @@ export function App() {
               {/* 5TH TAB: КОДЕКС (Clean Codex, Combos, History, Achievements, Assets & Saves) */}
               {screen === 'more' && (
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start animate-screen-in">
-                  <div className="lg:col-span-5 relative min-h-[210px] lg:min-h-[420px] rounded-2xl u-panel overflow-hidden">
-                    {ArtStore.bundle.scenes[3] ? (
-                      <img
-                        src={ArtStore.bundle.scenes[3]}
-                        alt="Кодекс Астреи"
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <div className="w-full h-full bg-gradient-to-br from-[var(--ink-400)] to-[var(--ink-800)]" />
-                    )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-[var(--ink-900)]/92 via-transparent to-transparent" />
-                    <div className="absolute left-4 right-4 bottom-4 space-y-1">
-                      <div className="font-display text-2xl font-bold text-[var(--paper)]">
+                  <div className="lg:col-span-5 relative min-h-[230px] lg:min-h-[460px] rounded-[26px] cine-glass-strong overflow-hidden">
+                    <CineScene
+                      src={ArtStore.bundle.scenes[3] || ArtStore.bundle.scenes[2]}
+                      alt="Кодекс Астреи"
+                      position="center 38%"
+                      imgClassName={!prog.lite ? 'animate-drift' : ''}
+                    />
+                    <div className="cine-grain pointer-events-none absolute inset-0 z-[2]" aria-hidden />
+                    <div className="absolute left-5 right-5 bottom-5 z-10 space-y-1.5">
+                      <div className="cine-kicker">Архив Астреи</div>
+                      <div className="cine-title font-display text-3xl sm:text-4xl font-bold text-[var(--paper)] leading-none">
                         Кодекс Астреи
                       </div>
-                      <div className="text-xs sm:text-sm text-[var(--paper)]">
-                        Открыто {unlockedCount}/{PLAYABLE_IDS.length} героев · {COMBO_PAIRS.length} связок ульт ·{' '}
-                        {backups.length}/4 сейвов
+                      <div className="text-xs sm:text-sm text-[var(--paper-2)] tabular-nums">
+                        Открыто <strong className="text-[var(--brass-light)]">{unlockedCount}/{PLAYABLE_IDS.length}</strong> героев ·{' '}
+                        <strong className="text-[var(--brass-light)]">{COMBO_PAIRS.length}</strong> связок ульт ·{' '}
+                        <strong className="text-[var(--brass-light)]">{backups.length}/4</strong> сейвов
                       </div>
                     </div>
                   </div>
@@ -1147,9 +1171,9 @@ export function App() {
                             SFX.play('click');
                             item.action();
                           }}
-                          className="min-w-[44px] min-h-[44px] relative u-card hover:bg-white/[0.04] p-3.5 text-left flex items-start gap-3 group"
+                          className="min-w-[44px] min-h-[44px] relative cine-glass hover:border-[var(--brass)]/55 p-4 rounded-[22px] text-left flex items-start gap-3 group transition-colors"
                         >
-                          <span className="w-10 h-10 rounded-2xl bg-white/[0.06] border border-[var(--brass)]/22 text-[var(--brass-soft)] flex items-center justify-center shrink-0">
+                          <span className="w-11 h-11 rounded-2xl bg-[var(--ink-950)]/55 border border-[var(--brass)]/35 text-[var(--brass-light)] flex items-center justify-center shrink-0 shadow-[inset_0_1px_0_rgba(255,246,238,0.12)] group-hover:border-[var(--brass)]/70 transition-colors">
                             <Icon className="w-5 h-5" />
                           </span>
                           <div className="min-w-0 flex-1">

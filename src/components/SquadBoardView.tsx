@@ -405,7 +405,20 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start animate-screen-in">
+    <div className="space-y-4 animate-screen-in">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-3 border-b border-white/10">
+        <div>
+          <div className="cine-kicker">Построение отряда</div>
+          <h1 className="cine-title font-display text-3xl sm:text-4xl font-bold text-[var(--paper)] leading-none mt-1.5">
+            Тактический строй 3×3
+          </h1>
+        </div>
+        <div className="text-xs font-semibold text-[var(--paper-2)]">
+          Перетаскивай героев между клетками · ряд задаёт бонус и роль
+        </div>
+      </div>
+
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
       {/* Left: Controls + 3x3 Tactical Board + Unlocked Hero Swap Bar */}
       <div className="lg:col-span-7 flex flex-col gap-3.5">
         {/* Top Controls Row */}
@@ -497,7 +510,7 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
         {/* Perspective 3x3 Tactical Grid Board — Dark Sapphire Arena Floor */}
         <div
           ref={boardRef}
-          className="relative min-h-[270px] sm:min-h-[310px] lg:min-h-[350px] grid grid-cols-3 grid-rows-3 rounded-2xl bg-gradient-to-br from-[var(--ink-500)] via-[var(--ink-400)] to-[var(--ink-800)] border border-[var(--brass)]/35 overflow-hidden shadow-xl select-none touch-none"
+          className="relative min-h-[270px] sm:min-h-[310px] lg:min-h-[350px] grid grid-cols-3 grid-rows-3 rounded-[24px] bg-gradient-to-br from-[var(--ink-500)] via-[var(--ink-400)] to-[var(--ink-800)] border border-[var(--brass)]/40 overflow-hidden shadow-[0_26px_60px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,246,238,0.14)] ring-1 ring-white/10 select-none touch-none"
           style={{ clipPath: 'polygon(3% 0, 97% 0, 100% 100%, 0 100%)' }}
         >
           <svg
@@ -912,19 +925,19 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
       </div>
 
       {/* Right: Selected Hero Tactical Dossier & Launch CTA */}
-      <div className="lg:col-span-5 surface-panel rounded-2xl flex flex-col gap-5 p-5 sm:p-6">
+      <div className="lg:col-span-5 surface-panel rounded-[26px] flex flex-col gap-5 p-5 sm:p-6">
         <div className="flex items-center gap-3.5">
           <img
             src={ArtStore.getPortraitSrc(selectedHeroId)}
             alt={selectedHero.name}
             referrerPolicy="no-referrer"
-            className="w-16 h-16 rounded-full object-cover object-top border-2 border-[var(--brass)]/80 shadow-md shrink-0"
+            className="w-[72px] h-[72px] rounded-2xl object-cover object-top border-2 border-[var(--brass)]/80 shadow-[0_14px_30px_rgba(0,0,0,0.5)] shrink-0"
           />
           <div className="min-w-0 flex-1">
             <div className="text-xs font-semibold text-[var(--brass-soft)]">
               {selectedHero.role} · {FACTIONS[selectedHero.faction].name}
             </div>
-            <h2 className="font-display text-2xl font-bold text-[var(--paper)] leading-tight">
+            <h2 className="cine-title font-display text-3xl font-bold text-[var(--paper)] leading-none mt-1">
               {selectedHero.name}
             </h2>
             <div className="text-xs font-medium text-[var(--paper-2)] tabular-nums mt-0.5">
@@ -1017,6 +1030,7 @@ export const SquadBoardView: React.FC<SquadBoardViewProps> = ({
         )}
         </div>
       </div>
+    </div>
     </div>
   );
 };

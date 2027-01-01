@@ -190,10 +190,15 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
       {/* 1. Four Altar Tabs (Side Panel on Full Page, Segmented Row in Modal) */}
       <div className={fullPage ? 'lg:col-span-4 space-y-3' : 'grid grid-cols-4 gap-1.5'}>
         {fullPage && (
-          <div className="surface-panel rounded-2xl p-4 sm:p-5 space-y-4">
-            <div className="flex items-baseline justify-between gap-2 pb-3 border-b border-[var(--brass)]/22">
-              <h1 className="font-display text-2xl font-bold text-[var(--paper)]">Храм Призыва</h1>
-              <span className="text-xs font-semibold text-[var(--brass-soft)] tabular-nums">
+          <div className="cine-glass-strong rounded-[26px] p-4 sm:p-5 space-y-4">
+            <div className="flex items-end justify-between gap-2 pb-3 border-b border-white/10">
+              <div className="min-w-0">
+                <div className="cine-kicker">Святилище Астреи</div>
+                <h1 className="cine-title font-display text-3xl font-bold text-[var(--paper)] leading-none mt-1.5">
+                  Храм Призыва
+                </h1>
+              </div>
+              <span className="text-xs font-extrabold text-[var(--brass-light)] tabular-nums shrink-0">
                 {unlockedCount} / {PLAYABLE_IDS.length}
               </span>
             </div>
@@ -210,10 +215,8 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
                       SFX.play('click');
                       setBanner(m);
                     }}
-                    className={`min-w-[44px] min-h-[48px] px-1.5 py-1.5 rounded-2xl text-[11px] leading-tight font-semibold text-center border transition-colors ${
-                      active
-                        ? 'bg-gradient-to-b from-[var(--ink-400)] to-[var(--ink-500)] text-[var(--paper)] border-[var(--brass)]/80'
-                        : 'bg-white/[0.04] text-[var(--paper-2)] border-[var(--brass)]/22 hover:text-white'
+                    className={`cine-tab min-w-[44px] min-h-[48px] px-1.5 py-1.5 rounded-2xl text-[11px] leading-tight font-bold text-center ${
+                      active ? 'is-active' : ''
                     }`}
                   >
                     {BANNER_INFO[m].title}
@@ -233,16 +236,12 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
                       SFX.play('click');
                       setBanner(m);
                     }}
-                    className={`min-w-[44px] min-h-[44px] w-full p-3.5 rounded-2xl text-left border transition-colors ${
-                      active
-                        ? m === 'sacred'
-                          ? 'bg-gradient-to-r from-[var(--ink-500)] to-[var(--ink-500)] text-[var(--paper)] border-[var(--brass)]/80'
-                          : 'bg-[var(--ink-400)] text-[var(--paper)] border-[var(--brass)]/70'
-                        : 'bg-white/[0.03] text-[var(--paper)] border-[var(--brass)]/20 hover:bg-white/[0.07]'
+                    className={`cine-tab min-w-[44px] min-h-[44px] w-full p-3.5 rounded-2xl text-left ${
+                      active ? 'is-active' : ''
                     }`}
                   >
                     <div className="text-sm font-bold">{BANNER_INFO[m].title}</div>
-                    <div className={`text-xs mt-0.5 ${active ? 'text-[var(--paper)]' : 'text-[var(--paper-2)]'}`}>
+                    <div className="cine-tab-sub text-xs mt-0.5 opacity-80">
                       {BANNER_INFO[m].subtitle}
                     </div>
                   </button>
@@ -250,7 +249,7 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
               })}
             </div>
 
-            <div className="pt-3 border-t border-[var(--brass)]/22 flex items-center justify-between text-xs sm:text-sm font-semibold text-[var(--paper)] tabular-nums">
+            <div className="pt-3 border-t border-white/10 flex items-center justify-between text-xs sm:text-sm font-semibold text-[var(--paper)] tabular-nums">
               <span className="inline-flex items-center gap-1.5">
                 <ScrollText className="w-4 h-4 text-[var(--brass-soft)]" /> Свитки: {scrolls}
               </span>
@@ -272,10 +271,8 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
                   SFX.play('click');
                   setBanner(m);
                 }}
-                className={`min-w-[44px] min-h-[45px] px-2 rounded-2xl text-xs font-semibold border transition-colors ${
-                  active
-                    ? 'bg-[var(--ink-400)] text-[var(--paper)] border-[var(--brass)]/75'
-                    : 'bg-white/[0.04] text-[var(--paper-2)] border-[var(--brass)]/22 hover:text-white'
+                className={`cine-tab min-w-[44px] min-h-[45px] px-2 rounded-2xl text-xs font-bold ${
+                  active ? 'is-active' : ''
                 }`}
               >
                 {BANNER_INFO[m].shortTitle}
@@ -287,19 +284,20 @@ export const SummonTempleView: React.FC<SummonTempleViewProps> = ({
       {/* 2. Atmospheric Temple Stage + Summon Buttons */}
       <div className={fullPage ? 'lg:col-span-8 space-y-4' : 'space-y-4'}>
         <div
-          className={`relative rounded-2xl border p-5 sm:p-6 text-white overflow-hidden transition-colors shadow-xl ${
-            isSacred
-              ? 'bg-gradient-to-b from-[var(--ink-800)] via-[var(--ink-700)] to-[var(--ink-900)] border-[var(--brass)]/60'
-              : 'bg-gradient-to-b from-[var(--ink-700)] via-[var(--ink-500)] to-[var(--ink-900)] border-white/14'
+          className={`cine-glass-strong relative rounded-[26px] p-5 sm:p-6 text-white overflow-hidden transition-colors ${
+            isSacred ? 'ring-1 ring-[var(--brass)]/45' : ''
           }`}
         >
           {/* Top Altar Header + Pity bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--brass)]/22">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10">
             <div>
-              <div className="font-display text-2xl font-bold text-[var(--paper)] leading-tight">
+              <div className="cine-kicker">
+                {isSacred ? 'Клятва UR' : 'Алтарь Призыва'}
+              </div>
+              <div className="cine-title font-display text-3xl sm:text-4xl font-bold text-[var(--paper)] leading-none mt-1.5">
                 {BANNER_INFO[banner].title}
               </div>
-              <div className="text-xs sm:text-sm text-[var(--paper-2)] mt-0.5">
+              <div className="text-xs sm:text-sm text-[var(--paper-2)] mt-1.5">
                 {BANNER_INFO[banner].subtitle}
               </div>
             </div>

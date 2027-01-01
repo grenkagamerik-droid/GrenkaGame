@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { ArtStore } from '../game/art';
 import { SFX } from '../game/audio';
+import { CineScene } from './CineScene';
 import {
   BATTLE_SPELLS,
   FACTIONS,
@@ -608,14 +609,20 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
   return (
     <>
       <div
-        className="fixed inset-0 z-40 bg-[var(--ink-950)]/88 backdrop-blur-md overflow-y-auto p-2.5 sm:p-5 flex items-start sm:items-center justify-center"
+        className="fixed inset-0 z-40 bg-[#08070d]/72 overflow-y-auto p-2.5 sm:p-5 flex items-start sm:items-center justify-center"
         onPointerMove={handleBoardPointerMove}
         onPointerUp={handleBoardPointerUp}
         onPointerCancel={cancelDrag}
       >
-      <div className="w-full max-w-[1120px] rounded-2xl bg-[var(--ink-700)] border border-[var(--brass)]/35 shadow-2xl overflow-hidden text-[var(--paper)] my-auto animate-screen-in">
+      <CineScene
+        src={ArtStore.bundle.scenes[1] || ArtStore.bundle.scenes[0]}
+        className="cine-scene-fixed z-0"
+        position="center 38%"
+        blur
+      />
+      <div className="relative z-10 w-full max-w-[1120px] rounded-[28px] cine-glass-strong overflow-hidden text-[var(--paper)] my-auto animate-screen-in">
         {/* Top Dark Sapphire Header */}
-        <div className="bg-[var(--ink-800)] px-4 sm:px-6 py-3.5 border-b border-[var(--brass)]/22 flex flex-wrap items-center justify-between gap-3">
+        <div className="bg-white/[0.035] px-4 sm:px-6 py-3.5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
               <span className="font-display text-xl sm:text-2xl font-bold text-[var(--paper)] leading-none">
@@ -647,7 +654,7 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
         </div>
 
         {/* Power Verdict Strip: Твой БМ vs Враг БМ + оценка шансов */}
-        <div className="bg-[var(--ink-900)] px-4 sm:px-6 py-3 border-b border-[var(--brass)]/22">
+        <div className="bg-white/[0.02] px-4 sm:px-6 py-3 border-b border-white/10">
           <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4">
             <div className="flex items-end gap-3 sm:gap-4 tabular-nums shrink-0">
               <div>
@@ -694,7 +701,7 @@ export const BattlePrepView: React.FC<BattlePrepViewProps> = ({
         {/* U3: компактная сводка — радар угроз и награда одной строкой над составом.
            	data-атрибуты наград сохранены для prep-audit. */}
         {(context.threats.length > 0 || rewards.length > 0) && (
-          <div className="bg-[var(--ink-900)]/70 px-4 sm:px-6 py-2 border-b border-[var(--brass)]/18 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
+          <div className="bg-white/[0.015] px-4 sm:px-6 py-2 border-b border-white/8 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
             {context.threats.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                 <span className="font-bold text-[var(--brass-soft)] flex items-center gap-1 shrink-0">

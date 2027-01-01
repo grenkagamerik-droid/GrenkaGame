@@ -200,13 +200,13 @@ export const SeasonPassView: React.FC<SeasonPassViewProps> = ({
   const levelPct = Math.min(100, Math.round((progress.into / Math.max(1, progress.into + progress.need)) * 100));
 
   return (
-    <div className="flex flex-col max-h-[88dvh] bg-[var(--ink-500)] text-[var(--paper)]">
+    <div className="flex flex-col max-h-[88dvh] bg-transparent text-[var(--paper)]">
       {/* Header */}
-      <div className="px-4 sm:px-5 py-4 bg-[var(--ink-800)] border-b border-[var(--brass)]/22">
+      <div className="px-4 sm:px-5 py-4 bg-[var(--ink-900)]/55 backdrop-blur-xl border-b border-white/10">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <div className="text-[11px] font-bold text-[var(--brass-soft)] uppercase tracking-wider">Сезон Пламени</div>
-            <h2 className="font-display text-xl sm:text-2xl font-bold text-[var(--paper)] leading-tight">
+            <div className="cine-kicker">Сезон Пламени</div>
+            <h2 className="cine-title font-display text-2xl sm:text-3xl font-bold text-[var(--paper)] leading-none mt-1.5">
               Сезон №{info.number} · День {info.day} из 28
             </h2>
             <div className="text-[11px] text-[var(--paper-2)] mt-0.5 leading-snug">
@@ -224,7 +224,7 @@ export const SeasonPassView: React.FC<SeasonPassViewProps> = ({
         </div>
 
         {/* Rank + GP summary */}
-        <div className="mt-3 rounded-2xl bg-[var(--ink-700)] border border-[var(--brass)]/25 p-3 space-y-2">
+        <div className="mt-3 rounded-[20px] cine-glass p-3 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <span
@@ -286,10 +286,8 @@ export const SeasonPassView: React.FC<SeasonPassViewProps> = ({
               key={key}
               type="button"
               onClick={() => setTab(key)}
-              className={`min-w-[44px] min-h-[44px] px-2 rounded-2xl text-[11px] sm:text-xs font-bold transition-colors ${
-                tab === key
-                  ? 'bg-[var(--cinnabar-2)] text-[var(--ink-maroon)]'
-                  : 'bg-white/[0.05] text-[var(--paper)] border border-[var(--brass)]/22 hover:bg-white/[0.09]'
+              className={`cine-tab min-w-[44px] min-h-[44px] px-2 rounded-2xl text-[11px] sm:text-xs font-bold ${
+                tab === key ? 'is-active' : ''
               }`}
             >
               {label}

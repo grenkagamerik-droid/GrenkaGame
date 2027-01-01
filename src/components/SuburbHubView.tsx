@@ -177,7 +177,7 @@ export const SuburbHubView: React.FC<SuburbHubViewProps> = ({
 
       {/* «ДЕНЬ РЕЖИМА ×2» ПЛАШКА */}
       <div className="relative z-10 w-full max-w-[1200px] mx-auto px-3.5 sm:px-6 lg:px-8 pb-1 flex justify-center sm:justify-start">
-        <div className="inline-flex flex-wrap items-center gap-2 px-3.5 py-2 rounded-2xl bg-[var(--ink-900)]/86 border border-[var(--brass)]/45 backdrop-blur-md text-[11px] sm:text-xs text-[var(--brass-light)] shadow-lg">
+        <div className="inline-flex flex-wrap items-center gap-2 px-3.5 py-2 rounded-full cine-chip text-[11px] sm:text-xs text-[var(--brass-light)]">
           <Sparkles className="w-4 h-4 text-[var(--brass-soft)] shrink-0" />
           <span>
             <strong>Сезон №{seasonInfo.number} · день {seasonInfo.day}/28 · ×2 сегодня:</strong>{' '}
@@ -189,7 +189,7 @@ export const SuburbHubView: React.FC<SuburbHubViewProps> = ({
 
       {/* BOTTOM DAILY BLESSING BANNER */}
       <div className="relative z-10 w-full max-w-[1200px] mx-auto px-3.5 sm:px-6 lg:px-8 pb-3 sm:pb-4 flex justify-center sm:justify-start">
-        <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-[var(--ink-900)]/86 border border-[var(--brass)]/35 backdrop-blur-md text-xs text-[var(--brass-light)] shadow-lg">
+        <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full cine-chip text-xs text-[var(--brass-light)]">
           <Sparkles className="w-4 h-4 text-[var(--brass-soft)] shrink-0" />
           <span>
             <strong>Благословение дня · {dailyBlessing.name} (+ Эвира, гибриды):</strong>{' '}

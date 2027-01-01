@@ -45,14 +45,15 @@ export const RelicForgeView: React.FC<RelicForgeViewProps> = ({
   return (
     <div className="space-y-4 sm:space-y-6 animate-screen-in">
       {/* CLEAN FORGE HEADER STRIP */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4 pb-3 sm:pb-5 border-b border-[var(--brass)]/22">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4 pb-3 sm:pb-5 border-b border-white/10">
         <div className="space-y-1.5">
+          <div className="cine-kicker">Горнило Цитадели</div>
+          <h1 className="cine-title font-display text-3xl sm:text-5xl font-bold text-[var(--paper)] leading-none">
+            Кузница Артефактов
+          </h1>
           <div className="text-xs font-semibold text-[var(--brass-soft)]">
             Закалка действует сразу на всех героев отряда
           </div>
-          <h1 className="font-display text-2xl sm:text-4xl font-bold text-[var(--paper)] leading-tight">
-            Кузница Артефактов
-          </h1>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-[var(--paper-2)] tabular-nums">
             <span>
               Закалка: <strong className="text-[var(--brass-soft)]">+{totalTiers} / {maxTotalTiers}</strong>
@@ -87,7 +88,7 @@ export const RelicForgeView: React.FC<RelicForgeViewProps> = ({
           return (
             <div
               key={item.id}
-              className="surface-panel rounded-2xl p-3 sm:p-5 flex flex-col justify-between gap-2.5 sm:gap-4 hover:border-[var(--brass)]/32 transition-colors"
+              className="surface-panel relative rounded-[24px] p-3.5 sm:p-5 flex flex-col justify-between gap-2.5 sm:gap-4 hover:border-[var(--brass)]/55 transition-colors overflow-hidden"
             >
               <div className="flex items-start justify-between gap-2 sm:gap-3">
                 <div className="min-w-0 space-y-1">

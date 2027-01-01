@@ -126,13 +126,14 @@ export const HubObjectMap: React.FC<HubObjectMapProps> = ({ objects, trailColor 
                   />
                 )}
                 <span
-                  className="relative w-14 h-14 sm:w-[68px] sm:h-[68px] rounded-full flex items-center justify-center border-2 shadow-[0_10px_24px_rgba(0,0,0,0.6),inset_0_2px_0_rgba(255,255,255,0.28),inset_0_-6px_12px_rgba(0,0,0,0.35)] backdrop-blur-md transition-transform group-hover:scale-110"
+                  className="relative w-16 h-16 sm:w-[76px] sm:h-[76px] rounded-full flex items-center justify-center border shadow-[0_16px_36px_rgba(0,0,0,0.62),inset_0_1px_0_rgba(255,246,238,0.35),inset_0_-8px_16px_rgba(0,0,0,0.42)] backdrop-blur-xl transition-transform group-hover:scale-110"
                   style={{
-                    background: `radial-gradient(circle at 34% 28%, ${o.accent}77, ${o.accent}2e 52%, #1a0f11 100%)`,
-                    borderColor: `${o.accent}`,
+                    background: `radial-gradient(circle at 34% 26%, ${o.accent}88, ${o.accent}30 46%, rgba(10, 8, 16, 0.88) 100%)`,
+                    borderColor: `${o.accent}cc`,
+                    boxShadow: `0 16px 36px rgba(0,0,0,0.62), inset 0 1px 0 rgba(255,246,238,0.35), 0 0 0 4px rgba(255,246,238,0.06), 0 0 24px ${o.accent}33`,
                   }}
                 >
-                  <Icon className="w-7 h-7 sm:w-8 sm:h-8 text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.65)]" />
+                  <Icon className="w-8 h-8 sm:w-9 sm:h-9 text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.75)]" />
                 </span>
                 {o.alert && (
                   <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-[var(--danger-deep)] border-2 border-[var(--paper)] text-white text-[10px] font-black flex items-center justify-center shadow">
@@ -146,15 +147,15 @@ export const HubObjectMap: React.FC<HubObjectMapProps> = ({ objects, trailColor 
                 )}
               </span>
 
-              {/* Табличка-вывеска */}
-              <span className="mt-2.5 px-2 py-0.5 rounded-2xl bg-[var(--ink-900)]/85 border border-[var(--brass)]/30 backdrop-blur-md text-center shadow-lg max-w-[112px] sm:max-w-[150px]">
-                <span className="block font-display text-[11px] sm:text-xs font-bold text-[var(--paper)] leading-tight">
+              {/* Табличка-вывеска: кинематографичное стекло */}
+              <span className="mt-2.5 px-2.5 py-1 rounded-2xl cine-glass text-center max-w-[118px] sm:max-w-[156px]">
+                <span className="block font-display text-[12px] sm:text-[13px] font-bold text-[var(--paper-white)] leading-tight drop-shadow">
                   {o.name}
                 </span>
                 <span className="block text-[9px] sm:text-[10px] text-[var(--paper-2)] leading-[1.15] break-words">{o.sub}</span>
                 {o.pill && (
                   <span
-                    className={`mt-1 inline-block px-1.5 py-0.5 rounded-full border text-[9px] font-extrabold leading-none whitespace-nowrap ${
+                    className={`mt-1 inline-block px-2 py-0.5 rounded-full border text-[9px] font-extrabold leading-none whitespace-nowrap ${
                       PILL_STYLES[o.pillTone || 'info']
                     }`}
                   >

@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { ArtStore } from '../game/art';
 import { SFX } from '../game/audio';
+import { CineScene } from './CineScene';
 import {
   FACTIONS,
   FACTION_TOWER_MAX_FLOOR,
@@ -193,9 +194,16 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
   const leaderId = rival.ids[0];
 
   return (
-    <div className="space-y-5 animate-screen-in">
+    <div className="relative">
+      <CineScene
+        src={ArtStore.bundle.scenes[2] || ArtStore.bundle.scenes[1]}
+        className="cine-scene-fixed z-0"
+        position="center 40%"
+        blur
+      />
+      <div className="relative z-10 space-y-5 animate-screen-in">
       {/* CLEAN 5-MODE SEGMENTED SWITCHER: одна строка с горизонтальным скроллом на мобиле, липкая под шапкой */}
-      <div ref={tabRailRef} className="chiprow sticky top-[62px] z-20 flex sm:grid sm:grid-cols-5 gap-1.5 p-1.5 rounded-2xl bg-[var(--ink-800)]/95 sm:bg-white/[0.04] border border-[var(--brass)]/22 backdrop-blur-md overflow-x-auto no-scrollbar">
+      <div ref={tabRailRef} className="chiprow sticky top-[62px] z-20 flex sm:grid sm:grid-cols-5 gap-1.5 p-1.5 rounded-[22px] cine-glass-strong overflow-x-auto no-scrollbar">
         {(
           [
             ['labyrinth', 'Лабиринт', Compass, hasPendingRelics ? '!' : lab.completed ? `${LABYRINTH_MAX_ROOMS}/${LABYRINTH_MAX_ROOMS}` : `${labRoom}/${LABYRINTH_MAX_ROOMS}`],
@@ -219,7 +227,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
               }}
               className={`min-w-[44px] shrink-0 min-h-[44px] px-2.5 rounded-2xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
                 active
-                  ? 'bg-[var(--ink-400)] text-[var(--paper)] shadow-sm'
+                  ? 'bg-[var(--brass-light)]/18 text-[var(--paper-white)] shadow-[inset_0_0_0_1px_rgba(232,180,95,0.45)]'
                   : 'text-[var(--paper-2)] hover:text-white'
               }`}
             >
@@ -241,7 +249,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
 
       {/* DAILY FACTION BLESSING STRIP */}
       {tab !== 'league' && (
-        <div className="rounded-2xl bg-white/[0.035] border border-[var(--brass)]/22 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="rounded-[20px] cine-chip px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2">
             <span
               className="w-2.5 h-2.5 rounded-full shrink-0"
@@ -1141,7 +1149,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
       {/* TAB 3: AI ARENA LEAGUE */}
       {tab === 'league' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-          <div className="lg:col-span-7 relative min-h-[260px] lg:min-h-[440px] rounded-2xl bg-[var(--ink-700)] overflow-hidden border border-[var(--brass)]/24 shadow-xl">
+          <div className="lg:col-span-7 relative min-h-[260px] lg:min-h-[440px] rounded-[26px] bg-[var(--ink-700)] overflow-hidden border border-white/15 shadow-[0_26px_64px_rgba(0,0,0,0.6)]">
             {sceneUrl ? (
               <img
                 src={sceneUrl}
@@ -1152,20 +1160,20 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
             ) : (
               <div className="w-full h-full bg-gradient-to-br from-[var(--ink-400)] to-[var(--ink-900)]" />
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-[var(--ink-900)]/92 via-transparent to-[var(--ink-900)]/35" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#08070d]/94 via-transparent to-[#08070d]/30" />
 
-            <div className="absolute right-6 bottom-12 w-28 h-28 sm:w-36 sm:h-36">
+            <div className="absolute right-5 bottom-14 w-28 h-28 sm:w-36 sm:h-36">
               <img
                 src={ArtStore.getPortraitSrc(leaderId)}
                 alt={HERO_DB[leaderId].name}
                 referrerPolicy="no-referrer"
-                className="w-full h-full rounded-full object-cover object-top border-3 border-[var(--brass)] shadow-2xl"
+                className="w-full h-full rounded-full object-cover object-top border-2 border-[var(--brass-light)]/80 shadow-[0_18px_40px_rgba(0,0,0,0.7),0_0_0_5px_rgba(255,246,238,0.08)]"
               />
             </div>
 
-            <div className="absolute left-5 bottom-5">
-              <div className="text-xs font-semibold text-[var(--brass-soft)]">Соперник Лиги ИИ</div>
-              <div className="font-display text-2xl font-bold text-white">{rival.style}</div>
+            <div className="absolute left-5 bottom-5 right-40">
+              <div className="cine-kicker">Соперник Лиги ИИ</div>
+              <div className="cine-title text-[26px] leading-tight text-[var(--paper-white)] mt-1">{rival.style}</div>
             </div>
           </div>
 
@@ -1335,6 +1343,7 @@ export const ArenaLeagueView: React.FC<ArenaLeagueViewProps> = ({
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 };

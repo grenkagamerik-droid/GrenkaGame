@@ -27,6 +27,7 @@ import {
   X,
 } from 'lucide-react';
 import { ArtStore } from '../game/art';
+import { CineScene } from './CineScene';
 import { SFX } from '../game/audio';
 import {
   AWAKEN_MAX,
@@ -257,13 +258,13 @@ const HeroCard = React.memo(function HeroCard({
   return (
       <div
         key={id}
-        className={`hero-card group relative aspect-[3/4] rounded-2xl p-[2px] bg-gradient-to-b ${frameGrad} shadow-lg transition-transform hover:-translate-y-0.5`}
+        className={`hero-card group relative aspect-[3/4] rounded-[20px] p-[1.5px] bg-gradient-to-b ${frameGrad} shadow-[0_18px_38px_rgba(0,0,0,0.55)] transition-transform hover:-translate-y-1`}
       >
         <button
           type="button"
           data-hero-card-btn=""
           onClick={() => onOpen(id)}
-          className="min-w-[44px] min-h-[44px] relative w-full h-full rounded-[14px] overflow-hidden bg-[var(--ink-900)] text-left block"
+          className="min-w-[44px] min-h-[44px] relative w-full h-full rounded-[18px] overflow-hidden bg-[var(--ink-900)] text-left block"
         >
           <img
             src={ArtStore.getPortraitSrc(id)}
@@ -280,7 +281,7 @@ const HeroCard = React.memo(function HeroCard({
               Текстовый тир убран (U2): редкость кодирует рамка карточки. */}
           <div className="absolute top-1.5 left-1.5 flex flex-col items-start gap-1 pointer-events-none">
             <div
-              className="flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[var(--ink-800)]/85 border border-[var(--brass)]/28 backdrop-blur-xs"
+              className="flex items-center gap-1 px-1.5 py-0.5 rounded-md cine-chip"
               title={`${heroFactionLabel(id)} · редкость ${h.tier}`}
               aria-label={`Фракции: ${heroFactionLabel(id)}. Редкость ${h.tier}`}
             >
@@ -292,7 +293,7 @@ const HeroCard = React.memo(function HeroCard({
                 />
               ))}
             </div>
-            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[var(--ink-800)]/85 border border-[var(--brass)]/28 backdrop-blur-xs text-[10px] font-bold leading-none text-[var(--paper)] whitespace-nowrap">
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md cine-chip text-[10px] font-bold leading-none text-[var(--paper)] whitespace-nowrap">
               {h.role}
               {(() => {
                 const dmg = resolveDmgType(h);
@@ -331,7 +332,7 @@ const HeroCard = React.memo(function HeroCard({
           )}
 
           {/* Bottom Dark Gradient Overlay with Stars, Green Level & Name */}
-          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[var(--ink-950)] via-[var(--ink-900)]/92 to-transparent pt-8 pb-2 px-2">
+          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#08070d] via-[#08070d]/78 to-transparent pt-10 pb-2 px-2">
             <div className="flex items-center justify-between gap-1">
               {isOpen ? (
                 <span className="inline-flex items-center gap-0.5 text-[10px] font-extrabold text-[var(--brass-soft)] tabular-nums">
@@ -357,7 +358,7 @@ const HeroCard = React.memo(function HeroCard({
               ) : null}
             </div>
 
-            <div className="text-xs font-bold text-white truncate mt-0.5 leading-tight drop-shadow">
+            <div className="text-[13px] font-extrabold text-white truncate mt-0.5 leading-tight drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]">
               {h.name}
             </div>
 
@@ -638,10 +639,20 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
   // MODE A: HERO LIST / GALLERY GRID (Screenshot 2 Style)
   // ============================================================
   if (viewMode === 'list') {
+    const heroScene =
+      ArtStore.bundle.scenes[3] || ArtStore.bundle.scenes[1] || ArtStore.bundle.mapChapter1;
     return (
-      <div className="flex-1 flex flex-col min-h-full animate-screen-in">
+      <div className="relative flex-1 flex flex-col min-h-full animate-screen-in">
+        {/* День 5, «Кинематограф»: полноэкранная арт-сцена за галереей героев */}
+        <CineScene
+          src={heroScene}
+          className="cine-scene-fixed z-0"
+          position="center 42%"
+          imgClassName={!prog.lite ? 'animate-drift' : ''}
+        />
+        <div className="relative z-10 flex-1 flex flex-col min-h-full">
         {/* Top Control Strip */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-[var(--brass)]/22">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-white/10">
           {/* Left Quick Tools */}
           <div className="chiprow flex items-center gap-2 overflow-x-auto no-scrollbar">
             <button
@@ -650,16 +661,16 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                 SFX.play('click');
                 onOpenSquadBoard();
               }}
-              className="min-w-[44px] min-h-[44px] px-3 rounded-2xl bg-[var(--ink-500)] hover:bg-[var(--ink-400)] border border-[var(--jade-4)]/35 text-[var(--paper)] text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+              className="min-w-[44px] min-h-[44px] px-3 rounded-full cine-chip hover:border-white/30 text-[var(--paper)] text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
             >
-              <Users className="w-3.5 h-3.5 text-[var(--jade-pale)]" />
+              <Users className="w-3.5 h-3.5 text-[var(--brass-light)]" />
               Составы
             </button>
 
             <button
               type="button"
               onClick={onAutoEquipSquad}
-              className="min-w-[44px] min-h-[44px] px-3 rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] border border-[var(--brass)]/22 text-[var(--paper)] text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+              className="min-w-[44px] min-h-[44px] px-3 rounded-full cine-chip hover:border-white/30 text-[var(--paper)] text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
             >
               <Wand2 className="w-3.5 h-3.5 text-[var(--jade-pale)]" />
               Авто-экип
@@ -669,10 +680,10 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
               type="button"
               onClick={onToggleResonance}
               title="Святилище Резонанса: выравнивает открытых героев до уровня 5-го по силе бойца"
-              className={`min-w-[44px] min-h-[44px] px-3 rounded-2xl text-xs font-semibold flex items-center gap-1.5 border whitespace-nowrap shrink-0 transition-colors ${
+              className={`min-w-[44px] min-h-[44px] px-3 rounded-full text-xs font-semibold flex items-center gap-1.5 border whitespace-nowrap shrink-0 transition-colors ${
                 resonanceOn
-                  ? 'bg-[var(--ink-500)] border-[var(--jade-2)]/45 text-[var(--jade-3)]'
-                  : 'bg-white/[0.04] border-[var(--brass)]/22 text-[var(--paper-2)]'
+                  ? 'cine-chip border-[var(--jade-2)]/55 text-[var(--jade-3)]'
+                  : 'cine-chip text-[var(--paper-2)]'
               }`}
             >
               <Sparkles className="w-3.5 h-3.5 text-[var(--brass-soft)]" />
@@ -698,7 +709,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
         {/* Панель фильтров (U2): поиск отдельной строкой, все фильтры и
             сортировка — в одном горизонтальном рельсе вместо 4 рядов и
             вертикального фракционного сайдбара. */}
-        <div className="mt-3 rounded-2xl border border-[var(--brass)]/22 bg-[var(--ink-800)]/55 p-2 space-y-1.5">
+        <div className="mt-3 rounded-[22px] cine-glass p-2 space-y-1.5">
           <div className="flex items-center gap-1.5">
           <div className="relative flex-1 min-w-0">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--jade-5)] pointer-events-none" />
@@ -708,7 +719,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Поиск…"
               aria-label="Поиск героя по имени"
-              className="w-full min-h-[42px] pl-9 pr-10 rounded-xl bg-[var(--ink-900)]/70 border border-[var(--brass)]/24 text-xs font-semibold text-[var(--paper)] placeholder:text-[var(--jade-6)] focus:outline-none focus:border-[var(--jade-4)]/55"
+              className="w-full min-h-[42px] pl-9 pr-10 rounded-xl bg-[var(--ink-950)]/45 border border-white/12 text-xs font-semibold text-[var(--paper)] placeholder:text-[var(--jade-6)] focus:outline-none focus:border-[var(--brass-light)]/55"
             />
             {searchQuery.length > 0 && (
               <button
@@ -726,7 +737,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
             )}
           </div>
 
-            <div className="inline-flex items-center p-1 rounded-xl bg-[var(--ink-900)]/70 border border-[var(--brass)]/20 shrink-0">
+            <div className="inline-flex items-center p-1 rounded-xl bg-[var(--ink-950)]/45 border border-white/10 shrink-0">
               <button
                 type="button"
                 onClick={() => {
@@ -735,7 +746,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                 }}
                 className={`min-w-[44px] min-h-[44px] px-3 rounded-lg text-xs font-bold transition-colors ${
                   listMode === 'roster'
-                    ? 'bg-gradient-to-b from-[var(--jade-deep-2)] to-[var(--ink-400)] text-white shadow'
+                    ? 'bg-gradient-to-b from-[var(--brass-light)]/35 to-[var(--brass)]/15 text-[var(--paper-white)] shadow-[inset_0_0_0_1px_rgba(232,180,95,0.45)]'
                     : 'text-[var(--paper-2)] hover:text-white'
                 }`}
               >
@@ -749,7 +760,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
                 }}
                 className={`min-w-[44px] relative min-h-[44px] px-3 rounded-lg text-xs font-bold transition-colors ${
                   listMode === 'gallery'
-                    ? 'bg-gradient-to-b from-[var(--jade-deep-2)] to-[var(--ink-400)] text-white shadow'
+                    ? 'bg-gradient-to-b from-[var(--brass-light)]/35 to-[var(--brass)]/15 text-[var(--paper-white)] shadow-[inset_0_0_0_1px_rgba(232,180,95,0.45)]'
                     : 'text-[var(--paper-2)] hover:text-white'
                 }`}
               >
@@ -1004,6 +1015,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
               );
             })}
         </div>
+        </div>
       </div>
     );
   }
@@ -1015,11 +1027,19 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
 
   return (
     <div
-      className="flex-1 flex flex-col justify-between gap-3 sm:gap-4 min-h-full animate-screen-in"
+      className="relative flex-1 flex flex-col justify-between gap-3 sm:gap-4 min-h-full animate-screen-in"
       style={{
         background: `radial-gradient(circle at 46% 36%, ${hero.accent}22 0%, transparent 58%)`,
       }}
     >
+      <CineScene
+        src={ArtStore.bundle.scenes[3] || ArtStore.bundle.scenes[1] || ArtStore.bundle.mapChapter1}
+        className="cine-scene-fixed z-0"
+        position="center 38%"
+        blur
+        imgClassName={!prog.lite ? 'animate-drift' : ''}
+      />
+      <div className="relative z-10 flex-1 flex flex-col justify-between gap-3 sm:gap-4 min-h-full">
       {/* Top Detail Bar: ← Инфо + Squad & Advisor actions */}
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--brass)]/22">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -2068,6 +2088,7 @@ export const HeroStudioView: React.FC<HeroStudioViewProps> = ({
             );
           })}
         </aside>
+      </div>
       </div>
     </div>
   );

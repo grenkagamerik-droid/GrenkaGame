@@ -671,3 +671,32 @@ cp apps/bloodify-arena/web/index.html /root/projects/GrenkaGame/bloodify-arena.h
   `b300ba1`; живые проверки по URL: `sw.js`=grenka-v13, `chibi-rig.js`=200,
   PRECACHE содержит `chibi-rig.js`, smoke 9/9, day-replay-cycle 9/9.
   Синхронность sw.js + changelog (258/258) сохранена; main запушен.
+
+## День №5 (2026-12-31): полный редизайн меню «Кинематограф» / «Премьера боя»
+
+- **Кампания переписана** под концепт «Премьера боя» (одобрен пользователем):
+  полноэкранная сцена, киноплёнка глав под HUD, постер следующего боя с
+  гигантским заголовком, герои в полный рост, киноплёнка этапов, пульт наград
+  и круглая кнопка «Старт». Кнопки «Совет дня» и «История главы» — в
+  шапке-постере, прогресс главы — в строке «Следующий бой» (без перекрытий с
+  доком). CSS: `.prem-*` + общий слой `.cine-*` в `src/index.css`.
+- **Новый компонент** `src/components/CineScene.tsx`: полноэкранная арт-сцена с
+  верхним/нижним scrim, виньеткой, цветовым грейдом и зерном; пропсы `src`,
+  `position`, `imgClassName`, `blur`, `vignette`.
+- **Раскатано на все экраны меню**: Город (`CityHubView`), Пригород
+  (`SuburbHubView`, `HubObjectMap`), Лига/Испытания (`ArenaLeagueView`),
+  Герои (`HeroStudioView` — сцена + крупные портреты), Подготовка боя
+  (`BattlePrepView`), Храм Призыва (`SummonTempleView`), Кузница
+  (`RelicForgeView`), Строй 3×3 (`SquadBoardView`), Кодекс (секция
+  `screen === 'more'` в `App.tsx`), пасс сезона (`SeasonPassView`). Фон
+  внутренних экранов — `CineScene` в `App.tsx` (screen-specific сцены).
+- **Модалки**: `.u-modal-frame`, `.surface-panel`, `.u-panel` переведены на
+  тёмное стекло с blur/saturate; `u-modal-frame` уже имел акцент-кромку.
+- **Гейты дня**: lint 0, unit **258/258**, build ✓, ui-audit **105 OK ×
+  360×640 / 390×844 / 420×820 / 430×844 / 1280×900, ERRORS []**, visual-audit
+  12/12 (эталоны обновлены осознанно, повтор 0 px), smoke **9/9**, e2e
+  **13/13**, replay OK, battle-visual **7/7**, day-fresh **26/26**.
+- **Релиз grenka-v14 подготовлен локально** (не задеплоен): `public/sw.js`
+  CACHE_VERSION = `grenka-v14`, `src/game/changelog.ts` FALLBACK_RELEASE
+  синхронен, пункты «Что нового» про «Премьеру боя». Деплой на GitHub Pages и
+  push `main` — после явного одобрения пользователя.
