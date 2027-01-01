@@ -663,6 +663,10 @@ cp apps/bloodify-arena/web/index.html /root/projects/GrenkaGame/bloodify-arena.h
 - **Гейты дня**: unit 258/258, lint 0, build ✓, ui-audit 105 × 360/420/430
   ERRORS [], visual 12/12 0 px, smoke 9/9, e2e 13/13, replay OK,
   battle-visual 7/7, day-fresh 26/26; CI на GitHub Actions зелёный.
+- **Рефакторинг T11**: `GameModals.tsx` 2450 → 373 строки; секции вынесены в
+  `src/components/modals/` (`types`, `QuestSeasonModals`, `HeroModals`,
+  `BattlePrepModals`, `InfoModals`, `SaveModals`), локальные состояния и рефы
+  прокинуты пропсами, поведение идентично; повторный прогон гейтов зелёный.
 - **Релиз grenka-v13 задеплоен** (Q3=A): `npm run deploy` → gh-pages
   `b300ba1`; живые проверки по URL: `sw.js`=grenka-v13, `chibi-rig.js`=200,
   PRECACHE содержит `chibi-rig.js`, smoke 9/9, day-replay-cycle 9/9.
