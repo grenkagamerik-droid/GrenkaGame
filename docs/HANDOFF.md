@@ -696,7 +696,7 @@ cp apps/bloodify-arena/web/index.html /root/projects/GrenkaGame/bloodify-arena.h
   360×640 / 390×844 / 420×820 / 430×844 / 1280×900, ERRORS []**, visual-audit
   12/12 (эталоны обновлены осознанно, повтор 0 px), smoke **9/9**, e2e
   **13/13**, replay OK, battle-visual **7/7**, day-fresh **26/26**.
-- **Релиз grenka-v14 подготовлен локально** (не задеплоен): `public/sw.js`
-  CACHE_VERSION = `grenka-v14`, `src/game/changelog.ts` FALLBACK_RELEASE
-  синхронен, пункты «Что нового» про «Премьеру боя». Деплой на GitHub Pages и
-  push `main` — после явного одобрения пользователя.
+- **Релиз grenka-v14 задеплоен** (одобрение получено): `npm run deploy` →
+  gh-pages `f474d3f`, main запушен (`4737886`). Живые проверки по URL:
+  `sw.js` = `grenka-v14` (после публикации CDN), `chibi-rig.js` = 200,
+  smoke-battle 9/9, day-replay-cycle 9/9; локальный `dist` пересобран.
